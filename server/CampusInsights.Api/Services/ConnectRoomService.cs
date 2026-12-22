@@ -23,6 +23,11 @@ public sealed class ConnectRoomService(IConnectStore connect, IConnectPackageSto
     private const string PartnerNote = "Packages are frozen copies of the scorecard that Campus staff made and a second person approved. Evidence is listed by title and reference code only. Comments are short notes: leave out names, addresses and links. Opening this room and commenting are recorded by role and time.";
     private const string StaffNote = "The trail records which partner role opened the room or commented and when, never what was read. A comment is answered once. The access review is recorded on the Access screen by the platform administrator.";
 
+    /// <summary>A partner comment waits until it has a reply or Campus publishes something later on the same package.</summary>
+    private static bool IsWaiting(ConnectCommentRow c, IReadOnlyList<ConnectCommentRow> all) =>
+        c.Side == ConnectRoomRules.SidePartner
+        && !all.Any(r => r.ReplyToId == c.Id || (r.Published && !r.Withdrawn && r.PackageId == c.PackageId && r.CreatedAtUtc > c.CreatedAtUtc));
+
     private static DateOnly Day(DateTime d) => DateOnly.FromDateTime(d);
     private static DateOnly? Day(DateTime? d) => d is { } v ? DateOnly.FromDateTime(v) : null;
     private static ApiException Bad(string field, string message) => ApiException.Invalid(errors: new Dictionary<string, string[]> { [field] = [message] });
@@ -53,11 +58,13 @@ public sealed class ConnectRoomService(IConnectStore connect, IConnectPackageSto
             foreach (var p in pkgs)
             {
                 var mine = comments.Where(c => c.PackageId == p.PackageId).ToList();
-                var waiting = mine.Count(c => c.Side == ConnectRoomRules.SidePartner && !mine.Any(r => r.ReplyToId == c.Id));
+                var unanswered = mine.Where(c => IsWaiting(c, mine)).ToList();
+                var waiting = unanswered.Count;
                 var blocked = mayComment ? ConnectRoomRules.CommentProblem(waiting) : "This agreement does not permit comments in the evidence room.";
                 list.Add(new ConnectRoomPackageData(p.PackageId, p.Title, Day(p.AsOfDate), Day(p.DecidedAtUtc),
                     mine.Select(c => new ConnectCommentData(c.Id, c.Side, c.Side == ConnectRoomRules.SidePartner ? "Your organization" : "Campus", c.Note, Day(c.CreatedAtUtc), c.ReplyToId)).ToList(),
-                    blocked is null, blocked));
+                    blocked is null, blocked,
+                    PublicationRules.ReplyNote(unanswered.Count == 0 ? null : DateTime.SpecifyKind(unanswered.Min(c => c.CreatedAtUtc), DateTimeKind.Utc), clock.UtcNow)));
             }
         }
         var bundle = (await obligations.LoadAsync([a.PublicId], ct)).GetValueOrDefault(a.PublicId);
@@ -99,7 +106,7 @@ public sealed class ConnectRoomService(IConnectStore connect, IConnectPackageSto
             var next = DateOnly.FromDateTime(a.NextReviewDate);
             var mine = comments.Where(c => c.AgreementId == a.PublicId).ToList();
             var titles = pkgs.Where(p => p.AgreementId == a.PublicId).ToDictionary(p => p.PackageId, p => p.Title);
-            var waiting = mine.Where(c => c.Side == ConnectRoomRules.SidePartner && !mine.Any(r => r.ReplyToId == c.Id) && titles.ContainsKey(c.PackageId))
+            var waiting = mine.Where(c => IsWaiting(c, mine) && titles.ContainsKey(c.PackageId))
                 .Select(c => new ConnectWaitingCommentData(c.Id, c.PackageId, titles[c.PackageId], c.Note, Day(c.CreatedAtUtc))).ToList();
             var pubs = pkgs.Where(p => p.AgreementId == a.PublicId)
                 .Select(p => new ConnectPublicationData(p.PackageId, p.Title, Day(p.DecidedAtUtc), p.DecidedByName, mine.Count(c => c.PackageId == p.PackageId && c.Side == ConnectRoomRules.SidePartner))).ToList();

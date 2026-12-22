@@ -4,7 +4,7 @@ namespace CampusInsights.Api.Contracts;
 public sealed record ConnectCommentData(Guid Id, string Side, string SideLabel, string Note, DateOnly On, Guid? ReplyToId);
 
 /// <summary>An approved package in the evidence room with its comment thread. CanComment says whether the signed-in partner may add one now; CommentBlockedReason says why not.</summary>
-public sealed record ConnectRoomPackageData(Guid Id, string Title, DateOnly AsOfDate, DateOnly? ApprovedOn, IReadOnlyList<ConnectCommentData> Comments, bool CanComment, string? CommentBlockedReason);
+public sealed record ConnectRoomPackageData(Guid Id, string Title, DateOnly AsOfDate, DateOnly? ApprovedOn, IReadOnlyList<ConnectCommentData> Comments, bool CanComment, string? CommentBlockedReason, string? ReplyNote = null);
 
 /// <summary>Evidence Campus staff accepted for an obligation: a title and a reference code, never a link or a file. The obligation is named by its business code and name.</summary>
 public sealed record ConnectRoomEvidenceData(string ObligationCode, string ObligationName, string Title, string ReferenceCode, DateOnly ReviewedOn);

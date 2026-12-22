@@ -40,6 +40,7 @@ export const TIP_ROUTES: readonly string[] = [
   '/work/cycles',
   '/work/cycles/:cycleId',
   '/work/commentary',
+  '/work/shared-outside',
   '/work/decision-requests',
   '/work/decision-requests/:requestId',
   '/reviews',

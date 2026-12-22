@@ -12,7 +12,7 @@ public sealed record CrewJobData(
     DateOnly WindowDate, string WindowCode, string WindowLabel, DateOnly OfferedUntil, string State, string StateLabel, string? DeclineReasonCode, string? DeclineReason,
     Guid? AssignedToId, string? AssignedTo, bool AssignedToYou, bool PropertyApproved,
     bool CanAccept, string? AcceptBlock, bool CanDecline, bool CanAssign, string? AssignBlock, bool CanAsk, string? AskBlock,
-    string FieldState, string FieldLabel, bool CanWork, IReadOnlyList<CrewJobMessageData> Messages);
+    string FieldState, string FieldLabel, bool CanWork, IReadOnlyList<CrewJobMessageData> Messages, string? ReplyNote = null);
 
 public sealed record CrewChoiceData(string Code, string Title);
 

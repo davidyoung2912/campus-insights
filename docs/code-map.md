@@ -329,3 +329,10 @@ Rules: not an alarm system, and the screens say so; a status line and a notice n
 - Meetings: `Domain/MeetingRules.cs`, `Data/MeetingStore.cs` (`OnPack`, `Runs` decide who reads and runs a pack, used by the pack, minutes and decision stores), `Services/MeetingService.cs`, `Endpoints/MeetingEndpoints.cs`; `features/meetings/ui/MeetingPeople.tsx`. Recording a meeting held also calls `AfterHeldAsync` (carry-over, minutes, absentees).
 - Approvals carry age, due date and what waits (`Services/CollaborationService.cs`). Hourly job: late and review-due decisions, meeting pre-read the day before.
 - Seed `107-c8-meetings.sql`; tests `DecisionAskRulesTests`, `features/work/logic/decisions.test.ts`.
+
+## Collaboration C9: publishing outward (plan `docs/collaboration-c9-plan.md`)
+
+- Server: `Domain/PublicationRules.cs`, `Data/PublicationStore.cs`, `Services/PublicationService.cs`, `Endpoints/PublicationEndpoints.cs` (`/publications`, `/owner/publications`); tables `app.Publication`, `app.PublicationNote`; seed `108-c9-shared.sql`.
+- Readers: vendor jobs (`CrewJobStore` unions publications into the messages), Connect evidence room (`ConnectRoomStore.CommentsAsync`), staff thread panel (`ThreadShared`), owner section on `/investor` (`features/investor/ui/OwnerShared.tsx`).
+- Screens: `features/work/ui/SharedOutsideScreen.tsx` (`/work/shared-outside`), `shared/publications/`.
+- Rule: a new outside audience reads publications through its own endpoint, never `/publications`, and staff text reaches it only by being published.

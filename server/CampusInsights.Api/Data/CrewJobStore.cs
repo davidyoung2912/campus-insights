@@ -81,7 +81,13 @@ public sealed class DapperCrewJobStore(IDbConnectionFactory db) : ICrewJobStore
         var messages = (await c.QueryAsync<CrewMessageRow>(new CommandDefinition("""
             SELECT j.PublicId AS JobId, m.SideCode, m.SenderGivenName, m.QuestionCode, m.Note, m.CreatedAtUtc
             FROM app.CrewJobMessage m JOIN app.CrewJob j ON j.CrewJobKey = m.CrewJobKey
-            WHERE j.OrganizationKey = @org ORDER BY m.CrewJobMessageKey
+            WHERE j.OrganizationKey = @org
+            UNION ALL
+            SELECT j.PublicId, N'PROPERTY', N'Property team', N'UPDATE',
+              CASE WHEN x.WithdrawnAtUtc IS NOT NULL THEN N'(withdrawn)' WHEN x.ReplyByDate IS NULL THEN x.BodyText ELSE CONCAT(x.BodyText, N' Please reply by ', FORMAT(x.ReplyByDate, N'd MMM', N'en-GB'), N'.') END,
+              x.PublishedAtUtc
+            FROM app.Publication x JOIN app.CrewJob j ON j.CrewJobKey = x.CrewJobKey WHERE j.OrganizationKey = @org
+            ORDER BY CreatedAtUtc
             """, new { org = x.OrgKey }, cancellationToken: ct))).ToList();
         return new CrewJobRows(x.Role, own, jobs, messages);
     }

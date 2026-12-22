@@ -57,6 +57,7 @@ export function EvidenceRoom({ agreementId, relationshipId }: { agreementId: str
                   ))}
                 </ul>
               )}
+              {p.replyNote && <p className="muted" role="status">{p.replyNote}</p>}
               <CommentForm agreementId={agreementId} relationshipId={relationshipId} pkg={p} />
             </article>
           ))}

@@ -378,6 +378,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Last month is shown beside this one.',
     'The Back button returns you to the page you came from.',
   ],
+  '/work/shared-outside': [
+    'Nothing is shared until you publish it.',
+    'Preview shows exactly what the other side will read.',
+    'A withdrawn publication shows as withdrawn, without its text.',
+    'Waiting replies are listed first, the longest wait at the top.',
+    'Leave out phone numbers, email addresses and links.',
+    'The Back button returns you to the page you came from.',
+  ],
   '/work/decision-requests': [
     'Requests that need you are listed first.',
     'Ask one person to decide, or a committee to vote.',

@@ -112,6 +112,7 @@ function JobCard({ job, onMode, onAccept, onWork, busy }: { job: CrewJobData; on
             ))}
           </ul>
         )}
+        {job.replyNote && <p className="muted" role="status">{job.replyNote}</p>}
       </div>
       <div className="family-task__when">
         <span className={`family-badge family-badge--${jobTone(job.state)}`}>{job.stateLabel}</span>

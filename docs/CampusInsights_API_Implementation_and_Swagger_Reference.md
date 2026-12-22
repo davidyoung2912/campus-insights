@@ -2095,3 +2095,7 @@ Conversations use `/threads` with subject `INCIDENT`. Starting values (untuned):
 Industry expansion V4 adds nine count rule kinds: `LISTINGS_MISSING_FEES_ABOVE`, `REQUESTS_UNREPLIED_ABOVE`, `PROGRAMME_THIN_ABOVE`, `LOW_REVIEWS_UNANSWERED_ABOVE`, `NETWORK_BREACH_DAYS_ABOVE`, `LIVE_FOBS_ABOVE`, `SERVICE_WORK_LATE_ABOVE`, `URGENT_PART_WAITS_ABOVE`, `LARGE_EVENTS_AHEAD_ABOVE`.
 
 Industry expansion V4 screens in other apps: `GET /leasing/public/properties/{propertyId}/fees` (anonymous, rate limited) lists the approved mandatory monthly fees; `POST /living/asks` takes `ACCOMMODATION_ASK`, `LOCKOUT_REPORT` and `LOST_FOB`; `POST /crew/jobs/{jobId}/unit-records` also takes `PART_USED` and `DOOR_REPAIR`.
+
+## Publishing outward (collaboration C9)
+
+Staff (`PORTFOLIO.READ`, then `OPERATIONS.READ` for vendor jobs, `PARTNER.READ` for university packages and `INVESTOR.READ` with a vehicle grant for owners): `GET /publications/targets`, `GET /publications?kind=&targetId=`, `POST /publications/preview`, `POST /publications`, `POST /publications/{id}/withdraw`, `POST /publications/{id}/answers`. Owners (`INVESTOR.READ`, investor access domain): `GET /owner/publications`, `POST /owner/publications/{id}/acknowledge`, `POST /owner/publications/{id}/questions`. Vendors and partners read publications in `GET /crew/jobs` and the Connect evidence room, which also carry `replyNote`. A vendor may have three questions waiting. Starting values (untuned): 1000 characters; a Campus reply due after 2 working days.

@@ -18,7 +18,7 @@ public interface ICrewJobService
 /// CRW2. A vendor person reads only the jobs offered to the company of their own crew relationship, and only the ones their role may see (a technician sees the jobs assigned to them). Whether
 /// the company or the worker may be offered work at all is the vendor rules (<see cref="VendorRules"/>); the job's own state, the property approval and who may act are <see cref="CrewJobRules"/>.
 /// Every change is checked here against what the person was shown, repeated in SQL against the company, audited with codes only, and answered with the refreshed queue. The work order
-/// fact is never changed. A property-team reply is seeded; the property side of the conversation is built in CRW4.
+/// fact is never changed. The property team writes back by publishing to the job (C9).
 /// </summary>
 public sealed class CrewJobService(ICrewJobStore store, IVendorService vendors, IAuditLog audit, IClock clock) : ICrewJobService
 {
@@ -71,7 +71,8 @@ public sealed class CrewJobService(ICrewJobStore store, IVendorService vendors, 
         if (errors.Count > 0) throw ApiException.Invalid(errors: errors);
         var ctx = await LoadAsync(user, relationshipId, ct);
         var job = Find(ctx, jobId);
-        var block = CrewJobRules.AskBlock(ctx.Company.RoleCode, job.AssignedToYou, job.State);
+        var block = CrewJobRules.AskBlock(ctx.Company.RoleCode, job.AssignedToYou, job.State)
+            ?? PublicationRules.VendorAskProblem(ctx.Rows.Messages.Where(m => m.JobId == jobId).Select(m => (m.SideCode == "PROPERTY", m.CreatedAtUtc)));
         if (block is not null) throw ApiException.Conflict(block);
         var sender = ctx.Company.You?.GivenName ?? ctx.Company.RoleName;
         if (!await store.AskAsync(user.Id, relationshipId, jobId, sender, request.Topic!, CrewJobRules.CleanNote(request.Note), clock.UtcNow, ct)) throw ApiException.Conflict("This job has already changed. Reload and check its state.");
@@ -116,7 +117,8 @@ public sealed class CrewJobService(ICrewJobStore store, IVendorService vendors, 
             var decline = CrewJobRules.DeclineBlock(role, yours, state);
             var visit = CrewFieldRules.VisitState(j.VisitStatusCode);
             var assign = CrewJobRules.AssignBlock(role, state, approved, visit != CrewFieldRules.NotStarted);
-            var ask = CrewJobRules.AskBlock(role, yours, state);
+            var said = messages[j.PublicId].Select(m => (FromStaff: m.SideCode == "PROPERTY", AtUtc: DateTime.SpecifyKind(m.CreatedAtUtc, DateTimeKind.Utc))).ToList();
+            var ask = CrewJobRules.AskBlock(role, yours, state) ?? PublicationRules.VendorAskProblem(said);
             result.Add(new CrewJobData(
                 j.PublicId, j.WorkOrderCode, j.PropertyName, j.UnitCode, j.CategoryCode, Title(j.CategoryCode), j.PriorityCode, j.Summary,
                 DateOnly.FromDateTime(j.WindowDate), j.WindowCode, CrewJobRules.WindowTitle(j.WindowCode), until, state, CrewJobRules.StateLabel(state),
@@ -125,7 +127,8 @@ public sealed class CrewJobService(ICrewJobStore store, IVendorService vendors, 
                 state == CrewJobRules.Offered && accept is null, state == CrewJobRules.Offered ? accept : null,
                 state == CrewJobRules.Offered && decline is null, assign is null, assign, ask is null, ask,
                 visit, CrewFieldRules.FieldLabel(visit, j.VisitExceptionCode), CrewFieldRules.WorkBlock(state, yours, ctx.Company.BlockReason) is null,
-                messages[j.PublicId].Select(m => new CrewJobMessageData(m.SideCode, m.SenderGivenName, m.QuestionCode, CrewJobRules.QuestionTitle(m.QuestionCode), m.Note, DateTime.SpecifyKind(m.CreatedAtUtc, DateTimeKind.Utc))).ToList()));
+                messages[j.PublicId].Select(m => new CrewJobMessageData(m.SideCode, m.SenderGivenName, m.QuestionCode, CrewJobRules.QuestionTitle(m.QuestionCode), m.Note, DateTime.SpecifyKind(m.CreatedAtUtc, DateTimeKind.Utc))).ToList(),
+                PublicationRules.ReplyNote(PublicationRules.OldestWaiting(said), clock.UtcNow)));
         }
         return result;
     }

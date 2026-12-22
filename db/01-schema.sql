@@ -5833,5 +5833,34 @@ IF OBJECT_ID(N'app.DecisionEvent',N'U') IS NULL CREATE TABLE app.DecisionEvent(
  CONSTRAINT CK_DecisionEvent_Kind CHECK(KindCode IN(N'ASKED',N'RETURNED',N'ANSWERED',N'DECIDED',N'WITHDRAWN',N'REVIEWED')));
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DecisionEvent_Request' AND object_id=OBJECT_ID(N'app.DecisionEvent')) CREATE INDEX IX_DecisionEvent_Request ON app.DecisionEvent(DecisionRequestKey);
 GO
+/* Collaboration C9: what staff publish to a vendor job, a university package or an ownership vehicle, and the questions and answers under an owner publication.
+   Nothing is shared by default; a withdrawal is kept. ContentJson is a frozen copy of an approved snapshot. */
+IF OBJECT_ID(N'app.Publication',N'U') IS NULL CREATE TABLE app.Publication(
+ PublicationKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), KindCode NVARCHAR(20) NOT NULL,
+ CrewJobKey BIGINT NULL, ConnectPackageKey BIGINT NULL, OwnershipVehicleKey BIGINT NULL,
+ Title NVARCHAR(160) NULL, BodyText NVARCHAR(1000) NOT NULL, ContentJson NVARCHAR(MAX) NULL, AsOfDate DATE NULL, ReplyByDate DATE NULL,
+ PublishedByUserKey BIGINT NOT NULL, PublishedAtUtc DATETIME2(3) NOT NULL, WithdrawnByUserKey BIGINT NULL, WithdrawnAtUtc DATETIME2(3) NULL,
+ AcknowledgedByUserKey BIGINT NULL, AcknowledgedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_Publication_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Publication_CrewJob FOREIGN KEY(CrewJobKey) REFERENCES app.CrewJob(CrewJobKey),
+ CONSTRAINT FK_Publication_Package FOREIGN KEY(ConnectPackageKey) REFERENCES app.ConnectPackage(ConnectPackageKey),
+ CONSTRAINT FK_Publication_Vehicle FOREIGN KEY(OwnershipVehicleKey) REFERENCES dw.DimOwnershipVehicle(OwnershipVehicleKey),
+ CONSTRAINT FK_Publication_PublishedBy FOREIGN KEY(PublishedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Publication_WithdrawnBy FOREIGN KEY(WithdrawnByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Publication_AcknowledgedBy FOREIGN KEY(AcknowledgedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Publication_Target CHECK((KindCode=N'CREW_JOB' AND CrewJobKey IS NOT NULL AND ConnectPackageKey IS NULL AND OwnershipVehicleKey IS NULL)
+   OR (KindCode=N'CONNECT_PACKAGE' AND ConnectPackageKey IS NOT NULL AND CrewJobKey IS NULL AND OwnershipVehicleKey IS NULL)
+   OR (KindCode=N'OWNER' AND OwnershipVehicleKey IS NOT NULL AND CrewJobKey IS NULL AND ConnectPackageKey IS NULL)),
+ CONSTRAINT CK_Publication_Json CHECK(ContentJson IS NULL OR ISJSON(ContentJson)=1));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Publication_CrewJob' AND object_id=OBJECT_ID(N'app.Publication')) CREATE INDEX IX_Publication_CrewJob ON app.Publication(CrewJobKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Publication_Package' AND object_id=OBJECT_ID(N'app.Publication')) CREATE INDEX IX_Publication_Package ON app.Publication(ConnectPackageKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Publication_Vehicle' AND object_id=OBJECT_ID(N'app.Publication')) CREATE INDEX IX_Publication_Vehicle ON app.Publication(OwnershipVehicleKey);
+IF OBJECT_ID(N'app.PublicationNote',N'U') IS NULL CREATE TABLE app.PublicationNote(
+ PublicationNoteKey BIGINT IDENTITY PRIMARY KEY, PublicationKey BIGINT NOT NULL, SideCode NVARCHAR(8) NOT NULL, AuthorUserKey BIGINT NOT NULL, NoteText NVARCHAR(500) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_PublicationNote_Publication FOREIGN KEY(PublicationKey) REFERENCES app.Publication(PublicationKey),
+ CONSTRAINT FK_PublicationNote_Author FOREIGN KEY(AuthorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_PublicationNote_Side CHECK(SideCode IN(N'OWNER',N'CAMPUS')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_PublicationNote_Publication' AND object_id=OBJECT_ID(N'app.PublicationNote')) CREATE INDEX IX_PublicationNote_Publication ON app.PublicationNote(PublicationKey);
+GO
 SET NOEXEC OFF;
 GO

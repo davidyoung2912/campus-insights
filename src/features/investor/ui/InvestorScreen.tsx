@@ -1,3 +1,4 @@
+import { OwnerShared } from './OwnerShared'
 import { PiggyBank } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
@@ -13,6 +14,7 @@ export default function InvestorScreen() {
     <>
       <PageHeader title="Ownership" subtext="Capital and distributions" icon={PiggyBank} />
       <div className="page">
+        <OwnerShared />
         <DashboardBody exportPage="investor" result={result} label="ownership reporting" />
       </div>
     </>

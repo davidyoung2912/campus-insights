@@ -35,12 +35,20 @@ internal static class ThreadShared
             """,
         ThreadSubjects.CrewJob => """
             SELECT m.SenderGivenName AS FromName, CAST(CASE WHEN m.SideCode = N'PROPERTY' THEN 1 ELSE 0 END AS BIT) AS FromStaff, m.QuestionCode AS Topic, m.Note AS Text, m.CreatedAtUtc AS AtUtc
-            FROM app.CrewJobMessage m JOIN app.CrewJob j ON j.CrewJobKey = m.CrewJobKey WHERE j.PublicId = @id ORDER BY m.CrewJobMessageKey
+            FROM app.CrewJobMessage m JOIN app.CrewJob j ON j.CrewJobKey = m.CrewJobKey WHERE j.PublicId = @id
+            UNION ALL
+            SELECT N'Campus staff', CAST(1 AS BIT), NULL, CASE WHEN x.WithdrawnAtUtc IS NULL THEN x.BodyText ELSE N'(withdrawn)' END, x.PublishedAtUtc
+            FROM app.Publication x JOIN app.CrewJob j ON j.CrewJobKey = x.CrewJobKey WHERE j.PublicId = @id
+            ORDER BY AtUtc
             """,
         ThreadSubjects.ConnectPackage => """
             SELECT CASE WHEN m.SideCode = N'CAMPUS' THEN N'Campus staff' ELSE N'Partner' END AS FromName, CAST(CASE WHEN m.SideCode = N'CAMPUS' THEN 1 ELSE 0 END AS BIT) AS FromStaff,
               CAST(NULL AS NVARCHAR(150)) AS Topic, m.NoteText AS Text, m.CreatedAtUtc AS AtUtc
-            FROM app.ConnectComment m JOIN app.ConnectPackage k ON k.ConnectPackageKey = m.ConnectPackageKey WHERE k.PublicId = @id ORDER BY m.CreatedAtUtc, m.ConnectCommentKey
+            FROM app.ConnectComment m JOIN app.ConnectPackage k ON k.ConnectPackageKey = m.ConnectPackageKey WHERE k.PublicId = @id
+            UNION ALL
+            SELECT N'Campus staff', CAST(1 AS BIT), NULL, CASE WHEN x.WithdrawnAtUtc IS NULL THEN x.BodyText ELSE N'(withdrawn)' END, x.PublishedAtUtc
+            FROM app.Publication x JOIN app.ConnectPackage k ON k.ConnectPackageKey = x.ConnectPackageKey WHERE k.PublicId = @id
+            ORDER BY AtUtc
             """,
         // Application messages reach a lead the way the consultant's desk matches them: the same email at the same property.
         ThreadSubjects.LeasingLead => """

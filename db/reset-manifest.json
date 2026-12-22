@@ -438,6 +438,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/108-c9-shared.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

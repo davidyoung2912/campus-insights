@@ -26,7 +26,7 @@ public static class CrewJobRules
 
     public static string QuestionTitle(string code) => code switch
     {
-        "ACCESS" => "Access to the place", "SCOPE" => "What the job covers", "TIMING" => "The time window", "PARTS" => "Parts or materials", "OTHER" => "Something else", "REPLY" => "Reply", _ => code,
+        "ACCESS" => "Access to the place", "SCOPE" => "What the job covers", "TIMING" => "The time window", "PARTS" => "Parts or materials", "OTHER" => "Something else", "REPLY" => "Reply", "UPDATE" => "Update", _ => code,
     };
 
     public static string WindowTitle(string code) => code switch { "MORNING" => "Morning", "AFTERNOON" => "Afternoon", "ANYTIME" => "Any time that day", _ => code };

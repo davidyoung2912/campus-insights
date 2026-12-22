@@ -12,6 +12,9 @@ public sealed class ConnectCommentRow
     public Guid? ReplyToId { get; set; }
     public string Note { get; set; } = "";
     public DateTime CreatedAtUtc { get; set; }
+    /// <summary>A Campus publication on the package (C9) rather than a comment; a withdrawn one answers nothing.</summary>
+    public bool Published { get; set; }
+    public bool Withdrawn { get; set; }
 }
 
 public sealed class ConnectAccessEventRow
@@ -47,13 +50,21 @@ public sealed class DapperConnectRoomStore(IDbConnectionFactory db) : IConnectRo
         var ids = agreementIds.Distinct().ToArray();
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<ConnectCommentRow>(new CommandDefinition("""
-            SELECT ca.PublicId AS AgreementId, k.PublicId AS PackageId, m.PublicId AS Id, m.SideCode AS Side, r.PublicId AS ReplyToId, m.NoteText AS Note, m.CreatedAtUtc
+            SELECT ca.PublicId AS AgreementId, k.PublicId AS PackageId, m.PublicId AS Id, m.SideCode AS Side, r.PublicId AS ReplyToId, m.NoteText AS Note, m.CreatedAtUtc, CAST(0 AS BIT) AS Published, CAST(0 AS BIT) AS Withdrawn
             FROM app.ConnectComment m
             JOIN app.ConnectPackage k ON k.ConnectPackageKey = m.ConnectPackageKey
             JOIN app.ConnectAgreement ca ON ca.ConnectAgreementKey = k.ConnectAgreementKey
             LEFT JOIN app.ConnectComment r ON r.ConnectCommentKey = m.ReplyToCommentKey
             WHERE ca.PublicId IN @ids AND k.StatusCode = N'APPROVED'
-            ORDER BY m.CreatedAtUtc, m.ConnectCommentKey
+            UNION ALL
+            SELECT ca.PublicId, k.PublicId, x.PublicId, N'CAMPUS', NULL,
+              CASE WHEN x.WithdrawnAtUtc IS NOT NULL THEN N'(withdrawn)' WHEN x.ReplyByDate IS NULL THEN x.BodyText ELSE CONCAT(x.BodyText, N' Please reply by ', FORMAT(x.ReplyByDate, N'd MMM', N'en-GB'), N'.') END,
+              x.PublishedAtUtc, CAST(1 AS BIT), CAST(CASE WHEN x.WithdrawnAtUtc IS NULL THEN 0 ELSE 1 END AS BIT)
+            FROM app.Publication x
+            JOIN app.ConnectPackage k ON k.ConnectPackageKey = x.ConnectPackageKey
+            JOIN app.ConnectAgreement ca ON ca.ConnectAgreementKey = k.ConnectAgreementKey
+            WHERE ca.PublicId IN @ids AND k.StatusCode = N'APPROVED'
+            ORDER BY CreatedAtUtc
             """, new { ids }, cancellationToken: ct))).ToList();
     }
 
@@ -72,6 +83,7 @@ public sealed class DapperConnectRoomStore(IDbConnectionFactory db) : IConnectRo
             SELECT COUNT(*) FROM app.ConnectComment m
             WHERE m.ConnectPackageKey = @pkey AND m.SideCode = N'PARTNER'
               AND NOT EXISTS (SELECT 1 FROM app.ConnectComment r WHERE r.ReplyToCommentKey = m.ConnectCommentKey)
+              AND NOT EXISTS (SELECT 1 FROM app.Publication x WHERE x.ConnectPackageKey = m.ConnectPackageKey AND x.WithdrawnAtUtc IS NULL AND x.PublishedAtUtc > m.CreatedAtUtc)
             """, new { pkey = pk.PackageKey }, tx, cancellationToken: ct));
         if (ConnectRoomRules.CommentProblem(waiting) is not null) return PartnerResult.Conflict;
         await c.ExecuteAsync(new CommandDefinition("""
