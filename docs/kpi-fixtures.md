@@ -2180,3 +2180,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 113. Stores, turn materials and warranties (V4k)
 
 `SupplyChainReviewTests`: 9 on hand at 4 a week is 2.2 weeks; counted 5 is 4 missing; a repair of 500 with 200 claimed and cover running is 300 missed, none once cover ended.
+
+## 114. Campus intelligence (V4l)
+
+`CampusSignalReviewTests`: 15,000 expected is a large event (untuned); 270 deposits of 1,000 admitted against 360 a year before is down nine points.

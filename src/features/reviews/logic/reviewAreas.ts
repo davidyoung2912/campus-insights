@@ -1,6 +1,6 @@
 /** The list of reviews, grouped so it stays usable as it grows. A code with no area here is listed under Other. */
 const AREAS: readonly { title: string; codes: readonly string[] }[] = [
-  { title: 'Leasing and market', codes: ['leads', 'renewals', 'shortstays', 'screening', 'changes', 'market', 'experience', 'reputation'] },
+  { title: 'Leasing and market', codes: ['leads', 'renewals', 'shortstays', 'screening', 'changes', 'market', 'experience', 'reputation', 'campus'] },
   { title: 'Money and capital', codes: ['assurance', 'payments', 'addons', 'contracts', 'capital', 'close', 'tax', 'cash', 'deals', 'agreements', 'openings', 'fees', 'supplychain'] },
   { title: 'Residents and buildings', codes: ['movedays', 'assignments', 'deposits', 'utilities', 'energy', 'condition', 'requests', 'programmes', 'network', 'access'] },
   { title: 'People and risk', codes: ['people', 'risk', 'emergencies', 'licences', 'conduct', 'accommodations', 'sharedservices', 'controls'] },

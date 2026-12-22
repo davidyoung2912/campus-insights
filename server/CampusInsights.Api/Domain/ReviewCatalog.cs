@@ -82,6 +82,7 @@ public static class ReviewCatalog
         new("sharedservices", "Head office and shared services", "What work is done where, how long it takes and what comes back", PermissionCodes.OperationsRead),
         new("controls", "Controls and internal audit", "What was tested, what failed and when it will be fixed", PermissionCodes.ControlsRead),
         new("supplychain", "Stores, turn materials and warranties", "Stock, suppliers, turn kits, warranties and what work is waiting on", PermissionCodes.OperationsRead),
+        new("campus", "Campus intelligence", "Campus dates, housing rules, access, events and admissions signals", PermissionCodes.PortfolioRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -444,6 +445,20 @@ public static class ReviewCatalog
         Move("supplychain", "close-booking", "Mark returned", PermissionCodes.SupplyWork, "TOOL_BOOKING", Open, ReviewStatus.Done),
         Create("supplychain", "build-turn-order", "Ask for the turn order", PermissionCodes.SupplyWork, "TURN_ORDER", ReviewStatus.Pending, Text("title", "What it covers"), Number("amount", "Kits", 1, 100000), Date("targetDate", "Order by")),
         .. Decision("supplychain", "turn-order", PermissionCodes.SupplyApprove, "TURN_ORDER"),
+
+        Create("campus", "add-event", "Add an event", PermissionCodes.ActionsWrite, "CAMPUS_EVENT_ADDED", ReviewStatus.Done, Text("title", "What the event is"), Date("targetDate", "On")),
+        About("campus", "plan-event-cover", "Plan staffing and parking", PermissionCodes.ActionsWrite, "EVENT_COVER", ReviewStatus.Open, Text("note", "Staff, patrols and parking")),
+        Move("campus", "close-event-cover", "Mark covered", PermissionCodes.ActionsWrite, "EVENT_COVER", Open, ReviewStatus.Done),
+        About("campus", "hold-works", "Hold works and tours", PermissionCodes.ActionsWrite, "WORKS_HOLD", ReviewStatus.Done),
+        About("campus", "brief-property", "Brief the property", PermissionCodes.ActionsWrite, "PROPERTY_BRIEF", ReviewStatus.Done, Text("note", "What to expect")),
+        About("campus", "assess-change", "Assess the rule change", PermissionCodes.ActionsWrite, "RULE_CHANGE_ASSESSMENT", ReviewStatus.Done, Choice("choice", "Effect", "MORE_DEMAND", "LESS_DEMAND", "LITTLE_EFFECT"), Text("note", "Why")),
+        About("campus", "feed-scenario", "Note it for a forecast scenario", PermissionCodes.ActionsWrite, "SCENARIO_FEED", ReviewStatus.Done, Number("amount", "Students", 0, 100000)),
+        About("campus", "plan-marketing", "Plan admissions marketing", PermissionCodes.MarketWork, "CAMPUS_MARKETING", ReviewStatus.Open, Date("targetDate", "Start")),
+        Move("campus", "close-marketing", "Mark started", PermissionCodes.MarketWork, "CAMPUS_MARKETING", Open, ReviewStatus.Done),
+        About("campus", "log-visit", "Log a campus visit", PermissionCodes.ActionsWrite, "CAMPUS_VISIT", ReviewStatus.Done, Text("note", "Who was met, by role")) with { KeepSubject = false },
+        About("campus", "raise-transport", "Raise with the university", PermissionCodes.ActionsWrite, "TRANSPORT_ISSUE", ReviewStatus.Open, Text("note", "The issue")),
+        Move("campus", "close-transport", "Record the answer", PermissionCodes.ActionsWrite, "TRANSPORT_ISSUE", Open, ReviewStatus.Done, Text("note", "What was agreed")),
+        About("campus", "change-timetable", "Ask for a timetable change", PermissionCodes.ActionsWrite, "TIMETABLE_CHANGE", ReviewStatus.Done, Text("note", "The change")),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

@@ -177,3 +177,5 @@ Shared services (`dw.FactServiceWork`, `FactWorkStep`, `FactTeamQueue`): team an
 Controls (`dw.FactControl`, `FactControlTest`, `FactControlFinding`): restricted. Invented controls and counts; no person is named.
 
 Stores and suppliers (`dw.FactStockItem`, `FactSupplierOrder`, `FactTurnKit`, `FactWarrantyCover`, `FactToolAsset`, `FactToolOutage`, `FactWaitingWork`): parts, invented suppliers and counts. No person is named.
+
+Campus intelligence (`dw.FactCampusDate`, `FactHousingRule`, `FactAdmissionSignal`, `FactCampusBedYear`, `FactShuttleDay`, `FactShuttleHour`, `FactPropertyAccess`, `FactCampusEvent`, `FactCampusSafetyMonth`): campus and property level only. Nothing identifies or tracks a student.

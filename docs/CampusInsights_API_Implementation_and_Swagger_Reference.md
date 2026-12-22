@@ -2070,3 +2070,5 @@ Conversations use `/threads` with subject `INCIDENT`. Starting values (untuned):
 `controls` (`CONTROLS.READ`; `GET /dashboards/controls`): restricted by `CONTROLS.READ`; work needs `CONTROLS.WORK` and a fix is signed off by a second person with `CONTROLS.SIGN`.
 
 `supplychain` (`OPERATIONS.READ`; `GET /dashboards/supplychain`): every action needs `SUPPLY.WORK`; count adjustments, bulk buys and turn orders are approved by a second person with `SUPPLY.APPROVE`.
+
+`campus` (`PORTFOLIO.READ`; `GET /dashboards/campus`): planning and records need `ACTIONS.WRITE`; admissions marketing needs `MARKET.WORK`.

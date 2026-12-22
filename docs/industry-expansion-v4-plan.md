@@ -15,7 +15,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5 and 9). This 
 | V4i | E29 Head office and shared services | `sharedservices` | built; front end checked, C# and SQL not run |
 | V4j | E30 Controls and internal audit | `controls` | built; front end checked, C# and SQL not run |
 | V4k | E31 Stores, turn materials, equipment and warranties | `supplychain` | built; front end checked, C# and SQL not run |
-| V4l | E32 Campus intelligence | `campus` | to do |
+| V4l | E32 Campus intelligence | `campus` | built; front end checked, C# and SQL not run |
 | V4m | Exception rules; screens in other apps | | to do |
 | V4n | Deep pass: tools, Winston entries, introductions, demo lines, hub events | | to do, after your database step, `dotnet` run and a look |
 

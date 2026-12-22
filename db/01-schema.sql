@@ -5734,5 +5734,43 @@ IF OBJECT_ID(N'dw.FactWaitingWork',N'U') IS NULL CREATE TABLE dw.FactWaitingWork
  CONSTRAINT FK_WaitingWork_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT CK_WaitingWork_Cause CHECK(CauseCode IN(N'NOT_STOCKED',N'RUN_OUT',N'LATE_DELIVERY',N'WRONG_PART')));
 GO
+/* CAMPUS INTELLIGENCE (industry expansion V4l, E32). Invented campus dates, housing rules, admissions signals, beds, shuttle service, walk and ride times, large events and coded area safety counts. Nothing identifies or tracks a student. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactCampusDate',N'U') IS NULL CREATE TABLE dw.FactCampusDate(
+ CampusDateKey BIGINT IDENTITY PRIMARY KEY, CampusKey BIGINT NOT NULL, KindCode NVARCHAR(12) NOT NULL, FromDate DATE NOT NULL, ToDate DATE NOT NULL,
+ CONSTRAINT FK_CampusDate_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey),
+ CONSTRAINT CK_CampusDate_Kind CHECK(KindCode IN(N'TERM',N'EXAM',N'BREAK',N'ORIENTATION',N'AID')),
+ CONSTRAINT CK_CampusDate_Order CHECK(ToDate>=FromDate));
+IF OBJECT_ID(N'dw.FactHousingRule',N'U') IS NULL CREATE TABLE dw.FactHousingRule(
+ HousingRuleKey BIGINT IDENTITY PRIMARY KEY, RuleCode NVARCHAR(30) NOT NULL, CampusKey BIGINT NOT NULL, AnnouncedDate DATE NOT NULL, EffectiveFallYear INT NOT NULL, LiveOnThroughYear TINYINT NOT NULL, StudentsAffected INT NOT NULL,
+ CONSTRAINT UQ_HousingRule_Code UNIQUE(RuleCode),
+ CONSTRAINT FK_HousingRule_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+IF OBJECT_ID(N'dw.FactAdmissionSignal',N'U') IS NULL CREATE TABLE dw.FactAdmissionSignal(
+ AdmissionSignalKey BIGINT IDENTITY PRIMARY KEY, CampusKey BIGINT NOT NULL, FallYear INT NOT NULL, AsOfDate DATE NOT NULL, Admitted INT NOT NULL, Deposited INT NOT NULL, Housed INT NOT NULL,
+ CONSTRAINT UQ_AdmissionSignal UNIQUE(CampusKey,FallYear,AsOfDate),
+ CONSTRAINT FK_AdmissionSignal_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+IF OBJECT_ID(N'dw.FactCampusBedYear',N'U') IS NULL CREATE TABLE dw.FactCampusBedYear(
+ CampusBedYearKey BIGINT IDENTITY PRIMARY KEY, CampusKey BIGINT NOT NULL, FallYear INT NOT NULL, OnCampusBeds INT NOT NULL, PrivateBeds INT NOT NULL,
+ CONSTRAINT UQ_CampusBedYear UNIQUE(CampusKey,FallYear),
+ CONSTRAINT FK_CampusBedYear_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+IF OBJECT_ID(N'dw.FactShuttleDay',N'U') IS NULL CREATE TABLE dw.FactShuttleDay(
+ ShuttleDayKey BIGINT IDENTITY PRIMARY KEY, CampusKey BIGINT NOT NULL, RouteCode NVARCHAR(10) NOT NULL, ServiceDate DATE NOT NULL, OnTimeShare DECIMAL(5,4) NOT NULL, Riders INT NOT NULL, Capacity INT NOT NULL,
+ CONSTRAINT UQ_ShuttleDay UNIQUE(CampusKey,RouteCode,ServiceDate),
+ CONSTRAINT FK_ShuttleDay_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+IF OBJECT_ID(N'dw.FactShuttleHour',N'U') IS NULL CREATE TABLE dw.FactShuttleHour(
+ ShuttleHourKey BIGINT IDENTITY PRIMARY KEY, CampusKey BIGINT NOT NULL, WeekdayNumber TINYINT NOT NULL, HourNumber TINYINT NOT NULL, Riders INT NOT NULL,
+ CONSTRAINT UQ_ShuttleHour UNIQUE(CampusKey,WeekdayNumber,HourNumber),
+ CONSTRAINT FK_ShuttleHour_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+IF OBJECT_ID(N'dw.FactPropertyAccess',N'U') IS NULL CREATE TABLE dw.FactPropertyAccess(
+ PropertyKey BIGINT NOT NULL PRIMARY KEY, WalkMinutes INT NOT NULL, RideMinutes INT NOT NULL, MonthlyRent DECIMAL(19,4) NOT NULL, PlanX INT NOT NULL, PlanY INT NOT NULL,
+ CONSTRAINT FK_PropertyAccess_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactCampusEvent',N'U') IS NULL CREATE TABLE dw.FactCampusEvent(
+ CampusEventKey BIGINT IDENTITY PRIMARY KEY, EventCode NVARCHAR(30) NOT NULL, CampusKey BIGINT NOT NULL, EventName NVARCHAR(60) NOT NULL, EventDate DATE NOT NULL, ExpectedCrowd INT NOT NULL, ParkingLevel TINYINT NOT NULL, NoiseLevel TINYINT NOT NULL,
+ CONSTRAINT UQ_CampusEvent_Code UNIQUE(EventCode),
+ CONSTRAINT FK_CampusEvent_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+IF OBJECT_ID(N'dw.FactCampusSafetyMonth',N'U') IS NULL CREATE TABLE dw.FactCampusSafetyMonth(
+ CampusSafetyMonthKey BIGINT IDENTITY PRIMARY KEY, CampusKey BIGINT NOT NULL, MonthStartDate DATE NOT NULL, ReportCount INT NOT NULL,
+ CONSTRAINT UQ_CampusSafetyMonth UNIQUE(CampusKey,MonthStartDate),
+ CONSTRAINT FK_CampusSafetyMonth_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+GO
 SET NOEXEC OFF;
 GO
