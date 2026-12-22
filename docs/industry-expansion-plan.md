@@ -15,6 +15,8 @@ Date: 2026-12-08, third round. Nothing here is built. Everything stays synthetic
 
 **What the third round changed.** It reads this plan beside `docs/collaboration-requirements-plan.md` (then in its second round; now its third, which adds simulated Slack). It adds eight domains (E25 to E32), four chart forms and a new layer of capabilities (section 7).
 
+**Revised 2026-12-22: which app does what.** The plan had put every screen in Campus Insights. Each domain now has an **App** line (section 4, rule in section 3.4), checked against the other apps' API paths, tables and code map, not screen by screen. H6 and H7 are corrected. The combined order with the collaboration plan is unchanged.
+
 **Decided 2026-12-08 by you:** breadth comes before a single end-to-end story; the living simulation runs in the current demonstration database; the two weakest domains (E31, E32) are strengthened rather than cut.
 
 ## 1. Summary
@@ -51,8 +53,8 @@ What the public commentary says is pressing: rent growth has slowed while insura
 | H3 | No server builder or feature screen starts a chart as area, stacked columns, stacked area, bars, donut, heat map, treemap, bullet, slope, small charts or profile (the gallery's samples aside). People meet them only by switching views. | `server/CampusInsights.Api/Services`, `Metrics`; `src/features` | Half the chart library is effectively hidden |
 | H4 | 25 chart kinds, 8 of them special forms drawn from `low`, `high` and `y` on a point | `src/shared/widgets/logic/chart.ts:6`, `forms.ts:8` | New forms need a few more point fields (size, group, quartiles) |
 | H5 | Eight reviews, each a catalogue entry, builder and loader. The loader file is already 815 lines. | `Domain/ReviewCatalog.cs:44-54`, `Data/ReviewStore.cs` | The pattern scales if the loader is split by domain |
-| H6 | Nothing records: screening results, lease cancellations or transfers, room assignment, deposits, payment returns, parking or other add-ons, summer bookings, property tax, bank balances, deals, management fees, weather events, permits, furniture, resident requests, events, public reviews, conduct, accommodations, network or access | `db/01-schema.sql` table list | These are domains E1 to E24 |
-| H7 | Prospects, lead events and renewal events are read-only facts. No app table holds a follow-up or a renewal offer a person made. | `db/01-schema.sql:273`, `:282`, `:357` | The two largest revenue activities are measured and cannot be worked (E25, E26) |
+| H6 | Partly recorded in other apps: application identity and documents (Leasing), deposits and deductions, arrival slots, inspections, resident requests, events, amenity booking (Living), guarantor records (Family). Nothing records: screening results for staff, lease cancellations or transfers, room assignment, payment returns, parking or other add-ons, summer bookings, property tax, bank balances, deals, management fees, weather events, permits, furniture, public reviews, accommodations, network or door faults | `db/01-schema.sql` table list | These domains are E1 to E24; extend what exists rather than add a second record |
+| H7 | Warehouse lead and renewal events are read-only facts. Follow-up is already recorded for Leasing's own website leads (`app.LeasingLead`, `app.LeasingLeadWork`), and renewal answers for Living residents (`app.ResidentRenewalOffer`, seeded). No staff screen makes a renewal offer, and these records are separate from the warehouse figures | `db/01-schema.sql`, `/leasing/team/*`, `/living/renewal/*` | E25 mostly extends Leasing; E26 adds the staff half. How they reconcile with the warehouse measures must be settled in design |
 | H8 | Nothing checks one lease against its charges and receipts; checks are totals | `dw.FactLeaseChargeSchedule` (`db/01-schema.sql:346`), `db/02-verify.sql:156-170` | Money missed on a single lease cannot be found (E28) |
 | H9 | The demonstration date is one value for everyone, moving through data seeded in advance to 30 September 2027. Decisions change nothing. | `Domain/Clock.cs:16-24` | A good decision and a bad one look the same a month later (V7) |
 | H10 | The demonstration date is held in memory only | `Domain/Clock.cs:22-24` | Once decisions change data, a restart would leave the data and the date disagreeing |
@@ -86,6 +88,17 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 | **Planners** | Tool drawer entries: `hold-sell`, `appeal-worth`, `summer-plan`, `move-weekend`, `deposit-clock`, `cash-13week`, `addon-price`, `penalty-exposure` | Read-only, as `ToolService` is tested to be |
 | **Winston** | Page entries, briefing items and confirm-first proposals for the new reviews | Same nine read-only tools |
 
+### 3.4 Which app does what
+
+| Rule | Detail |
+|---|---|
+| Staff who manage the portfolio work in Insights | Reviews, charts, approvals and money decisions |
+| Site and leasing staff keep their existing desks | Living staff screens and Leasing team screens are extended, not rebuilt in Insights |
+| Residents, families, prospects, vendors and universities act only in their own app | On their own records, through that product's endpoints and audience check |
+| One database and API | One record per thing: the outside app and Insights read and write the same table |
+| Outside apps get no portfolio charts | Charts in section 4 are Insights charts unless an App line says otherwise |
+| Proposed apps (Capital, Projects, Talent, Marketplace, Safety) | No accounts or server yet, so their domains are built in Insights and can move later |
+
 ## 4. Proposals: 32 data domains
 
 "Do" lists what a person can do; items with money or a resident effect need a second person. "Warn" lists exception rule kinds. Stories are proposed seed profiles on existing property codes. Chart forms marked * are new (section 5).
@@ -93,6 +106,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 ### Batch A (V2): protect leases and revenue
 
 #### E1. Screening and guarantors
+- **App:** Leasing: applicants send requested documents (the application workspace already takes identity, documents and parties). Family: guarantor status (exists). Insights: record results, approve exceptions, charts.
 - **Data:** application checks by type and result, document verification flags, guarantor requirement and status, review time. Codes only.
 - **Charts:** applications to approved flow [SANKEY]; days to clear by property [BOXPLOT*]; flag rate by week [CONTROL]; flag types [PARETO]; guarantor status by property [STACKED_BAR]
 - **Do:** request a document; record a verification result; escalate a suspected forgery; approve a guarantor exception
@@ -101,6 +115,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **Guard:** the app records checks a person made. It never scores or declines an applicant.
 
 #### E2. Lease changes: cancellations, no-shows, transfers, relets, early termination
+- **App:** Living: confirm arrival, ask to cancel or transfer (renewal already records a wish to transfer). Insights: offer, approve, reopen the bed, charts.
 - **Data:** change events with reason code, effective date, rent lost and recovered; expected-arrival confirmations.
 - **Charts:** share of signed leases still in place by week [SURVIVAL*]; signed to occupied bridge [WATERFALL]; cancellation reasons [DIVERGING*]; changes by day [CALENDAR]; gross and net leases [AREA]
 - **Do:** record a cancellation request; offer a relet or transfer; approve a release or fee waiver; confirm arrival; reopen the bed for sale
@@ -108,6 +123,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** leasing, property, finance, regional. **Story:** E-004 loses signed leases to new supply.
 
 #### E3. Room assignment and roommate matching
+- **App:** Living: preferences, group requests, room change requests (roommate sharing and agreement exist). Insights: assign, hold, matching, charts.
 - **Data:** bed assignments, coded preferences, group requests, unit fill, room change requests.
 - **Charts:** every bed in a building [ROOMBOARD*]; units by beds filled [WAFFLE*]; unfilled beds by floor plan [STACK]; preference match against room changes [SCATTER]; fill over weeks [STACKED_AREA]
 - **Do:** assign or swap a bed; hold a unit; approve a room change; run a proposed matching and accept rows
@@ -116,6 +132,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **Guard:** preferences exclude protected characteristics; matching is a visible rule.
 
 #### E4. Security deposits and disposition
+- **App:** Living: read the statement and dispute a line (move-out deductions with acknowledgement and dispute exist). Family: the payer sees it where consent allows. Insights: build, approve and refund on the existing `app.ResidentDeposit` records, not new ones.
 - **Data:** deposits held, move-out date, jurisdiction deadline, deductions by code, refunds, disputes.
 - **Charts:** days from move-out to return [HISTOGRAM*]; open statements against deadline [TIMELINE]; deposit to refund bridge [WATERFALL]; deduction types [DONUT]; dispute rate by property [DUMBBELL*]
 - **Do:** build an itemised statement; approve deductions; issue a refund record; open and resolve a dispute
@@ -123,6 +140,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** property, finance, legal. **Story:** C-003 slow turns push statements past deadline.
 
 #### E5. Payments and cash timing
+- **App:** Living: autopay enrolment. Family: payer autopay, reminders and payment history (exist). Insights: drives, fees, plans, charts.
 - **Data:** method, autopay enrolment, returned payments, processing cost, financial aid disbursement dates by campus.
 - **Charts:** cash by day against aid dates [LINE]; autopay adoption against late share [BUBBLE*]; payment method mix [MARIMEKKO*]; returns by weekday and hour [PUNCHCARD*]; autopay against target [BULLET]
 - **Do:** start an autopay drive; apply or waive a returned-payment fee; set a payment plan around an aid date; block a failed method
@@ -130,6 +148,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** finance, property.
 
 #### E6. Add-on revenue: parking, pets, furniture, storage, amenities
+- **App:** Living: request a space or item, join a waitlist (amenity booking and waitlist exist; parking, pets, furniture and storage do not). Insights: inventory, allocation, price, billing, charts.
 - **Data:** inventory (spaces, lockers, furniture sets), allocations, price, waitlist, unbilled use.
 - **Charts:** revenue per bed by add-on and property [MARIMEKKO*]; add-on revenue [TREEMAP]; utilisation against capacity [BULLET]; rent to total revenue per bed [WATERFALL]; price against take-up [SCATTER]
 - **Do:** allocate or release a space; work a waitlist; propose a price; bill an unbilled item
@@ -137,6 +156,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** property, asset, finance. **Story:** E-001 has a parking waitlist and unused permits.
 
 #### E7. Summer, interns, conferences and short stays
+- **App:** Leasing: short-stay enquiry and group request. Insights: quote, approve, release, conflicts, charts.
 - **Data:** bookings and enquiries, block holds, rate, nights, turn conflicts.
 - **Charts:** summer pipeline [FUNNEL]; booking blocks against turn dates [TIMELINE]; nights by week [AREA]; summer revenue by source [SUNBURST]; this summer against last [SLOPE]
 - **Do:** log an enquiry; quote; approve a group block; release a hold; flag a turn conflict
@@ -144,6 +164,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** leasing, regional, partnership. **Story:** C-001 near a campus with a large intern intake.
 
 #### E8. Move-in and move-out days
+- **App:** Living: book a slot, record condition, book move-out inspection and key return (all exist). Insights: open slots, staffing, raise issues, charts.
 - **Data:** arrival slots, keys and fobs issued, condition checks, queue time, issues found.
 - **Charts:** arrivals by hour and day [PUNCHCARD*]; slot fill against staff [GRID]; issues found at move-in [PARETO]; arrivals completed against plan [FAN]; readiness by building [STATUS]
 - **Do:** open arrival slots; move a booking; record a condition check; raise an issue to maintenance; plan the staffing for a day
@@ -153,6 +174,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 ### Batch B (V3): costs, capital, ownership and compliance
 
 #### E9. Property tax and assessments
+- **App:** Insights only.
 - **Data:** assessed value, rate, notices, appeal deadlines, stages, fees, outcomes, payment dates.
 - **Charts:** tax per bed across properties [STRIP*]; assessed value three years [SLOPE]; appeal dates [TIMELINE]; budget to expected bill [WATERFALL]; value of outcomes under three assumptions [TORNADO*]
 - **Do:** log a notice; decide to appeal; add evidence; record the result; update the accrual
@@ -160,6 +182,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** finance, asset, legal. **Story:** W-001 reassessed sharply.
 
 #### E10. Cash, reserves, escrows and rate hedges
+- **App:** Insights only.
 - **Data:** balances by entity, weekly receipts and payments, reserve requirements and draws, rate caps and expiry.
 - **Charts:** thirteen-week cash [FAN]; cash by entity [STACKED_AREA]; reserve against requirement [BULLET]; hedge and loan dates [TIMELINE]; interest under rate cases [TORNADO*]
 - **Do:** request a reserve draw; approve a transfer between accounts (record only); start a hedge renewal; explain a weekly miss
@@ -167,6 +190,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** finance, asset. **Guard:** no bank connection and no payment instruction.
 
 #### E11. Acquisitions and disposals
+- **App:** Insights only. Campus Projects and Capital are proposed apps with no accounts.
 - **Data:** deal pipeline and stages, underwriting cases, diligence items, comparable sales, committee decisions.
 - **Charts:** pipeline stages [FUNNEL]; price per bed against cap rate, sized by beds [BUBBLE*]; underwriting sensitivity [TORNADO*]; targets on a campus plan [SITEPLAN*]; target against portfolio profile [RADAR]
 - **Do:** add a deal; advance a stage; assign diligence; submit to committee; record the vote; compare hold with sell
@@ -174,6 +198,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** executive, asset, development, finance. **Guard:** its own grant, like projects.
 
 #### E12. Management agreements and owner services
+- **App:** Insights only for now. Owner requests could move to Campus Capital once it has accounts.
 - **Data:** agreements, fee terms, service measures and deductions, onboarding tasks, owner requests.
 - **Charts:** fees earned by agreement [TREEMAP]; service measures against threshold [BULLET]; fee bridge [WATERFALL]; onboarding progress [STATUS]; rank of service score by month [BUMP*]
 - **Do:** record a service result; accept or contest a deduction; run an onboarding checklist; answer an owner request; open a renewal
@@ -181,6 +206,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** COO, regional, investor reporting, legal.
 
 #### E13. Weather, emergencies and business continuity
+- **App:** Insights: incidents, relocation, claims. Living, Family: notices through collaboration C6. Connect: relayed emergency notices (exist). Campus Safety is proposed and is never emergency dispatch.
 - **Data:** events and alerts, buildings affected, beds out of use, replacement values, deductibles, continuity plans and drills.
 - **Charts:** exposure by site [SITEPLAN*]; hazard by property [HEATMAP]; insured value against deductible [BUBBLE*]; beds out of use over an event [AREA]; plan and drill currency [STATUS]
 - **Do:** open an incident room checklist; mark buildings affected; relocate beds; open a claim; record a drill
@@ -188,6 +214,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** COO, facilities, legal, property. **Story:** S-003 storm and a water claim.
 
 #### E14. Energy performance and sustainability
+- **App:** Insights only.
 - **Data:** floor area, energy intensity, local performance limits, filing dates, waste and diversion.
 - **Charts:** intensity against limit year by year [LINE]; properties against limit [DUMBBELL*]; many meters at once [HORIZON*]; waste by stream [DONUT]; reduction projects by saving and cost [BUBBLE*]
 - **Do:** file a benchmark record; plan a reduction project; send it to capital; record verified savings
@@ -195,6 +222,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** asset, facilities, finance. **Guard:** limits are synthetic; penalty figures are estimates.
 
 #### E15. Licences, permits, certifications and rule changes
+- **App:** Insights only for now. Training coverage could move to Campus Talent once it has accounts.
 - **Data:** rental licences, elevator and fire certificates, staff training coverage by role, a register of rule changes by place.
 - **Charts:** expiry runway [TIMELINE]; training coverage by property and course [HEATMAP]; certificates by state [STACKED_BAR]; rule changes by effective month [CALENDAR]; coverage against 100% [WAFFLE*]
 - **Do:** start a renewal; attach evidence; assign training; assess a rule change; sign off a property
@@ -202,6 +230,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** legal, property, regional. **Guard:** roles and counts, no named training records.
 
 #### E16. Furniture, pests, water and mould
+- **App:** Living: report a problem through the existing requests. Crew: record a treatment or replacement on a job. Insights: orders, holds, charts.
 - **Data:** furniture by unit with age and condition, treatments, leak and moisture events.
 - **Charts:** condition by building [STACK]; replacement spend by year [STACKED_BAR]; time from report to clear [BOXPLOT*]; repeat treatments by unit [ROOMBOARD*]; events by month and type [MULTIPLES]
 - **Do:** order a replacement; schedule a treatment; hold a unit from assignment; confirm clearance
@@ -211,6 +240,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 ### Batch C (V4): residents and buildings
 
 #### E17. Fees and price disclosure
+- **App:** Leasing: shows the prospect every fee beside the rent (published facts, pricing and support cost views exist). Insights: fee register, approvals, listing checks, charts.
 - **Data:** fee schedule by property, what each listing shows, waivers, disclosure rule by place.
 - **Charts:** advertised rent to total monthly cost [WATERFALL]; fee income by type [PARETO]; listing checks by channel [GRID]; waiver rate across properties [STRIP*]; mandatory against optional [STACKED_BAR]
 - **Do:** propose, approve and retire a fee; record a listing check; correct a listing; approve a waiver
@@ -218,6 +248,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** leasing, marketing, legal, finance. **Story:** one channel shows base rent only.
 
 #### E18. Resident requests and response
+- **App:** Living: residents raise and follow requests (exists). Living desk: claim, reassign, escalate (extend the existing desk screens). Insights: response measures and charts.
 - **Data:** requests and messages by channel, topic code, first response and resolution times. No message text.
 - **Charts:** when requests arrive [PUNCHCARD*]; response time spread [HISTOGRAM*]; open requests by topic [HBAR]; topic to outcome [SANKEY]; response within target [CONTROL]
 - **Do:** claim; reassign; escalate; link to a work order; set an after-hours cover
@@ -225,6 +256,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** property, regional, leasing.
 
 #### E19. Community programmes
+- **App:** Living: residents RSVP and check in; Living manager and assistant plan, run and count events (these exist). Insights: budget against spend, renewal comparison, charts.
 - **Data:** planned and held events, attendance counts, cost, community assistant hours.
 - **Charts:** attendance against renewal by property [SCATTER]; events on the year [CALENDAR]; budget against spend [BULLET]; attendance by programme type [MULTIPLES]; property profile of programme mix [RADAR]
 - **Do:** plan an event; approve a budget; record attendance; repeat or retire a programme
@@ -232,6 +264,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** property, regional, partnership. **Guard:** association is shown, cause is not claimed.
 
 #### E20. Reputation and public reviews
+- **App:** Insights only. Prospect and resident feedback already collected in Leasing and Living stays separate from the synthetic public ratings.
 - **Data:** synthetic ratings by channel and month, theme codes, response status.
 - **Charts:** themes praised and criticised [DIVERGING*]; rating rank across properties [BUMP*]; rating against conversion [SCATTER]; two years of rating by theme [HEATMAP]; response time [HBAR]
 - **Do:** assign a response; record it as sent; open a recovery plan; mark a theme resolved
@@ -239,6 +272,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** marketing, property, regional.
 
 #### E21. Conduct and community standards
+- **App:** Living staff: log a concern (assistant concerns exist). Living: the resident sees only a notice addressed to them. Insights: restricted follow-up, counts, charts.
 - **Data:** coded violations by building, notices, outcomes, repeat flags. No names, no narrative.
 - **Charts:** types [PARETO]; building by week [HEATMAP]; notice to resolution flow [SANKEY]; quiet-hours events by hour [PUNCHCARD*]; repeat share over time [LINE]
 - **Do:** log; send a notice record; set a follow-up date; close with an outcome code
@@ -246,6 +280,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** property, legal. **Guard:** restricted access; counts only above property level; no health or wellbeing data.
 
 #### E22. Accommodation requests
+- **App:** Living: the resident makes the request and sees its stage. Insights: acknowledge, decide, schedule, charts.
 - **Data:** request type, stage, dates, outcome code. No diagnosis, document or reason.
 - **Charts:** days in each stage [BOXPLOT*]; open requests by stage [FUNNEL]; due dates [TIMELINE]; outcomes [DONUT]; volume by month [BAR]
 - **Do:** acknowledge; request information; record a decision (second person); schedule the adjustment
@@ -253,6 +288,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** property, legal. **Guard:** the app tracks the process and never suggests an outcome.
 
 #### E23. Internet and building technology
+- **App:** Living: residents report a fault through requests. Insights: provider tickets, credits, charts.
 - **Data:** uptime by building, speed samples, device counts, tickets, provider credits.
 - **Charts:** uptime day by day [UPTIME*]; all buildings' speed [HORIZON*]; speed against provider promise [DUMBBELL*]; tickets by cause [TREEMAP]; devices per bed growth [AREA]
 - **Do:** open a provider ticket; claim a service credit; plan an upgrade; send a resident notice record
@@ -260,6 +296,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **For:** facilities, procurement, property.
 
 #### E24. Access, keys and site security
+- **App:** Living: residents report a lockout or lost fob. Crew: repair a door or camera fault. Insights: fob records, patrols, charts.
 - **Data:** door faults, lockouts, keys and fobs by status, lighting and camera faults, patrol coverage. No record of who went where.
 - **Charts:** door and camera uptime [UPTIME*]; lockouts by hour [PUNCHCARD*]; fault locations on the site [SITEPLAN*]; keys unreturned [SLOPE]; patrol hours against plan [BULLET]
 - **Do:** deactivate a fob record; charge a replacement; raise a fault; adjust patrol coverage
@@ -271,6 +308,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 Listed last, but E25, E26 and E28 are built first (section 9).
 
 #### E25. Lead desk
+- **App:** Leasing team screens: they already hold lead owner, contact log, next step, tours and tour day. Add what is missing there (lost reasons, sharing load). Insights: the charts only.
 - **Data:** follow-up tasks, contact attempts by channel, tour bookings and attendance, lost reasons. Built over the existing prospects. Codes only.
 - **Charts:** inquiry to signed by week of inquiry [FUNNEL]; hours to first reply [HISTOGRAM*]; when inquiries arrive [PUNCHCARD*]; attempts against conversion [SCATTER]; lost reasons [PARETO]
 - **Do:** claim a lead; log an attempt; book or move a tour; set the next step; close as lost with a reason; share load across a central team
@@ -279,6 +317,7 @@ Listed last, but E25, E26 and E28 are built first (section 9).
 - **Guard:** order by age and next step only. No scoring of a person's likelihood or worth.
 
 #### E26. Renewal desk
+- **App:** Living: the resident answers an offer (exists; offers are seeded, no staff screen makes one). Insights: make, price and approve offers, campaigns, charts, writing to the same `app.ResidentRenewalOffer`.
 - **Data:** every expiring lease with offer, price, deadline, response, counter-request.
 - **Charts:** offered, accepted and declined by week [STACKED_AREA]; share still undecided by days since offer [SURVIVAL*]; renewal price change against acceptance [SCATTER]; beds at risk by floor plan [STACK]; this year against last [DUMBBELL*]
 - **Do:** send an offer record; propose a different price; approve it; record a response; release the bed to new leasing; run a campaign over a group
@@ -286,6 +325,7 @@ Listed last, but E25, E26 and E28 are built first (section 9).
 - **For:** leasing, property, asset. **Guard:** offer rules are visible and applied alike; exceptions need a second person.
 
 #### E27. Opening a new building
+- **App:** Insights: the programme, dates and decisions. Crew: punch items as jobs. Living: notice and fallback housing for affected residents. Campus Projects is proposed.
 - **Data:** readiness items with dependencies, permits, punch list by unit, furniture and utility delivery, hiring, pre-leases, fallback housing.
 - **Charts:** what the opening date depends on [CRITICALPATH*]; punch items burning down [AREA]; units ready by floor [ROOMBOARD*]; readiness by workstream [STATUS]; opening date range [FAN]
 - **Do:** close an item with evidence; accept a unit; declare a date at risk; approve fallback housing; notify affected leaseholders (record)
@@ -293,6 +333,7 @@ Listed last, but E25, E26 and E28 are built first (section 9).
 - **For:** development, COO, property, leasing. **Story:** C-004 slips toward an August opening.
 
 #### E28. Revenue assurance
+- **App:** Insights only.
 - **Data:** lease terms against charges, receipts, concessions, add-ons and required resident liability cover.
 - **Charts:** billed against contracted bridge [WATERFALL]; difference types [PARETO]; found and recovered by month [STACKED_BAR]; differences by property and type [HEATMAP]; leases checked and clean [WAFFLE*]
 - **Do:** open a difference; correct the charge (request); approve a back-bill or write it off; end an expired concession; record a missing cover certificate
@@ -300,6 +341,7 @@ Listed last, but E25, E26 and E28 are built first (section 9).
 - **For:** finance, property. **Story:** E-001 bills no parking on a block of permits.
 
 #### E29. Head office and shared services
+- **App:** Insights only.
 - **Data:** work items by type, where done (site or central), volume, elapsed time, hand-backs. Teams, never people.
 - **Charts:** work volume by type and place [MARIMEKKO*]; where work travels [PROCESSMAP*]; time per step [BOXPLOT*]; cost to serve per bed [STRIP*]; queue by team over weeks [HORIZON*]
 - **Do:** move a task type to a central team; set a service target; rebalance a queue; trial a change on some properties and compare
@@ -307,6 +349,7 @@ Listed last, but E25, E26 and E28 are built first (section 9).
 - **For:** COO, regional.
 
 #### E30. Controls and internal audit
+- **App:** Insights only.
 - **Data:** control list, tests, findings, approval limits, same-person exceptions, remediation.
 - **Charts:** control results by property [GRID]; findings by age [HISTOGRAM*]; risk and likelihood [HEATMAP]; findings opened and closed [LINE]; remediation dates [TIMELINE]
 - **Do:** run a test on a sample; raise a finding; agree a fix and date; retest; sign off
@@ -314,6 +357,7 @@ Listed last, but E25, E26 and E28 are built first (section 9).
 - **For:** finance, legal, data admin.
 
 #### E31. Supply chain: stores, turn materials, equipment and warranties
+- **App:** Insights: stock, orders, warranties, charts. Crew: parts used on a job (job lines exist; link them to stock).
 - **Data:** stock by property and store room; reorder levels; usage on work orders; transfers; supplier catalogue, prices and lead times; turn kits by floor plan; deliveries and shortfalls; warranties, claims and recalls; tools, carts and vehicles with service dates; counts and shrinkage.
 - **Charts, stock:** stock against reorder level [BULLET]; spend by part group [TREEMAP]; usage by month [MULTIPLES]; stock cover in weeks across properties [STRIP*]; count differences either side of zero [DIVERGING*]
 - **Charts, supply:** supplier lead time spread [BOXPLOT*]; price of the same part over time [LINE]; promised against actual delivery [DUMBBELL*]; spend by supplier and group [MARIMEKKO*]; open orders by due date [TIMELINE]
@@ -324,6 +368,7 @@ Listed last, but E25, E26 and E28 are built first (section 9).
 - **Planner:** turn kit and order planner: quantities from move-outs and floor plans, order dates from lead times.
 
 #### E32. Campus intelligence: calendar, policy, access and events
+- **App:** Insights: events, plans, charts. Connect: the university supplies dates, rule changes and shuttle notices (links and notices exist).
 - **Data:** term, exam, break, orientation and aid dates; university housing rules (who must live on campus, by year) and on-campus bed changes; admissions and deposit signals by campus; transit and shuttle routes, ridership and walk times; large events, parking and noise pressure; coded area safety counts; university contacts and visits.
 - **Charts, demand:** the year by campus [CALENDAR]; admitted to deposited to housed [FUNNEL]; students free to live off campus, by rule change [WATERFALL]; on-campus and private beds over years [STACKED_AREA]; deposit signal against pre-leasing [SCATTER]
 - **Charts, access:** walk and ride time on a campus plan [SITEPLAN*]; shuttle ridership by day and hour [PUNCHCARD*]; ride time against rent premium [BUBBLE*]; shuttle on time day by day [UPTIME*]; route use against capacity [BULLET]
@@ -509,6 +554,8 @@ No new personas are proposed. Seeding more than one property manager and regiona
 | V6 | Sections 7.3 to 7.7 | XL |
 | V7 | Sections 7.2, 7.8, 7.9 | XL |
 
+**Other apps.** A domain's App line is part of its batch. Its screens in other apps are in the wide pass, because without them the Insights lists have nothing a resident, prospect or vendor put there. This adds screens to V2 to V4 and takes some from E25. The order of phases does not change.
+
 **How breadth is built.** Each batch has two passes, so every domain in it is usable before any is polished:
 
 | Pass | Each domain gets |
@@ -535,6 +582,7 @@ One database step per batch, covering both passes, additive only, each seed file
 | **Sensitive data**, even synthetic: screening, conduct, accommodations, access. | Codes only, own permissions, update `docs/data-classification.md` before the schema. |
 | **Legal sensitivity**: screening, matching, pricing, fees. | Visible rules, human decisions, no protected characteristics, no pooled non-public competitor data. |
 | **Seed volume and load time**: uptime days, request times, bed assignments. | Aggregate to day or week; estimate rows per file before writing it. |
+| **Other apps add work and overlap.** Living and Leasing already hold part of several domains, and some of that work still awaits your database step or `dotnet` run. | Read the app's screens and tables when designing a domain; extend them; clear the pending runs in step 0. |
 | **Navigation.** 40 reviews will not fit one list. | Group reviews into six areas with search; the role's own first. |
 | **Chart overload.** | Four charts at most before the list; the rest behind "More views". |
 | **Rule noise.** 72 new kinds. | Seeded off except one or two a domain. |
@@ -554,5 +602,7 @@ One database step per batch, covering both passes, additive only, each seed file
 | 9 | Automation builder, or a fixed catalogue only? | Fixed first (collaboration C5); the builder composes only from the same allowed parts |
 | 10 | Drop the weakest domains? | **Decided: strengthen E31 and E32 instead** |
 | 11 | On reset, remove the work people did during a season, or keep it? | Remove it, keeping the audit trail: it refers to events that no longer happened |
+| 12 | Lead desk and resident requests: extend the Leasing and Living staff screens, or build them in Insights? | **Decided 2026-12-22: extend them**; Insights shows the measures |
+| 13 | Build the proposed apps' domains in Insights for now? | **Decided 2026-12-22: yes**; they can move when those apps have accounts |
 
 **Start:** run and look at what is already built, then collaboration C0, C1 and SL1 (stop to check the simulated Slack demonstration), then V0 with C2.
