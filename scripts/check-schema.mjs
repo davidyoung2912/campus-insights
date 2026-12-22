@@ -93,6 +93,18 @@ for (const i of parseIndexNames(schemaSql)) {
   noteName(i.table.split('.')[0], i.name, `index on ${i.table}`)
 }
 
+// Every code a CHECK allows must fit its column: SQL Server only says so when a row is inserted.
+for (const block of stripComments(schemaSql).split(/CREATE TABLE /).slice(1)) {
+  const table = block.slice(0, block.indexOf('('))
+  const body = block.split(/\nGO\b|\nIF /)[0]
+  const widths = new Map([...body.matchAll(/(\w+) N?VARCHAR\((\d+)\)/g)].map((m) => [m[1], Number(m[2])]))
+  for (const [, column, list] of body.matchAll(/\b(\w+) IN\(((?:\s*N?'[^']*'\s*,?)+)\)/g)) {
+    for (const [, value] of list.matchAll(/'([^']*)'/g)) {
+      if (widths.has(column) && value.length > widths.get(column)) fail(`${table}.${column}: '${value}' is ${value.length} characters, the column holds ${widths.get(column)}`)
+    }
+  }
+}
+
 // The drop script must be the generated one.
 let dropOnDisk = ''
 try { dropOnDisk = readFileSync(new URL('../db/00-drop-all.sql', import.meta.url), 'utf8') } catch { fail('db/00-drop-all.sql is missing: run npm run db:gen') }

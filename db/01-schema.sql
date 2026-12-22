@@ -4897,7 +4897,7 @@ IF OBJECT_ID(N'app.CaseFile',N'U') IS NULL CREATE TABLE app.CaseFile(
  CaseFileKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, Title NVARCHAR(160) NOT NULL, TemplateCode NVARCHAR(30) NULL,
  SourceTypeCode NVARCHAR(20) NOT NULL, StageCode NVARCHAR(12) NOT NULL DEFAULT N'SPOTTED', LeadUserKey BIGINT NOT NULL, OfferedUserKey BIGINT NULL,
  StandsText NVARCHAR(500) NULL, TurnUserKey BIGINT NULL, NextDate DATE NULL, CauseText NVARCHAR(500) NULL, IsCauseUnknown BIT NOT NULL DEFAULT(0),
- OutcomeCode NVARCHAR(12) NULL, OutcomeText NVARCHAR(500) NULL, StakeAmount DECIMAL(19,4) NULL, StakeBasisText NVARCHAR(200) NULL,
+ OutcomeCode NVARCHAR(16) NULL, OutcomeText NVARCHAR(500) NULL, StakeAmount DECIMAL(19,4) NULL, StakeBasisText NVARCHAR(200) NULL,
  OpenedByUserKey BIGINT NOT NULL, OpenedAtUtc DATETIME2(3) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL, ClosedAtUtc DATETIME2(3) NULL,
  CONSTRAINT UQ_CaseFile_PublicId UNIQUE(PublicId),
  CONSTRAINT FK_CaseFile_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
@@ -4909,6 +4909,8 @@ IF OBJECT_ID(N'app.CaseFile',N'U') IS NULL CREATE TABLE app.CaseFile(
  CONSTRAINT CK_CaseFile_Outcome CHECK((StageCode=N'CLOSED' AND OutcomeCode IS NOT NULL AND ClosedAtUtc IS NOT NULL) OR (StageCode<>N'CLOSED' AND ClosedAtUtc IS NULL)),
  CONSTRAINT CK_CaseFile_OutcomeCode CHECK(OutcomeCode IS NULL OR OutcomeCode IN(N'FIXED',N'IMPROVED',N'NO_CHANGE',N'NOT_A_PROBLEM')),
  CONSTRAINT CK_CaseFile_Stake CHECK((StakeAmount IS NULL AND StakeBasisText IS NULL) OR (StakeAmount IS NOT NULL AND StakeBasisText IS NOT NULL)));
+/* The column was first made too narrow for NOT_A_PROBLEM. */
+IF COL_LENGTH(N'app.CaseFile',N'OutcomeCode')<32 ALTER TABLE app.CaseFile ALTER COLUMN OutcomeCode NVARCHAR(16) NULL;
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CaseFile_Property' AND object_id=OBJECT_ID(N'app.CaseFile')) CREATE INDEX IX_CaseFile_Property ON app.CaseFile(PropertyKey,StageCode);
 IF OBJECT_ID(N'app.CaseLink',N'U') IS NULL CREATE TABLE app.CaseLink(
  CaseLinkKey BIGINT IDENTITY PRIMARY KEY, CaseFileKey BIGINT NOT NULL, SubjectTypeCode NVARCHAR(20) NOT NULL, SubjectPublicId UNIQUEIDENTIFIER NOT NULL,
@@ -5621,12 +5623,14 @@ IF OBJECT_ID(N'dw.FactConductCase',N'U') IS NULL CREATE TABLE dw.FactConductCase
 GO
 /* ACCOMMODATION REQUESTS (industry expansion V4f, E22). Type, stage, dates and outcome code only: no diagnosis, document or reason. Restricted; read-only to the API. */
 IF OBJECT_ID(N'dw.FactAccommodation',N'U') IS NULL CREATE TABLE dw.FactAccommodation(
- AccommodationKey BIGINT IDENTITY PRIMARY KEY, RequestCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, TypeCode NVARCHAR(14) NOT NULL, ReceivedDate DATE NOT NULL, AcknowledgedDate DATE NULL,
+ AccommodationKey BIGINT IDENTITY PRIMARY KEY, RequestCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, TypeCode NVARCHAR(16) NOT NULL, ReceivedDate DATE NOT NULL, AcknowledgedDate DATE NULL,
  DecidedDate DATE NULL, OutcomeCode NVARCHAR(12) NULL, DoneDate DATE NULL, MoveInDate DATE NULL,
  CONSTRAINT UQ_Accommodation_Code UNIQUE(RequestCode),
  CONSTRAINT FK_Accommodation_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT CK_Accommodation_Type CHECK(TypeCode IN(N'ANIMAL',N'ACCESSIBLE_UNIT',N'ADAPTATION',N'PARKING',N'COMMUNICATION')),
  CONSTRAINT CK_Accommodation_Outcome CHECK(OutcomeCode IS NULL OR OutcomeCode IN(N'APPROVED',N'ALTERNATIVE',N'DECLINED',N'WITHDRAWN')));
+/* The column was first made too narrow for ACCESSIBLE_UNIT. */
+IF COL_LENGTH(N'dw.FactAccommodation',N'TypeCode')<32 ALTER TABLE dw.FactAccommodation ALTER COLUMN TypeCode NVARCHAR(16) NOT NULL;
 GO
 /* INTERNET AND BUILDING TECHNOLOGY (industry expansion V4g, E23). The provider promise by property, a day of uptime and speed by building, and tickets. Invented providers. Read-only to the API. */
 IF OBJECT_ID(N'dw.FactNetworkService',N'U') IS NULL CREATE TABLE dw.FactNetworkService(
