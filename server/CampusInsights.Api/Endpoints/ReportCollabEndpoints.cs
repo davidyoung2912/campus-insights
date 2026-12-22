@@ -66,6 +66,10 @@ public static class ReportCollabEndpoints
             Results.Ok(Envelope.Of(http, clock, await svc.RecordHeldAsync(await current.LoadAsync(ct), packId, body, ct))))
             .RequirePermission(PermissionCodes.PortfolioRead).WithName("recordMeetingHeld").WithTags(Tag);
 
+        v1.MapPut("/meeting-packs/{packId:guid}/covered", async (Guid packId, AgendaCoveredRequest body, HttpContext http, ICurrentUser current, IReportCollabService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.SetCoveredAsync(await current.LoadAsync(ct), packId, body, ct))))
+            .RequirePermission(PermissionCodes.PortfolioRead).WithName("setMeetingAgendaCovered").WithTags(Tag);
+
         return v1;
     }
 }

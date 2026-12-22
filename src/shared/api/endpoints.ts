@@ -278,6 +278,8 @@ export const decideProjectGate = (projectId: string, gateId: string, approve: bo
 export const getCollectionsForecast = (filters: Record<string, string>, horizon?: number, signal?: AbortSignal) =>
   http.get<Envelope<CollectionsForecastData>>('/analytics/finance/collections-forecast', { query: horizon ? { ...filters, horizon: String(horizon) } : filters, signal })
 
+export const setMeetingCovered = (packId: string, positions: number[]) => http.put<Envelope<{ items: MeetingPackData[] }>>(`/meeting-packs/${encodeURIComponent(packId)}/covered`, { positions })
+
 /** Who answers for what, and who owns each exception (collaboration C0). */
 export const getResponsibilities = (signal?: AbortSignal) => http.get<Envelope<ResponsibilityOverview>>('/responsibilities', { signal })
 export const setResponsibility = (body: ResponsibilitySetRequest) => http.put<Envelope<ResponsibilityOverview>>('/responsibilities', body)

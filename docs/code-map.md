@@ -200,3 +200,12 @@ Source: `docs/CampusOne_North_Star_Future_Operating_System_Vision.md`. A vision,
 - Crosses into other areas: `DailyStore` refuses a booking or waitlist place on a closed day; a pulse is a `ResidentTouchpoint` with template `MGRP_*` (not in `TouchpointCatalog`); approved building announcements and published updates are `PropertyAnnouncement` rows; the assistant sees a shift decision.
 
 Page tips in the constituent frame (front end only, not checked in a browser): at least six for every tab page, Me, All sections and Display settings of every app it draws, keyed by `domain/constituentApps/tipKey.ts` and passed to `PageHeader` (`tipId`), so a locked page and the introduction show none. Words: `src/shared/tips/suiteTips.ts` (Winston: Projects, Talent, Safety) and `src/shared/tips/apps/` (Hudson: one file per app, `frame.ts` for settings and sections), loaded on demand by `TipCard`. `src/gates/suiteTips.test.ts` keeps them in step with the app definitions. Resident Campus Living tips stay in `shared/tips/livingTips.ts`, keyed by address.
+
+## Collaboration C0: responsibility, exception owners, sharing and notices
+
+- Plan and status: `collaboration-c0-plan.md`.
+- Server: `Responsibility{Rules,Contracts,Store,Service,Endpoints}`; `/responsibilities`, `/exceptions/{id}/ownership|acknowledge|not-mine|assign`; routing when an exception is raised (`ActionService`, `ExceptionRuleService`). Permission `RESPONSIBILITY.MANAGE`.
+- Database: `app.Responsibility`, `app.ExceptionAssignment`, `app.fnDutyCandidates`, `app.MeetingAgendaItem.CoveredOn`; `seed/60-responsibility.sql`.
+- Client: `features/responsibility` (`/me/responsibilities`), `ExceptionOwnerCard`, `shared/responsibility/WhoHandles`.
+- Sharing: a link is path plus `propertyId`, `regionId`, `academicYearId`, `termType` (`CollaborationRules.IsShareLink`, `shareRoutes.ts`, applied by `useIncomingShare`); recipients are marked `canSee`.
+- Meeting mode: `PUT /meeting-packs/{id}/covered`; a captured action needs owner and due date. Note notices carry `&note=`.

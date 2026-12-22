@@ -30,3 +30,11 @@ describe('unreadBadge', () => {
     expect(unreadBadge(240)).toBe('99+')
   })
 })
+
+describe('note notices', () => {
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e'
+  it('open the note when the address names one, else the team page', () => {
+    expect(notificationLink({ typeCode: 'NOTE_REPLY', targetRoute: `/me/team?propertyId=${id}&note=${id}` })?.to).toContain('&note=')
+    expect(notificationLink({ typeCode: 'NOTE_MENTION', targetRoute: '/me/team?propertyId=1&note=//x' })?.to).toBe('/me/team')
+  })
+})

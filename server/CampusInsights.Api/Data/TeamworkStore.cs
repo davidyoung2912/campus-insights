@@ -103,7 +103,7 @@ public sealed class DapperTeamworkStore(IDbConnectionFactory db) : ITeamworkStor
         // Notices go only about a property note, and only to people who can see that property; the text itself is not copied into them.
         if (note.PropertyKey is { } property)
         {
-            var route = $"/me/team?propertyId={note.PropertyId:D}";
+            var route = $"/me/team?propertyId={note.PropertyId:D}&note={annotationId:D}";
             await c.ExecuteAsync(new CommandDefinition("""
                 INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, CreatedAtUtc)
                 SELECT u.AppUserKey, CASE WHEN u.PublicId IN @mentions THEN N'NOTE_MENTION' ELSE N'NOTE_REPLY' END,

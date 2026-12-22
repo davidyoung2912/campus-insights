@@ -85,7 +85,7 @@ function ViewShareRow({ view }: { view: SavedView }) {
   const [open, setOpen] = useState(false)
   const key = queryKeys.team(owner, 'view-shares', { id: view.savedViewId })
   const shares = useQuery({ queryKey: key, queryFn: ({ signal }) => getViewShares(view.savedViewId, signal), enabled: open })
-  const people = useQuery({ queryKey: queryKeys.team(owner, 'recipients'), queryFn: ({ signal }) => listShareRecipients(signal), enabled: open })
+  const people = useQuery({ queryKey: queryKeys.team(owner, 'recipients'), queryFn: ({ signal }) => listShareRecipients(undefined, signal), enabled: open })
   const save = useMutation({ mutationFn: (next: { userIds: string[]; roleCodes: string[] }) => setViewShares(view.savedViewId, next), onSuccess: () => client.invalidateQueries({ queryKey: key }) })
   const now = shares.data?.data ?? { userIds: [], roleCodes: [] }
   const name = (id: string) => people.data?.data.find((p) => p.userId === id)?.displayName ?? 'A colleague'

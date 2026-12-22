@@ -1617,7 +1617,7 @@ Permissions and scope are in the OpenAPI file (`x-required-permissions`). Writes
 | Area | Routes | Notes |
 |---|---|---|
 | Report delivery (REP-004) | `GET\|POST /reports/{id}/recipients`, `GET /reports/{id}/deliveries`, `GET /report-recipients/candidates\|pending`, `POST /report-recipients/{id}/approve`, `DELETE /report-recipients/{id}` | owner asks, an `ADMIN.ACCESS` holder who is neither owner nor recipient approves; deliveries show QUEUED, DELIVERED or FAILED |
-| Meeting packs (REP-007) | `GET\|POST /meeting-packs`, `PUT /meeting-packs/{id}`, `POST /meeting-packs/{id}/held` | agenda items open allow-listed in-app views; recording a meeting rolls the next date |
+| Meeting packs (REP-007) | `GET\|POST /meeting-packs`, `PUT /meeting-packs/{id}`, `POST /meeting-packs/{id}/held`, `PUT /meeting-packs/{id}/covered` | agenda items open allow-listed in-app views; recording a meeting rolls the next date; `covered` saves today’s ticked positions |
 | Report follow-up (REP-008) | `POST /actions` with `reportId` | the report must be the caller's own or approved and shared with them |
 | Partner packs, issues, commitments (P3-003..007) | `GET\|POST /partnerships/{id}/packs`, `POST .../packs/{packId}/approve`, `GET\|POST .../issues`, `POST .../issues/{issueId}/resolve`, `GET .../commitments` | `PARTNER.READ` plus the agreement grant; approving a pack also needs `REPORTS.APPROVE` and someone other than the generator |
 | Project comparison and stage gates (DEV-005..007) | `GET /development/comparison`, `GET\|POST /development/projects/{id}/gates`, `POST .../gates/{gateId}/evidence\|approve\|reject` | project grant required; gates in order; evidence is a reference code, never a link |
@@ -1642,7 +1642,7 @@ Request and response shapes are in the OpenAPI file. Every write returns the ref
 | Routes | Permission |
 | --- | --- |
 | `GET /actions/{actionId}/collaboration`; `PUT .../kind`; `POST .../participants`, `.../checklist`, `.../escalate`, `.../mentions`; `PATCH .../checklist/{itemId}`; `DELETE .../participants/{userId}` | reading actions; writing them |
-| `GET /shares/recipients`, `POST /shares`, `GET /approvals` | any signed-in person; the lists hold only what they may reach or decide |
+| `GET /shares/recipients?route=`, `POST /shares`, `GET /approvals` | any signed-in person; the lists hold only what they may reach or decide. A sent link is an allow-listed path plus `propertyId`, `regionId`, `academicYearId`, `termType` only; with `route`, each person says whether they can see it (`canSee`, a warning, not a block) |
 | `GET /pricing/floor-plans?propertyId=`; `POST /pricing/rate-changes`, `.../{id}/decide`, `.../{id}/withdraw`; `POST /pricing/concessions`, `.../{id}/end` | `LEASING.READ`, plus `PRICING.PROPOSE` or `PRICING.APPROVE` to change |
 | `GET /collections?propertyId=`; `PUT /collections/accounts/{id}/case`; `POST .../write-offs`; `POST /collections/write-offs/{id}/decide` | `COLLECTIONS.WORK`; deciding also `COLLECTIONS.APPROVE` |
 | `GET /turns/board?propertyId=`, `GET /maintenance?propertyId=`; turn, triage and preventive writes | `OPERATIONS.READ`; writing also `TURNS.WORK` |

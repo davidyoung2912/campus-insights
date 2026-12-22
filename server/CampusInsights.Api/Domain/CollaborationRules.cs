@@ -32,6 +32,60 @@ public static class CollaborationRules
         return SharePrefixes.Any(p => route == p || (p != "/" && route.StartsWith(p + "/", StringComparison.Ordinal)));
     }
 
+    /// <summary>The context a sent link may carry (ASK-04): the property, region, academic year and term the sender was looking at. Ids and codes only, never data.</summary>
+    public static bool IsShareLink(string? link)
+    {
+        if (link is null || link.Length > MaxShareLink) return false;
+        var mark = link.IndexOf('?');
+        if (mark < 0) return IsShareRoute(link);
+        if (!IsShareRoute(link[..mark])) return false;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var pair in link[(mark + 1)..].Split('&'))
+        {
+            var parts = pair.Split('=');
+            if (parts.Length != 2 || !seen.Add(parts[0])) return false;
+            var good = parts[0] switch
+            {
+                "propertyId" or "regionId" or "academicYearId" => Guid.TryParseExact(parts[1], "D", out _),
+                "termType" => parts[1] is "FALL" or "SPRING" or "SUMMER",
+                _ => false,
+            };
+            if (!good) return false;
+        }
+        return true;
+    }
+
+    /// <summary>The property a link is about, from its context or its path; null when it names none.</summary>
+    public static Guid? PropertyIn(string link)
+    {
+        var mark = link.IndexOf('?');
+        if (mark >= 0)
+            foreach (var pair in link[(mark + 1)..].Split('&'))
+                if (pair.StartsWith("propertyId=", StringComparison.Ordinal) && Guid.TryParseExact(pair[11..], "D", out var id)) return id;
+        var segments = (mark < 0 ? link : link[..mark]).Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var at = Array.IndexOf(segments, "properties");
+        return at >= 0 && at + 1 < segments.Length && Guid.TryParseExact(segments[at + 1], "D", out var fromPath) ? fromPath : null;
+    }
+
+    /// <summary>The permission the area of a link needs, so the sender can be warned before sending (ASK-05). The page itself is still guarded by its own endpoints.</summary>
+    public static string? PermissionFor(string link)
+    {
+        var area = link.Split('?')[0].Split('/', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+        return area switch
+        {
+            null => null,
+            "finance" or "collections" or "procurement" => "FINANCE.READ",
+            "facilities" or "turns" or "maintenance" => "OPERATIONS.READ",
+            "marketing" => "LEASING.READ",
+            "partnerships" => "PARTNER.READ",
+            "investor" => "INVESTOR.READ",
+            "legal" => "LEGAL.READ",
+            _ => "PORTFOLIO.READ",
+        };
+    }
+
+    public const int MaxShareLink = 300;
+
     public static string ReasonText(string reason) => reason switch
     {
         "OVERDUE" => "overdue",

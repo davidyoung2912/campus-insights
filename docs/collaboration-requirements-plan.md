@@ -2,7 +2,7 @@
 
 | Phase | Scope | Size | Database step | Status |
 |---|---|---|---|---|
-| C0 | People in the demo, who is responsible for what, exception owners, fixes to sharing and notices | M | additive | proposed |
+| C0 | People in the demo, who is responsible for what, exception owners, fixes to sharing and notices | M | additive | built; .NET build, tests and SQL not yet run (`collaboration-c0-plan.md`) |
 | C1 | Communication hub core (events, routing, delivery log), one inbox, attention, response targets, cover | XL | additive, new `comm` schema | proposed |
 | SL1 | Simulated Slack workspace, channel bindings, outbound cards | L | additive, demo-only `slacksim` script | proposed |
 | C2 | One conversation system, internal and shared threads, chart comments, live updates | XL | additive, one carry-over | proposed |

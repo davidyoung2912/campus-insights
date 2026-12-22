@@ -19,6 +19,7 @@ public interface IReportCollabService
     Task<MeetingPackListData> CreatePackAsync(UserRecord user, MeetingPackRequest request, CancellationToken ct);
     Task<MeetingPackListData> UpdatePackAsync(UserRecord user, Guid packId, MeetingPackRequest request, CancellationToken ct);
     Task<MeetingPackListData> RecordHeldAsync(UserRecord user, Guid packId, MeetingHeldRequest request, CancellationToken ct);
+    Task<MeetingPackListData> SetCoveredAsync(UserRecord user, Guid packId, AgendaCoveredRequest request, CancellationToken ct);
 }
 
 /// <summary>
@@ -86,7 +87,7 @@ public sealed class ReportCollabService(IReportCollabStore store, IAuditLog audi
     {
         var (packs, items, held) = await store.PacksAsync(user.Id, ct);
         return new(packs.Select(p => new MeetingPackData(p.PackId, p.Title, p.CadenceCode, DateOnly.FromDateTime(p.NextMeetingDate), p.IsActive,
-            items.Where(i => i.PackId == p.PackId).Select(i => new AgendaItemData(i.Position, i.Title, i.ViewRoute, i.ReportId)).ToList(),
+            items.Where(i => i.PackId == p.PackId).Select(i => new AgendaItemData(i.Position, i.Title, i.ViewRoute, i.ReportId, i.CoveredOn is { } day && DateOnly.FromDateTime(day) == Today)).ToList(),
             held.Where(h => h.PackId == p.PackId).Take(10).Select(h => new MeetingHeldData(DateOnly.FromDateTime(h.HeldOn), h.HeldByName, h.NotesText)).ToList())).ToList());
     }
 
@@ -112,6 +113,14 @@ public sealed class ReportCollabService(IReportCollabStore store, IAuditLog audi
         if (result == CollabResult.NotFound) throw ApiException.NotFound();
         if (result == CollabResult.InvalidReport) throw Bad("items", "An agenda item names a report that is not yours.");
         await audit.WriteAsync(user.ExternalSubject, "MEETING_PACK_UPDATED", "MEETING_PACK", packId, AuditOutcome.Success, null, ct);
+        return await PacksAsync(user, ct);
+    }
+
+    public async Task<MeetingPackListData> SetCoveredAsync(UserRecord user, Guid packId, AgendaCoveredRequest request, CancellationToken ct)
+    {
+        if (request.Positions is not { Count: <= 50 } positions) throw Bad("positions", "Give the agenda positions covered.");
+        if (await store.SetCoveredAsync(user.Id, packId, positions, Today, ct) == CollabResult.NotFound) throw ApiException.NotFound();
+        await audit.WriteAsync(user.ExternalSubject, "MEETING_AGENDA_COVERED", "MEETING_PACK", packId, AuditOutcome.Success, new { positions }, ct);
         return await PacksAsync(user, ct);
     }
 

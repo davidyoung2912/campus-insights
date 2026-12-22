@@ -13,7 +13,13 @@ public sealed record ChecklistUpdateRequest(bool? IsDone);
 public sealed record EscalateRequest(string? ReasonCode);
 public sealed record MentionRequest(IReadOnlyList<Guid>? UserIds);
 
-public sealed record ShareRecipientData(Guid UserId, string DisplayName);
+/// <summary><c>CanSee</c> is false when the person lacks the area's permission or the property the link is about (ASK-05).</summary>
+public sealed class ShareRecipientData
+{
+    public Guid UserId { get; set; }
+    public string DisplayName { get; set; } = "";
+    public bool CanSee { get; set; } = true;
+}
 public sealed record ShareRequest(Guid? UserId, string? Route, string? Note);
 public sealed record ShareResultData(string RecipientName);
 

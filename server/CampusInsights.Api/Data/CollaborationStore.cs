@@ -31,7 +31,7 @@ public interface ICollaborationStore
     /// <summary>Escalates, once, every unfinished action due before <paramref name="dueBefore"/>. Returns how many actions were escalated.</summary>
     Task<int> EscalateOverdueAsync(DateTime now, DateOnly dueBefore, IReadOnlyList<string> roleCodes, string reasonText, CancellationToken ct);
     Task<ActionCollabResult> MentionAsync(long userKey, DateTime now, Guid actionId, IReadOnlyList<Guid> personIds, CancellationToken ct);
-    Task<IReadOnlyList<ShareRecipientData>> ShareRecipientsAsync(long userKey, CancellationToken ct);
+    Task<IReadOnlyList<ShareRecipientData>> ShareRecipientsAsync(long userKey, DateTime now, Guid? propertyId, string? permissionCode, CancellationToken ct);
     /// <summary>The recipient's name, or null when they are not an active person in the sender's access domain.</summary>
     Task<string?> ShareAsync(long userKey, DateTime now, Guid personId, string route, string? note, CancellationToken ct);
     Task<IReadOnlyList<ApprovalRow>> ApprovalsAsync(long userKey, DateTime now, bool rates, bool writeOffs, bool reports, bool gates, CancellationToken ct);
@@ -236,14 +236,19 @@ public sealed class DapperCollaborationStore(IDbConnectionFactory db) : ICollabo
         return ActionCollabResult.Ok;
     }
 
-    public async Task<IReadOnlyList<ShareRecipientData>> ShareRecipientsAsync(long userKey, CancellationToken ct)
+    public async Task<IReadOnlyList<ShareRecipientData>> ShareRecipientsAsync(long userKey, DateTime now, Guid? propertyId, string? permissionCode, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<ShareRecipientData>(new CommandDefinition("""
-            SELECT TOP (200) u.PublicId AS UserId, u.DisplayName FROM app.AppUser u JOIN app.AppUser me ON me.AppUserKey = @userKey
+            SELECT TOP (200) u.PublicId AS UserId, u.DisplayName,
+              CAST(CASE WHEN (@propertyId IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @now) al JOIN dw.DimProperty p ON p.PropertyKey = al.PropertyKey WHERE p.PublicId = @propertyId))
+                         AND (@permissionCode IS NULL OR EXISTS(SELECT 1 FROM app.UserRole ur JOIN app.RolePermission rp ON rp.RoleKey = ur.RoleKey JOIN app.Permission pm ON pm.PermissionKey = rp.PermissionKey
+                              WHERE ur.AppUserKey = u.AppUserKey AND pm.PermissionCode = @permissionCode AND ur.EffectiveStartUtc <= @now AND (ur.EffectiveEndUtc IS NULL OR ur.EffectiveEndUtc > @now)))
+                   THEN 1 ELSE 0 END AS BIT) AS CanSee
+            FROM app.AppUser u JOIN app.AppUser me ON me.AppUserKey = @userKey
             WHERE u.UserStatusCode = N'ACTIVE' AND u.AppUserKey <> @userKey AND u.AccessDomainCode = me.AccessDomainCode
             ORDER BY u.DisplayName, u.AppUserKey
-            """, new { userKey }, cancellationToken: ct))).ToList();
+            """, new { userKey, now, propertyId, permissionCode }, cancellationToken: ct))).ToList();
     }
 
     public async Task<string?> ShareAsync(long userKey, DateTime now, Guid personId, string route, string? note, CancellationToken ct)

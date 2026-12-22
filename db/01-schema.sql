@@ -882,6 +882,7 @@ IF OBJECT_ID(N'app.MeetingAgendaItem',N'U') IS NULL CREATE TABLE app.MeetingAgen
  CONSTRAINT FK_MeetingAgendaItem_Pack FOREIGN KEY(MeetingPackKey) REFERENCES app.MeetingPack(MeetingPackKey),
  CONSTRAINT FK_MeetingAgendaItem_Report FOREIGN KEY(ReportDefinitionKey) REFERENCES app.ReportDefinition(ReportDefinitionKey));
 GO
+IF COL_LENGTH(N'app.MeetingAgendaItem',N'CoveredOn') IS NULL ALTER TABLE app.MeetingAgendaItem ADD CoveredOn DATE NULL;
 IF OBJECT_ID(N'app.MeetingHeld',N'U') IS NULL CREATE TABLE app.MeetingHeld(
  MeetingHeldKey BIGINT IDENTITY PRIMARY KEY, MeetingPackKey BIGINT NOT NULL, HeldOn DATE NOT NULL, HeldByUserKey BIGINT NOT NULL, NotesText NVARCHAR(1000) NULL, RecordedAtUtc DATETIME2(3) NOT NULL,
  CONSTRAINT FK_MeetingHeld_Pack FOREIGN KEY(MeetingPackKey) REFERENCES app.MeetingPack(MeetingPackKey),

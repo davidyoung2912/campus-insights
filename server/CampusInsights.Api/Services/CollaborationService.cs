@@ -16,7 +16,7 @@ public interface ICollaborationService
     Task<ActionCollaborationData> SetChecklistAsync(UserRecord user, Guid actionId, Guid itemId, ChecklistUpdateRequest request, CancellationToken ct);
     Task<ActionCollaborationData> EscalateAsync(UserRecord user, Guid actionId, EscalateRequest request, CancellationToken ct);
     Task<ActionCollaborationData> MentionAsync(UserRecord user, Guid actionId, MentionRequest request, CancellationToken ct);
-    Task<IReadOnlyList<ShareRecipientData>> ShareRecipientsAsync(UserRecord user, CancellationToken ct);
+    Task<IReadOnlyList<ShareRecipientData>> ShareRecipientsAsync(UserRecord user, string? route, CancellationToken ct);
     Task<ShareResultData> ShareAsync(UserRecord user, ShareRequest request, CancellationToken ct);
     Task<ApprovalInboxData> ApprovalsAsync(UserRecord user, CancellationToken ct);
 }
@@ -76,13 +76,17 @@ public sealed class CollaborationService(ICollaborationStore store, IReviewStore
         return await Done(user, actionId, await store.MentionAsync(user.Id, Now, actionId, ids, ct), "ACTION_MENTIONED", ct);
     }
 
-    public Task<IReadOnlyList<ShareRecipientData>> ShareRecipientsAsync(UserRecord user, CancellationToken ct) => store.ShareRecipientsAsync(user.Id, ct);
+    public Task<IReadOnlyList<ShareRecipientData>> ShareRecipientsAsync(UserRecord user, string? route, CancellationToken ct)
+    {
+        if (route is not null && !CollaborationRules.IsShareLink(route)) throw Field("route", "That page cannot be sent.");
+        return store.ShareRecipientsAsync(user.Id, Now, route is null ? null : CollaborationRules.PropertyIn(route), route is null ? null : CollaborationRules.PermissionFor(route), ct);
+    }
 
     public async Task<ShareResultData> ShareAsync(UserRecord user, ShareRequest request, CancellationToken ct)
     {
         var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
         if (request.UserId is not { } person) throw Field("userId", "Choose a person.");
-        if (!CollaborationRules.IsShareRoute(request.Route)) throw Field("route", "That page cannot be sent.");
+        if (!CollaborationRules.IsShareLink(request.Route)) throw Field("route", "That page cannot be sent.");
         if (note is { Length: > CollaborationRules.MaxShareNote }) throw Field("note", $"Keep the note to {CollaborationRules.MaxShareNote} characters.");
         var name = await store.ShareAsync(user.Id, Now, person, request.Route!, note, ct) ?? throw ApiException.NotFound();
         await audit.WriteAsync(user.ExternalSubject, "PAGE_SHARED", "USER", person, AuditOutcome.Success, new { route = request.Route }, ct);

@@ -12,7 +12,8 @@ export const addChecklistItem = (actionId: string, text: string) => http.post<En
 export const setChecklistItem = (actionId: string, itemId: string, isDone: boolean) => http.patch<Envelope<ActionCollaborationData>>(`/actions/${actionId}/checklist/${itemId}`, { isDone })
 export const escalateAction = (actionId: string, reasonCode: string) => http.post<Envelope<ActionCollaborationData>>(`/actions/${actionId}/escalate`, { reasonCode })
 export const mentionOnAction = (actionId: string, userIds: string[]) => http.post<Envelope<ActionCollaborationData>>(`/actions/${actionId}/mentions`, { userIds })
-export const listShareRecipients = (signal?: AbortSignal) => http.get<Envelope<ShareRecipientData[]>>('/shares/recipients', { signal })
+/** With the link about to be sent, each person says whether they can see it. */
+export const listShareRecipients = (route?: string, signal?: AbortSignal) => http.get<Envelope<ShareRecipientData[]>>('/shares/recipients', { query: { route }, signal })
 export const sharePage = (body: ShareRequest) => http.post<Envelope<ShareResultData>>('/shares', body)
 export const getApprovals = (signal?: AbortSignal) => http.get<Envelope<ApprovalInboxData>>('/approvals', { signal })
 

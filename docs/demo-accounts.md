@@ -24,6 +24,10 @@ Every account is fictional and exists only in the seeded demonstration database 
 | `demo.dataadmin` | Data administrator |
 | `demo.legal` | Legal and risk |
 
+## Responsibility and exception owners (seed `60-responsibility.sql`)
+
+Same password: `demo.pm.<code>` for every property after E-001 (`e002` to `w004`), `demo.regional.{central,south,west}`, `demo.asset.{central,south,west}`, `demo.facilities.{east,central,south,west}`.
+
 ## Campus Living residents
 
 Six fictional residents, one in each lease phase, share the same password. They are in the separate `RESIDENT` access domain: they sign in on the Campus Living page and can reach only Campus Living, and the staff accounts above cannot. Their lease dates move with today, so each stays in its phase.

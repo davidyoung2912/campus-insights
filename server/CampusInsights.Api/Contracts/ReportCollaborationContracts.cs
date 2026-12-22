@@ -10,7 +10,8 @@ public sealed record RecipientAddRequest(Guid? RecipientUserId);
 public sealed record DeliveryData(string RecipientName, string ChannelCode, DateTime QueuedAtUtc, string StatusCode, string? FailureCode);
 public sealed record DeliveryListData(IReadOnlyList<DeliveryData> Items);
 
-public sealed record AgendaItemData(int Position, string Title, string? ViewRoute, Guid? ReportId);
+public sealed record AgendaItemData(int Position, string Title, string? ViewRoute, Guid? ReportId, bool Covered = false);
+public sealed record AgendaCoveredRequest(IReadOnlyList<int>? Positions);
 public sealed record MeetingHeldData(DateOnly HeldOn, string HeldByName, string? Notes);
 public sealed record MeetingPackData(Guid PackId, string Title, string CadenceCode, DateOnly NextMeetingDate, bool IsActive, IReadOnlyList<AgendaItemData> Items, IReadOnlyList<MeetingHeldData> Held);
 public sealed record MeetingPackListData(IReadOnlyList<MeetingPackData> Items);

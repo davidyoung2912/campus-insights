@@ -1,4 +1,4 @@
-import { isShareRoute } from '../share/shareRoutes'
+import { isShareLink } from '../share/shareRoutes'
 
 /**
  * Where a notification leads. One place maps the server's type code to a route; the stored target route is not used (older ones name pages that do not exist),
@@ -38,8 +38,12 @@ const LINKS: Readonly<Record<string, (id: string | undefined) => NotificationLin
   MYCROFT_FINDING: (id) => (id && GUID.test(id) ? { to: `/findings/${id}`, label: 'Open the finding' } : { to: '/alerts', label: 'Open alerts' }),
 }
 
+const NOTE_ROUTE = /^\/me\/team\?propertyId=[0-9a-f-]{36}&note=[0-9a-f-]{36}$/i
+
 export const notificationLink = (n: { typeCode: string; relatedEntityId?: string; targetRoute?: string }): NotificationLink | null => {
-  if (n.typeCode === 'SHARED_PAGE') return n.targetRoute && isShareRoute(n.targetRoute) ? { to: n.targetRoute, label: 'Open the page' } : null
+  if (n.typeCode === 'SHARED_PAGE') return n.targetRoute && isShareLink(n.targetRoute) ? { to: n.targetRoute, label: 'Open the page' } : null
+  // A reply or mention opens the note itself (G13), when the server's address is exactly that.
+  if ((n.typeCode === 'NOTE_REPLY' || n.typeCode === 'NOTE_MENTION') && n.targetRoute && NOTE_ROUTE.test(n.targetRoute)) return { to: n.targetRoute, label: 'Open the note' }
   return LINKS[n.typeCode]?.(n.relatedEntityId) ?? null
 }
 

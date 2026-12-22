@@ -31,8 +31,8 @@ public static class CollaborationEndpoints
         v1.MapPost("/actions/{actionId:guid}/mentions", async (Guid actionId, MentionRequest body, HttpContext http, ICurrentUser cu, ICollaborationService s, IClock clock, CancellationToken ct) =>
             Results.Ok(Envelope.Of(http, clock, await s.MentionAsync(await cu.LoadAsync(ct), actionId, body, ct)))).RequirePermission(write).WithName("mentionOnAction").WithTags(tag);
 
-        v1.MapGet("/shares/recipients", async (HttpContext http, ICurrentUser cu, ICollaborationService s, IClock clock, CancellationToken ct) =>
-            Results.Ok(Envelope.Of(http, clock, await s.ShareRecipientsAsync(await cu.LoadAsync(ct), ct)))).RequirePermission().WithName("listShareRecipients").WithTags(tag);
+        v1.MapGet("/shares/recipients", async (string? route, HttpContext http, ICurrentUser cu, ICollaborationService s, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await s.ShareRecipientsAsync(await cu.LoadAsync(ct), route, ct)))).RequirePermission().WithName("listShareRecipients").WithTags(tag);
         v1.MapPost("/shares", async (ShareRequest body, HttpContext http, ICurrentUser cu, ICollaborationService s, IClock clock, CancellationToken ct) =>
             Results.Ok(Envelope.Of(http, clock, await s.ShareAsync(await cu.LoadAsync(ct), body, ct)))).RequirePermission().WithName("sharePage").WithTags(tag);
         v1.MapGet("/approvals", async (HttpContext http, ICurrentUser cu, ICollaborationService s, IClock clock, CancellationToken ct) =>

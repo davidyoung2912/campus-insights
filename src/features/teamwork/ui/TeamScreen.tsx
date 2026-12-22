@@ -58,7 +58,7 @@ export default function TeamScreen() {
           <h2 id="team-dec-h">Recent decisions</h2>
           <DecisionRows items={(decisions.data?.data.items ?? []).filter((d) => !regionId || propertyId || (d.propertyName && names.has(d.propertyName))).slice(0, 8)} />
         </Card>
-        {propertyId ? <NotesPanel anchor={{ propertyId }} /> : (
+        {propertyId ? <NotesPanel anchor={{ propertyId }} focusId={params.get('note')} /> : (
           <Card labelledBy="team-notes-h">
             <h2 id="team-notes-h">Recent notes</h2>
             <ul className="plain">

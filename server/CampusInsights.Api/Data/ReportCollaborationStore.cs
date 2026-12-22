@@ -41,6 +41,7 @@ public sealed class AgendaRow
     public string Title { get; set; } = "";
     public string? ViewRoute { get; set; }
     public Guid? ReportId { get; set; }
+    public DateTime? CoveredOn { get; set; }
 }
 public sealed class HeldRow
 {
@@ -70,6 +71,8 @@ public interface IReportCollabStore
     Task<(CollabResult Result, Guid? Id)> CreatePackAsync(long userKey, DateTime now, PackSave p, CancellationToken ct);
     Task<CollabResult> UpdatePackAsync(long userKey, Guid packId, PackSave p, CancellationToken ct);
     Task<CollabResult> RecordHeldAsync(long userKey, DateTime now, Guid packId, DateOnly heldOn, string? notes, CancellationToken ct);
+    /// <summary>Marks exactly the listed agenda positions as covered on the day, in the caller's own pack.</summary>
+    Task<CollabResult> SetCoveredAsync(long userKey, Guid packId, IReadOnlyList<int> positions, DateOnly day, CancellationToken ct);
 }
 
 public sealed class DapperReportCollabStore(IDbConnectionFactory db) : IReportCollabStore
@@ -210,7 +213,7 @@ public sealed class DapperReportCollabStore(IDbConnectionFactory db) : IReportCo
         await using var c = await db.OpenAsync(ct);
         using var g = await c.QueryMultipleAsync(new CommandDefinition("""
             SELECT PublicId AS PackId, Title, CadenceCode, NextMeetingDate, IsActive FROM app.MeetingPack WHERE OwnerUserKey = @userKey ORDER BY IsActive DESC, NextMeetingDate, MeetingPackKey;
-            SELECT mp.PublicId AS PackId, i.Position, i.Title, i.ViewRoute, r.PublicId AS ReportId FROM app.MeetingAgendaItem i JOIN app.MeetingPack mp ON mp.MeetingPackKey = i.MeetingPackKey
+            SELECT mp.PublicId AS PackId, i.Position, i.Title, i.ViewRoute, r.PublicId AS ReportId, i.CoveredOn FROM app.MeetingAgendaItem i JOIN app.MeetingPack mp ON mp.MeetingPackKey = i.MeetingPackKey
               LEFT JOIN app.ReportDefinition r ON r.ReportDefinitionKey = i.ReportDefinitionKey WHERE mp.OwnerUserKey = @userKey ORDER BY mp.MeetingPackKey, i.Position;
             SELECT mp.PublicId AS PackId, h.HeldOn, u.DisplayName AS HeldByName, h.NotesText FROM app.MeetingHeld h JOIN app.MeetingPack mp ON mp.MeetingPackKey = h.MeetingPackKey
               JOIN app.AppUser u ON u.AppUserKey = h.HeldByUserKey WHERE mp.OwnerUserKey = @userKey ORDER BY h.HeldOn DESC, h.MeetingHeldKey DESC;
@@ -261,6 +264,16 @@ public sealed class DapperReportCollabStore(IDbConnectionFactory db) : IReportCo
         var r = await ReplaceItemsAsync(c, tx, key.Value, userKey, p, ct);
         if (r != CollabResult.Ok) return r;
         await tx.CommitAsync(ct);
+        return CollabResult.Ok;
+    }
+
+    public async Task<CollabResult> SetCoveredAsync(long userKey, Guid packId, IReadOnlyList<int> positions, DateOnly day, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var key = await c.QuerySingleOrDefaultAsync<long?>(new CommandDefinition("SELECT MeetingPackKey FROM app.MeetingPack WHERE PublicId = @packId AND OwnerUserKey = @userKey", new { packId, userKey }, cancellationToken: ct));
+        if (key is null) return CollabResult.NotFound;
+        await c.ExecuteAsync(new CommandDefinition("UPDATE app.MeetingAgendaItem SET CoveredOn = CASE WHEN Position IN @positions THEN @day ELSE NULL END WHERE MeetingPackKey = @key",
+            new { key, positions = positions.Count == 0 ? [-1] : positions.ToArray(), day = day.ToDateTime(TimeOnly.MinValue) }, cancellationToken: ct));
         return CollabResult.Ok;
     }
 

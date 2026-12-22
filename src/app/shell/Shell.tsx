@@ -18,13 +18,14 @@ import { Banner } from '../../shared/ui/Banner'
 import { Button } from '../../shared/ui/Button'
 import { ContextBar } from '../../shared/ui/ContextBar'
 import { HelpSheet } from '../../shared/ui/HelpSheet'
-import { Bell, CircleHelp, CircleUser, Compass, LogOut, PencilRuler, Search, RotateCcw } from '../../shared/ui/icons'
+import { X, Bell, CircleHelp, CircleUser, Compass, LogOut, PencilRuler, Search, RotateCcw } from '../../shared/ui/icons'
 import { useUnreadCount } from '../../shared/notifications/useNotifications'
 import { unreadBadge } from '../../shared/notifications/notificationLink'
 import { LiveClock } from '../../shared/ui/LiveClock'
 import { Logo } from '../../shared/ui/Logo'
 import { OfflineNote } from '../../shared/ui/OfflineNote'
 import { ServiceNotices } from '../../shared/ui/ServiceNotices'
+import { useIncomingShare } from '../../shared/share/useIncomingShare'
 import { DemoDateNote } from '../../shared/demo/DemoDateNote'
 import { UpdateBanner } from '../../shared/ui/UpdateBanner'
 import { APP_NAME, FALLBACK_TABS, areaAttribute, tabFor, tabsFromNavigation } from '../routes/tabs'
@@ -44,6 +45,7 @@ const ToolDrawer = lazy(() => import('../../features/tools/ui/ToolDrawer'))
 export function Shell() {
   const { workspace, roles, activePersona, setPersona, status, refetch, user } = useWorkspace()
   const location = useLocation()
+  const sent = useIncomingShare()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const signOut = async () => { await authProvider.signOut(); queryClient.clear(); void navigate('/sign-in') }
@@ -162,6 +164,11 @@ export function Shell() {
           <UpdateBanner />
           <ServiceNotices />
           <DemoDateNote />
+          {sent.outside && (
+            <Banner kind="warning" title="Part of what was sent is outside your access" action={<Button icon={X} variant="secondary" onClick={sent.dismiss}>Close</Button>}>
+              The page shows your own choice instead.
+            </Banner>
+          )}
           {status.workspace === 'error' && (
             <Banner kind="warning" title="Your workspace could not load" action={<Button icon={RotateCcw} variant="secondary" onClick={refetch}>Try again</Button>}>
               Only Home and Me are shown until it loads. Nothing was changed.
