@@ -23,5 +23,6 @@ public sealed class ShareRecipientData
 public sealed record ShareRequest(Guid? UserId, string? Route, string? Note);
 public sealed record ShareResultData(string RecipientName);
 
-public sealed record ApprovalItemData(string KindCode, string Title, string Detail, string RequestedByName, DateTime RequestedAtUtc, string Route);
+public sealed record ApprovalItemData(string KindCode, string Title, string Detail, string RequestedByName, DateTime RequestedAtUtc, string Route,
+    int AgeDays = 0, DateOnly? DueDate = null, string? Waiting = null);
 public sealed record ApprovalInboxData(IReadOnlyList<ApprovalItemData> Items);

@@ -2005,6 +2005,25 @@ The horizon is computed on each read. Alerts are raised by the hourly job.
 | `POST /api/v1/commentary/{id}/review|return|lock` | A manager; review and return by someone other than the author | Review, return with a question, lock |
 | `GET`, `PUT /api/v1/partnerships/{id}/packs/{packId}/commentary` | PARTNER.READ on the agreement | Choose locked, non-money blocks for a draft pack |
 
+## Meetings and decisions (collaboration C8)
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/v1/meeting-packs/{packId}/meeting` | PORTFOLIO.READ; the owner and attendees | Attendees, topics, open actions; suggestions for whoever runs it |
+| `PUT .../attendees` | The pack's owner | Name the attendees and the facilitator |
+| `POST .../topics` | Anyone on the meeting; suggestions only the facilitator | Add a topic, or accept or drop a suggestion |
+| `PUT .../topics/{topicId}`, `PUT .../topic-order` | Owner or facilitator | Accept, drop, finish and reorder |
+| `POST .../held` | Owner or facilitator | Also takes `absentIds`; carries unfinished topics and tells attendees |
+| `GET /api/v1/decision-requests`; `GET .../{id}` | PORTFOLIO.READ; only people named on a request, or the decider's cover | Requests, views, votes and history |
+| `POST /api/v1/decision-requests` | PORTFOLIO.READ | Ask: options, recommendation, decider, consulted or voters, needed by |
+| `PUT .../{id}/view` | A consulted person or voter | View or vote |
+| `POST .../{id}/return|decide` | The decider or their cover | Return with a question; record the choice and reason |
+| `POST .../{id}/answer|withdraw` | The requester | Answer the question; withdraw |
+| `POST .../{id}/review` | The requester or decider | What came of it |
+| `GET /api/v1/approvals` | unchanged | Items now carry age, due date and what waits, and include decision requests |
+
+No decision or approval can be given from Slack.
+
 ### Entries from other apps (industry expansion V2l)
 
 `GET` and `POST /living/asks` (`LIVING.USE`): what a resident can ask of the office and what they have asked. `POST /leasing/me/group-enquiry` (`LEASING.USE`): a group or short-stay enquiry about a listed property. `POST /leasing/team/leads/{leadId}/lost` (`LEASINGTEAM.LEADS`): why a lead did not go ahead. Each files a record on the matching Insights review.

@@ -44,6 +44,11 @@ public sealed class ExceptionRuleRunner(IServiceScopeFactory scopes, ILogger<Exc
                 // And moves operating cycles on from the records, telling owners what opened or is late (CYC-02, 03).
                 var cycleSteps = await scope.ServiceProvider.GetRequiredService<ICycleService>().SweepAsync(stoppingToken);
                 if (cycleSteps > 0) log.LogInformation("Moved {Count} cycle steps", cycleSteps);
+                // And says when a decision is past its date or due for review (DEC-01, 06).
+                var decisions = await scope.ServiceProvider.GetRequiredService<IDecisionAskService>().SweepAsync(stoppingToken);
+                if (decisions > 0) log.LogInformation("{Count} decision requests are late or due for review", decisions);
+                // The day before a meeting, its people are told (MTG-03).
+                await scope.ServiceProvider.GetRequiredService<IMeetingService>().SweepAsync(stoppingToken);
             }
             catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Scheduled exception rule run failed"); }
         }

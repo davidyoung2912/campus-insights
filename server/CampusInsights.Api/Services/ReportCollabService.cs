@@ -88,7 +88,7 @@ public sealed class ReportCollabService(IReportCollabStore store, IAuditLog audi
         var (packs, items, held) = await store.PacksAsync(user.Id, ct);
         return new(packs.Select(p => new MeetingPackData(p.PackId, p.Title, p.CadenceCode, DateOnly.FromDateTime(p.NextMeetingDate), p.IsActive,
             items.Where(i => i.PackId == p.PackId).Select(i => new AgendaItemData(i.Position, i.Title, i.ViewRoute, i.ReportId, i.CoveredOn is { } day && DateOnly.FromDateTime(day) == Today)).ToList(),
-            held.Where(h => h.PackId == p.PackId).Take(10).Select(h => new MeetingHeldData(DateOnly.FromDateTime(h.HeldOn), h.HeldByName, h.NotesText)).ToList())).ToList());
+            held.Where(h => h.PackId == p.PackId).Take(10).Select(h => new MeetingHeldData(DateOnly.FromDateTime(h.HeldOn), h.HeldByName, h.NotesText)).ToList(), p.IsOwner, p.CanRun)).ToList());
     }
 
     private PackSave Validate(MeetingPackRequest r)

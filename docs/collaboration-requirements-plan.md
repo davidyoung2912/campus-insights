@@ -14,7 +14,7 @@
 | C6 | Incident command and resident notices | L | additive | proposed |
 | C7 | Operating cycles and write-once commentary | L | additive | built (.NET and SQL not run): `collaboration-c7-plan.md` |
 | SL4 | `/campus` commands, shortcuts, modals, App Home, link previews, temporary channels | M | small | proposed |
-| C8 | Meetings that carry themselves, decisions, committees, approvals that do not stall | M | additive | proposed |
+| C8 | Meetings that carry themselves, decisions, committees, approvals that do not stall | M | additive | built (.NET and SQL not run): `collaboration-c8-plan.md` |
 | C9 | Shared work with vendors, universities and owners, through the apps they already have | L | additive | proposed |
 | SL5 | Simulated Slack Connect for one vendor and one university | M | small | proposed |
 | C10 | Handover, knowledge, Winston as coordinator, collaboration health | M | additive | proposed |

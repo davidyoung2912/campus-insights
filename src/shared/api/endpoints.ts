@@ -255,7 +255,7 @@ export const removeReportRecipient = (recipientId: string) => http.delete<void>(
 export const listMeetingPacks = (signal?: AbortSignal) => http.get<Envelope<{ items: MeetingPackData[] }>>('/meeting-packs', { signal })
 export const createMeetingPack = (body: MeetingPackRequest) => http.post<Envelope<{ items: MeetingPackData[] }>>('/meeting-packs', body)
 export const updateMeetingPack = (packId: string, body: MeetingPackRequest) => http.put<Envelope<{ items: MeetingPackData[] }>>(`/meeting-packs/${encodeURIComponent(packId)}`, body)
-export const recordMeetingHeld = (packId: string, body: { heldOn: string; notes?: string }) => http.post<Envelope<{ items: MeetingPackData[] }>>(`/meeting-packs/${encodeURIComponent(packId)}/held`, body)
+export const recordMeetingHeld = (packId: string, body: { heldOn: string; notes?: string; absentIds?: string[] }) => http.post<Envelope<{ items: MeetingPackData[] }>>(`/meeting-packs/${encodeURIComponent(packId)}/held`, body)
 
 /** Partnerships: agreements, KPI packs, issue log and commitments (Phase 16 part E5). */
 export const listPartnerships = (signal?: AbortSignal) => http.get<Envelope<PartnershipsData>>('/partnerships', { signal })

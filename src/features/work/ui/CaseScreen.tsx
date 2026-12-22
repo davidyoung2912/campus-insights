@@ -8,10 +8,10 @@ import { queryKeys } from '../../../shared/api/queryKeys'
 import type { CaseDetail, Envelope } from '../../../shared/api/types'
 import { ThreadPanel } from '../../../shared/threads/ui/ThreadPanel'
 import { Banner } from '../../../shared/ui/Banner'
-import { Button } from '../../../shared/ui/Button'
+import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { ArrowRight, Check, FolderOpen, Link2, Save, Send, Trash2, UserPlus, X } from '../../../shared/ui/icons'
+import { ArrowRight, Check, FolderOpen, Gavel, Link2, Save, Send, Trash2, UserPlus, X } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
@@ -97,6 +97,7 @@ function CaseBody({ id }: { id: string }) {
         </Card>
 
         <ShareToSlack subjectType="CASE" subjectId={id} />
+        <div className="work-actions"><LinkButton icon={Gavel} variant="secondary" to={`/work/decision-requests?caseId=${id}`}>Ask for a decision</LinkButton></div>
         <ThreadPanel subjectType="CASE" subjectId={id} />
         <Timeline c={c} />
       </div>

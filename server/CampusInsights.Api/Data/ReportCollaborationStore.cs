@@ -33,6 +33,8 @@ public sealed class PackRow
     public string CadenceCode { get; set; } = "";
     public DateTime NextMeetingDate { get; set; }
     public bool IsActive { get; set; }
+    public bool IsOwner { get; set; } = true;
+    public bool CanRun { get; set; } = true;
 }
 public sealed class AgendaRow
 {
@@ -53,7 +55,7 @@ public sealed class HeldRow
 public sealed record PackSave(string Title, string Cadence, DateOnly Next, bool? IsActive, IReadOnlyList<(string Title, string? Route, Guid? ReportId)> Items);
 public enum CollabResult { Ok, NotFound, Conflict, InvalidRecipient, Limit, SelfDecision, InvalidReport }
 
-/// <summary>Recipients, deliveries and meeting packs. A report is reached only by its owner (and, for reading, its approved recipients); a pack only by its owner.</summary>
+/// <summary>Recipients, deliveries and meeting packs. A report is reached only by its owner (and, for reading, its approved recipients); a pack by its owner and the people on it (collaboration C8).</summary>
 public interface IReportCollabStore
 {
     Task<IReadOnlyList<RecipientRow>?> RecipientsAsync(long userKey, bool isAdmin, Guid reportId, CancellationToken ct);
@@ -211,12 +213,16 @@ public sealed class DapperReportCollabStore(IDbConnectionFactory db, ICommHub hu
     public async Task<(IReadOnlyList<PackRow> Packs, IReadOnlyList<AgendaRow> Items, IReadOnlyList<HeldRow> Held)> PacksAsync(long userKey, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        using var g = await c.QueryMultipleAsync(new CommandDefinition("""
-            SELECT PublicId AS PackId, Title, CadenceCode, NextMeetingDate, IsActive FROM app.MeetingPack WHERE OwnerUserKey = @userKey ORDER BY IsActive DESC, NextMeetingDate, MeetingPackKey;
+        using var g = await c.QueryMultipleAsync(new CommandDefinition($"""
+            SELECT m.PublicId AS PackId, m.Title, m.CadenceCode, m.NextMeetingDate, m.IsActive, CAST(CASE WHEN m.OwnerUserKey = @userKey THEN 1 ELSE 0 END AS BIT) AS IsOwner,
+              CAST(CASE WHEN {DapperMeetingStore.Runs} THEN 1 ELSE 0 END AS BIT) AS CanRun
+              FROM app.MeetingPack m WHERE {DapperMeetingStore.OnPack} ORDER BY m.IsActive DESC, m.NextMeetingDate, m.MeetingPackKey;
             SELECT mp.PublicId AS PackId, i.Position, i.Title, i.ViewRoute, r.PublicId AS ReportId, i.CoveredOn FROM app.MeetingAgendaItem i JOIN app.MeetingPack mp ON mp.MeetingPackKey = i.MeetingPackKey
-              LEFT JOIN app.ReportDefinition r ON r.ReportDefinitionKey = i.ReportDefinitionKey WHERE mp.OwnerUserKey = @userKey ORDER BY mp.MeetingPackKey, i.Position;
+              LEFT JOIN app.ReportDefinition r ON r.ReportDefinitionKey = i.ReportDefinitionKey
+              WHERE mp.MeetingPackKey IN(SELECT m.MeetingPackKey FROM app.MeetingPack m WHERE {DapperMeetingStore.OnPack}) ORDER BY mp.MeetingPackKey, i.Position;
             SELECT mp.PublicId AS PackId, h.HeldOn, u.DisplayName AS HeldByName, h.NotesText FROM app.MeetingHeld h JOIN app.MeetingPack mp ON mp.MeetingPackKey = h.MeetingPackKey
-              JOIN app.AppUser u ON u.AppUserKey = h.HeldByUserKey WHERE mp.OwnerUserKey = @userKey ORDER BY h.HeldOn DESC, h.MeetingHeldKey DESC;
+              JOIN app.AppUser u ON u.AppUserKey = h.HeldByUserKey
+              WHERE mp.MeetingPackKey IN(SELECT m.MeetingPackKey FROM app.MeetingPack m WHERE {DapperMeetingStore.OnPack}) ORDER BY h.HeldOn DESC, h.MeetingHeldKey DESC;
             """, new { userKey }, cancellationToken: ct));
         return ((await g.ReadAsync<PackRow>()).ToList(), (await g.ReadAsync<AgendaRow>()).ToList(), (await g.ReadAsync<HeldRow>()).ToList());
     }
@@ -270,7 +276,7 @@ public sealed class DapperReportCollabStore(IDbConnectionFactory db, ICommHub hu
     public async Task<CollabResult> SetCoveredAsync(long userKey, Guid packId, IReadOnlyList<int> positions, DateOnly day, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        var key = await c.QuerySingleOrDefaultAsync<long?>(new CommandDefinition("SELECT MeetingPackKey FROM app.MeetingPack WHERE PublicId = @packId AND OwnerUserKey = @userKey", new { packId, userKey }, cancellationToken: ct));
+        var key = await c.QuerySingleOrDefaultAsync<long?>(new CommandDefinition($"SELECT m.MeetingPackKey FROM app.MeetingPack m WHERE m.PublicId = @packId AND {DapperMeetingStore.Runs}", new { packId, userKey }, cancellationToken: ct));
         if (key is null) return CollabResult.NotFound;
         await c.ExecuteAsync(new CommandDefinition("UPDATE app.MeetingAgendaItem SET CoveredOn = CASE WHEN Position IN @positions THEN @day ELSE NULL END WHERE MeetingPackKey = @key",
             new { key, positions = positions.Count == 0 ? [-1] : positions.ToArray(), day = day.ToDateTime(TimeOnly.MinValue) }, cancellationToken: ct));
@@ -281,7 +287,7 @@ public sealed class DapperReportCollabStore(IDbConnectionFactory db, ICommHub hu
     {
         await using var c = await db.OpenAsync(ct);
         await using var tx = await c.BeginTransactionAsync(ct);
-        var pack = await c.QuerySingleOrDefaultAsync<(long Key, string Cadence, DateTime Next)?>(new CommandDefinition("SELECT MeetingPackKey AS [Key], CadenceCode AS Cadence, NextMeetingDate AS [Next] FROM app.MeetingPack WHERE PublicId = @packId AND OwnerUserKey = @userKey AND IsActive = 1", new { packId, userKey }, tx, cancellationToken: ct));
+        var pack = await c.QuerySingleOrDefaultAsync<(long Key, string Cadence, DateTime Next)?>(new CommandDefinition($"SELECT m.MeetingPackKey AS [Key], m.CadenceCode AS Cadence, m.NextMeetingDate AS [Next] FROM app.MeetingPack m WHERE m.PublicId = @packId AND m.IsActive = 1 AND {DapperMeetingStore.Runs}", new { packId, userKey }, tx, cancellationToken: ct));
         if (pack is null) return CollabResult.NotFound;
         var next = ReportCollaboration.Roll(pack.Value.Cadence, DateOnly.FromDateTime(pack.Value.Next), heldOn);
         await c.ExecuteAsync(new CommandDefinition("INSERT INTO app.MeetingHeld(MeetingPackKey, HeldOn, HeldByUserKey, NotesText, RecordedAtUtc) VALUES(@key, @held, @userKey, @notes, @now)", new { key = pack.Value.Key, held = heldOn.ToDateTime(TimeOnly.MinValue), userKey, notes, now }, tx, cancellationToken: ct));

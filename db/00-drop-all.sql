@@ -98,6 +98,11 @@ IF OBJECT_ID(N'comm.FK_SlackBinding_Incident',N'F') IS NOT NULL ALTER TABLE comm
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.DecisionEvent;
+DROP TABLE IF EXISTS app.DecisionView;
+DROP TABLE IF EXISTS app.DecisionRequest;
+DROP TABLE IF EXISTS app.MeetingTopic;
+DROP TABLE IF EXISTS app.MeetingAttendee;
 DROP TABLE IF EXISTS dw.FactCampusSafetyMonth;
 DROP TABLE IF EXISTS dw.FactCampusEvent;
 DROP TABLE IF EXISTS dw.FactPropertyAccess;

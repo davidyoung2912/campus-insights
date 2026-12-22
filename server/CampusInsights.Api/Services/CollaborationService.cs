@@ -101,7 +101,19 @@ public sealed class CollaborationService(ICollaborationStore store, IReviewStore
         var waiting = (await reviews.WaitingAsync(user.Id, Now, ct)).Where(r => ReviewCatalog.AwaitsDecision(r.ReviewCode, r.KindCode, r.StatusCode, r.IsMine, p))
             .Select(r => new ApprovalItemData(r.KindCode, r.Title, string.Join(" · ", new[] { r.Place, r.Amount?.ToString("N0", CultureInfo.InvariantCulture) }.Where(x => !string.IsNullOrEmpty(x))),
                 r.RequestedByName, r.RequestedDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), $"/reviews/{r.ReviewCode}"));
-        return new ApprovalInboxData([.. rows.Select(r => new ApprovalItemData(r.KindCode, r.Title, r.Detail, r.RequestedByName, r.RequestedAtUtc, r.Route)), .. waiting]);
+        ApprovalItemData[] items = [.. rows.Select(r => Timed(new ApprovalItemData(r.KindCode, r.Title, r.Detail, r.RequestedByName, r.RequestedAtUtc, r.Route), r.DueDate)), .. waiting.Select(i => Timed(i, null))];
+        return new ApprovalInboxData([.. items.OrderBy(i => i.DueDate)]);
+    }
+
+    private ApprovalItemData Timed(ApprovalItemData item, DateTime? due)
+    {
+        var asked = DateOnly.FromDateTime(item.RequestedAtUtc);
+        return item with
+        {
+            AgeDays = Math.Max(0, DateOnly.FromDateTime(Now).DayNumber - asked.DayNumber),
+            DueDate = due is { } d ? DateOnly.FromDateTime(d) : asked.AddDays(ApprovalTiming.DueDays(item.KindCode)),
+            Waiting = ApprovalTiming.Waiting(item.KindCode),
+        };
     }
 
     private async Task<ActionCollaborationData> Done(UserRecord user, Guid actionId, ActionCollabResult result, string eventType, CancellationToken ct)

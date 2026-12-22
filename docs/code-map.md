@@ -322,3 +322,10 @@ Rules: not an alarm system, and the screens say so; a status line and a notice n
 - Expansion V4l (Campus intelligence): review `campus` (`Metrics/CampusSignalReviews.cs`, `Data/ReviewStore.CampusSignal.cs`, `FactCampusDate`, `FactHousingRule`, `FactAdmissionSignal`, `FactCampusBedYear`, `FactShuttleDay`, `FactShuttleHour`, `FactPropertyAccess`, `FactCampusEvent`, `FactCampusSafetyMonth`, seed 105; fixtures section 114).
 - Expansion V4m (rules): nine count kinds in `ExceptionRules` and `ExceptionRuleStore`, seed 106; `V4RuleTests`. No rule reads the restricted conduct, accommodation or control tables.
 - Expansion V4m (other apps): resident asks for accommodation, lockout and lost fob (`AskCatalog`); crew records a used part or door repair; mandatory fees on the public listing (`AskStore.MandatoryFeesAsync`). Deferred: conduct notice to the resident, front desk lockout entry, fee waiver proposal by the leasing manager.
+
+## Collaboration C8: meetings and decisions (plan `docs/collaboration-c8-plan.md`)
+
+- Decision requests: rules `Domain/DecisionAskRules.cs` (also `ApprovalTiming`), `Data/DecisionAskStore.cs`, `Services/DecisionAskService.cs`, `Endpoints/DecisionAskEndpoints.cs`; screens `features/work/ui/DecisionRequest(s)Screen.tsx`, `NewDecisionDialog.tsx`, route `/work/decision-requests`. A decision writes `app.Decision` (now with `PublicId`). Named people only; nothing is offered in Slack.
+- Meetings: `Domain/MeetingRules.cs`, `Data/MeetingStore.cs` (`OnPack`, `Runs` decide who reads and runs a pack, used by the pack, minutes and decision stores), `Services/MeetingService.cs`, `Endpoints/MeetingEndpoints.cs`; `features/meetings/ui/MeetingPeople.tsx`. Recording a meeting held also calls `AfterHeldAsync` (carry-over, minutes, absentees).
+- Approvals carry age, due date and what waits (`Services/CollaborationService.cs`). Hourly job: late and review-due decisions, meeting pre-read the day before.
+- Seed `107-c8-meetings.sql`; tests `DecisionAskRulesTests`, `features/work/logic/decisions.test.ts`.

@@ -15,6 +15,8 @@ public sealed class ApprovalRow
     public string RequestedByName { get; set; } = "";
     public DateTime RequestedAtUtc { get; set; }
     public string Route { get; set; } = "";
+    /// <summary>Set where the item carries its own date; otherwise the service works it out from the kind.</summary>
+    public DateTime? DueDate { get; set; }
 }
 
 /// <summary>Participants, checklists and activity on an action, shares and the approvals inbox. An action is reached only through <c>app.fnAllowedProperty</c>.</summary>
@@ -297,6 +299,15 @@ public sealed class DapperCollaborationStore(IDbConnectionFactory db, ICommHub h
               AND NOT EXISTS(SELECT 1 FROM app.PageSnapshotProperty sp WHERE sp.PageSnapshotKey = s.PageSnapshotKey
                              AND NOT EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, @now) al WHERE al.PropertyKey = sp.PropertyKey))
             """, new { userKey, now, rates, writeOffs, reports, gates }, cancellationToken: ct))).ToList();
+        // Decision requests waiting on this person, or on someone they are covering (DEC-03, DEC-05). Their date is the one the requester gave.
+        rows.AddRange(await c.QueryAsync<ApprovalRow>(new CommandDefinition("""
+            SELECT N'DECISION_REQUEST' AS KindCode, r.Title, r.QuestionText AS Detail, u.DisplayName AS RequestedByName, r.RequestedAtUtc,
+                   N'/work/decision-requests/' + LOWER(CONVERT(NVARCHAR(36), r.PublicId)) AS Route, CAST(r.NeededByDate AS DATETIME2(0)) AS DueDate
+            FROM app.DecisionRequest r JOIN app.AppUser u ON u.AppUserKey = r.RequestedByUserKey
+            WHERE r.StatusCode = N'OPEN' AND (r.DeciderUserKey = @userKey OR (r.RequestedByUserKey <> @userKey AND EXISTS(SELECT 1 FROM app.Absence a
+                WHERE a.AppUserKey = r.DeciderUserKey AND a.CoverUserKey = @userKey AND a.CancelledAtUtc IS NULL AND a.StartDate <= CAST(@now AS DATE) AND a.EndDate >= CAST(@now AS DATE))
+              AND (r.PropertyKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, @now) al WHERE al.PropertyKey = r.PropertyKey))))
+            """, new { userKey, now }, cancellationToken: ct)));
         foreach (var r in rows) r.RequestedAtUtc = DateTime.SpecifyKind(r.RequestedAtUtc, DateTimeKind.Utc);
         return rows.OrderBy(r => r.RequestedAtUtc).ToList();
     }

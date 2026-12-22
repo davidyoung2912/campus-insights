@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
+import { getMeeting } from '../../../shared/api/decisionEndpoints'
 import type { MeetingPackData } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
@@ -13,6 +15,7 @@ import { useCreatePack, useMeetingPacks, useRecordHeld, useUpdatePack } from '..
 import { CADENCES, VIEWS, addItem, cadenceText, emptyPack, isIsoDate, packProblems, removeItem, setItem, viewText, type PackForm } from '../logic/meetingsModel'
 import { changeProblem } from '../logic/problem'
 import { MeetingMode } from './MeetingMode'
+import { MeetingPeople } from './MeetingPeople'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -40,6 +43,7 @@ function PackCard({ pack }: { pack: MeetingPackData }) {
   const [date, setDate] = useState('')
   const [notes, setNotes] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
+  const [absent, setAbsent] = useState<string[]>([])
   const retire = () => update.mutate({ id: pack.packId, body: { title: pack.title, cadenceCode: pack.cadenceCode, nextMeetingDate: pack.nextMeetingDate, isActive: !pack.isActive, items: pack.items.map((i) => ({ title: i.title, viewRoute: i.viewRoute ?? undefined, reportId: i.reportId ?? undefined })) } })
   return (
     <section aria-label={pack.title} className="page__section">
@@ -47,18 +51,20 @@ function PackCard({ pack }: { pack: MeetingPackData }) {
         <h2>{pack.title}</h2>
         <p className="muted">{cadenceText(pack.cadenceCode)}. {pack.isActive ? `Next meeting ${formatDate(pack.nextMeetingDate)}.` : 'Retired.'}</p>
         <ol>{pack.items.map((i) => <li key={i.position}>{i.viewRoute ? <Link to={i.viewRoute}>{i.title}</Link> : i.title}{i.viewRoute ? <span className="muted"> {viewText(i.viewRoute)}</span> : null}</li>)}</ol>
-        {pack.isActive && <MeetingMode pack={pack} />}
-        {pack.isActive && (
-          <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (!isIsoDate(date) || date > today()) { setProblem('Use the date the meeting was held (YYYY-MM-DD), today or earlier.'); return } setProblem(null); held.mutate({ id: pack.packId, heldOn: date, notes: notes.trim() || undefined }, { onSuccess: () => { setDate(''); setNotes('') } }) }} noValidate>
+        <MeetingPeople packId={pack.packId} title={pack.title} />
+        {pack.isActive && pack.canRun !== false && <MeetingMode pack={pack} />}
+        {pack.isActive && pack.canRun !== false && (
+          <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (!isIsoDate(date) || date > today()) { setProblem('Use the date the meeting was held (YYYY-MM-DD), today or earlier.'); return } setProblem(null); held.mutate({ id: pack.packId, heldOn: date, notes: notes.trim() || undefined, absentIds: absent }, { onSuccess: () => { setDate(''); setNotes(''); setAbsent([]) } }) }} noValidate>
             <Field label={`Date held for ${pack.title}`} placeholder="YYYY-MM-DD" value={date} onChange={(e) => setDate(e.target.value)} {...(problem ? { error: problem } : {})} />
             <Field label={`Notes for ${pack.title}`} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <Absentees packId={pack.packId} absent={absent} onChange={setAbsent} />
             <div className="row">
               <Button icon={CalendarCheck} type="submit" disabled={held.isPending}>Record meeting held</Button>
-              <Button icon={Archive} variant="secondary" disabled={update.isPending} onClick={retire}>Retire pack</Button>
+              {pack.isOwner !== false && <Button icon={Archive} variant="secondary" disabled={update.isPending} onClick={retire}>Retire pack</Button>}
             </div>
           </form>
         )}
-        {!pack.isActive && <Button icon={ArchiveRestore} variant="secondary" disabled={update.isPending} onClick={retire}>Restore pack</Button>}
+        {!pack.isActive && pack.isOwner !== false && <Button icon={ArchiveRestore} variant="secondary" disabled={update.isPending} onClick={retire}>Restore pack</Button>}
         {(held.isError || update.isError) && <Banner kind="danger" title="That was not saved">{changeProblem(held.error ?? update.error)}</Banner>}
         {pack.held.length > 0 && (
           <>
@@ -68,6 +74,19 @@ function PackCard({ pack }: { pack: MeetingPackData }) {
         )}
       </Card>
     </section>
+  )
+}
+
+/** Who was not there, so they are told what touches their work. Read only when the meeting has attendees. */
+function Absentees({ packId, absent, onChange }: { packId: string; absent: string[]; onChange: (ids: string[]) => void }) {
+  const q = useQuery({ queryKey: ['meeting', packId], queryFn: ({ signal }) => getMeeting(packId, signal) })
+  const people = q.data?.data.attendees ?? []
+  if (people.length === 0) return null
+  return (
+    <fieldset>
+      <legend>Who was absent</legend>
+      {people.map((p) => <label key={p.id} className="check-row"><input type="checkbox" checked={absent.includes(p.id)} onChange={(e) => onChange(e.target.checked ? [...absent, p.id] : absent.filter((x) => x !== p.id))} /> {p.name}</label>)}
+    </fieldset>
   )
 }
 

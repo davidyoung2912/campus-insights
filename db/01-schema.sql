@@ -2863,11 +2863,13 @@ IF OBJECT_ID(N'app.ViewCollectionItem',N'U') IS NULL CREATE TABLE app.ViewCollec
  CollectionItemKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), CollectionKey BIGINT NOT NULL, Title NVARCHAR(120) NOT NULL, Route NVARCHAR(300) NOT NULL,
  CONSTRAINT UQ_ViewCollectionItem_PublicId UNIQUE(PublicId), CONSTRAINT FK_ViewCollectionItem_Collection FOREIGN KEY(CollectionKey) REFERENCES app.ViewCollection(CollectionKey) ON DELETE CASCADE);
 IF OBJECT_ID(N'app.Decision',N'U') IS NULL CREATE TABLE app.Decision(
- DecisionKey BIGINT IDENTITY PRIMARY KEY, DecidedByUserKey BIGINT NOT NULL, PropertyKey BIGINT NULL, MeetingPackKey BIGINT NULL, ActionItemKey BIGINT NULL, Title NVARCHAR(160) NOT NULL, Detail NVARCHAR(1000) NULL, DecidedDate DATE NOT NULL,
+ DecisionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), DecidedByUserKey BIGINT NOT NULL, PropertyKey BIGINT NULL, MeetingPackKey BIGINT NULL, ActionItemKey BIGINT NULL, Title NVARCHAR(160) NOT NULL, Detail NVARCHAR(1000) NULL, DecidedDate DATE NOT NULL,
  CONSTRAINT FK_Decision_User FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT FK_Decision_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT FK_Decision_Pack FOREIGN KEY(MeetingPackKey) REFERENCES app.MeetingPack(MeetingPackKey),
- CONSTRAINT FK_Decision_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey));
+ CONSTRAINT FK_Decision_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey),
+ CONSTRAINT UQ_Decision_PublicId UNIQUE(PublicId));
+IF COL_LENGTH(N'app.Decision',N'PublicId') IS NULL ALTER TABLE app.Decision ADD PublicId UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_Decision_PublicId DEFAULT NEWID() CONSTRAINT UQ_Decision_PublicId UNIQUE;
 IF OBJECT_ID(N'app.Follow',N'U') IS NULL CREATE TABLE app.Follow(
  FollowKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AppUserKey BIGINT NOT NULL, KindCode NVARCHAR(20) NOT NULL, PropertyKey BIGINT NOT NULL, ActionItemKey BIGINT NULL, MeasureCode NVARCHAR(40) NULL,
  LastValue DECIMAL(19,4) NULL, LastCount INT NULL, LastText NVARCHAR(40) NULL, LastCheckedAtUtc DATETIME2(3) NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
@@ -5775,6 +5777,61 @@ IF OBJECT_ID(N'dw.FactCampusSafetyMonth',N'U') IS NULL CREATE TABLE dw.FactCampu
  CampusSafetyMonthKey BIGINT IDENTITY PRIMARY KEY, CampusKey BIGINT NOT NULL, MonthStartDate DATE NOT NULL, ReportCount INT NOT NULL,
  CONSTRAINT UQ_CampusSafetyMonth UNIQUE(CampusKey,MonthStartDate),
  CONSTRAINT FK_CampusSafetyMonth_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+GO
+/* MEETINGS AND DECISIONS (collaboration C8). A pack keeps its attendees and topics; what is not finished stays. A decision request names its options, its decider and who is
+   consulted or votes; the history keeps every return, answer and outcome. */
+IF OBJECT_ID(N'app.MeetingAttendee',N'U') IS NULL CREATE TABLE app.MeetingAttendee(
+ MeetingAttendeeKey BIGINT IDENTITY PRIMARY KEY, MeetingPackKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, RoleCode NVARCHAR(12) NOT NULL, AddedAtUtc DATETIME2(3) NOT NULL, RemovedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT FK_MeetingAttendee_Pack FOREIGN KEY(MeetingPackKey) REFERENCES app.MeetingPack(MeetingPackKey),
+ CONSTRAINT FK_MeetingAttendee_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_MeetingAttendee_Role CHECK(RoleCode IN(N'FACILITATOR',N'ATTENDEE')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_MeetingAttendee_Current' AND object_id=OBJECT_ID(N'app.MeetingAttendee')) CREATE UNIQUE INDEX UX_MeetingAttendee_Current ON app.MeetingAttendee(MeetingPackKey,AppUserKey) WHERE RemovedAtUtc IS NULL;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MeetingAttendee_User' AND object_id=OBJECT_ID(N'app.MeetingAttendee')) CREATE INDEX IX_MeetingAttendee_User ON app.MeetingAttendee(AppUserKey);
+IF OBJECT_ID(N'app.MeetingTopic',N'U') IS NULL CREATE TABLE app.MeetingTopic(
+ MeetingTopicKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), MeetingPackKey BIGINT NOT NULL, Title NVARCHAR(160) NOT NULL, SourceCode NVARCHAR(12) NOT NULL,
+ SubjectPublicId UNIQUEIDENTIFIER NULL, Route NVARCHAR(200) NULL, StateCode NVARCHAR(10) NOT NULL, Position INT NOT NULL, CarriedCount INT NOT NULL DEFAULT(0),
+ AddedByUserKey BIGINT NOT NULL, AddedAtUtc DATETIME2(3) NOT NULL, ClosedOn DATE NULL,
+ CONSTRAINT UQ_MeetingTopic_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_MeetingTopic_Pack FOREIGN KEY(MeetingPackKey) REFERENCES app.MeetingPack(MeetingPackKey),
+ CONSTRAINT FK_MeetingTopic_User FOREIGN KEY(AddedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_MeetingTopic_Source CHECK(SourceCode IN(N'MANUAL',N'CASE',N'ESCALATION',N'OVERDUE',N'CHANGE',N'DECISION')),
+ CONSTRAINT CK_MeetingTopic_State CHECK(StateCode IN(N'PROPOSED',N'ACCEPTED',N'DROPPED',N'DONE')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MeetingTopic_Pack' AND object_id=OBJECT_ID(N'app.MeetingTopic')) CREATE INDEX IX_MeetingTopic_Pack ON app.MeetingTopic(MeetingPackKey,StateCode);
+IF OBJECT_ID(N'app.DecisionRequest',N'U') IS NULL CREATE TABLE app.DecisionRequest(
+ DecisionRequestKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), Title NVARCHAR(160) NOT NULL, QuestionText NVARCHAR(500) NOT NULL, OptionsText NVARCHAR(700) NOT NULL,
+ RecommendedOption INT NOT NULL, RecommendationText NVARCHAR(500) NULL, RequestedByUserKey BIGINT NOT NULL, DeciderUserKey BIGINT NOT NULL, PropertyKey BIGINT NULL, CaseFileKey BIGINT NULL,
+ NeededByDate DATE NOT NULL, ReviewDate DATE NULL, IsCommittee BIT NOT NULL DEFAULT(0), StatusCode NVARCHAR(10) NOT NULL, RequestedAtUtc DATETIME2(3) NOT NULL,
+ ChosenOption INT NULL, ReasonText NVARCHAR(600) NULL, DecidedByUserKey BIGINT NULL, CoveringUserKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL, DecisionKey BIGINT NULL,
+ ReviewOutcomeCode NVARCHAR(12) NULL, ReviewNote NVARCHAR(600) NULL, ReviewedByUserKey BIGINT NULL, ReviewedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_DecisionRequest_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_DecisionRequest_Requester FOREIGN KEY(RequestedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_DecisionRequest_Decider FOREIGN KEY(DeciderUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_DecisionRequest_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_DecisionRequest_Case FOREIGN KEY(CaseFileKey) REFERENCES app.CaseFile(CaseFileKey),
+ CONSTRAINT FK_DecisionRequest_DecidedBy FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_DecisionRequest_Covering FOREIGN KEY(CoveringUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_DecisionRequest_Decision FOREIGN KEY(DecisionKey) REFERENCES app.Decision(DecisionKey),
+ CONSTRAINT FK_DecisionRequest_ReviewedBy FOREIGN KEY(ReviewedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_DecisionRequest_Status CHECK(StatusCode IN(N'OPEN',N'RETURNED',N'DECIDED',N'WITHDRAWN')),
+ CONSTRAINT CK_DecisionRequest_Review CHECK(ReviewOutcomeCode IS NULL OR ReviewOutcomeCode IN(N'AS_EXPECTED',N'PARTLY',N'NOT',N'TOO_EARLY')),
+ CONSTRAINT CK_DecisionRequest_SecondPerson CHECK(RequestedByUserKey<>DeciderUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DecisionRequest_Decider' AND object_id=OBJECT_ID(N'app.DecisionRequest')) CREATE INDEX IX_DecisionRequest_Decider ON app.DecisionRequest(DeciderUserKey,StatusCode);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DecisionRequest_Requester' AND object_id=OBJECT_ID(N'app.DecisionRequest')) CREATE INDEX IX_DecisionRequest_Requester ON app.DecisionRequest(RequestedByUserKey);
+IF OBJECT_ID(N'app.DecisionView',N'U') IS NULL CREATE TABLE app.DecisionView(
+ DecisionViewKey BIGINT IDENTITY PRIMARY KEY, DecisionRequestKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, RoleCode NVARCHAR(10) NOT NULL, RespondByDate DATE NOT NULL,
+ ResponseCode NVARCHAR(10) NULL, OptionNo INT NULL, NoteText NVARCHAR(400) NULL, RespondedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_DecisionView_Person UNIQUE(DecisionRequestKey,AppUserKey),
+ CONSTRAINT FK_DecisionView_Request FOREIGN KEY(DecisionRequestKey) REFERENCES app.DecisionRequest(DecisionRequestKey),
+ CONSTRAINT FK_DecisionView_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_DecisionView_Role CHECK(RoleCode IN(N'CONSULTED',N'VOTER')),
+ CONSTRAINT CK_DecisionView_Response CHECK(ResponseCode IS NULL OR ResponseCode IN(N'AGREE',N'DISAGREE',N'NO_VIEW',N'VOTE',N'ABSTAIN')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DecisionView_User' AND object_id=OBJECT_ID(N'app.DecisionView')) CREATE INDEX IX_DecisionView_User ON app.DecisionView(AppUserKey);
+IF OBJECT_ID(N'app.DecisionEvent',N'U') IS NULL CREATE TABLE app.DecisionEvent(
+ DecisionEventKey BIGINT IDENTITY PRIMARY KEY, DecisionRequestKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, KindCode NVARCHAR(12) NOT NULL, NoteText NVARCHAR(600) NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_DecisionEvent_Request FOREIGN KEY(DecisionRequestKey) REFERENCES app.DecisionRequest(DecisionRequestKey),
+ CONSTRAINT FK_DecisionEvent_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_DecisionEvent_Kind CHECK(KindCode IN(N'ASKED',N'RETURNED',N'ANSWERED',N'DECIDED',N'WITHDRAWN',N'REVIEWED')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DecisionEvent_Request' AND object_id=OBJECT_ID(N'app.DecisionEvent')) CREATE INDEX IX_DecisionEvent_Request ON app.DecisionEvent(DecisionRequestKey);
 GO
 SET NOEXEC OFF;
 GO

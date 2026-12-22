@@ -378,6 +378,22 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Last month is shown beside this one.',
     'The Back button returns you to the page you came from.',
   ],
+  '/work/decision-requests': [
+    'Requests that need you are listed first.',
+    'Ask one person to decide, or a committee to vote.',
+    'You cannot decide your own request.',
+    'Only the people named on a request can read it.',
+    'The decision register keeps what was chosen and why.',
+    'The Back button returns you to the page you came from.',
+  ],
+  '/work/decision-requests/:requestId': [
+    'Consulted people have a date to answer. Silence never blocks the decision.',
+    'The decider can return the request with a question.',
+    'A committee needs more than half of its votes before the chair records it.',
+    'No decision can be given from Slack.',
+    'A review date asks what came of it, without claiming a cause.',
+    'The Back button returns you to the page you came from.',
+  ],
   '/work/ahead': [
     'Alerts come first. Say whether each was useful so the rules can be tuned.',
     'Needs attention shows what is late, has nobody named or has had no activity.',

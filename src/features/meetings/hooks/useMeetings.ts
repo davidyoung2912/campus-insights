@@ -16,4 +16,4 @@ function useChange<A, R>(fn: (a: A) => Promise<R>) {
 
 export const useCreatePack = () => useChange((b: MeetingPackRequest) => createMeetingPack(b))
 export const useUpdatePack = () => useChange((a: { id: string; body: MeetingPackRequest }) => updateMeetingPack(a.id, a.body))
-export const useRecordHeld = () => useChange((a: { id: string; heldOn: string; notes?: string }) => recordMeetingHeld(a.id, { heldOn: a.heldOn, notes: a.notes }))
+export const useRecordHeld = () => useChange((a: { id: string; heldOn: string; notes?: string; absentIds?: string[] }) => recordMeetingHeld(a.id, { heldOn: a.heldOn, notes: a.notes, absentIds: a.absentIds }))

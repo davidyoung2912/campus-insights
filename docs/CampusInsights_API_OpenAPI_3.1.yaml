@@ -30339,6 +30339,398 @@ paths:
         '503': *id002
       parameters:
       - { name: noticeId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/decision-requests:
+    get:
+      summary: "Decision requests you are on"
+      operationId: listDecisionRequests
+      tags:
+      - Decision requests
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionAskListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: "Ask for a decision"
+      operationId: askForDecision
+      tags:
+      - Decision requests
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionAskDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionAskRequest'
+  /api/v1/decision-requests/{requestId}:
+    get:
+      summary: "One decision request"
+      operationId: getDecisionRequest
+      tags:
+      - Decision requests
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionAskDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - {"name":"requestId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+  /api/v1/decision-requests/{requestId}/view:
+    put:
+      summary: "Give your view or vote"
+      operationId: giveDecisionView
+      tags:
+      - Decision requests
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionAskDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - {"name":"requestId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRespondRequest'
+  /api/v1/decision-requests/{requestId}/return:
+    post:
+      summary: "Return with a question"
+      operationId: returnDecisionRequest
+      tags:
+      - Decision requests
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionAskDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - {"name":"requestId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionTextRequest'
+  /api/v1/decision-requests/{requestId}/answer:
+    post:
+      summary: "Answer the question"
+      operationId: answerDecisionRequest
+      tags:
+      - Decision requests
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionAskDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - {"name":"requestId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionTextRequest'
+  /api/v1/decision-requests/{requestId}/decide:
+    post:
+      summary: "Record the decision"
+      operationId: decideDecisionRequest
+      tags:
+      - Decision requests
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionAskDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - {"name":"requestId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionChooseRequest'
+  /api/v1/decision-requests/{requestId}/withdraw:
+    post:
+      summary: "Withdraw your request"
+      operationId: withdrawDecisionRequest
+      tags:
+      - Decision requests
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionAskDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - {"name":"requestId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+  /api/v1/decision-requests/{requestId}/review:
+    post:
+      summary: "Record what came of a decision"
+      operationId: reviewDecisionRequest
+      tags:
+      - Decision requests
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DecisionAskDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - {"name":"requestId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionReviewRequest'
+  /api/v1/meeting-packs/{packId}/meeting:
+    get:
+      summary: "Attendees, topics and suggestions"
+      operationId: getMeeting
+      tags:
+      - Meetings
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - {"name":"packId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+  /api/v1/meeting-packs/{packId}/attendees:
+    put:
+      summary: "Name the attendees and facilitator"
+      operationId: setMeetingAttendees
+      tags:
+      - Meetings
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - {"name":"packId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingAttendeesRequest'
+  /api/v1/meeting-packs/{packId}/topics:
+    post:
+      summary: "Add a topic, or accept or drop a suggestion"
+      operationId: addMeetingTopic
+      tags:
+      - Meetings
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - {"name":"packId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingTopicRequest'
+  /api/v1/meeting-packs/{packId}/topics/{topicId}:
+    put:
+      summary: "Accept, drop or finish a topic"
+      operationId: setMeetingTopic
+      tags:
+      - Meetings
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - {"name":"packId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      - {"name":"topicId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingTopicStateRequest'
+  /api/v1/meeting-packs/{packId}/topic-order:
+    put:
+      summary: "Reorder the topics"
+      operationId: orderMeetingTopics
+      tags:
+      - Meetings
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - {"name":"packId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingTopicOrderRequest'
 components:
   securitySchemes:
     bearerAuth:
@@ -44217,6 +44609,13 @@ components:
     ApprovalItemData:
       type: object
       properties:
+        ageDays:
+          type: integer
+        dueDate:
+          type: string
+          format: date
+        waiting:
+          type: string
         kindCode:
           type: string
         title:
@@ -57834,6 +58233,10 @@ components:
     MeetingPackData:
       type: object
       properties:
+        isOwner:
+          type: boolean
+        canRun:
+          type: boolean
         packId:
           type: string
           format: uuid
@@ -57916,6 +58319,11 @@ components:
     MeetingHeldRequest:
       type: object
       properties:
+        absentIds:
+          type: array
+          items:
+            type: string
+            format: uuid
         heldOn:
           type: string
           format: date
@@ -60989,6 +61397,29 @@ components:
         data: { $ref: '#/components/schemas/ResidentNoticeList' }
         meta: { $ref: '#/components/schemas/ResponseMeta' }
       required: [data, meta]
+    DecisionPerson: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"}},"required":["id","name"]}
+    DecisionAskSummary: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"title":{"type":"string"},"status":{"type":"string"},"neededBy":{"type":"string","format":"date"},"late":{"type":"boolean"},"isCommittee":{"type":"boolean"},"propertyName":{"type":"string"},"requesterName":{"type":"string"},"deciderName":{"type":"string"},"myPart":{"type":"string"},"needsMe":{"type":"boolean"}},"required":["id","title","status","neededBy","late","isCommittee","requesterName","deciderName","myPart","needsMe"]}
+    DecisionAskList: {"type":"object","properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/DecisionAskSummary"}},"people":{"type":"array","items":{"$ref":"#/components/schemas/DecisionPerson"}}},"required":["items","people"]}
+    DecisionViewData: {"type":"object","properties":{"name":{"type":"string"},"role":{"type":"string"},"response":{"type":"string"},"option":{"type":"integer"},"note":{"type":"string"},"respondBy":{"type":"string","format":"date"},"respondedAtUtc":{"type":"string","format":"date-time"}},"required":["name","role","respondBy"]}
+    DecisionHistoryData: {"type":"object","properties":{"atUtc":{"type":"string","format":"date-time"},"byName":{"type":"string"},"kind":{"type":"string"},"note":{"type":"string"}},"required":["atUtc","byName","kind"]}
+    DecisionAskDetail: {"type":"object","properties":{"summary":{"$ref":"#/components/schemas/DecisionAskSummary"},"question":{"type":"string"},"options":{"type":"array","items":{"type":"string"}},"recommendedOption":{"type":"integer"},"recommendation":{"type":"string"},"views":{"type":"array","items":{"$ref":"#/components/schemas/DecisionViewData"}},"history":{"type":"array","items":{"$ref":"#/components/schemas/DecisionHistoryData"}},"chosenOption":{"type":"integer"},"reason":{"type":"string"},"decidedByName":{"type":"string"},"coveringForName":{"type":"string"},"reviewDate":{"type":"string","format":"date"},"reviewOutcome":{"type":"string"},"reviewNote":{"type":"string"},"votesNeeded":{"type":"integer"},"votesIn":{"type":"integer"},"cannotDecideReason":{"type":"string"},"canRespond":{"type":"boolean"},"canReturn":{"type":"boolean"},"canAnswer":{"type":"boolean"},"canDecide":{"type":"boolean"},"canWithdraw":{"type":"boolean"},"canReview":{"type":"boolean"},"caseId":{"type":"string","format":"uuid"}},"required":["summary","question","options","recommendedOption","views","history","votesNeeded","votesIn","canRespond","canReturn","canAnswer","canDecide","canWithdraw","canReview"]}
+    DecisionAskRequest: {"type":"object","properties":{"title":{"type":"string"},"question":{"type":"string"},"options":{"type":"array","items":{"type":"string"}},"recommendedOption":{"type":"integer"},"recommendation":{"type":"string"},"deciderId":{"type":"string","format":"uuid"},"consultedIds":{"type":"array","items":{"type":"string","format":"uuid"}},"voterIds":{"type":"array","items":{"type":"string","format":"uuid"}},"isCommittee":{"type":"boolean"},"neededBy":{"type":"string","format":"date"},"reviewDate":{"type":"string","format":"date"},"propertyId":{"type":"string","format":"uuid"},"caseId":{"type":"string","format":"uuid"}},"required":["title","question","options","recommendedOption","deciderId","isCommittee","neededBy"]}
+    DecisionRespondRequest: {"type":"object","properties":{"response":{"type":"string"},"option":{"type":"integer"},"note":{"type":"string"}},"required":["response"]}
+    DecisionTextRequest: {"type":"object","properties":{"text":{"type":"string"}},"required":["text"]}
+    DecisionChooseRequest: {"type":"object","properties":{"option":{"type":"integer"},"reason":{"type":"string"}},"required":["option","reason"]}
+    DecisionReviewRequest: {"type":"object","properties":{"outcome":{"type":"string"},"note":{"type":"string"}},"required":["outcome","note"]}
+    MeetingPerson: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"name":{"type":"string"},"isFacilitator":{"type":"boolean"}},"required":["id","name","isFacilitator"]}
+    MeetingTopicData: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"title":{"type":"string"},"source":{"type":"string"},"state":{"type":"string"},"route":{"type":"string"},"carriedCount":{"type":"integer"},"addedByName":{"type":"string"}},"required":["id","title","source","state","carriedCount","addedByName"]}
+    MeetingSuggestionData: {"type":"object","properties":{"source":{"type":"string"},"subjectId":{"type":"string","format":"uuid"},"title":{"type":"string"},"route":{"type":"string"}},"required":["source","subjectId","title","route"]}
+    MeetingActionData: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"title":{"type":"string"},"dueDate":{"type":"string","format":"date"},"ownerName":{"type":"string"},"late":{"type":"boolean"}},"required":["id","title","late"]}
+    MeetingDetail: {"type":"object","properties":{"packId":{"type":"string","format":"uuid"},"title":{"type":"string"},"nextMeetingDate":{"type":"string","format":"date"},"isOwner":{"type":"boolean"},"canRun":{"type":"boolean"},"attendees":{"type":"array","items":{"$ref":"#/components/schemas/MeetingPerson"}},"topics":{"type":"array","items":{"$ref":"#/components/schemas/MeetingTopicData"}},"suggestions":{"type":"array","items":{"$ref":"#/components/schemas/MeetingSuggestionData"}},"actions":{"type":"array","items":{"$ref":"#/components/schemas/MeetingActionData"}},"people":{"type":"array","items":{"$ref":"#/components/schemas/DecisionPerson"}}},"required":["packId","title","nextMeetingDate","isOwner","canRun","attendees","topics","suggestions","actions","people"]}
+    MeetingAttendeesRequest: {"type":"object","properties":{"attendeeIds":{"type":"array","items":{"type":"string","format":"uuid"}},"facilitatorId":{"type":"string","format":"uuid"}},"required":["attendeeIds"]}
+    MeetingTopicRequest: {"type":"object","properties":{"title":{"type":"string"},"source":{"type":"string"},"subjectId":{"type":"string","format":"uuid"},"state":{"type":"string"}},"required":[]}
+    MeetingTopicStateRequest: {"type":"object","properties":{"state":{"type":"string"}},"required":["state"]}
+    MeetingTopicOrderRequest: {"type":"object","properties":{"topicIds":{"type":"array","items":{"type":"string","format":"uuid"}}},"required":["topicIds"]}
+    DecisionAskListEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DecisionAskList"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    DecisionAskDetailEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DecisionAskDetail"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    MeetingDetailEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/MeetingDetail"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
   responses:
     '400': *id003
     '401': *id004

@@ -222,7 +222,9 @@ public sealed class DapperTeamworkStore(IDbConnectionFactory db, ICommHub hub) :
                      d.DecidedDate, N'DECIDED' AS OutcomeCode, a.PublicId AS ActionId
               FROM app.Decision d JOIN app.AppUser u ON u.AppUserKey = d.DecidedByUserKey
               LEFT JOIN dw.DimProperty p ON p.PropertyKey = d.PropertyKey LEFT JOIN app.ActionItem a ON a.ActionItemKey = d.ActionItemKey
-              WHERE (d.DecidedByUserKey = @userKey OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, @now) al WHERE al.PropertyKey = d.PropertyKey))
+              WHERE (d.DecidedByUserKey = @userKey OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, @now) al WHERE al.PropertyKey = d.PropertyKey)
+                  OR EXISTS(SELECT 1 FROM app.DecisionRequest q WHERE q.DecisionKey = d.DecisionKey AND (q.RequestedByUserKey = @userKey
+                    OR EXISTS(SELECT 1 FROM app.DecisionView w WHERE w.DecisionRequestKey = q.DecisionRequestKey AND w.AppUserKey = @userKey))))
                 AND (@propertyId IS NULL OR p.PublicId = @propertyId)
               UNION ALL
               SELECT N'REVIEW', r.ReviewCode, r.Title, r.Note, p.PropertyName, u.DisplayName, r.DecidedDate, r.StatusCode, NULL
@@ -245,7 +247,7 @@ public sealed class DapperTeamworkStore(IDbConnectionFactory db, ICommHub hub) :
                 "SELECT p.PropertyKey FROM dw.DimProperty p JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = p.PropertyKey WHERE p.PublicId = @pid", new { userKey, now, pid }, cancellationToken: ct))) is null)
             return false;
         if (r.MeetingPackId is { } mid && (pack = await c.QuerySingleOrDefaultAsync<long?>(new CommandDefinition(
-                "SELECT MeetingPackKey FROM app.MeetingPack WHERE PublicId = @mid AND OwnerUserKey = @userKey", new { userKey, mid }, cancellationToken: ct))) is null)
+                $"SELECT m.MeetingPackKey FROM app.MeetingPack m WHERE m.PublicId = @mid AND {DapperMeetingStore.Runs}", new { userKey, mid }, cancellationToken: ct))) is null)
             return false;
         if (r.ActionId is { } aid && (action = await c.QuerySingleOrDefaultAsync<long?>(new CommandDefinition(
                 "SELECT a.ActionItemKey FROM app.ActionItem a JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = a.PropertyKey WHERE a.PublicId = @aid", new { userKey, now, aid }, cancellationToken: ct))) is null)
@@ -259,13 +261,15 @@ public sealed class DapperTeamworkStore(IDbConnectionFactory db, ICommHub hub) :
     public async Task<MinutesRow?> MinutesAsync(long userKey, Guid packId, DateOnly date, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        var title = await c.QuerySingleOrDefaultAsync<string?>(new CommandDefinition("SELECT Title FROM app.MeetingPack WHERE PublicId = @packId AND OwnerUserKey = @userKey", new { userKey, packId }, cancellationToken: ct));
+        var title = await c.QuerySingleOrDefaultAsync<string?>(new CommandDefinition($"SELECT m.Title FROM app.MeetingPack m WHERE m.PublicId = @packId AND {DapperMeetingStore.OnPack}", new { userKey, packId }, cancellationToken: ct));
         if (title is null) return null;
         var lines = (await c.QueryAsync<MinutesLine>(new CommandDefinition("""
             SELECT d.Title, d.Detail, CAST(CASE WHEN d.ActionItemKey IS NULL THEN 0 ELSE 1 END AS BIT) AS IsAction, u.DisplayName AS DecidedByName
             FROM app.Decision d JOIN app.MeetingPack m ON m.MeetingPackKey = d.MeetingPackKey JOIN app.AppUser u ON u.AppUserKey = d.DecidedByUserKey
-            WHERE m.PublicId = @packId AND d.DecidedDate = @date ORDER BY d.DecisionKey
-            """, new { packId, date }, cancellationToken: ct))).ToList();
+            WHERE m.PublicId = @packId AND d.DecidedDate = @date
+              AND (d.PropertyKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, SYSUTCDATETIME()) al WHERE al.PropertyKey = d.PropertyKey))
+            ORDER BY d.DecisionKey
+            """, new { userKey, packId, date }, cancellationToken: ct))).ToList();
         return new MinutesRow(title, lines);
     }
 
