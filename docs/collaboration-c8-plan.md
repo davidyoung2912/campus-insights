@@ -4,11 +4,11 @@ Parent plan: `docs/collaboration-requirements-plan.md` (section 9, row C8; requi
 
 | Part | Scope | Status |
 |---|---|---|
-| C8a | Schema (`app.MeetingAttendee`, `.MeetingTopic`, `.DecisionRequest`, `.DecisionView`, `Decision.PublicId`), pure rules and tests, events | built (not compiled, SQL not run) |
-| C8b | Decision requests and votes: store, service, endpoints, sweep; approvals show age, due date and what waits (DEC-01 to 07) | built (not compiled, SQL not run) |
-| C8c | Meetings: attendees, facilitator, topics, suggestions, carry-over, minutes to inbox (MTG-01 to 06) | built (not compiled, SQL not run) |
-| C8d | Seed 107, OpenAPI, API reference, generated types | built (not compiled, SQL not run) |
-| C8e | Screens, Winston entries, tips, About labels, data classification, code map | built (not compiled, SQL not run) |
+| C8a | Schema (`app.MeetingAttendee`, `.MeetingTopic`, `.DecisionRequest`, `.DecisionView`, `Decision.PublicId`), pure rules and tests, events | built; builds and runs |
+| C8b | Decision requests and votes: store, service, endpoints, sweep; approvals show age, due date and what waits (DEC-01 to 07) | built; builds and runs |
+| C8c | Meetings: attendees, facilitator, topics, suggestions, carry-over, minutes to inbox (MTG-01 to 06) | built; builds and runs |
+| C8d | Seed 107, OpenAPI, API reference, generated types | built; builds and runs |
+| C8e | Screens, Winston entries, tips, About labels, data classification, code map | built; builds and runs |
 
 ## Summary
 
