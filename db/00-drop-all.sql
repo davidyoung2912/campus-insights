@@ -89,6 +89,14 @@ DROP TABLE IF EXISTS slacksim.Channel;
 IF SCHEMA_ID(N'slacksim') IS NOT NULL EXEC(N'DROP SCHEMA slacksim');
 GO
 
+/* Foreign keys added after their table was created */
+IF OBJECT_ID(N'app.FK_ConsentGrant_Relationship',N'F') IS NOT NULL ALTER TABLE app.ConsentGrant DROP CONSTRAINT FK_ConsentGrant_Relationship;
+IF OBJECT_ID(N'app.FK_HouseholdMember_User',N'F') IS NOT NULL ALTER TABLE app.HouseholdMember DROP CONSTRAINT FK_HouseholdMember_User;
+IF OBJECT_ID(N'app.FK_ResidentTouchpoint_ReplacedBy',N'F') IS NOT NULL ALTER TABLE app.ResidentTouchpoint DROP CONSTRAINT FK_ResidentTouchpoint_ReplacedBy;
+IF OBJECT_ID(N'app.FK_StaffShiftRequest_Decider',N'F') IS NOT NULL ALTER TABLE app.StaffShiftRequest DROP CONSTRAINT FK_StaffShiftRequest_Decider;
+IF OBJECT_ID(N'comm.FK_SlackBinding_Incident',N'F') IS NOT NULL ALTER TABLE comm.SlackChannelBinding DROP CONSTRAINT FK_SlackBinding_Incident;
+GO
+
 /* Tables, children before the tables they reference */
 DROP TABLE IF EXISTS dw.FactCampusSafetyMonth;
 DROP TABLE IF EXISTS dw.FactCampusEvent;
