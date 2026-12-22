@@ -2066,3 +2066,5 @@ Conversations use `/threads` with subject `INCIDENT`. Starting values (untuned):
 `access` (`OPERATIONS.READ`; `GET /dashboards/access`): every action needs `ACTIONS.WRITE`; a replacement charge is approved by a second person with `COLLECTIONS.APPROVE`.
 
 `sharedservices` (`OPERATIONS.READ`; `GET /dashboards/sharedservices`): every action needs `ACTIONS.WRITE`; a move to a central team is approved by a second person with `SUPPLY.APPROVE`.
+
+`controls` (`CONTROLS.READ`; `GET /dashboards/controls`): restricted by `CONTROLS.READ`; work needs `CONTROLS.WORK` and a fix is signed off by a second person with `CONTROLS.SIGN`.

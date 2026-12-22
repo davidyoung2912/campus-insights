@@ -2172,3 +2172,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 111. Head office and shared services (V4i)
 
 `SharedServiceReviewTests`: 100 hours over 10 pieces and 200 over 30 are 7.5 hours each, not the average of 10 and 6.7.
+
+## 112. Controls and internal audit (V4j)
+
+`ControlReviewTests`: 3 exceptions in 25 (10% or more) fails, 2 is exceptions; a finding due 30 November is overdue on 1 December. Limits untuned.

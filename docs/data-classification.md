@@ -173,3 +173,5 @@ Network service (`dw.FactNetworkService`, `FactNetworkDay`, `FactNetworkTicket`)
 Access and security (`dw.FactSiteSpot`, `FactSiteFault`, `FactLockout`, `FactAccessKey`, `FactPatrolWeek`): places, times and counts. No person, unit or movement record; the plan is schematic.
 
 Shared services (`dw.FactServiceWork`, `FactWorkStep`, `FactTeamQueue`): team and step totals. No person is recorded, so it cannot be used to watch an individual.
+
+Controls (`dw.FactControl`, `FactControlTest`, `FactControlFinding`): restricted. Invented controls and counts; no person is named.

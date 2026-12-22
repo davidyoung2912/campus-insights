@@ -5684,5 +5684,22 @@ IF OBJECT_ID(N'dw.FactTeamQueue',N'U') IS NULL CREATE TABLE dw.FactTeamQueue(
  CONSTRAINT UQ_TeamQueue UNIQUE(PropertyKey,TeamCode,WeekStartDate),
  CONSTRAINT FK_TeamQueue_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
 GO
+/* CONTROLS AND INTERNAL AUDIT (industry expansion V4j, E30). Invented controls, their tests and findings. Restricted; read-only to the API. */
+IF OBJECT_ID(N'dw.FactControl',N'U') IS NULL CREATE TABLE dw.FactControl(
+ ControlKey BIGINT IDENTITY PRIMARY KEY, ControlCode NVARCHAR(12) NOT NULL, ControlName NVARCHAR(80) NOT NULL, RiskLevel TINYINT NOT NULL, LikelihoodLevel TINYINT NOT NULL,
+ CONSTRAINT UQ_Control_Code UNIQUE(ControlCode),
+ CONSTRAINT CK_Control_Levels CHECK(RiskLevel BETWEEN 1 AND 3 AND LikelihoodLevel BETWEEN 1 AND 3));
+IF OBJECT_ID(N'dw.FactControlTest',N'U') IS NULL CREATE TABLE dw.FactControlTest(
+ ControlTestKey BIGINT IDENTITY PRIMARY KEY, ControlKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, TestedDate DATE NOT NULL, SampleSize INT NOT NULL, ExceptionCount INT NOT NULL,
+ CONSTRAINT UQ_ControlTest UNIQUE(ControlKey,PropertyKey,TestedDate),
+ CONSTRAINT FK_ControlTest_Control FOREIGN KEY(ControlKey) REFERENCES dw.FactControl(ControlKey),
+ CONSTRAINT FK_ControlTest_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_ControlTest_Counts CHECK(ExceptionCount<=SampleSize));
+IF OBJECT_ID(N'dw.FactControlFinding',N'U') IS NULL CREATE TABLE dw.FactControlFinding(
+ ControlFindingKey BIGINT IDENTITY PRIMARY KEY, FindingCode NVARCHAR(30) NOT NULL, ControlKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, RaisedDate DATE NOT NULL, DueDate DATE NOT NULL, ClosedDate DATE NULL,
+ CONSTRAINT UQ_ControlFinding_Code UNIQUE(FindingCode),
+ CONSTRAINT FK_ControlFinding_Control FOREIGN KEY(ControlKey) REFERENCES dw.FactControl(ControlKey),
+ CONSTRAINT FK_ControlFinding_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
 SET NOEXEC OFF;
 GO

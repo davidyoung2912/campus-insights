@@ -221,6 +221,7 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
             "network" => NetworkReviews.Network(page, await store.NetworkAsync(scope, ct)),
             "access" => AccessReviews.Access(page, await store.AccessAsync(scope, ct)),
             "sharedservices" => SharedServiceReviews.SharedService(page, await store.SharedServiceAsync(scope, ct)),
+            "controls" => ControlReviews.Control(page, await store.ControlAsync(scope, ct)),
             "openings" => OpeningReviews.Openings(page, await store.OpeningsAsync(scope, ct)),
             _ => throw ApiException.NotFound(),
         };

@@ -80,6 +80,7 @@ public static class ReviewCatalog
         new("network", "Internet and building technology", "Uptime and speed by building, tickets by cause and credits due", PermissionCodes.OperationsRead),
         new("access", "Access, keys and site security", "Door and camera faults, lockouts, keys not returned and patrol cover", PermissionCodes.OperationsRead),
         new("sharedservices", "Head office and shared services", "What work is done where, how long it takes and what comes back", PermissionCodes.OperationsRead),
+        new("controls", "Controls and internal audit", "What was tested, what failed and when it will be fixed", PermissionCodes.ControlsRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -415,6 +416,12 @@ public static class ReviewCatalog
         About("sharedservices", "rebalance-queue", "Rebalance the queue", PermissionCodes.ActionsWrite, "QUEUE_REBALANCE", ReviewStatus.Done, Text("note", "How")) with { KeepSubject = false },
         Create("sharedservices", "start-trial", "Trial a change here", PermissionCodes.ActionsWrite, "CHANGE_TRIAL", ReviewStatus.Open, Text("title", "What changes"), Date("targetDate", "Compare on")),
         Move("sharedservices", "close-trial", "Record the result", PermissionCodes.ActionsWrite, "CHANGE_TRIAL", Open, ReviewStatus.Done, Choice("choice", "Result", "KEEP", "DROP")),
+
+        About("controls", "run-test", "Record a test", PermissionCodes.ControlsWork, "CONTROL_TEST", ReviewStatus.Done, Number("amount", "Sample size", 1, 500), Number("secondAmount", "Exceptions", 0, 500)) with { KeepSubject = false },
+        About("controls", "raise-finding", "Raise a finding", PermissionCodes.ControlsWork, "CONTROL_RAISED", ReviewStatus.Done, Text("note", "What was found")) with { KeepSubject = false },
+        About("controls", "agree-fix", "Agree a fix for sign-off", PermissionCodes.ControlsWork, "CONTROL_FIX", ReviewStatus.Pending, Text("note", "The fix"), Date("targetDate", "By")),
+        .. Decision("controls", "control-fix", PermissionCodes.ControlsSign, "CONTROL_FIX"),
+        About("controls", "retest", "Record a retest", PermissionCodes.ControlsWork, "CONTROL_RETEST", ReviewStatus.Done, Choice("choice", "Result", "PASSED", "STILL_FAILING")) with { KeepSubject = false },
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

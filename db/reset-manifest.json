@@ -418,6 +418,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/103-v4-controls.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },
