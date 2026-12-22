@@ -66,6 +66,7 @@ public static class ReviewCatalog
         new("cash", "Cash and reserves", "Weekly cash, reserve requirements and rate hedges", PermissionCodes.FinanceRead),
         new("deals", "Acquisitions and disposals", "The pipeline, underwriting, diligence and committee decisions", PermissionCodes.DealsRead),
         new("agreements", "Management agreements", "Fees, service measures, onboarding and owner requests", PermissionCodes.PortfolioRead),
+        new("emergencies", "Emergencies and continuity", "Exposure, events, beds out of use, plans and drills", PermissionCodes.RiskRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -291,6 +292,14 @@ public static class ReviewCatalog
         About("agreements", "complete-task", "Mark done", PermissionCodes.ActionsWrite, "ONBOARDING_DONE", ReviewStatus.Done),
         About("agreements", "open-renewal", "Open a renewal", PermissionCodes.ActionsWrite, "AGREEMENT_RENEWAL", ReviewStatus.Open, Date("targetDate", "Decide by")),
         Move("agreements", "close-agreement-renewal", "Mark decided", PermissionCodes.ActionsWrite, "AGREEMENT_RENEWAL", Open, ReviewStatus.Done),
+
+        Create("emergencies", "open-incident", "Open incident checklist", PermissionCodes.RiskWork, "INCIDENT_ROOM", ReviewStatus.Open, Text("title", "What has happened")),
+        Move("emergencies", "close-incident", "Close the checklist", PermissionCodes.RiskWork, "INCIDENT_ROOM", Open, ReviewStatus.Done, Text("note", "What was done")),
+        About("emergencies", "mark-building", "Mark a building affected", PermissionCodes.RiskWork, "BUILDING_AFFECTED", ReviewStatus.Done, Text("note", "Which building")) with { KeepSubject = false },
+        About("emergencies", "relocate-beds", "Record a relocation", PermissionCodes.RiskWork, "BED_RELOCATION", ReviewStatus.Done, Number("amount", "Beds moved", 1, 2000), Text("note", "Where to")) with { KeepSubject = false },
+        About("emergencies", "open-claim", "Record a claim", PermissionCodes.RiskWork, "EVENT_CLAIM", ReviewStatus.Done, Text("note", "Claim reference")),
+        About("emergencies", "record-drill", "Record a drill", PermissionCodes.RiskWork, "DRILL", ReviewStatus.Done, Date("targetDate", "Drill date")) with { KeepSubject = false },
+        About("emergencies", "review-plan", "Record a plan review", PermissionCodes.RiskWork, "PLAN_REVIEW", ReviewStatus.Done, Date("targetDate", "Next review")) with { KeepSubject = false },
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

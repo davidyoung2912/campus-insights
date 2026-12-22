@@ -135,3 +135,5 @@ Cash, reserves and hedges (`dw.FactCashWeek`, `dw.FactReserve`, `dw.FactRateHedg
 Deals (`dw.FactDeal`, `FactDealStage`, `FactDealDiligence`, `FactComparableSale`) are restricted: their own permissions (`DEALS.READ|WORK|APPROVE`), fictional targets, no counterparty or person. Scoped by an anchor property.
 
 Management agreements (`dw.FactAgreement*`, `FactServiceResult`, `FactOnboardingTask`, `FactOwnerRequest`): fictional owners, fees, service results and request topics as codes. No contract text or contact.
+
+Emergencies (`dw.FactEmergencyEvent`, `FactEventDay`, `FactHazardExposure`, `FactContinuityPlan`): events, beds and amounts per property. No person affected is named, and the app sends no alert.

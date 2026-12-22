@@ -2081,3 +2081,13 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 | State | 97% and 91% against 90% or more; 12% against 10% or less | met, close, missed |
 | Share of measures met | the three | 66.67% |
 | Give notice by | ends 30 June 2027, 90 days | 1 April 2027 |
+
+## 96. Emergencies and continuity (V3e, E13)
+
+`EmergencyReviewTests`, as of 1 December 2026. Starting values (plan yearly, drill every 182 days, warning 30 days) are untuned.
+
+| Measure | Inputs | Expected |
+|---|---|---|
+| Drill currency | held 1 October; 20 June; 1 May | current; due soon; out of date |
+| Never done | no date | out of date |
+| Retained loss | 180,000 and 12,000 against a 50,000 deductible | 50,000; 12,000 |

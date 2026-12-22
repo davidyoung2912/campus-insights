@@ -5370,5 +5370,27 @@ IF OBJECT_ID(N'dw.FactOwnerRequest',N'U') IS NULL CREATE TABLE dw.FactOwnerReque
  CONSTRAINT UQ_OwnerRequest_Code UNIQUE(RequestCode),
  CONSTRAINT FK_OwnerRequest_Agreement FOREIGN KEY(AgreementKey) REFERENCES dw.FactAgreement(AgreementKey));
 GO
+/* EMERGENCIES AND CONTINUITY (industry expansion V3e, E13). Fictional events, hazard levels and plan and drill dates. Not an alerting or dispatch system. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactEmergencyEvent',N'U') IS NULL CREATE TABLE dw.FactEmergencyEvent(
+ EmergencyEventKey BIGINT IDENTITY PRIMARY KEY, EventCode NVARCHAR(20) NOT NULL, PropertyKey BIGINT NOT NULL, HazardCode NVARCHAR(10) NOT NULL, StartDate DATE NOT NULL, EndDate DATE NULL,
+ DamageEstimate DECIMAL(19,4) NOT NULL, AffectedBuildings NVARCHAR(200) NOT NULL,
+ CONSTRAINT UQ_EmergencyEvent_Code UNIQUE(EventCode),
+ CONSTRAINT FK_EmergencyEvent_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_EmergencyEvent_Hazard CHECK(HazardCode IN(N'STORM',N'FLOOD',N'FIRE',N'HEAT',N'WINTER',N'POWER')));
+IF OBJECT_ID(N'dw.FactEventDay',N'U') IS NULL CREATE TABLE dw.FactEventDay(
+ EventDayKey BIGINT IDENTITY PRIMARY KEY, EmergencyEventKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, DayDate DATE NOT NULL, BedsOut INT NOT NULL,
+ CONSTRAINT UQ_EventDay UNIQUE(EmergencyEventKey,DayDate),
+ CONSTRAINT FK_EventDay_Event FOREIGN KEY(EmergencyEventKey) REFERENCES dw.FactEmergencyEvent(EmergencyEventKey),
+ CONSTRAINT FK_EventDay_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactHazardExposure',N'U') IS NULL CREATE TABLE dw.FactHazardExposure(
+ HazardExposureKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, HazardCode NVARCHAR(10) NOT NULL, LevelNumber TINYINT NOT NULL,
+ CONSTRAINT UQ_HazardExposure UNIQUE(PropertyKey,HazardCode),
+ CONSTRAINT FK_HazardExposure_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_HazardExposure_Level CHECK(LevelNumber BETWEEN 0 AND 3));
+IF OBJECT_ID(N'dw.FactContinuityPlan',N'U') IS NULL CREATE TABLE dw.FactContinuityPlan(
+ ContinuityPlanKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, PlanReviewedDate DATE NULL, LastDrillDate DATE NULL, InsuredValue DECIMAL(19,4) NOT NULL, Deductible DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_ContinuityPlan UNIQUE(PropertyKey),
+ CONSTRAINT FK_ContinuityPlan_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
 SET NOEXEC OFF;
 GO

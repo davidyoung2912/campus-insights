@@ -93,6 +93,7 @@
 :r $(DbFolder)/seed/83-v3-cash.sql
 :r $(DbFolder)/seed/84-v3-deals.sql
 :r $(DbFolder)/seed/85-v3-agreements.sql
+:r $(DbFolder)/seed/86-v3-emergencies.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

@@ -2006,3 +2006,5 @@ Industry expansion V3 adds reviews behind the same two routes, each with a Home 
 `deals` (`DEALS.READ`; `GET /dashboards/deals`): `add-deal`, `advance-stage`, `assign-diligence`, `submit-committee` and the close steps need `DEALS.WORK`; `approve-deal` and `reject-deal` need `DEALS.APPROVE` and a second person.
 
 `agreements` (`PORTFOLIO.READ`; `GET /dashboards/agreements`): every action needs `ACTIONS.WRITE`.
+
+`emergencies` (`RISK.READ`; `GET /dashboards/emergencies`): every action needs `RISK.WORK`. It is not emergency dispatch.

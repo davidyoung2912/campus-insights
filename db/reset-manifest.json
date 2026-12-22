@@ -350,6 +350,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/86-v3-emergencies.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },
