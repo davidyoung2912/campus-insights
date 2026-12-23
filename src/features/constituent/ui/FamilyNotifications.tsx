@@ -4,7 +4,10 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Bell, BellOff, ListChecks, Lock } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
 import { logSummary } from '../domain/familyMoveIn'
+import { deliverySplitPicture } from '../domain/familySharedPictures'
 import { useConstituent } from '../hooks/constituentContext'
 import { useFamilyNotificationChoice, useFamilyNotifications } from '../hooks/useFamilyMoveIn'
 
@@ -17,6 +20,7 @@ export function FamilyNotifications() {
   const relationshipId = me?.relationship.id
   const query = useFamilyNotifications(relationshipId)
   const choice = useFamilyNotificationChoice(relationshipId)
+  const ask = useHelpAboutPictures()
   if (!query.data) {
     return query.isPending ? <Skeleton height="6rem" /> : (
       <Banner kind="warning" title="Your notification choices could not load" action={<Button icon={ListChecks} variant="secondary" onClick={() => void query.refetch()}>Try again</Button>}>
@@ -49,6 +53,7 @@ export function FamilyNotifications() {
       </ul>
       <h3>What would be sent</h3>
       <p role="status">{logSummary(d.log)}</p>
+      <Picture id="family-delivery" data={deliverySplitPicture(d.log)} points={[]} onAsk={ask} />
       {d.log.length > 0 && (
         <ul className="family-tasks">
           {d.log.map((l, i) => (

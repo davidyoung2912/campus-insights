@@ -11,6 +11,9 @@ import { Card } from '../../../shared/ui/Card'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { Ban, ListChecks, X } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { accessSpanPicture, scopeTilesPicture } from '../domain/familySharedPictures'
 import { accessEndsText, type SharingView } from '../domain/familySharing'
 import { formatDay } from '../domain/familyTasks'
 import { useConstituent } from '../hooks/constituentContext'
@@ -94,6 +97,7 @@ export function FamilySharingPage({ view }: { view: SharingView }) {
   const { me } = useConstituent()
   const relationshipId = me?.relationship.id
   const query = useFamilySharing(relationshipId)
+  const ask = useHelpAboutPictures()
   const d = query.data
   if (!d) {
     if (query.isPending) return <Skeleton height="8rem" />
@@ -103,8 +107,11 @@ export function FamilySharingPage({ view }: { view: SharingView }) {
       </Banner>
     )
   }
-  if (view === 'invitation') return <Invitation d={d} />
-  if (view === 'scope') return <Scope d={d} />
-  if (view === 'end') return <End relationshipId={relationshipId} />
-  return <><Scope d={d} /><End relationshipId={relationshipId} /></>
+  const span = <Picture id="family-access-span" data={accessSpanPicture(d)} points={[]} onAsk={ask} />
+  // The invitation page shows what the role shares and leaves out, as the invitation itself did.
+  const tiles = <Picture id="family-access-tiles" data={scopeTilesPicture(d)} points={[]} onAsk={ask} />
+  if (view === 'invitation') return <>{tiles}<Invitation d={d} /></>
+  if (view === 'scope') return <>{span}{tiles}<Scope d={d} /></>
+  if (view === 'end') return <>{span}<End relationshipId={relationshipId} /></>
+  return <>{span}<Scope d={d} /><End relationshipId={relationshipId} /></>
 }

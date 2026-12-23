@@ -9,6 +9,12 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Check, ListChecks, Send, ThumbsUp } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { casesTimelinePicture, noticeRowId, noticeTimelinePicture } from '../domain/familyGuarantorPictures'
+import {
+  appointmentPicture, contactRowId, contactTilesPicture, progressJourneyPicture, supportCaseRowId, supportRailPicture, supportRingPicture, supportTaskFacts, supportTaskRowId,
+} from '../domain/familySharedPictures'
 import { formatDay } from '../domain/familyTasks'
 import {
   appointmentText, MESSAGE_MAX, MESSAGE_MIN, openTasks, PUBLIC_GUIDES, taskStateText, taskTone, type SupporterView,
@@ -36,7 +42,7 @@ export function Notices({ items, empty }: { items: readonly FamilyNoticeData[]; 
   return (
     <ul className="plain">
       {items.map((n) => (
-        <li key={n.id}>
+        <li key={n.id} id={noticeRowId(n.id)}>
           <strong>{n.title}</strong> <span className={`badge badge--${n.kind === 'EMERGENCY' ? 'bad' : 'neutral'}`}>{n.kindTitle}</span>
           <p>{n.body}</p>
           <p className="muted">Posted by the property, {formatDay(n.postedUtc.slice(0, 10))}</p>
@@ -59,8 +65,9 @@ export function Section({ title, children }: { title: string; children: ReactNod
 function Tasks({ view }: { view: 'reminders' | 'checklist' }) {
   const { me } = useConstituent()
   const act = useSupporterTask(me?.relationship.id)
+  const ask = useHelpAboutPictures()
   const row = (t: FamilySupportTaskData) => (
-    <li key={t.id} className="living-check">
+    <li key={t.id} id={supportTaskRowId(t.id)} className="living-check">
       <div className="living-check__head"><strong>{t.title}</strong> <span className={`badge badge--${taskTone(t.state)}`}>{taskStateText(t)}</span></div>
       <p>{t.instruction}</p>
       {t.state !== 'DONE' && (
@@ -77,7 +84,11 @@ function Tasks({ view }: { view: 'reminders' | 'checklist' }) {
     <Read name="tasks" read={getSupporterTasks}>
       {(d) => {
         const items = view === 'reminders' ? openTasks(d.tasks) : d.tasks
+        const facts = supportTaskFacts(items)
         return (
+          <>
+          {view === 'checklist' && d.shared && <Picture id="family-support-done" data={supportRingPicture(items)} points={[]} onAsk={ask} />}
+          {d.shared && <Picture id={`family-support-${view}`} data={supportRailPicture(items)} facts={facts} onAsk={ask} />}
           <Section title={view === 'reminders' ? 'Waiting for you' : 'Your family checklist'}>
             {act.error && <Banner kind="warning" title="Not saved"><p>{problemOf(act.error)}</p></Banner>}
             {!d.shared ? <p>{d.note}</p> : (
@@ -88,6 +99,7 @@ function Tasks({ view }: { view: 'reminders' | 'checklist' }) {
               </>
             )}
           </Section>
+          </>
         )
       }}
     </Read>
@@ -108,7 +120,7 @@ export function Choices({ d, choose, locked }: { d: Pick<FamilyContactData, 'cat
       {!!choose.error && <Banner kind="warning" title="Not saved"><p>{problemOf(choose.error)}</p></Banner>}
       <ul className="living-checks">
         {d.categories.map((c) => (
-          <li key={c.code} className="living-check">
+          <li key={c.code} id={contactRowId(c.code)} className="living-check">
             <label className="check">
               <input type="checkbox" checked={c.enabled} disabled={choose.isPending || c.code === locked} onChange={(e) => choose.mutate({ category: c.code, enabled: e.target.checked, channel: c.channel })} />{' '}
               <strong>{c.title}</strong>
@@ -133,6 +145,7 @@ export function Choices({ d, choose, locked }: { d: Pick<FamilyContactData, 'cat
 function Help() {
   const { me } = useConstituent()
   const ask = useAskSupporterCase(me?.relationship.id)
+  const picture = useHelpAboutPictures()
   const [topicCode, setTopic] = useState('MOVE_IN')
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
@@ -146,6 +159,7 @@ function Help() {
     <Read name="cases" read={getSupporterCases}>
       {(d) => (
         <>
+          <Picture id="family-support-help" data={casesTimelinePicture(d.cases, supportCaseRowId)} points={[]} onAsk={picture} />
           <Section title="Ask the property team">
             <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); submit() }}>
               <div className="field">
@@ -169,7 +183,7 @@ function Help() {
             {d.cases.length === 0 ? <p>You have not asked anything yet.</p> : (
               <ul className="plain" aria-live="polite">
                 {d.cases.map((c) => (
-                  <li key={c.reference}>
+                  <li key={c.reference} id={supportCaseRowId(c.reference)}>
                     <strong>{c.topicLabel}</strong> <span className={`badge badge--${c.status === 'ANSWERED' ? 'good' : 'neutral'}`}>{c.status === 'ANSWERED' ? 'Answered' : 'Waiting'}</span>
                     <p>{c.message}</p>
                     {c.answer && <p><strong>Answer:</strong> {c.answer}</p>}
@@ -206,6 +220,7 @@ function SupporterChoices({ d, relationshipId }: { d: FamilyContactData; relatio
 
 /** The family supporter's pages (FAM7). Everything private is filtered by the server from what the resident shares. */
 export function FamilySupporterPage({ view }: { view: SupporterView }) {
+  const ask = useHelpAboutPictures()
   if (view === 'reminders' || view === 'checklist') return <Tasks view={view} />
   if (view === 'guides') return <Guides />
   if (view === 'help') return <Help />
@@ -213,6 +228,8 @@ export function FamilySupporterPage({ view }: { view: SupporterView }) {
     return (
       <Read name="progress" read={getSupporterProgress}>
         {(d) => (
+          <>
+          <Picture id="family-progress" data={progressJourneyPicture(d)} points={[]} onAsk={ask} />
           <Section title="Shared by the resident">
             {!d.shared ? <p>{d.note}</p> : (
               <>
@@ -221,6 +238,7 @@ export function FamilySupporterPage({ view }: { view: SupporterView }) {
               </>
             )}
           </Section>
+          </>
         )}
       </Read>
     )
@@ -230,6 +248,7 @@ export function FamilySupporterPage({ view }: { view: SupporterView }) {
       <Read name="arrival" read={getSupporterArrival}>
         {(d) => (
           <>
+            <Picture id="family-support-appointment" data={appointmentPicture(d.appointmentShared ? d.appointment : null)} points={[]} onAsk={ask} />
             <Section title="Arrival time">
               <p>{!d.appointmentShared ? 'The resident has not shared their arrival time with you.' : d.appointment ? appointmentText(d.appointment.date, d.appointment.startMinute) : 'No arrival time has been booked yet.'}</p>
               {d.appointment && <p className="muted">Shared by the resident.</p>}
@@ -265,6 +284,7 @@ export function FamilySupporterPage({ view }: { view: SupporterView }) {
     <Read name="contact" read={getSupporterContact}>
       {(d, relationshipId) => view === 'preferences' ? (
         <>
+          <Picture id="family-preferences" data={contactTilesPicture(d)} points={[]} onAsk={ask} />
           <SupporterChoices d={d} relationshipId={relationshipId} />
           <Section title="What would be sent">
             {d.wouldSend.length === 0 ? <p>Nothing at the moment.</p> : <ul>{d.wouldSend.map((l) => <li key={l.text}>{l.text} <span className="muted">({l.channel})</span></li>)}</ul>}
@@ -272,6 +292,7 @@ export function FamilySupporterPage({ view }: { view: SupporterView }) {
         </>
       ) : (
         <>
+          <Picture id="family-support-notices" data={noticeTimelinePicture(d.notices)} points={[]} onAsk={ask} />
           <Section title="Building notices">
             <Notices items={d.notices} empty="No current notice for what you follow. Turn on a kind below to see it here." />
           </Section>

@@ -465,3 +465,7 @@ Plan: `visual-pages-plan.md` (VP3 as built). Front end only. Community, Renewal 
 ## Visual pages VP4 (Family guarantor and payer)
 
 Plan: `visual-pages-plan.md` (VP4 as built). Front end only. Money, Documents and Move-in pictures map in `constituent/domain/familyGuarantorPictures.ts` (row ids exported there; charges stay in `familyPictures.ts`); fixtures in `gates/familyGuarantorPictures.test.ts`.
+
+## Visual pages VP5 (Family supporter and delegate)
+
+Plan: `visual-pages-plan.md` (VP5 as built). Front end only. Supporter, delegate, Access, invitation and notification pictures map in `constituent/domain/familySharedPictures.ts` (row ids exported there; question and notice timelines reuse `familyGuarantorPictures.ts`); fixtures in `gates/familySharedPictures.test.ts`.

@@ -8,6 +8,12 @@ import { Button } from '../../../shared/ui/Button'
 import { Check, Send, Trash2 } from '../../../shared/ui/icons'
 import { clockTime, DELEGATE_GUIDES, HELP_CONTACTS, minuteOf, PICKUP_STATE, type DelegateView } from '../domain/familyDelegate'
 import { appointmentText, taskStateText, taskTone } from '../domain/familySupporter'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import {
+  appointmentPicture, contactTilesPicture, delaySpanPicture, GUIDE_FLOW, GUIDE_FLOW_LINE, HELP_FLOW, HELP_FLOW_LINE, pickupRowId, pickupSteps, receiptRowId,
+  receiptTimelinePicture, statusRowId, statusTilesPicture, supportRailPicture, supportRingPicture, supportTaskFacts, supportTaskRowId, verificationSteps,
+} from '../domain/familySharedPictures'
 import { formatDay } from '../domain/familyTasks'
 import { useConstituent } from '../hooks/constituentContext'
 import { useDelegateDelay, useDelegateTask, useNoticeChoice, useVerification } from '../hooks/useFamilyDelegate'
@@ -17,10 +23,12 @@ import { Choices, Notices, Read, Section } from './FamilySupporter'
 const stamp = (utc: string) => formatDay(utc.slice(0, 10))
 
 function Arrival() {
+  const ask = useHelpAboutPictures()
   return (
     <Read name="delegate-arrival" read={getDelegateArrival}>
       {(d) => (
         <>
+          <Picture id="family-delegate-appointment" data={appointmentPicture(d.appointmentShared ? d.appointment ?? d.pass : null)} points={[]} onAsk={ask} />
           <Section title="Appointment">
             <p>{!d.appointmentShared ? 'The resident has not shared their arrival time with you.' : d.appointment ? appointmentText(d.appointment.date, d.appointment.startMinute) : 'No arrival time has been booked yet.'}</p>
           </Section>
@@ -45,8 +53,10 @@ function Arrival() {
 }
 
 function Guide() {
+  const ask = useHelpAboutPictures()
   return (
     <>
+      <Picture id="family-delegate-guide" data={GUIDE_FLOW} points={[{ markId: 'before', text: GUIDE_FLOW_LINE }]} onAsk={ask} />
       <Read name="delegate-arrival" read={getDelegateArrival}>
         {(d) => (
           <Section title="From the property">
@@ -66,15 +76,19 @@ function Guide() {
 function Checklist() {
   const { me } = useConstituent()
   const act = useDelegateTask(me?.relationship.id)
+  const ask = useHelpAboutPictures()
   return (
     <Read name="delegate-tasks" read={getDelegateTasks}>
       {(d) => (
+        <>
+        {d.shared && <Picture id="family-delegate-done" data={supportRingPicture(d.tasks)} points={[]} onAsk={ask} />}
+        {d.shared && <Picture id="family-delegate-due" data={supportRailPicture(d.tasks)} facts={supportTaskFacts(d.tasks)} onAsk={ask} />}
         <Section title="Your logistics tasks">
           {act.error && <Banner kind="warning" title="Not saved"><p>{problemOf(act.error)}</p></Banner>}
           {d.shared && d.tasks.length === 0 && <p>The resident has not given you any tasks.</p>}
           <ul className="living-checks">
             {d.tasks.map((t) => (
-              <li key={t.id} className="living-check">
+              <li key={t.id} id={supportTaskRowId(t.id)} className="living-check">
                 <div className="living-check__head"><strong>{t.title}</strong> <span className={`badge badge--${taskTone(t.state)}`}>{taskStateText(t)}</span></div>
                 <p>{t.instruction}</p>
                 {t.state !== 'DONE' && (
@@ -85,6 +99,7 @@ function Checklist() {
           </ul>
           <p className="muted">{d.note}</p>
         </Section>
+        </>
       )}
     </Read>
   )
@@ -98,7 +113,10 @@ function DelayForm({ d }: { d: FamilyDelayViewData }) {
   const [expectedDate, setDate] = useState(d.today)
   const [time, setTime] = useState('')
   const minute = minuteOf(time)
+  const ask = useHelpAboutPictures()
   return (
+    <>
+    <Picture id="family-delegate-delay" data={delaySpanPicture(d)} points={[]} onAsk={ask} />
     <Section title="Running late?">
       {d.current && (
         <>
@@ -126,6 +144,7 @@ function DelayForm({ d }: { d: FamilyDelayViewData }) {
       </form>
       <p className="muted">{d.note}</p>
     </Section>
+    </>
   )
 }
 
@@ -135,7 +154,10 @@ function Verification({ d }: { d: FamilyVerificationData }) {
   const id = useId()
   const [phone, setPhone] = useState('')
   const [code, setCode] = useState('')
+  const ask = useHelpAboutPictures()
   return (
+    <>
+    <Picture id="family-verification" data={verificationSteps(d)} points={[]} onAsk={ask} />
     <Section title="Your contact number">
       <p>{d.phone && d.verifiedAtUtc ? `${d.phone}, confirmed ${stamp(d.verifiedAtUtc)}.` : 'No confirmed number yet.'}</p>
       {act.error && <Banner kind="warning" title="Not saved"><p>{problemOf(act.error)}</p></Banner>}
@@ -158,16 +180,19 @@ function Verification({ d }: { d: FamilyVerificationData }) {
       )}
       <p className="muted">{d.note}</p>
     </Section>
+    </>
   )
 }
 
 function ContactNotices() {
   const { me } = useConstituent()
   const choose = useNoticeChoice(me?.relationship.id)
+  const ask = useHelpAboutPictures()
   return (
     <Read name="contact-notices" read={getContactNotices}>
       {(d) => (
         <>
+          <Picture id="family-contact-preferences" data={contactTilesPicture(d)} points={[]} onAsk={ask} />
           <Section title="Current notices"><Notices items={d.notices} empty="No current notice." /></Section>
           <Choices d={d} choose={choose} locked="EMERGENCY" />
         </>
@@ -178,6 +203,7 @@ function ContactNotices() {
 
 /** The move-in delegate's pages and the Contacts pages (FAM8). Everything private is filtered by the server from what the resident shares. */
 export function FamilyDelegatePage({ view }: { view: DelegateView }) {
+  const ask = useHelpAboutPictures()
   if (view === 'arrival') return <Arrival />
   if (view === 'guide') return <Guide />
   if (view === 'checklist') return <Checklist />
@@ -194,11 +220,13 @@ export function FamilyDelegatePage({ view }: { view: DelegateView }) {
     return (
       <Read name="delegate-pickups" read={getDelegatePickups}>
         {(d) => (
+          <>
+          <Picture id="family-pickups" data={pickupSteps(d)} points={[]} onAsk={ask} />
           <Section title="Pickups">
             {d.shared && d.pickups.length === 0 && <p>The resident has not named anything for you to collect.</p>}
             <ul className="living-checks">
               {d.pickups.map((p) => (
-                <li key={p.id} className="living-check">
+                <li key={p.id} id={pickupRowId(p.id)} className="living-check">
                   <div className="living-check__head"><strong>{p.itemLabel}</strong> <span className={`badge badge--${PICKUP_STATE[p.state]?.tone ?? 'neutral'}`}>{PICKUP_STATE[p.state]?.label ?? p.state}</span></div>
                   {p.code && <p>Task code <strong>{p.code}</strong>, until {stamp(p.expiresAtUtc)}.</p>}
                   {p.releasedAtUtc && <p>Handed to you {stamp(p.releasedAtUtc)}.</p>}
@@ -207,6 +235,7 @@ export function FamilyDelegatePage({ view }: { view: DelegateView }) {
             </ul>
             <p className="muted">{d.note}</p>
           </Section>
+          </>
         )}
       </Read>
     )
@@ -215,10 +244,12 @@ export function FamilyDelegatePage({ view }: { view: DelegateView }) {
     return (
       <Read name="delegate-status" read={getDelegateStatus}>
         {(d) => (
+          <>
+          <Picture id="family-status" data={statusTilesPicture(d)} points={[]} onAsk={ask} />
           <Section title="Shared with you">
             <dl>
               {d.fields.map((f) => (
-                <div key={f.code}>
+                <div key={f.code} id={statusRowId(f.code)}>
                   <dt>{f.label}</dt>
                   <dd>{f.value}{f.updatedAtUtc && <span className="muted"> (updated {stamp(f.updatedAtUtc)})</span>}</dd>
                 </div>
@@ -226,6 +257,7 @@ export function FamilyDelegatePage({ view }: { view: DelegateView }) {
             </dl>
             <p className="muted">{d.note}</p>
           </Section>
+          </>
         )}
       </Read>
     )
@@ -234,16 +266,20 @@ export function FamilyDelegatePage({ view }: { view: DelegateView }) {
     return (
       <Read name="delegate-receipt" read={getDelegateReceipt}>
         {(d) => (
+          <>
+          <Picture id="family-receipt" data={receiptTimelinePicture(d)} points={[]} onAsk={ask} />
           <Section title="What you have done">
-            {d.entries.length === 0 ? <p>Nothing completed yet.</p> : <ul>{d.entries.map((e) => <li key={`${e.atUtc}-${e.text}`}>{stamp(e.atUtc)}: {e.text}</li>)}</ul>}
+            {d.entries.length === 0 ? <p>Nothing completed yet.</p> : <ul>{d.entries.map((e, n) => <li key={`${e.atUtc}-${e.text}`} id={receiptRowId(n)}>{stamp(e.atUtc)}: {e.text}</li>)}</ul>}
             <p className="muted">{d.note}</p>
           </Section>
+          </>
         )}
       </Read>
     )
   }
   return (
     <>
+      <Picture id="family-help-directory" data={HELP_FLOW} points={[{ markId: 'danger', text: HELP_FLOW_LINE }]} onAsk={ask} />
       {HELP_CONTACTS.map((c) => (
         <Section key={c.who} title={c.who}>
           <p>{c.when}</p>

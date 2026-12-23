@@ -25,7 +25,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VP2 | Living resident, first half | None | Built (not yet looked at) |
 | VP3 | Living resident, second half | None | Built (not yet looked at) |
 | VP4 | Family: guarantor and payer | None | Built (not yet looked at) |
-| VP5 | Family: supporter and delegate | None | Proposed |
+| VP5 | Family: supporter and delegate | None | Built (not yet looked at) |
 | VP6 | Crew | None | Proposed |
 | VP7 | Leasing: public, applicant and supporter | None | Proposed |
 | VP8 | Leasing: consultant and tour coordinator | None | Proposed |
@@ -902,6 +902,22 @@ Changes from the plan:
 | --- | --- | --- |
 | Me (notifications) | Split | sent and held |
 | Invitation link | Span, Tiles | days left; will see, will not see |
+
+#### VP5 as built (22 December 2026)
+
+Every page in the VP5 tables with a picture now has it, mapped in `constituent/domain/familySharedPictures.ts` (tasks, notice choices, notices and questions are shared between the two roles). Tests: `src/gates/familySharedPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- The help directory flow is "In danger: call 911", "Otherwise: front desk", "Then: manager on duty", so it never reads as though the desk is tried before emergency services. The resident is in the list below, not in the flow.
+- The invitation link has the tiles only: its response carries no as-of date, so days left is not drawn (VP13).
+- The supporter's and delegate's task rails have no today marker: the task responses carry no as-of date (VP13).
+- Arrival delay runs from the server's today to the day now expected: the booked time is not sent to that page (VP13).
+- The access window is drawn only when the response gives a last day.
+- The supporter's two Access pages for invitation and scope show what is shared, not shared and never shared as tiles.
+- "Sent and held" is one equal part for each message in the log.
+
+**Resume here (after VP5):** VP6 next (Campus Crew).
 
 ### VP6 Campus Crew
 

@@ -6,6 +6,8 @@ import { useParams } from 'react-router'
 import { acceptFamilyInvitation, getFamilyInvitation } from '../../../shared/api/familyInvitationEndpoints'
 import { isApiError } from '../../../shared/api/errors'
 import { PRODUCTS } from '../../../shared/product/product'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { invitationTilesPicture } from '../domain/familySharedPictures'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
@@ -80,6 +82,7 @@ export default function FamilyInvite() {
     <main className="page signin family-invite" id="main" tabIndex={-1}>
       {header}
       <p className="signin__tagline">{product.tagline}<span className="signin__slogan">{product.slogan}</span></p>
+      <Picture id="family-invite-scope" data={invitationTilesPicture(inv)} points={[]} />
       <Card>
         <h2>{inv.relationshipName}{inv.propertyName ? ` · ${inv.propertyName}` : ''}</h2>
         <p className="muted">Offered to {inv.inviteeEmailMasked}{inv.status === 'PENDING' ? `. Open for ${daysLeft(inv.expiresAtUtc, openedAt)} more days.` : '.'}</p>
