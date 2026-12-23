@@ -17,10 +17,12 @@ export function weekTrack(run: SeasonRunData): PictureData {
 }
 
 /** Each property as it stands: leases against the seeded path, or for a work season the orders cleared of those opened. */
-export function propertyBars(run: SeasonRunData, work: boolean): PictureData {
+export function propertyBars(run: SeasonRunData, work: boolean, week?: number): PictureData {
+  const replay = week !== undefined && week < run.weekNo ? run.weeks?.find((w) => w.weekNo === week) : undefined
+  const title = work ? 'Work orders cleared, by property' : 'Leases this season, by property'
   return {
-    kind: 'bars', title: work ? 'Work orders cleared, by property' : 'Leases this season, by property', limitWord: work ? 'opened' : 'seeded path',
-    marks: run.properties.map((p) => {
+    kind: 'bars', title: replay ? `${title}, to the end of week ${replay.weekNo}` : title, limitWord: work ? 'opened' : 'seeded path',
+    marks: (replay?.properties ?? run.properties).map((p) => {
       const value = work ? p.workDone : p.simulatedLeases
       const target = work ? p.workOpened : p.seededLeases
       return { id: p.propertyId, label: p.propertyName, value, valueText: String(value), target, targetText: work ? `${target} opened` : `${target} with no action or shock` }

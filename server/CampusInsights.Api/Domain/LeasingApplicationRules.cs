@@ -108,6 +108,19 @@ public static partial class LeasingApplicationRules
         Declined => "Not approved", LeasePreparation => "Lease being prepared", LeaseExecuted => "Lease signed", Withdrawn => "Withdrawn", _ => s,
     };
 
+    /// <summary>The usual order of an application. An outside check, a request to the applicant and a refusal are not steps on the way, so they are not in it.</summary>
+    private static readonly string[] MainPath = [Started, Submitted, Approved, LeasePreparation, LeaseExecuted];
+
+    /// <summary>The stages after this one. Nothing is listed where the next step is not known: after a refusal, a withdrawal or a request to the applicant.</summary>
+    public static IReadOnlyList<string> Ahead(string stage)
+    {
+        var at = Array.IndexOf(MainPath, stage == Awaiting ? Submitted : stage);
+        return at < 0 ? [] : MainPath[(at + 1)..];
+    }
+
+    /// <summary>A stage still to come is named without an outcome: the decision is not yet made.</summary>
+    public static string AheadLabel(string stage) => stage == Approved ? "Decision" : StageLabel(stage);
+
     /// <summary>What the simulated application system can report from here. Nothing is reported for an application that has not been sent or that is waiting on the applicant.
     /// A signed lease is reported only when everyone has finished and signed (<see cref="LeasingPartyRules.LeaseBlocked"/>).</summary>
     public static IReadOnlyList<string> SourceReports(string stage, bool leaseReady = false) => stage switch

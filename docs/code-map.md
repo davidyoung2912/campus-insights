@@ -497,3 +497,7 @@ Plan: `visual-pages-plan.md` (VP10 as built). Front end only. The `/connect/me` 
 ## Visual pages VP12 (Home pages and shared frame)
 
 Plan: `visual-pages-plan.md` (VP12 as built). Front end only. `constituent/domain/homePictures.ts` holds the flows, the All sections tiles, `isWorkingPage` (shared with `ConstituentTabPage`) and the route-of-a-page helpers; `ui/HomePictures.tsx` picks each role's two pictures by app and profile code and reuses the tab pages' queries and mappings; `ui/PagePlan.tsx` draws the placeholder path. Gate: `gates/homePictures.test.ts`. A new role with a Home picture is an entry in `BY_ROLE`.
+
+## Visual pages VP13 (pictures that needed new fields)
+
+Plan: `visual-pages-plan.md` (VP13 as built). No new endpoint, table or seed. New fields are listed at the end of the API reference. Client mappings sit beside each app's other pictures; `ManagerTable.series` is drawn by `measureSeriesPicture` (`leasingRecoveryPictures.ts`), evidence bars by `evidenceBars` (`assistant/logic/evidenceTable.ts`), campaigns by the `campaign-river` widget (`FacilitiesDashboardBuilder.CampaignRiver`), miss history by `Predictions.Misses`. A tower's base is `Mark.footprint`. Tests: `src/gates/newFieldPictures.test.ts`, `NewPictureFieldTests.cs`.

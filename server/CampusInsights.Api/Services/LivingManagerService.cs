@@ -74,6 +74,10 @@ public sealed class LivingManagerService(ILivingManagerStore store, IAuditLog au
         return list;
     }
 
+    private static LivingManagerMeasureData Share(string label, decimal? percent, int numerator, int denominator, string definition) => percent is null
+        ? new(label, Unavailable, definition)
+        : new(label, $"{percent}%", definition, percent, numerator, denominator);
+
     private IReadOnlyList<LivingManagerMeasureData> MeasuresOf(LivingManagerRead read)
     {
         var today = clock.Today;
@@ -84,12 +88,12 @@ public sealed class LivingManagerService(ILivingManagerStore store, IAuditLog au
         return
         [
             new("Repair requests", DeskRules.CohortCount(read.Requests.Count), $"Requests reported in the last {R.PatternDays} days."),
-            new("Repairs completed", done is null || read.Requests.Count < DeskRules.MinimumGroup ? Unavailable : $"{done}%", "Done requests divided by all requests in the same period."),
+            Share("Repairs completed", done is null || read.Requests.Count < DeskRules.MinimumGroup ? null : done, read.Requests.Count(q => q.StatusCode == "DONE"), read.Requests.Count, "Done requests divided by all requests in the same period."),
             new("Average repair rating", rated.Count < DeskRules.MinimumGroup ? Unavailable : ((decimal)rated.Sum(q => q.Rating!.Value) / rated.Count).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), $"Sum of ratings divided by rated requests; shown from {DeskRules.MinimumGroup} ratings."),
             new("Open recovery cases", read.Recovery.Count(k => k.StatusCode == "OPEN").ToString(System.Globalization.CultureInfo.InvariantCulture), "Cases opened by residents and not yet closed."),
             new("Events in the next 30 days", soon.Count.ToString(System.Globalization.CultureInfo.InvariantCulture), "Published events that are not cancelled."),
             new("Places taken at those events", soon.Sum(e => e.Going).ToString(System.Globalization.CultureInfo.InvariantCulture), "Replies of going, added across the same events."),
-            new("Question response rate", response is null || read.Pulses.Sum(p => p.Sent) < DeskRules.MinimumGroup ? Unavailable : $"{response}%", "Answers divided by questions sent, across all questions."),
+            Share("Question response rate", response is null || read.Pulses.Sum(p => p.Sent) < DeskRules.MinimumGroup ? null : response, read.Pulses.Sum(p => p.Answered), read.Pulses.Sum(p => p.Sent), "Answers divided by questions sent, across all questions."),
         ];
     }
 

@@ -14,7 +14,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
-import { automationMap, dryRunMap } from '../logic/pictures'
+import { automationMap, dryRunMap, fireHistory } from '../logic/pictures'
 
 /** The automation builder (industry expansion V7d): when something happens, draft an action and tell a role. A second person switches it on; a person uses each draft. */
 export default function AutomationsScreen() {
@@ -50,6 +50,7 @@ export default function AutomationsScreen() {
           </Card>
         )}
         {data && <Picture id="automation-map" data={automationMap(data.items)} onAsk={onAsk} />}
+        {data && <Picture id="automation-history" data={fireHistory(data.history)} onAsk={onAsk} />}
         {data && (
           <Card>
             <h2>Automations</h2>

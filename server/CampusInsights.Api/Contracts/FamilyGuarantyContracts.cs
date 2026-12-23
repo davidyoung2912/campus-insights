@@ -9,7 +9,7 @@ public sealed record FamilyGuarantyChangeData(
     int Version, string KindLabel, DateTime RecordedUtc, string CoveredLabel, decimal? LimitAmount, DateOnly EffectiveDate, DateOnly EndDate, bool Current);
 
 public sealed record FamilyGuarantyData(
-    string Match, string MatchText, string? PropertyName, FamilyGuarantyRecordData? Record, IReadOnlyList<FamilyGuarantyChangeData> Changes, string Note);
+    string Match, string MatchText, string? PropertyName, FamilyGuarantyRecordData? Record, IReadOnlyList<FamilyGuarantyChangeData> Changes, string Note, DateOnly? AsOf = null);
 
 /// <summary>One thing the signed-in guarantor did, with its receipt where there is one.</summary>
 public sealed record FamilyGuarantyHistoryItem(string Kind, string Label, DateTime OccurredAtUtc, string? ReceiptCode);

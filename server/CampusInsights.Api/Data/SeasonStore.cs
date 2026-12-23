@@ -11,7 +11,7 @@ public sealed record SeasonRunRow(long RunKey, string SeasonCode, int RandomSeed
     string StateCode, string? CheckResult, int? JournalRows, int? ResetMilliseconds);
 public sealed record SeasonPropertyRow(long PropertyKey, Guid PropertyId, string PropertyCode, string PropertyName, decimal MonthlyRent);
 public sealed record SeasonLeverRow(int WeekNo, long PropertyKey, string PropertyName, string LeverCode, decimal LeverValue, string ByName);
-public sealed record SeasonWeekRow(long PropertyKey, int SeededLeases, int SimulatedLeases, decimal ConcessionCost, decimal LeasingCost,
+public sealed record SeasonWeekRow(long PropertyKey, int WeekNo, int SeededLeases, int SimulatedLeases, decimal ConcessionCost, decimal LeasingCost,
     int WorkOpened, int WorkDone, int TurnsOpened, int TurnsReady, decimal OtherCost);
 public sealed record SeasonDelta(string P, int Leases, int Leads, int Apps, decimal Concession, decimal Leasing, int Seeded, int Simulated,
     int Work, int WorkCapacity, int Turns, int TurnCapacity, decimal Utilities, decimal Insurance, decimal Crew);
@@ -96,7 +96,7 @@ public sealed class DapperSeasonStore(IDbConnectionFactory db) : ISeasonStore
     {
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<SeasonWeekRow>(new CommandDefinition(
-            "SELECT PropertyKey, SeededLeases, SimulatedLeases, ConcessionCost, LeasingCost, WorkOpened, WorkDone, TurnsOpened, TurnsReady, OtherCost FROM app.SimWeek WHERE SimRunKey = @runKey ORDER BY WeekNo",
+            "SELECT PropertyKey, WeekNo, SeededLeases, SimulatedLeases, ConcessionCost, LeasingCost, WorkOpened, WorkDone, TurnsOpened, TurnsReady, OtherCost FROM app.SimWeek WHERE SimRunKey = @runKey ORDER BY WeekNo",
             new { runKey }, cancellationToken: ct))).AsList();
     }
 

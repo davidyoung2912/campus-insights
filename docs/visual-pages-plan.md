@@ -33,7 +33,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VP10 | Connect | None | Built (not yet looked at) |
 | VP11 | Living roommate and staff, and the new team pages | None | Built (not yet looked at) |
 | VP12 | Home pages, shared frame, proposed apps, placeholders | None | Built (not yet looked at) |
-| VP13 | Pictures that need new fields | `dotnet` | Proposed |
+| VP13 | Pictures that need new fields | `dotnet` | Built, `dotnet` not yet run |
 | VP14 | Close-out and showcase tour | None | Proposed |
 
 ## 1. Summary
@@ -1278,7 +1278,7 @@ Changes from the plan:
 - A placeholder page with only two points starts its path from its purpose sentence, so every path has at least three steps. Crew and Connect pages that already had their own path (VP6, VP10) keep that one only.
 - Campus Connect's Home pictures draw the first agreement that carries obligations, and lead to Me, where the agreements are.
 
-**Resume here (after VP12):** VP13 next (pictures that need new fields; you run `dotnet`).
+VP13 followed; see its as-built notes.
 
 ### VP12 Home pages, shared frame, placeholders and proposed apps
 
@@ -1332,6 +1332,35 @@ Home strips reuse the queries the tab pages already make (no new endpoint). A pe
 | Day theatre visit windows | Start and end minutes (with the lane row above) |
 
 Each follows the usual rule: OpenAPI file, API reference and generated types in the same commit. Fields that need new tables or seed history are not in this plan.
+
+#### VP13 as built (23 December 2026)
+
+Server fields and the pictures that read them. No new table, endpoint or seed change. Tests: `src/gates/newFieldPictures.test.ts`, `server/CampusInsights.Api.Tests/NewPictureFieldTests.cs`. The web checks pass; `dotnet build` and `dotnet test` are not yet run.
+
+| Part | Built |
+| --- | --- |
+| VP13a | Day visits and desk bookings to scale; places left on resident events and move-out times; turn units stacked by floor; today on payer authority and both obligation pictures; application stages still to come; the two shares in the living performance pack; Winston evidence as bars; skyline bases by rentable beds |
+| VP13b | One series per leasing manager measure page (`ManagerTable.series`) |
+| VP13c | Season replay by week; typical miss by past period; when automation drafts were made; campaign River on Insights Marketing (`campaign-river`, a new `RIVER` widget type) |
+
+Changes from the plan:
+
+- Shift and duty times gained no minutes: no picture draws them as lanes.
+- The performance pack shares are bars out of 100, not rings.
+- The skyline needed no server change: the property list already carries beds.
+- Visit windows are drawn over fixed hours (`CrewJobRules`, starting values, untuned): morning 08:00 to 12:00, afternoon 12:00 to 17:00, any time 08:00 to 17:00.
+- Past years in the miss history are named by how far back they are; their keys are internal.
+- A Winston evidence table is charted only when every row has a figure of zero or more.
+
+Not built:
+
+- Repair and deposit step timestamps: no status history is stored.
+- Collaboration trends: the measures are worked out from each record's current state, so a past window would not read as it did then.
+- Review hub headline figures: each would mean loading every review to open the hub.
+- Today on the invitation link, task rails and arrival delay (noted under VP5): not among this phase's rows.
+- Collections roll flows were already drawn (VI2).
+
+**Resume here (after VP13):** run `dotnet build` and `dotnet test`, then VP14 (close-out).
 
 ### VP14 Close-out
 

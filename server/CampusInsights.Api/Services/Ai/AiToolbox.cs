@@ -209,7 +209,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         var json = JsonSerializer.Serialize(new { period = span, currency = r.CurrencyCode, actualNoi = b.Ending, budgetNoi = b.Starting, variance = b.Variance, reconciles = b.Reconciles, unexplained = b.Unexplained,
             status = r.Status.ToString(), steps = steps.Select(s => new { s.Label, s.Section, s.Actual, s.Budget, noiImpact = s.NoiImpact }) }, Json);
         var table = EvidenceRows.Table("NOI against budget, by bridge category", $"{span}; effect on NOI in {r.CurrencyCode}, largest first; the categories add up to the total",
-            steps.Select(s => EvidenceRows.Known(s.Label, Money(s.NoiImpact), null, s.Section)));
+            steps.Select(s => EvidenceRows.Known(s.Label, Money(s.NoiImpact), null, s.Section, number: s.NoiImpact)));
         return new AiToolOutput(json, facts, source, Tables: [table]);
     }
 
@@ -234,7 +234,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         var json = JsonSerializer.Serialize(new { period = span, currency = r.CurrencyCode, order = lowest ? "lowest" : "highest", status = r.Status.ToString(),
             properties = ranked.Select(p => new { propertyId = p.Property.PropertyId, p.Property.PropertyCode, p.Property.PropertyName, noi = p.Noi.Value, budgetGap = p.NoiVsBudget.Amount }) }, Json);
         var table = EvidenceRows.Table($"{(lowest ? "Furthest below" : "Furthest above")} NOI budget by property", $"{span}; actual NOI less budget NOI in {r.CurrencyCode}",
-            ranked.Select(p => EvidenceRows.Known(p.Property.PropertyName, Money(p.NoiVsBudget.Amount!.Value), null, null, p.Property.PropertyId)));
+            ranked.Select(p => EvidenceRows.Known(p.Property.PropertyName, Money(p.NoiVsBudget.Amount!.Value), null, null, p.Property.PropertyId, p.NoiVsBudget.Amount)));
         return new AiToolOutput(json, facts, source, Tables: [table]);
     }
 
@@ -299,8 +299,8 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
                 void Stage(string name, decimal? rate, decimal? scopeRate)
                 {
                     var against = $"{Rate(scopeRate)} across the same scope";
-                    stageEvidence.Add(rate is { } a && scopeRate is { } b && a < b ? EvidenceRows.Indicated($"{c.PropertyName}: {name}", Rate(rate), against, "Below the scope's rate. A measured relationship, not a cause.")
-                        : EvidenceRows.Known($"{c.PropertyName}: {name}", Rate(rate), against, null, c.PropertyId));
+                    stageEvidence.Add(rate is { } a && scopeRate is { } b && a < b ? EvidenceRows.Indicated($"{c.PropertyName}: {name}", Rate(rate), against, "Below the scope's rate. A measured relationship, not a cause.", rate)
+                        : EvidenceRows.Known($"{c.PropertyName}: {name}", Rate(rate), against, null, c.PropertyId, rate));
                 }
                 Stage("lead to application", l2a, sl2a);
                 Stage("application to lease", a2l, sa2l);
@@ -315,7 +315,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         {
             EvidenceRows.Table("Leasing pace gap by property", $"As of {s.AsOf:yyyy-MM-dd}; points of the {AiFormat.Points(gap)} gap against the same point last year, largest first",
                 top.Select(c => EvidenceRows.Known(c.PropertyName, AiFormat.Points(c.Contribution), $"{c.NetLeasedBeds} net leased beds against {c.PriorNetLeasedBeds} last year",
-                    c.LikeForLike ? null : $"Target changed from {(c.PriorTargetBeds?.ToString() ?? "an unknown number")} to {c.TargetBeds} beds: not like for like.", c.PropertyId))),
+                    c.LikeForLike ? null : $"Target changed from {(c.PriorTargetBeds?.ToString() ?? "an unknown number")} to {c.TargetBeds} beds: not like for like.", c.PropertyId, c.Contribution))),
         };
         if (stageEvidence.Count > 0) evidence.Add(EvidenceRows.Table("Funnel stage rates", $"Last {LeasingParameters.DefaultCohortDays} days, matured cohorts only", stageEvidence));
         return new AiToolOutput(json, facts, source, Tables: evidence);
@@ -338,7 +338,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         var json = JsonSerializer.Serialize(new { fromDate = earlier, toDate = date, fromRate = v.FromRate, toRate = v.ToRate, changePoints = v.Change * 100m,
             contributors = v.Contributors.Select(c => new { propertyId = c.PropertyId, c.PropertyCode, c.PropertyName, contributionPoints = c.PointChange * 100m }), unexplainedPoints = v.Unexplained * 100m }, Json);
         var table = EvidenceRows.Table("What moved leased occupancy", $"{earlier:yyyy-MM-dd} to {date:yyyy-MM-dd}; points of the group's change, largest first",
-            v.Contributors.Select(c => EvidenceRows.Known(c.PropertyName, AiFormat.Points(c.PointChange), null, null, c.PropertyId)));
+            v.Contributors.Select(c => EvidenceRows.Known(c.PropertyName, AiFormat.Points(c.PointChange), null, null, c.PropertyId, c.PointChange)));
         return new AiToolOutput(json, facts, new AiSource("METRIC", "Leased occupancy movement", MetricRegistry.LeasedOccupancy, OccupancyRoute, $"{earlier:yyyy-MM-dd} to {date:yyyy-MM-dd}"), Tables: [table]);
     }
 
@@ -357,7 +357,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         var json = JsonSerializer.Serialize(new { asOf = r.AsOf, order = lowest ? "lowest" : "highest", status = r.Status.ToString(),
             properties = ranked.Select(p => new { propertyId = p.PropertyId, p.PropertyCode, p.PropertyName, leasedOccupancy = p.Metrics.LeasedOccupancy.Value,
                 leasedBeds = p.Metrics.LeasedOccupancy.Numerator, rentableBeds = p.Metrics.LeasedOccupancy.Denominator }) }, Json);
-        var rows = ranked.Select(p => EvidenceRows.Known(p.PropertyName, AiFormat.Percent(p.Metrics.LeasedOccupancy.Value!.Value), $"{(long)(p.Metrics.LeasedOccupancy.Numerator ?? 0)} of {(long)(p.Metrics.LeasedOccupancy.Denominator ?? 0)} rentable beds leased", null, p.PropertyId));
+        var rows = ranked.Select(p => EvidenceRows.Known(p.PropertyName, AiFormat.Percent(p.Metrics.LeasedOccupancy.Value!.Value), $"{(long)(p.Metrics.LeasedOccupancy.Numerator ?? 0)} of {(long)(p.Metrics.LeasedOccupancy.Denominator ?? 0)} rentable beds leased", null, p.PropertyId, p.Metrics.LeasedOccupancy.Value));
         var table = EvidenceRows.Table($"{(lowest ? "Lowest" : "Highest")} leased occupancy by property", $"As of {r.AsOf:yyyy-MM-dd}; leased beds over rentable beds", rows);
         return new AiToolOutput(json, facts, new AiSource("METRIC", "Leased occupancy by property", MetricRegistry.LeasedOccupancy, OccupancyRoute, $"as of {r.AsOf:yyyy-MM-dd}"), Tables: [table]);
     }
@@ -390,7 +390,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         if (c.PeersWithoutValue > 0) facts.Add($"{c.PeersWithoutValue} similar properties have no snapshot and are left out; that is unknown, not zero.");
         var members = new[] { c.Subject! }.Concat(c.Peers).OrderByDescending(m => m.Rate).ThenBy(m => m.Code, StringComparer.Ordinal).ToList();
         var table = EvidenceRows.Table("Leased occupancy against similar properties", $"{basis}; as of {r.AsOf:yyyy-MM-dd}",
-            members.Select(m => EvidenceRows.Known(m.PropertyId == property ? m.Name + " (this property)" : m.Name, AiFormat.Percent(m.Rate), $"{m.LeasedBeds} of {m.RentableBeds} rentable beds leased", null, m.PropertyId)));
+            members.Select(m => EvidenceRows.Known(m.PropertyId == property ? m.Name + " (this property)" : m.Name, AiFormat.Percent(m.Rate), $"{m.LeasedBeds} of {m.RentableBeds} rentable beds leased", null, m.PropertyId, m.Rate)));
         var json = JsonSerializer.Serialize(new { asOf = r.AsOf, status = r.Status.ToString(), cohort = new { region = c.RegionName, band = c.BandLabel, peers = c.Peers.Count, c.PeersWithoutValue },
             subject = new { propertyId = c.Subject!.PropertyId, c.Subject.Name, leasedOccupancy = c.Subject.Rate, c.Subject.LeasedBeds, c.Subject.RentableBeds },
             peerLeasedOccupancy = c.PeerRate, gapPoints = c.Gap * 100m, rank = c.Rank, size = c.Size,

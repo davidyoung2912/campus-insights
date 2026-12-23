@@ -205,7 +205,7 @@ describe('Work and coordination', () => {
     expect(fieldTiles([check('old', '2026-12-01'), check('new', '2026-12-20')]).marks.map((m) => m.id)).toEqual(['new'])
   })
   it('places tours at their times, and coverage by the server percent', () => {
-    expect(tourDay({ tours: [{ time: '14:30:00', visitors: 2 }] }).marks[0]).toMatchObject({ start: 870, time: '14:30', label: '2 visitors' })
+    expect(tourDay({ tours: [{ time: '14:30:00', visitors: 2 }], visits: [] }).marks[0]).toMatchObject({ start: 870, time: '14:30', label: '2 visitors' })
     expect(coveragePicture([{ placeName: 'P', asked: 4, confirmed: 1, percent: 25 }], true).marks[0]!.value).toBe(25)
     expect(coveragePicture([{ placeName: 'P', asked: 4, confirmed: 1, percent: 25 }], false).marks).toEqual([])
   })

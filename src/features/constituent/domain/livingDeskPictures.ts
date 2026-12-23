@@ -48,7 +48,7 @@ export function questionTilesPicture(d: DeskWorkspace): PictureData {
 export function bookingLanesPicture(d: DeskWorkspace): PictureData {
   return {
     kind: 'lanes', title: 'Today by amenity',
-    marks: d.bookings.map((b): Mark => ({ id: b.id, label: b.resident, lane: b.amenity, time: b.time, state: b.released ? 'neutral' : b.arrived ? 'done' : 'next', stateText: b.released ? 'Released' : b.arrived ? 'Arrived' : 'Expected', row: bookingRowId(b.id) })),
+    marks: d.bookings.map((b): Mark => ({ id: b.id, label: b.resident, lane: b.amenity, time: b.time, ...(b.startMinute !== undefined && b.endMinute !== undefined && b.endMinute > b.startMinute ? { start: b.startMinute, finish: b.endMinute } : {}), state: b.released ? 'neutral' : b.arrived ? 'done' : 'next', stateText: b.released ? 'Released' : b.arrived ? 'Arrived' : 'Expected', row: bookingRowId(b.id) })),
   }
 }
 

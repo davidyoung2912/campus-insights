@@ -8,6 +8,7 @@ public sealed record MarketingResult(DateOnly AsOf, DateOnly From, DateOnly To, 
     int PropertiesWithData, MetricStatus Status, DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion)
 {
     public AnalyticsQuality Quality => new(Status, Freshness, Warnings);
+    public IReadOnlyList<CampaignRun> Campaigns { get; init; } = [];
 }
 
 public interface IMarketingService
@@ -46,6 +47,6 @@ public sealed class MarketingService(IMarketingStore store, IReferenceStore refe
         var metrics = MarketingCalculator.Metrics(rows);
         if (metrics.Spend.HasValue && metrics.Leases == 0) warnings.Add("No executed leases are attributed to this period's applications yet, so cost per executed lease has no value.");
         var status = MetricStatusResolver.Resolve(new MetricStatusInput(MetricRegistry.SyntheticCertified, freshness.Status, inScope, withData, 0));
-        return new MarketingResult(asOf, from, to, currency, metrics, MarketingCalculator.Channels(rows), inScope, withData, status, freshness, warnings, MetricRegistry.Version);
+        return new MarketingResult(asOf, from, to, currency, metrics, MarketingCalculator.Channels(rows), inScope, withData, status, freshness, warnings, MetricRegistry.Version) { Campaigns = facts.Campaigns };
     }
 }

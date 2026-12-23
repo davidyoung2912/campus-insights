@@ -9,7 +9,7 @@ import { PageLoading } from '../../../shared/ui/Skeleton'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
 import { depositPoints, depositSplitPicture, depositStepsPicture, journeyPicture, journeyPoints, leaseSpanPicture } from '../domain/pictures'
-import { auditRingPicture, bookingCalendarPicture, bookingRowId, checkRowId, finalBillsRingPicture, pointAt } from '../domain/residentLaterPictures'
+import { auditRingPicture, bookingCalendarPicture, bookingRowId, checkRowId, finalBillsRingPicture, moveOutTimesPicture, pointAt } from '../domain/residentLaterPictures'
 import { useLiving } from '../hooks/livingContext'
 import { money } from '../domain/daily'
 import { longDate } from '../domain/livingNav'
@@ -51,6 +51,7 @@ function Booking({ d, kind, title, busy, write }: Props & { kind: string; title:
   const [date, setDate] = useState(booked?.date ?? '')
   const [minute, setMinute] = useState(booked ? String(booked.startMinute) : '')
   const day = d.days.find((x) => x.date === date)
+  const ask = useHelpAboutPictures()
   return (
     <form id={bookingRowId(kind)} className="stack" noValidate onSubmit={(e) => { e.preventDefault(); if (date && minute) write({ type: 'book', kind, body: { date, startMinute: Number(minute) } }) }}>
       <h3>{title}</h3>
@@ -64,6 +65,7 @@ function Booking({ d, kind, title, busy, write }: Props & { kind: string; title:
               {d.days.map((x) => <option key={x.date} value={x.date}>{longDate(x.date)}</option>)}
             </select>
           </div>
+          {day && <Picture id={`living-times-${kind}`} data={moveOutTimesPicture(day)} points={[]} onAsk={ask} />}
           <div className="field">
             <div className="field__top"><label htmlFor={`${id}-t`}>Time</label></div>
             <select id={`${id}-t`} className="field__input" value={day ? minute : ''} disabled={!day} onChange={(e) => setMinute(e.target.value)}>

@@ -37,6 +37,8 @@ export interface Mark {
   valueText?: string
   target?: number | null
   targetText?: string
+  /** How large the thing itself is (beds), for a tower's base. Say the figure in `detail` too: it is not read from the drawing. */
+  footprint?: number | null
   /** A row or building: the second axis of tiles, terrain and building. */
   group?: string
   /** A column: a host, an owner, a week. */

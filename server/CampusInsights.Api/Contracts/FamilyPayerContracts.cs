@@ -1,7 +1,7 @@
 namespace CampusInsights.Api.Contracts;
 
 /// <summary>The payer's authority: the basis, what it covers and when it ends. State is ACTIVE, ENDED or UPCOMING; Record is null when none is recorded. No key.</summary>
-public sealed record FamilyPayerAuthorityData(string? PropertyName, FamilyPayerAuthorityRecordData? Record, IReadOnlyList<string> Scope, string Note);
+public sealed record FamilyPayerAuthorityData(string? PropertyName, FamilyPayerAuthorityRecordData? Record, IReadOnlyList<string> Scope, string Note, DateOnly? AsOf = null);
 
 public sealed record FamilyPayerAuthorityRecordData(string SourceReference, string Basis, DateOnly EffectiveDate, DateOnly ExpiryDate, string State, string StateLabel);
 

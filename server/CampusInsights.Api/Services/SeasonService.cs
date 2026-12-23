@@ -59,7 +59,14 @@ public sealed class SeasonService(ISeasonStore store, DemoDate demo, IAuditLog a
                     Math.Round((simulated - seeded) * p.MonthlyRent * LeaseMonths * (1 + now.RentPercent / 100), 0),
                     now.Crews, played.Sum(w => w.WorkOpened), played.Sum(w => w.WorkDone), played.Sum(w => w.TurnsOpened), played.Sum(w => w.TurnsReady), played.Sum(w => w.OtherCost));
             }).ToList(),
-            levers.Select(l => new SeasonDecisionData(l.WeekNo, l.PropertyName, l.LeverCode, l.LeverValue, l.ByName)).ToList());
+            levers.Select(l => new SeasonDecisionData(l.WeekNo, l.PropertyName, l.LeverCode, l.LeverValue, l.ByName)).ToList())
+        {
+            Weeks = Enumerable.Range(1, run.WeekNo).Select(week => new SeasonWeekData(week, properties.Select(p =>
+            {
+                var upTo = weeks[p.PropertyKey].Where(w => w.WeekNo <= week).ToList();
+                return new SeasonWeekPropertyData(p.PropertyId, p.PropertyName, upTo.Sum(w => w.SeededLeases), upTo.Sum(w => w.SimulatedLeases), upTo.Sum(w => w.WorkOpened), upTo.Sum(w => w.WorkDone));
+            }).ToList())).ToList(),
+        };
     }
 
     /// <summary>A choice holds until it is changed: the last one made for that week or an earlier one.</summary>

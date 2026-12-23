@@ -53,7 +53,7 @@ public sealed record AiAnswerData(Guid AnswerId, Guid ConversationId, string Ans
     Guid? PropertyId = null, bool IsFollowUp = false, IReadOnlyList<AiLinkData>? Links = null, IReadOnlyList<AiEvidenceTableData>? Evidence = null);
 
 /// <summary>One row of evidence under an answer. Label is KNOWN or INDICATED, set by code. Route is an in-app route built from a public id, or null.</summary>
-public sealed record AiEvidenceRowData(string Label, string Item, string Value, string? Against, string? Note, string? Route);
+public sealed record AiEvidenceRowData(string Label, string Item, string Value, string? Against, string? Note, string? Route, decimal? Number = null);
 
 /// <summary>A table of evidence rows a tool built from its own numbers.</summary>
 public sealed record AiEvidenceTableData(string Title, string? Basis, IReadOnlyList<AiEvidenceRowData> Rows);
@@ -75,7 +75,7 @@ public static class AiMapper
         r.Sources.Select(s => new AiSourceData(s.SourceType, s.Label, s.MetricCode, s.ResourceId, s.Route, s.PeriodLabel)).ToList(), r.SuggestedQuestions, r.ToolsUsed, r.InputTokens, r.OutputTokens,
         (double)r.EstimatedCost, r.RequiresHumanReview, r.DataStatus, r.Mode, r.AsOf, r.ScopeLabel, r.Notice, (r.NextSteps ?? []).Select(n => new AiNextStepData(n.Kind, n.Title, n.Reason, n.Route)).ToList(), r.PropertyId, r.IsFollowUp,
         (r.Links ?? []).Select(l => new AiLinkData(l.Label, l.Route, l.Kind)).ToList(),
-        (r.Evidence ?? []).Select(t => new AiEvidenceTableData(t.Title, t.Basis, t.Rows.Select(w => new AiEvidenceRowData(w.Label, w.Item, w.Value, w.Against, w.Note, w.Route)).ToList())).ToList());
+        (r.Evidence ?? []).Select(t => new AiEvidenceTableData(t.Title, t.Basis, t.Rows.Select(w => new AiEvidenceRowData(w.Label, w.Item, w.Value, w.Against, w.Note, w.Route, w.Number)).ToList())).ToList());
 
     public static AiCatalogueData Catalogue(string mode) => new(
         AiUseCases.All.Select(u => new AiUseCaseData(u.Code, u.Title, u.Risk.ToString().ToUpperInvariant(), u.Requirements, u.Tools, u.Control)).ToList(), AiUseCases.Prohibitions,

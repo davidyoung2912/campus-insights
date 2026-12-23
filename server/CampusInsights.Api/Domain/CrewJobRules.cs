@@ -18,6 +18,14 @@ public static class CrewJobRules
     public static readonly IReadOnlyList<string> Questions = ["ACCESS", "SCOPE", "TIMING", "PARTS", "OTHER"];
     public static readonly IReadOnlyList<string> Windows = ["MORNING", "AFTERNOON", "ANYTIME"];
 
+    /// <summary>The hours a visit window is drawn over, in minutes after midnight. Starting values, untuned: they place a picture and promise no arrival time.</summary>
+    public const int DayStartMinute = 8 * 60, NoonMinute = 12 * 60, DayEndMinute = 17 * 60;
+
+    public static (int Start, int End) WindowMinutes(string code) => code switch
+    {
+        "MORNING" => (DayStartMinute, NoonMinute), "AFTERNOON" => (NoonMinute, DayEndMinute), _ => (DayStartMinute, DayEndMinute),
+    };
+
     public static string DeclineReasonTitle(string code) => code switch
     {
         "NO_CAPACITY" => "No one free in that window", "OUTSIDE_TRADE" => "Outside our trade", "TIMING" => "The window does not work",

@@ -277,6 +277,7 @@ public static class WidgetCatalog
         W("marketing", "channel-spend-chart", "Marketing spend by channel", "Where the money goes."),
         W("marketing", "channel-scatter", "Cost per lead against lead to lease", "Each channel placed on both measures."),
         W("marketing", "channel-funnel", "Funnel by lead source", "Prospects to leases for each channel."),
+        W("marketing", "campaign-river", "Campaigns by date", "When each campaign ran."),
         W("marketing", "marketing-channels", "Marketing channels", "Cost per lead, application and lease.", wide: true),
 
         W("procurement", "procurement-kpis", "Procurement scorecard", "Vendor concentration, SLA and utilities."),

@@ -25,8 +25,12 @@ public static class PredictionEndpoints
                 var test = Predictions.Test(history, kind);
                 // A withheld prediction carries its record and no figures.
                 var subjects = test.Shown ? Predictions.Next(history) : [];
+                var misses = Predictions.Misses(history);
                 shown.Add(new PredictionData(kind.Code, kind.Title, kind.Owner, kind.Unit, kind.Method, test.Tests, test.TypicalMiss, test.RelativeMiss, kind.Limit, kind.RelativeLimit,
-                    test.WithheldReason, subjects.Take(MaxSubjects).Select(s => new PredictedSubjectData(s.Subject, s.Value, s.HistoryCount)).ToList(), subjects.Count));
+                    test.WithheldReason, subjects.Take(MaxSubjects).Select(s => new PredictedSubjectData(s.Subject, s.Value, s.HistoryCount)).ToList(), subjects.Count)
+                {
+                    Misses = misses.Select((m, i) => new PredictionMissData(PredictionCatalog.PeriodLabel(kind.Code, m.Period, misses.Count - 1 - i), kind.RelativeLimit ? m.Relative : m.Miss)).ToList(),
+                });
             }
             return Results.Ok(Envelope.Of(http, clock, new PredictionList(clock.Today, shown, Basis), DataStatuses.Illustrative));
         }).RequirePermission(PermissionCodes.PortfolioRead).WithName("getPredictions").WithTags("Predictions");

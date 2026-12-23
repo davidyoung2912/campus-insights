@@ -91,7 +91,7 @@ export function ApplicationContinuityPage() {
         <Banner kind="info" title="No application yet" action={<LinkButton icon={ListChecks} to={`${appBase(APPS.leasing)}/apply/apply`} variant="secondary">Go to Apply</LinkButton>}><p>{d.note}</p></Banner>
       ) : (
         <>
-          {d.timeline.length > 0 && <Picture id="leasing-stages" data={stageJourneyPicture(d.timeline)} onAsk={ask} />}
+          {d.timeline.length > 0 && <Picture id="leasing-stages" data={stageJourneyPicture(d.timeline, d.stagesAhead)} onAsk={ask} />}
           <Card labelledBy="la-app-h">
             <div className="family-doc__head">
               <h2 id="la-app-h">{d.propertyName}</h2>

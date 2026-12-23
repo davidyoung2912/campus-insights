@@ -2150,3 +2150,23 @@ Starting values (untuned): answer title 120, question 300, answer 1500, review a
 | `POST /value-record/refresh` | PORTFOLIO.READ and ACTIONS.WRITE | Records new findings from the opportunity board and judges changed ones |
 
 Planner starting values are named constants in `Metrics/Planners.cs` (`PlannerDefaults`) and are untuned. The history behind process times, and the earlier value record, are invented seed data.
+
+## Fields added for the pictures (visual pages VP13)
+
+No new route. Responses gained these fields.
+
+| Response | Fields |
+| --- | --- |
+| Day board | `visits[].startMinute`, `endMinute` (window hours are starting values, untuned: morning 08:00 to 12:00, afternoon 12:00 to 17:00, any time 08:00 to 17:00) |
+| Desk workspace | `bookings[].startMinute`, `endMinute` |
+| Resident events, move-out | `capacity` beside `spotsLeft` and `remaining` |
+| Turn board | `items[].floorNumber` |
+| Family payer authority, guaranty | `asOf` |
+| Applicant workspace | `stagesAhead` |
+| Living manager workspace | `measures[].percent`, `numerator`, `denominator` (absent when unavailable) |
+| Assistant answers | evidence row `number` |
+| Leasing manager measures | `sections[].tables[].series` |
+| Season | `run.weeks` (running totals) |
+| Predictions | `misses` (the latest 12 past periods, a starting value, untuned) |
+| Automations | `history` (the latest 60 drafts in any state) |
+| Marketing dashboard | widget `campaign-river`, type `RIVER` (up to 40 campaigns) |

@@ -105,7 +105,7 @@ public sealed class DeskService(IDeskStore store, IAuditLog audit, IClock clock)
             R.Categories.Select(c => new DeskCategoryData(c.Code, c.Label, c.Answer, c.RouteTo, c.Sensitive)).ToList(), questions,
             read.Notices.Select(n => new DeskNoticeData(n.Id, Words(n.CategoryCode), n.Title, n.BodyText, Date(n.PostedDate, n.OffsetDays), n.Flagged)).ToList(),
             read.Flags.Select(f => new DeskFlagData(R.FlagKinds[f.KindCode], f.NoteText, f.AtUtc)).ToList(),
-            read.Bookings.Select(b => new DeskBookingData(b.Id, b.Amenity, $"{Time(b.StartMinute)} to {Time(b.StartMinute + b.SlotMinutes)}", b.Capacity, b.Resident, b.Arrived, b.Released, b.RulesText)).ToList(),
+            read.Bookings.Select(b => new DeskBookingData(b.Id, b.Amenity, $"{Time(b.StartMinute)} to {Time(b.StartMinute + b.SlotMinutes)}", b.Capacity, b.Resident, b.Arrived, b.Released, b.RulesText, b.StartMinute, b.StartMinute + b.SlotMinutes)).ToList(),
             R.Directory.Select(d => new DeskRouteData(d.Kind, d.Title, d.Contact, d.Scope, d.Steps, R.OpenAt(d, minute))).ToList(),
             callbacks, handoffs, summary, Choices(R.Carriers), Choices(R.Methods), Choices(R.Urgencies), Choices(R.Windows), Choices(R.Outcomes), Choices(R.Priorities), Choices(R.FlagKinds), Note);
     }

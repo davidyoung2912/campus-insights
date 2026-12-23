@@ -6,7 +6,7 @@ public sealed record LifeOptionData(string Code, string Label);
 
 /// <summary>An event at the resident's own property. <see cref="SpotsLeft"/> is absent when there is no limit. <see cref="MyDiet"/> is the resident's own answer; nobody else's is ever sent.</summary>
 public sealed record EventData(Guid Id, string Kind, string KindLabel, string Title, string Detail, string Place, DateOnly Date, int StartMinute, int EndMinute, int? SpotsLeft, string Status,
-    IReadOnlyList<string> DietOffered, IReadOnlyList<string> MyDiet, bool CanRsvp, bool Interested);
+    IReadOnlyList<string> DietOffered, IReadOnlyList<string> MyDiet, bool CanRsvp, bool Interested, int? Capacity = null);
 
 public sealed record EventsData(DateOnly Today, IReadOnlyList<EventData> Items, IReadOnlyList<LifeOptionData> Diets, int MaxUpcoming, int MaxDiet, string Note, IReadOnlyList<LifeOptionData> Kinds, IReadOnlyList<string> Interests);
 

@@ -69,6 +69,26 @@ export function eventCalendarPicture(d: EventsData): PictureData {
   }
 }
 
+/** Events still to come that have a limit: the places left out of the places there are. Both figures are the server's. */
+export function eventPlacesPicture(d: EventsData): PictureData {
+  return {
+    kind: 'bars', title: 'Places left',
+    marks: d.items.flatMap((e): Mark[] => (e.status !== 'PAST' && e.capacity != null && e.spotsLeft != null
+      ? [{ id: e.id, label: e.title, value: e.spotsLeft, target: e.capacity, valueText: `${e.spotsLeft} of ${e.capacity} left`, targetText: `${e.capacity} places`, date: e.date, row: eventRowId(e.id) }]
+      : [])),
+  }
+}
+
+/** The places left at each move-out time on one day, out of the bookings a time takes. */
+export function moveOutTimesPicture(day: MoveOutData['days'][number]): PictureData {
+  return {
+    kind: 'bars', title: `Places left on ${dayText(day.date)}`,
+    marks: day.times.flatMap((t): Mark[] => (t.capacity
+      ? [{ id: String(t.startMinute), label: clock(t.startMinute), value: t.remaining, target: t.capacity, valueText: `${t.remaining} of ${t.capacity} left`, targetText: `${t.capacity} places` }]
+      : [])),
+  }
+}
+
 export function newsTimelinePicture(d: AnnouncementsData): PictureData {
   return {
     kind: 'timeline', title: 'Posts by date', today: d.today,

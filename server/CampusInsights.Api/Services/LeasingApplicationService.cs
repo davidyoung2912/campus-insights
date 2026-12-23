@@ -145,6 +145,7 @@ public sealed class LeasingApplicationService(ILeasingApplicationStore store, IL
             !locked && f.Open && f.SubmittedAtUtc is not null ? R.SourceReports(f.Stage, a.LeaseBlocked is null).Select(s => new ApplicationChoice(s, R.StageLabel(s))).ToList() : [],
             Explanations(), R.ExplanationNote, R.TermsVersion, Options(), R.HandoffNote)
         {
+            StagesAhead = locked || !f.Open ? [] : R.Ahead(f.Stage).Select(s => new ApplicationChoice(s, R.AheadLabel(s))).ToList(),
             Parties = locked ? [] : a.Parties.Select(p => PartyData(p, f)).ToList(),
             CanInvite = locked ? [] : new[] { P.CoApplicant, P.Guarantor }
                 .Where(k => P.CanInvite(k, f.Open, f.SubmittedAtUtc, f.Stage) && !a.Parties.Any(p => p.Row.KindCode == k && p.Status != P.Expired))

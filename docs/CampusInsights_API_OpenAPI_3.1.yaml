@@ -32652,7 +32652,9 @@ components:
     SeasonLeverData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"unit":{"type":"string"},"min":{"type":"number"},"max":{"type":"number"},"standard":{"type":"number"}},"required":["code","label","unit","min","max","standard"]}
     SeasonPropertyData: {"type":"object","properties":{"propertyId":{"type":"string","format":"uuid"},"propertyName":{"type":"string"},"rentPercent":{"type":"number"},"concession":{"type":"number"},"followUp":{"type":"integer"},"extraHours":{"type":"number"},"seededLeases":{"type":"integer"},"simulatedLeases":{"type":"integer"},"concessionCost":{"type":"number"},"leasingCost":{"type":"number"},"annualRentDifference":{"type":"number"},"crews":{"type":"integer"},"workOpened":{"type":"integer"},"workDone":{"type":"integer"},"turnsOpened":{"type":"integer"},"turnsReady":{"type":"integer"},"otherCost":{"type":"number"}},"required":["propertyId","propertyName","rentPercent","concession","followUp","extraHours","seededLeases","simulatedLeases","concessionCost","leasingCost","annualRentDifference","crews","workOpened","workDone","turnsOpened","turnsReady","otherCost"]}
     SeasonDecisionData: {"type":"object","properties":{"weekNo":{"type":"integer"},"propertyName":{"type":"string"},"leverCode":{"type":"string"},"value":{"type":"number"},"byName":{"type":"string"}},"required":["weekNo","propertyName","leverCode","value","byName"]}
-    SeasonRunData: {"type":"object","properties":{"seasonCode":{"type":"string"},"title":{"type":"string"},"state":{"type":"string"},"startDate":{"type":"string","format":"date"},"seasonDate":{"type":"string","format":"date"},"weekNo":{"type":"integer"},"totalWeeks":{"type":"integer"},"checkResult":{"type":"string","nullable":true},"journalRows":{"type":"integer","nullable":true},"resetMilliseconds":{"type":"integer","nullable":true},"properties":{"type":"array","items":{"$ref":"#/components/schemas/SeasonPropertyData"}},"decisions":{"type":"array","items":{"$ref":"#/components/schemas/SeasonDecisionData"}}},"required":["seasonCode","title","state","startDate","seasonDate","weekNo","totalWeeks","properties","decisions"]}
+    SeasonRunData: {"type":"object","properties":{"seasonCode":{"type":"string"},"title":{"type":"string"},"state":{"type":"string"},"startDate":{"type":"string","format":"date"},"seasonDate":{"type":"string","format":"date"},"weekNo":{"type":"integer"},"totalWeeks":{"type":"integer"},"checkResult":{"type":"string","nullable":true},"journalRows":{"type":"integer","nullable":true},"resetMilliseconds":{"type":"integer","nullable":true},"properties":{"type":"array","items":{"$ref":"#/components/schemas/SeasonPropertyData"}},"decisions":{"type":"array","items":{"$ref":"#/components/schemas/SeasonDecisionData"}},"weeks":{"type":"array","items":{"$ref":"#/components/schemas/SeasonWeekData"}}},"required":["seasonCode","title","state","startDate","seasonDate","weekNo","totalWeeks","properties","decisions"]}
+    SeasonWeekData: {"type":"object","properties":{"weekNo":{"type":"integer"},"properties":{"type":"array","items":{"$ref":"#/components/schemas/SeasonWeekPropertyData"}}},"required":["weekNo","properties"]}
+    SeasonWeekPropertyData: {"type":"object","properties":{"propertyId":{"type":"string","format":"uuid"},"propertyName":{"type":"string"},"seededLeases":{"type":"integer"},"simulatedLeases":{"type":"integer"},"workOpened":{"type":"integer"},"workDone":{"type":"integer"}},"required":["propertyId","propertyName","seededLeases","simulatedLeases","workOpened","workDone"]}
     SeasonData: {"type":"object","properties":{"run":{"allOf":[{"$ref":"#/components/schemas/SeasonRunData"}],"nullable":true},"kinds":{"type":"array","items":{"$ref":"#/components/schemas/SeasonKindData"}},"levers":{"type":"array","items":{"$ref":"#/components/schemas/SeasonLeverData"}},"canRun":{"type":"boolean"}},"required":["kinds","levers","canRun"]}
     SeasonNoticeData: {"type":"object","properties":{"held":{"type":"boolean"},"title":{"type":"string","nullable":true},"weekNo":{"type":"integer","nullable":true},"totalWeeks":{"type":"integer","nullable":true},"ended":{"type":"boolean"},"periods":{"type":"array","items":{"$ref":"#/components/schemas/SeasonPeriodData"}}},"required":["held","ended","periods"]}
     SeasonPeriodData: {"type":"object","properties":{"startedAtUtc":{"type":"string","format":"date-time"},"resetAtUtc":{"type":"string","format":"date-time","nullable":true}},"required":["startedAtUtc"]}
@@ -32667,14 +32669,16 @@ components:
     CalibrationData: {"type":"object","properties":{"lines":{"type":"array","items":{"$ref":"#/components/schemas/CalibrationLineData"}},"tolerancePercent":{"type":"integer"},"minFigures":{"type":"integer"}},"required":["lines","tolerancePercent","minFigures"]}
     CalibrationDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/CalibrationData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     PredictedSubjectData: {"type":"object","properties":{"subject":{"type":"string"},"value":{"type":"number"},"historyCount":{"type":"integer"}},"required":["subject","value","historyCount"]}
-    PredictionData: {"type":"object","properties":{"code":{"type":"string"},"title":{"type":"string"},"owner":{"type":"string"},"unit":{"type":"string"},"method":{"type":"string"},"tests":{"type":"integer"},"typicalMiss":{"type":"number","nullable":true},"relativeMiss":{"type":"number","nullable":true},"limit":{"type":"number"},"relativeLimit":{"type":"boolean"},"withheldReason":{"type":"string","nullable":true},"subjects":{"type":"array","items":{"$ref":"#/components/schemas/PredictedSubjectData"}},"totalSubjects":{"type":"integer"}},"required":["code","title","owner","unit","method","tests","limit","relativeLimit","subjects","totalSubjects"]}
+    PredictionData: {"type":"object","properties":{"code":{"type":"string"},"title":{"type":"string"},"owner":{"type":"string"},"unit":{"type":"string"},"method":{"type":"string"},"tests":{"type":"integer"},"typicalMiss":{"type":"number","nullable":true},"relativeMiss":{"type":"number","nullable":true},"limit":{"type":"number"},"relativeLimit":{"type":"boolean"},"withheldReason":{"type":"string","nullable":true},"subjects":{"type":"array","items":{"$ref":"#/components/schemas/PredictedSubjectData"}},"totalSubjects":{"type":"integer"},"misses":{"type":"array","items":{"$ref":"#/components/schemas/PredictionMissData"}}},"required":["code","title","owner","unit","method","tests","limit","relativeLimit","subjects","totalSubjects"]}
+    PredictionMissData: {"type":"object","properties":{"period":{"type":"string"},"miss":{"type":"number","nullable":true}},"required":["period"]}
     PredictionList: {"type":"object","properties":{"asOfDate":{"type":"string","format":"date"},"predictions":{"type":"array","items":{"$ref":"#/components/schemas/PredictionData"}},"basis":{"type":"string"}},"required":["asOfDate","predictions","basis"]}
     PredictionListEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/PredictionList"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     AutomationChoiceData: {"type":"object","properties":{"kind":{"type":"string"},"code":{"type":"string"},"label":{"type":"string"}},"required":["kind","code","label"]}
     AutomationRoleData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"}},"required":["code","label"]}
     AutomationData: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"title":{"type":"string"},"triggerLabel":{"type":"string"},"actionTitle":{"type":"string"},"checklist":{"type":"array","items":{"type":"string"}},"notifyRoleLabel":{"type":"string"},"state":{"type":"string"},"createdByName":{"type":"string"},"switchedByName":{"type":"string","nullable":true},"canSwitchOn":{"type":"boolean"},"canSwitchOff":{"type":"boolean"}},"required":["id","title","triggerLabel","actionTitle","checklist","notifyRoleLabel","state","createdByName","canSwitchOn","canSwitchOff"]}
     AutomationDraftData: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"automationTitle":{"type":"string"},"actionTitle":{"type":"string"},"checklist":{"type":"array","items":{"type":"string"}},"propertyName":{"type":"string"},"sourceText":{"type":"string"},"createdAtUtc":{"type":"string","format":"date-time"}},"required":["id","automationTitle","actionTitle","checklist","propertyName","sourceText","createdAtUtc"]}
-    AutomationList: {"type":"object","properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/AutomationData"}},"drafts":{"type":"array","items":{"$ref":"#/components/schemas/AutomationDraftData"}},"triggers":{"type":"array","items":{"$ref":"#/components/schemas/AutomationChoiceData"}},"roles":{"type":"array","items":{"$ref":"#/components/schemas/AutomationRoleData"}},"canManage":{"type":"boolean"}},"required":["items","drafts","triggers","roles","canManage"]}
+    AutomationList: {"type":"object","properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/AutomationData"}},"drafts":{"type":"array","items":{"$ref":"#/components/schemas/AutomationDraftData"}},"triggers":{"type":"array","items":{"$ref":"#/components/schemas/AutomationChoiceData"}},"roles":{"type":"array","items":{"$ref":"#/components/schemas/AutomationRoleData"}},"canManage":{"type":"boolean"},"history":{"type":"array","items":{"$ref":"#/components/schemas/AutomationFireData"}}},"required":["items","drafts","triggers","roles","canManage"]}
+    AutomationFireData: {"type":"object","properties":{"automationTitle":{"type":"string"},"propertyName":{"type":"string"},"createdAtUtc":{"type":"string","format":"date-time"},"state":{"type":"string"}},"required":["automationTitle","propertyName","createdAtUtc","state"]}
     AutomationRequest: {"type":"object","properties":{"title":{"type":"string","nullable":true},"triggerKind":{"type":"string","nullable":true},"triggerCode":{"type":"string","nullable":true},"actionTitle":{"type":"string","nullable":true},"checklist":{"type":"array","items":{"type":"string"},"nullable":true},"notifyRole":{"type":"string","nullable":true}},"required":[]}
     AutomationSwitchRequest: {"type":"object","properties":{"on":{"type":"boolean"}},"required":["on"]}
     AutomationDryRunData: {"type":"object","properties":{"days":{"type":"integer"},"times":{"type":"integer"},"properties":{"type":"integer"},"examples":{"type":"array","items":{"type":"string"}}},"required":["days","times","properties","examples"]}
@@ -32965,6 +32969,8 @@ components:
         workOrderCode: { type: string }
         window: { type: string }
         status: { type: string }
+        startMinute: { type: integer, format: int32 }
+        endMinute: { type: integer, format: int32 }
       required: [workOrderCode, window, status]
     DayDeadline:
       type: object
@@ -36436,6 +36442,9 @@ components:
         label: {type: string}
         value: {type: string}
         definition: {type: string}
+        percent: {type: [number, 'null'], description: 'Absent when the measure is not a share or is unavailable.'}
+        numerator: {type: [integer, 'null']}
+        denominator: {type: [integer, 'null']}
     LivingManagerWorkspaceData:
       type: object
       required: [propertyId, propertyName, properties, staffName, asOf, directory, eventKinds, events, closureReasons, amenities, recovery, lowRatings, callbacks, pulses, assistantName, duties, shiftRequests, handoffs, concerns, announcements, noticeFlags, broadcasts, lifecycle, patterns, findings, findingOwners, completedActions, updates, measures, note]
@@ -36793,6 +36802,8 @@ components:
         arrived: {type: boolean}
         released: {type: boolean}
         rules: {type: [string, 'null']}
+        startMinute: {type: integer, format: int32}
+        endMinute: {type: integer, format: int32}
     DeskRouteData:
       type: object
       required: [kind, title, contact, scope, steps, openNow]
@@ -38158,6 +38169,7 @@ components:
         canSign: {type: boolean}
         leaseBlocked: {type: [string, 'null']}
         transition: {oneOf: [{$ref: '#/components/schemas/ApplicationTransitionData'}, {type: 'null'}]}
+        stagesAhead: {type: array, items: {$ref: '#/components/schemas/ApplicationChoice'}, description: 'The stages that can still follow, in order; none is promised.'}
       required: [hasApplication, note, propertyId, propertyName, reference, open, stage, stageLabel, startedAtUtc, submittedAtUtc, emailVerified, identity, locked, lockedNote, details, tasks, documents, timeline, messages, canSubmit, submitBlocked, canReport, explanations, explanationNote, explanationsVersion, options, simulationNote, parties, canInvite, fees, signatures, canSign, leaseBlocked, transition]
       additionalProperties: false
     ApplicantWorkspaceEnvelope:
@@ -39435,7 +39447,24 @@ components:
         rows: {type: array, items: {$ref: '#/components/schemas/ManagerRow'}}
         empty: {type: string}
         note: {type: [string, 'null']}
+        series: {oneOf: [{$ref: '#/components/schemas/ManagerSeries'}, {type: 'null'}]}
       required: [title, columns, rows, empty, note]
+    ManagerSeries:
+      type: object
+      required: [title, limit, points]
+      properties:
+        title: {type: string}
+        limit: {type: [number, 'null'], description: 'The top of the scale where there is one (100 for a share).'}
+        points: {type: array, items: {$ref: '#/components/schemas/ManagerPoint'}}
+    ManagerPoint:
+      type: object
+      required: [label, value, valueText]
+      properties:
+        label: {type: string}
+        value: {type: [number, 'null'], description: 'Absent when the figure is unavailable.'}
+        valueText: {type: string}
+        target: {type: [number, 'null']}
+        targetText: {type: [string, 'null']}
     ManagerSection:
       type: object
       properties:
@@ -43240,6 +43269,7 @@ components:
             type: string
         note:
           type: string
+        asOf: { type: [string, 'null'], format: date }
       required: [propertyName, record, scope, note]
       additionalProperties: false
     FamilyPayerAuthorityDataEnvelope:
@@ -43540,6 +43570,7 @@ components:
             $ref: '#/components/schemas/FamilyGuarantyChangeData'
         note:
           type: string
+        asOf: { type: [string, 'null'], format: date }
       required: [match, matchText, changes, note]
       additionalProperties: false
     FamilyGuarantyDataEnvelope:
@@ -47093,6 +47124,7 @@ components:
         failedInspections:
           type: integer
           format: int32
+        floorNumber: { type: integer, format: int32 }
       required:
       - turnId
       - unitCode
@@ -47999,6 +48031,7 @@ components:
           - FUNNEL
           - SCATTER
           - SANKEY
+          - RIVER
           - HEATMAP
           - CALENDAR
           - PARETO
@@ -48151,6 +48184,7 @@ components:
           - STACKED_BAR
           - FUNNEL
           - SANKEY
+          - RIVER
           - SCATTER
           - TABLE
           - EXCEPTION_LIST
@@ -51706,6 +51740,7 @@ components:
         against: { type: [string, 'null'], description: "What the value is set against, in words." }
         note: { type: [string, 'null'] }
         route: { type: [string, 'null'], description: "An in-app route built from a public id." }
+        number: { type: [number, 'null'], description: "The value as a figure, for drawing; the words in value are what is read." }
       required: [label, item, value]
     AiEvidenceTable:
       type: object
@@ -62101,6 +62136,7 @@ components:
           type: boolean
         interested:
           type: boolean
+        capacity: { type: [integer, "null"], format: int32, description: "Places in all; absent when there is no limit." }
       required:
       - id
       - kind
@@ -62805,6 +62841,7 @@ components:
         remaining:
           type: integer
           format: int32
+        capacity: { type: integer, format: int32, description: "Bookings a time takes in all." }
       required:
       - startMinute
       - remaining

@@ -11,7 +11,7 @@ import { Skeleton } from '../../../shared/ui/Skeleton'
 import { TableWrap } from '../../../shared/ui/TableWrap'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
-import { briefTilesPicture, findingRailPicture, findingRowId, findingTilesPicture, planBarsPicture, planRailPicture } from '../domain/leasingRecoveryPictures'
+import { briefTilesPicture, findingRailPicture, findingRowId, findingTilesPicture, measureSeriesPicture, planBarsPicture, planRailPicture } from '../domain/leasingRecoveryPictures'
 import { formatDay } from '../domain/familyTasks'
 import { EXTRA_OPTIONS, managerRoute, type ManagerPage } from '../domain/leasingManager'
 import {
@@ -70,6 +70,7 @@ function MeasurePage({ page }: { page: ManagerPage }) {
   const property = params.get('property') ?? ''
   const extra = Number(params.get('extra') ?? '0') || 0
   const q = useManagerMeasures(property, page === 'capacity' ? extra : 0)
+  const ask = useHelpAboutPictures()
   const set = (key: string, value: string) =>
     setParams((p) => { if (value && value !== '0') p.set(key, value); else p.delete(key); return p }, { replace: true, preventScrollReset: true })
   if (q.isPending) return <Skeleton height="12rem" />
@@ -82,6 +83,7 @@ function MeasurePage({ page }: { page: ManagerPage }) {
         <SelectField label="Property" value={property} emptyLabel="All my properties" options={d.properties.map((p) => ({ value: p.id, label: p.name }))} onChange={(v) => set('property', v)} />
         {page === 'capacity' && <SelectField label="What if" value={String(extra)} options={EXTRA_OPTIONS} onChange={(v) => set('extra', v)} />}
       </div>
+      {section?.tables.map((t) => t.series && <Picture key={t.series.title} id={`mg-picture-${page}`} data={measureSeriesPicture(t.series)} points={[]} onAsk={ask} />)}
       {section?.tables.map((t, i) => <Table key={t.title} table={t} id={`mg-${page}-${i}`} />)}
       <p className="muted">{section?.note} As of {formatDay(d.asOf)}.</p>
     </>

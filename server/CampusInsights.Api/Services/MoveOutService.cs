@@ -40,7 +40,7 @@ public sealed class MoveOutService(IMoveOutStore store, IMoveInStore milestones,
             var before = r.LeaseEnd.DayNumber - d.DayNumber;
             // The limit is per kind; the count shown is the fuller of the two, so a time offered as free is free for either.
             return new MoveOutDayData(d, MoveOutRules.Times.Select(m => new MoveOutTimeData(m, Math.Max(0, MoveOutParameters.BookingsPerTime -
-                r.Taken.Where(t => t.DaysBeforeEnd == before && t.StartMinute == m).Select(t => t.Count).DefaultIfEmpty(0).Max()))).ToList());
+                r.Taken.Where(t => t.DaysBeforeEnd == before && t.StartMinute == m).Select(t => t.Count).DefaultIfEmpty(0).Max()), MoveOutParameters.BookingsPerTime)).ToList());
         }).ToList();
         var bookings = r.Bookings.Select(b => new MoveOutBookingData(b.KindCode, r.LeaseEnd.AddDays(-b.DaysBeforeEnd), b.StartMinute)).ToList();
         var steps = new List<MoveOutStepData>

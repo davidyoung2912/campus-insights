@@ -46,7 +46,7 @@ public sealed class FamilyPayerService(IFamilyPayerStore store, IFamilySupporter
         var scope = record?.State == FamilyPayerRules.Ended ? [] :
             (await store.ChargesAsync(x.ResidentProfileKey, ct)).Select(c => FamilyMoneyRules.ChargeTitle(c.ChargeCode)).Distinct().ToList();
         return new FamilyPayerAuthorityData(x.PropertyName, record, scope,
-            "This comes from a simulated source. You may pay only the charges listed, and see nothing else of the resident's account. When the authority ends, charges and payment close; your history and receipts stay.");
+            "This comes from a simulated source. You may pay only the charges listed, and see nothing else of the resident's account. When the authority ends, charges and payment close; your history and receipts stay.", clock.Today);
     }
 
     public async Task<FamilyPaymentsData> PaymentsAsync(UserRecord user, Guid? relationshipId, CancellationToken ct)

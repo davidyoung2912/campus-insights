@@ -23,6 +23,17 @@ export function automationMap(items: AutomationList['items']): PictureData {
   return { kind: 'flowmap', title: 'When, draft and tell', marks: shown.length === 0 ? [] : marks }
 }
 
+/** When drafts were made, a lane for each automation. The dates and states are the server's. */
+export function fireHistory(history: AutomationList['history']): PictureData {
+  return {
+    kind: 'swimlanes', title: 'When drafts were made',
+    marks: (history ?? []).map((h, i): Mark => ({
+      id: String(i), label: h.propertyName, lane: h.automationTitle, date: h.createdAtUtc.slice(0, 10),
+      state: h.state === 'USED' ? 'done' : h.state === 'OPEN' ? 'current' : 'neutral', stateText: h.state === 'USED' ? 'Used' : h.state === 'OPEN' ? 'Waiting' : 'Set aside',
+    })),
+  }
+}
+
 /** The dry run of the one being composed, with the server's count of how often it would have fired. */
 export function dryRunMap(run: { days: number; times: number; properties: number }, when: string, draft: string, tell: string): PictureData {
   return {

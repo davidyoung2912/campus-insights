@@ -19,7 +19,7 @@ export function RankingSkyline({ id, data, asOfUtc }: { id: string; data: Dashbo
   const propertyOf = (route?: string) => {
     const id = route ? propertyIdFromRoute(route) : null
     const p = id ? filters?.properties.find((x) => x.propertyId.toLowerCase() === id) : undefined
-    return p && { propertyId: p.propertyId, propertyCode: p.propertyCode, regionName: filters?.regions.find((r) => r.regionId === p.regionId)?.regionName }
+    return p && { propertyId: p.propertyId, propertyCode: p.propertyCode, rentableBeds: p.rentableBeds, regionName: filters?.regions.find((r) => r.regionId === p.regionId)?.regionName }
   }
   const picture = data.widgets.flatMap((w) => {
     if (w.widgetType !== 'RANKING') return []

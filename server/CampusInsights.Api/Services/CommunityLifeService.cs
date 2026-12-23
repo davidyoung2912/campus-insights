@@ -50,7 +50,7 @@ public sealed class CommunityLifeService(ICommunityLifeStore store, ICommunitySt
             var status = CommunityLifeRules.EventStatus(e.Date, clock.Today, e.Capacity, e.Going, e.Mine);
             var kind = CommunityLifeRules.Kind(e.Kind);
             return new EventData(e.Id, e.Kind, kind?.Label ?? e.Kind, e.Title, e.Detail, e.Place, e.Date, e.StartMinute, e.StartMinute + e.Duration, CommunityLifeRules.SpotsLeft(e.Capacity, e.Going), status,
-                CommunityLifeRules.SplitCodes(e.DietOffered, CommunityLifeRules.Diets), CommunityLifeRules.SplitCodes(e.MyDiet, CommunityLifeRules.Diets), status is "OPEN" or "GOING", interests.Contains(e.Kind));
+                CommunityLifeRules.SplitCodes(e.DietOffered, CommunityLifeRules.Diets), CommunityLifeRules.SplitCodes(e.MyDiet, CommunityLifeRules.Diets), status is "OPEN" or "GOING", interests.Contains(e.Kind), e.Capacity);
         }).ToList();
         return new EventsData(clock.Today, items, CommunityLifeRules.Diets.Select(O).ToList(), CommunityLifeParameters.MaxUpcomingRsvps, CommunityLifeParameters.MaxDietTags, CommunityLifeRules.EventNote,
             CommunityLifeRules.EventKinds.Select(O).ToList(), interests);

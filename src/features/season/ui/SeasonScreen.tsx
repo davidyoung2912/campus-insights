@@ -33,6 +33,7 @@ export default function SeasonScreen() {
   const run = data?.run ?? null
   const held = !!run && run.state !== 'RESET'
   const onAsk = useAskAboutMark('Season')
+  const [week, setWeek] = useState('')
 
   return (
     <>
@@ -45,7 +46,10 @@ export default function SeasonScreen() {
         {data && !held && <Start data={data} busy={change.isPending} onStart={(body) => change.mutate(() => startSeason(body))} />}
         {data && run && held && <Held data={data} run={run} busy={change.isPending} act={change.mutate} />}
         {run && held && <Picture id="season-weeks" data={weekTrack(run)} onAsk={onAsk} />}
-        {run && <Picture id="season-properties" data={propertyBars(run, WORK_SEASONS.has(run.seasonCode))} onAsk={onAsk} />}
+        {run && (run.weeks?.length ?? 0) > 1 && (
+          <SelectField label="Replay to the end of" value={week} emptyLabel="Now" options={(run.weeks ?? []).map((w) => ({ value: String(w.weekNo), label: `Week ${w.weekNo}` }))} onChange={setWeek} />
+        )}
+        {run && <Picture id="season-properties" data={propertyBars(run, WORK_SEASONS.has(run.seasonCode), week ? Number(week) : undefined)} onAsk={onAsk} />}
         {run && <Results run={run} />}
       </div>
     </>

@@ -28,11 +28,11 @@ const dayOf = (utc: string) => utc.slice(0, 10)
 
 const AUTHORITY_STATES: Readonly<Record<string, MarkState>> = { ACTIVE: 'good', UPCOMING: 'later', ENDED: 'done' }
 
-/** The response carries no as-of date, so there is no today marker (VP13). */
+/** Today is the server's as-of date. */
 export function authoritySpanPicture(d: FamilyPayerAuthorityData): PictureData {
   const r = d.record
   return {
-    kind: 'span', title: 'When your authority runs',
+    kind: 'span', title: 'When your authority runs', ...(d.asOf ? { today: d.asOf } : {}),
     marks: r ? [{ id: 'authority', label: 'Payment authority', date: r.effectiveDate, end: r.expiryDate, state: AUTHORITY_STATES[r.state] ?? 'neutral', stateText: r.stateLabel }] : [],
   }
 }
@@ -133,11 +133,11 @@ export function proofSpanPicture(doc: Pick<FamilyDocumentData, 'expiryDate'>, to
   }
 }
 
-/** The response carries no as-of date, so there is no today marker (VP13). */
+/** Today is the server's as-of date. */
 export function obligationSpanPicture(d: FamilyGuarantyData): PictureData {
   const r = d.record
   return {
-    kind: 'span', title: 'Cover period',
+    kind: 'span', title: 'Cover period', ...(d.asOf ? { today: d.asOf } : {}),
     marks: r ? [{ id: 'obligation', label: r.coveredLabel, date: r.effectiveDate, end: r.endDate, state: AUTHORITY_STATES[r.state] ?? 'neutral', stateText: r.stateLabel }] : [],
   }
 }

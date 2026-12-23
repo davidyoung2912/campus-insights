@@ -20,14 +20,17 @@ export const fixRowId = (code: string) => `la-fix-${code}`
 type Own = ApplicantWorkspace | PartyWorkspace
 const dayOf = (utc: string) => utc.slice(0, 10)
 
-/** The stages the application system has reported, oldest first; the last is where it is now. */
-export function stageJourneyPicture(events: Own['timeline']): PictureData {
+/** The stages the application system has reported, oldest first; the last is where it is now. After it come the stages the server says can still follow, which it does not promise. */
+export function stageJourneyPicture(events: Own['timeline'], ahead: ApplicantWorkspace['stagesAhead'] = []): PictureData {
   const sorted = [...events].sort((a, b) => a.observedAtUtc.localeCompare(b.observedAtUtc))
   return {
-    kind: 'journey', title: 'Stages reported so far',
-    marks: sorted.map((e, i): Mark => ({
-      id: `${e.status}-${e.observedAtUtc}`, label: e.label, date: dayOf(e.observedAtUtc), state: i === sorted.length - 1 ? 'current' : 'done', stateText: i === sorted.length - 1 ? 'Now' : 'Done',
-    })),
+    kind: 'journey', title: ahead.length ? 'Stages so far, and what can follow' : 'Stages reported so far',
+    marks: [
+      ...sorted.map((e, i): Mark => ({
+        id: `${e.status}-${e.observedAtUtc}`, label: e.label, date: dayOf(e.observedAtUtc), state: i === sorted.length - 1 ? 'current' : 'done', stateText: i === sorted.length - 1 ? 'Now' : 'Done',
+      })),
+      ...ahead.map((s): Mark => ({ id: `ahead-${s.code}`, label: s.label, state: 'later', stateText: 'Still to come' })),
+    ],
   }
 }
 

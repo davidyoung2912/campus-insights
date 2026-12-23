@@ -9,7 +9,7 @@ import { formatValue } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
-import { missGauges } from '../logic/pictures'
+import { missGauges, missHistory } from '../logic/pictures'
 
 /** Predictions with a track record (industry expansion V7c): each shows how far off it has been, and is withheld when that is too far. */
 export default function PredictionsScreen() {
@@ -45,6 +45,12 @@ function Prediction({ prediction: p }: { prediction: PredictionData }) {
       <h2 id={`prediction-${p.code}`}>{p.title}</h2>
       <p className="muted">{p.method} Owner: {p.owner}.</p>
       <p>{record(p)}.</p>
+      {(p.misses?.length ?? 0) > 1 && (
+        <details>
+          <summary>How far off it was, period by period</summary>
+          <Picture id={`prediction-history-${p.code}`} data={missHistory(p)} points={[]} />
+        </details>
+      )}
       {p.withheldReason ? <p role="status"><strong>Withheld.</strong> {p.withheldReason}</p> : (
         <details>
           <summary>{p.subjects.length} of {p.totalSubjects}, highest first</summary>

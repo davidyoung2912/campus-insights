@@ -132,6 +132,16 @@ export function updateTilesPicture(d: LivingManagerWorkspace): PictureData {
   }
 }
 
+/** The measures that are shares, on one scale of 100. A measure the server calls unavailable has no figure and no bar. */
+export function measureSharesPicture(d: LivingManagerWorkspace): PictureData {
+  return {
+    kind: 'bars', title: 'Shares', limit: 100,
+    marks: d.measures.flatMap((m): Mark[] => (m.percent != null
+      ? [{ id: m.label, label: m.label, value: m.percent, valueText: `${m.value} (${m.numerator} of ${m.denominator})`, detail: [m.definition] }]
+      : [])),
+  }
+}
+
 export function measureTilesPicture(d: LivingManagerWorkspace): PictureData {
   return { kind: 'tiles', title: 'Measures', marks: d.measures.map((m): Mark => ({ id: m.label, label: m.label, state: 'neutral', stateText: '', valueText: m.value, detail: [m.definition] })) }
 }

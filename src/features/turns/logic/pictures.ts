@@ -14,18 +14,21 @@ const PRIORITY_STATE: Readonly<Record<string, MarkState>> = { CRITICAL: 'bad', H
 
 const rank = (order: readonly string[], code: string): number => { const i = order.indexOf(code); return i < 0 ? order.length : i }
 
-/** Units by building, worst first (docs/visual-pages-plan.md, VI3). Every block is the same size: a unit has no size to show, and floors are not sent (VP13). */
+/** Units by building and floor, worst first on each floor (docs/visual-pages-plan.md, VI3 and VP13). Every block is the same size: a unit has no size to show. */
+const group = (i: TurnBoardData['items'][number]): string => (i.floorNumber === undefined ? `Building ${i.buildingCode}` : `Building ${i.buildingCode}, floor ${i.floorNumber}`)
+
 export function unitPicture(d: TurnBoardData): PictureData {
-  const sorted = [...d.items].sort((a, b) => a.buildingCode.localeCompare(b.buildingCode, undefined, { numeric: true }) || rank(RISK_ORDER, a.riskCode) - rank(RISK_ORDER, b.riskCode) || a.moveInDate.localeCompare(b.moveInDate) || a.unitCode.localeCompare(b.unitCode))
+  const sorted = [...d.items].sort((a, b) => a.buildingCode.localeCompare(b.buildingCode, undefined, { numeric: true }) || (a.floorNumber ?? 0) - (b.floorNumber ?? 0) || rank(RISK_ORDER, a.riskCode) - rank(RISK_ORDER, b.riskCode) || a.moveInDate.localeCompare(b.moveInDate) || a.unitCode.localeCompare(b.unitCode))
   const drawn = new Map<string, number>()
   return {
-    kind: 'building', title: `Turn units by building, worst first, up to ${BUILDING_UNITS} in each`,
+    kind: 'building', title: `Turn units by building and floor, worst first, up to ${BUILDING_UNITS} on each`,
     marks: sorted.filter((i) => {
-      const n = drawn.get(i.buildingCode) ?? 0
-      drawn.set(i.buildingCode, n + 1)
+      const floor = group(i)
+      const n = drawn.get(floor) ?? 0
+      drawn.set(floor, n + 1)
       return n < BUILDING_UNITS
     }).map((i): Mark => ({
-      id: i.turnId, label: i.unitCode, group: `Building ${i.buildingCode}`,
+      id: i.turnId, label: i.unitCode, group: group(i),
       state: RISK_STATE[i.riskCode] ?? 'neutral', stateText: riskLabel(i.riskCode).text,
       detail: [`Move-in ${i.moveInDate}`, `Days to move-in: ${i.daysToMoveIn}`], row: `turn-${i.turnId}`,
     })),

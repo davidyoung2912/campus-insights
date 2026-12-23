@@ -3,7 +3,7 @@ namespace CampusInsights.Api.Contracts;
 public sealed record VendorOption(string VendorCode, string VendorName);
 
 public sealed record TurnItemData(Guid TurnId, string UnitCode, string BuildingCode, string StageCode, int DaysInStage, DateOnly MoveInDate, int DaysToMoveIn, string RiskCode,
-    string? VendorCode, string? VendorName, int FailedInspections);
+    string? VendorCode, string? VendorName, int FailedInspections, int FloorNumber = 1);
 public sealed record ReadyCurvePoint(DateOnly Date, int MoveInsDue, int? Ready);
 public sealed record TurnBoardData(Guid PropertyId, string PropertyName, DateOnly AsOfDate, string? SeasonCode, int Total, int Ready, int AtRisk, int Late, IReadOnlyList<TurnItemData> Items,
     IReadOnlyList<ReadyCurvePoint> ReadyCurve, IReadOnlyList<VendorOption> Vendors, bool CanWork, string Basis, IReadOnlyList<ChartWidget>? Charts = null);

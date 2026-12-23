@@ -7,7 +7,7 @@ public sealed record DayPerson(Guid Id, string Name);
 public sealed record DayArrivals(int Booked, int Arrived);
 public sealed record DayTour(TimeOnly Time, int Visitors);
 public sealed record DayWork(string Code, string Priority, string Category, string Summary, string? VendorStatus);
-public sealed record DayVisit(string WorkOrderCode, string Window, string Status);
+public sealed record DayVisit(string WorkOrderCode, string Window, string Status, int StartMinute = 0, int EndMinute = 0);
 public sealed record DayDeadline(string Title, DateOnly DueDate, bool Overdue);
 public sealed record DayCover(string AwayName, string CoverName, DateOnly Until);
 

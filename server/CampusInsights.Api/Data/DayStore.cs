@@ -115,11 +115,15 @@ public sealed class DapperDayStore(IDbConnectionFactory db, ICommHub hub) : IDay
               AND w.OpenedDateKey <= @todayKey AND (w.CompletedDateKey IS NULL OR w.CompletedDateKey > @todayKey)
             ORDER BY CASE w.PriorityCode WHEN N'CRITICAL' THEN 0 ELSE 1 END, w.OpenedDateKey, w.WorkOrderKey
             """))).ToList();
-        var visits = (await c.QueryAsync<DayVisit>(Q("""
+        var visits = (await c.QueryAsync<(string Code, string Window, string Status)>(Q("""
             SELECT w.WorkOrderCode, j.WindowCode AS [Window], j.StatusCode AS Status
             FROM app.CrewJob j JOIN dw.FactWorkOrder w ON w.WorkOrderKey = j.WorkOrderKey
             WHERE w.PropertyKey = @propertyKey AND j.WindowDate = @today AND j.StatusCode <> N'DECLINED' ORDER BY j.WindowCode, w.WorkOrderCode
-            """))).ToList();
+            """))).Select(v =>
+        {
+            var (start, end) = CrewJobRules.WindowMinutes(v.Window);
+            return new DayVisit(v.Code, v.Window, v.Status, start, end);
+        }).ToList();
         var deadlines = (await c.QueryAsync<(string Title, DateOnly Due)>(Q("""
                 SELECT TOP (15) Title, DueDate FROM app.ActionItem WHERE PropertyKey = @propertyKey AND CompletedAtUtc IS NULL AND StatusCode <> N'CANCELLED' AND DueDate <= @today ORDER BY DueDate, ActionItemKey
                 """))).Select(d => new DayDeadline(d.Title, d.Due, d.Due < today)).ToList();

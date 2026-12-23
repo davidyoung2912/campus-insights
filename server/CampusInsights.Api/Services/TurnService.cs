@@ -39,7 +39,7 @@ public sealed class TurnService(ITurnStore store, IAccessService access, IAuditL
         var s = await store.BoardAsync(user.Id, Now, propertyId, ct) ?? throw ApiException.NotFound();
         var today = Today;
         var items = s.Items.Select(i => new TurnItemData(i.TurnId, i.UnitCode, i.BuildingCode, i.StageCode, Math.Max(today.DayNumber - i.StageEnteredDate.DayNumber, 0), i.MoveInDate,
-            i.MoveInDate.DayNumber - today.DayNumber, TurnRisk.Risk(i.StageCode, i.MoveInDate, today), i.VendorCode, i.VendorName, i.FailedInspections)).ToList();
+            i.MoveInDate.DayNumber - today.DayNumber, TurnRisk.Risk(i.StageCode, i.MoveInDate, today), i.VendorCode, i.VendorName, i.FailedInspections, i.FloorNumber)).ToList();
         var curve = TurnRisk.Curve(s.Items.Select(i => (i.MoveInDate, i.StageCode == TurnRisk.Ready ? i.StageEnteredDate : (DateOnly?)null)).ToList(), today);
         return new TurnBoardData(propertyId, s.PropertyName, today, s.Items.FirstOrDefault()?.SeasonCode, items.Count, items.Count(i => i.RiskCode == TurnRisk.Ready), items.Count(i => i.RiskCode == TurnRisk.AtRisk),
             items.Count(i => i.RiskCode == TurnRisk.Late), items, curve, s.Vendors.Select(v => new VendorOption(v.VendorCode, v.VendorName)).ToList(), await CanWork(ct), TurnBasis,

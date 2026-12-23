@@ -51,7 +51,7 @@ export const SECTION_PLANS: Readonly<Record<string, readonly SectionPlan[]>> = {
   ],
   MARKETING: [
     { ...SUMMARY, keys: ['marketing-kpis', 'marketing-basis'] },
-    { id: 'channels', title: 'Channels', icon: 'channels', keys: ['channels-by-cost', 'channel-spend-chart', 'channel-flow', 'channel-funnel', 'channel-scatter', 'marketing-channels'] },
+    { id: 'channels', title: 'Channels', icon: 'channels', keys: ['channels-by-cost', 'channel-spend-chart', 'channel-flow', 'channel-funnel', 'channel-scatter', 'campaign-river', 'marketing-channels'] },
     SCENARIOS,
   ],
   PROCUREMENT: [

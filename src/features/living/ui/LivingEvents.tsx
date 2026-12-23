@@ -11,7 +11,7 @@ import { CalendarCheck, Check, X } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
-import { eventCalendarPicture, eventRowId, pointAt } from '../domain/residentLaterPictures'
+import { eventCalendarPicture, eventPlacesPicture, eventRowId, pointAt } from '../domain/residentLaterPictures'
 import { EVENT_STATUS_LABELS, EVENT_STATUS_TONES, eventWhen, groupByDate, labelsOf, spotsText, toggleDiet } from '../domain/communityLife'
 import { longDate } from '../domain/livingNav'
 import { useCancelRsvp, useEventInterests, useEvents, useRsvp } from '../hooks/useCommunityLife'
@@ -87,6 +87,7 @@ export default function LivingEvents({ tab, page }: LiveProps) {
       {problem && <div role="alert"><Banner kind="warning" title="Not saved"><p>{problem}</p></Banner></div>}
       <Banner kind="info" title="Your needs stay private"><p>{d.note} You can hold {d.maxUpcoming} places at a time.</p></Banner>
       <Picture id="living-events" data={calendar} points={pointAt(calendar, 'current', (m) => `You have a place at ${m.label}.`)} onAsk={ask} />
+      <Picture id="living-event-places" data={eventPlacesPicture(d)} points={[]} onAsk={ask} />
       <Card>
         <details>
           <summary>Your interests{d.interests.length > 0 ? ` (${d.interests.length})` : ''}</summary>

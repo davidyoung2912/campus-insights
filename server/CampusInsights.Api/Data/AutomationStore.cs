@@ -1,3 +1,4 @@
+using CampusInsights.Api.Contracts;
 using System.Data.Common;
 using CampusInsights.Api.Domain;
 using Dapper;
@@ -19,6 +20,7 @@ public interface IAutomationStore
     Task<IReadOnlyList<TriggerHit>> HitsAsync(string kind, string code, DateTime sinceUtc, long? userKey, DateTime nowUtc, CancellationToken ct);
     /// <summary>Saves the draft once and tells the role; false when it was already drafted.</summary>
     Task<bool> DraftAsync(AutomationRow automation, TriggerHit hit, DateTime nowUtc, CancellationToken ct);
+    Task<IReadOnlyList<AutomationFireData>> HistoryAsync(long userKey, DateTime nowUtc, CancellationToken ct);
     Task<IReadOnlyList<AutomationDraftRow>> DraftsAsync(long userKey, DateTime nowUtc, Guid? id, CancellationToken ct);
     Task<bool> CloseDraftAsync(long draftKey, string state, long userKey, DateTime nowUtc, CancellationToken ct);
 }
@@ -102,6 +104,17 @@ public sealed class DapperAutomationStore(IDbConnectionFactory db, ICommHub hub)
             }, ct);
         await t.CommitAsync(ct);
         return true;
+    }
+
+    public async Task<IReadOnlyList<AutomationFireData>> HistoryAsync(long userKey, DateTime nowUtc, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<AutomationFireData>(new CommandDefinition("""
+            SELECT TOP (60) a.Title AS AutomationTitle, p.PropertyName, d.CreatedAtUtc, d.StateCode AS State
+            FROM app.AutomationDraft d JOIN ops.Automation a ON a.AutomationKey = d.AutomationKey JOIN dw.DimProperty p ON p.PropertyKey = d.PropertyKey
+            JOIN app.fnAllowedProperty(@userKey, @nowUtc) al ON al.PropertyKey = d.PropertyKey
+            WHERE d.CreatedAtUtc <= @nowUtc ORDER BY d.CreatedAtUtc DESC
+            """, new { userKey, nowUtc }, cancellationToken: ct))).AsList();
     }
 
     public async Task<IReadOnlyList<AutomationDraftRow>> DraftsAsync(long userKey, DateTime nowUtc, Guid? id, CancellationToken ct)

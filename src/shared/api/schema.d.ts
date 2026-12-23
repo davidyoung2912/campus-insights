@@ -18979,6 +18979,20 @@ export interface components {
             resetMilliseconds?: number | null;
             properties: components["schemas"]["SeasonPropertyData"][];
             decisions: components["schemas"]["SeasonDecisionData"][];
+            weeks?: components["schemas"]["SeasonWeekData"][];
+        };
+        SeasonWeekData: {
+            weekNo: number;
+            properties: components["schemas"]["SeasonWeekPropertyData"][];
+        };
+        SeasonWeekPropertyData: {
+            /** Format: uuid */
+            propertyId: string;
+            propertyName: string;
+            seededLeases: number;
+            simulatedLeases: number;
+            workOpened: number;
+            workDone: number;
         };
         SeasonData: {
             run?: components["schemas"]["SeasonRunData"] | null;
@@ -19073,6 +19087,11 @@ export interface components {
             withheldReason?: string | null;
             subjects: components["schemas"]["PredictedSubjectData"][];
             totalSubjects: number;
+            misses?: components["schemas"]["PredictionMissData"][];
+        };
+        PredictionMissData: {
+            period: string;
+            miss?: number | null;
         };
         PredictionList: {
             /** Format: date */
@@ -19124,6 +19143,14 @@ export interface components {
             triggers: components["schemas"]["AutomationChoiceData"][];
             roles: components["schemas"]["AutomationRoleData"][];
             canManage: boolean;
+            history?: components["schemas"]["AutomationFireData"][];
+        };
+        AutomationFireData: {
+            automationTitle: string;
+            propertyName: string;
+            /** Format: date-time */
+            createdAtUtc: string;
+            state: string;
         };
         AutomationRequest: {
             title?: string | null;
@@ -19599,6 +19626,10 @@ export interface components {
             workOrderCode: string;
             window: string;
             status: string;
+            /** Format: int32 */
+            startMinute?: number;
+            /** Format: int32 */
+            endMinute?: number;
         };
         DayDeadline: {
             title: string;
@@ -21504,6 +21535,10 @@ export interface components {
             label: string;
             value: string;
             definition: string;
+            /** @description Absent when the measure is not a share or is unavailable. */
+            percent?: number | null;
+            numerator?: number | null;
+            denominator?: number | null;
         };
         LivingManagerWorkspaceData: {
             /** Format: uuid */
@@ -21836,6 +21871,10 @@ export interface components {
             arrived: boolean;
             released: boolean;
             rules: string | null;
+            /** Format: int32 */
+            startMinute?: number;
+            /** Format: int32 */
+            endMinute?: number;
         };
         DeskRouteData: {
             kind: string;
@@ -22622,6 +22661,8 @@ export interface components {
             canSign: boolean;
             leaseBlocked: string | null;
             transition: components["schemas"]["ApplicationTransitionData"] | null;
+            /** @description The stages that can still follow, in order; none is promised. */
+            stagesAhead?: components["schemas"]["ApplicationChoice"][];
         };
         ApplicantWorkspaceEnvelope: {
             data: components["schemas"]["ApplicantWorkspace"];
@@ -23804,6 +23845,21 @@ export interface components {
             rows: components["schemas"]["ManagerRow"][];
             empty: string;
             note: string | null;
+            series?: components["schemas"]["ManagerSeries"] | null;
+        };
+        ManagerSeries: {
+            title: string;
+            /** @description The top of the scale where there is one (100 for a share). */
+            limit: number | null;
+            points: components["schemas"]["ManagerPoint"][];
+        };
+        ManagerPoint: {
+            label: string;
+            /** @description Absent when the figure is unavailable. */
+            value: number | null;
+            valueText: string;
+            target?: number | null;
+            targetText?: string | null;
         };
         ManagerSection: {
             code: string;
@@ -25588,6 +25644,8 @@ export interface components {
             record: components["schemas"]["FamilyPayerAuthorityRecordData"] | null;
             scope: string[];
             note: string;
+            /** Format: date */
+            asOf?: string | null;
         };
         FamilyPayerAuthorityDataEnvelope: {
             data: components["schemas"]["FamilyPayerAuthorityData"];
@@ -25727,6 +25785,8 @@ export interface components {
             record?: components["schemas"]["FamilyGuarantyRecordData"] | null;
             changes: components["schemas"]["FamilyGuarantyChangeData"][];
             note: string;
+            /** Format: date */
+            asOf?: string | null;
         };
         FamilyGuarantyDataEnvelope: {
             data: components["schemas"]["FamilyGuarantyData"];
@@ -27180,6 +27240,8 @@ export interface components {
             vendorName?: string;
             /** Format: int32 */
             failedInspections: number;
+            /** Format: int32 */
+            floorNumber?: number;
         };
         ReadyCurvePoint: {
             /** Format: date */
@@ -27534,7 +27596,7 @@ export interface components {
         };
         ChartWidget: {
             /** @enum {string} */
-            widgetType: "LINE" | "AREA" | "BAR" | "STACKED_BAR" | "FUNNEL" | "SCATTER" | "SANKEY" | "HEATMAP" | "CALENDAR" | "PARETO" | "CONTROL" | "RANGE" | "TIMELINE" | "GRID" | "STATUS" | "STACK" | "WATERFALL" | "MULTIPLES" | "SURVIVAL" | "BOXPLOT" | "HISTOGRAM" | "DUMBBELL" | "DIVERGING" | "BUMP" | "TORNADO" | "MARIMEKKO" | "BUBBLE" | "PUNCHCARD" | "UPTIME" | "STRIP" | "WAFFLE" | "HORIZON" | "SITEPLAN" | "ROOMBOARD" | "CRITICALPATH" | "PROCESSMAP" | "METRICTREE" | "SCHEDULEBOARD" | "STACKED_AREA" | "DONUT" | "TREEMAP" | "BULLET" | "SLOPE" | "RADAR" | "HBAR";
+            widgetType: "LINE" | "AREA" | "BAR" | "STACKED_BAR" | "FUNNEL" | "SCATTER" | "SANKEY" | "RIVER" | "HEATMAP" | "CALENDAR" | "PARETO" | "CONTROL" | "RANGE" | "TIMELINE" | "GRID" | "STATUS" | "STACK" | "WATERFALL" | "MULTIPLES" | "SURVIVAL" | "BOXPLOT" | "HISTOGRAM" | "DUMBBELL" | "DIVERGING" | "BUMP" | "TORNADO" | "MARIMEKKO" | "BUBBLE" | "PUNCHCARD" | "UPTIME" | "STRIP" | "WAFFLE" | "HORIZON" | "SITEPLAN" | "ROOMBOARD" | "CRITICALPATH" | "PROCESSMAP" | "METRICTREE" | "SCHEDULEBOARD" | "STACKED_AREA" | "DONUT" | "TREEMAP" | "BULLET" | "SLOPE" | "RADAR" | "HBAR";
             title: string;
             description?: string;
             xAxisLabel?: string;
@@ -27583,7 +27645,7 @@ export interface components {
         Widget: {
             key: string;
             /** @enum {string} */
-            widgetType: "KPI_STRIP" | "LINE" | "AREA" | "BAR" | "STACKED_BAR" | "FUNNEL" | "SANKEY" | "SCATTER" | "TABLE" | "EXCEPTION_LIST" | "ACTION_QUEUE" | "NARRATIVE" | "RANKING" | "PARETO" | "CONTROL" | "RANGE" | "TIMELINE" | "GRID" | "STATUS" | "STACK" | "WATERFALL" | "HEATMAP" | "CALENDAR" | "MULTIPLES" | "STACKED_AREA" | "DONUT" | "TREEMAP" | "BULLET" | "SLOPE" | "RADAR" | "HBAR" | "SURVIVAL" | "BOXPLOT" | "HISTOGRAM" | "DUMBBELL" | "DIVERGING" | "BUMP" | "TORNADO" | "MARIMEKKO" | "BUBBLE" | "PUNCHCARD" | "UPTIME" | "STRIP" | "WAFFLE" | "HORIZON" | "SITEPLAN" | "ROOMBOARD" | "CRITICALPATH" | "PROCESSMAP" | "METRICTREE" | "SCHEDULEBOARD";
+            widgetType: "KPI_STRIP" | "LINE" | "AREA" | "BAR" | "STACKED_BAR" | "FUNNEL" | "SANKEY" | "RIVER" | "SCATTER" | "TABLE" | "EXCEPTION_LIST" | "ACTION_QUEUE" | "NARRATIVE" | "RANKING" | "PARETO" | "CONTROL" | "RANGE" | "TIMELINE" | "GRID" | "STATUS" | "STACK" | "WATERFALL" | "HEATMAP" | "CALENDAR" | "MULTIPLES" | "STACKED_AREA" | "DONUT" | "TREEMAP" | "BULLET" | "SLOPE" | "RADAR" | "HBAR" | "SURVIVAL" | "BOXPLOT" | "HISTOGRAM" | "DUMBBELL" | "DIVERGING" | "BUMP" | "TORNADO" | "MARIMEKKO" | "BUBBLE" | "PUNCHCARD" | "UPTIME" | "STRIP" | "WAFFLE" | "HORIZON" | "SITEPLAN" | "ROOMBOARD" | "CRITICALPATH" | "PROCESSMAP" | "METRICTREE" | "SCHEDULEBOARD";
             title: string;
             description?: string;
             /** Format: int32 */
@@ -29065,6 +29127,8 @@ export interface components {
             note?: string | null;
             /** @description An in-app route built from a public id. */
             route?: string | null;
+            /** @description The value as a figure, for drawing; the words in value are what is read. */
+            number?: number | null;
         };
         AiEvidenceTable: {
             title: string;
@@ -33532,6 +33596,11 @@ export interface components {
             myDiet: string[];
             canRsvp: boolean;
             interested: boolean;
+            /**
+             * Format: int32
+             * @description Places in all; absent when there is no limit.
+             */
+            capacity?: number | null;
         };
         EventsData: {
             /** Format: date */
@@ -33789,6 +33858,11 @@ export interface components {
             startMinute: number;
             /** Format: int32 */
             remaining: number;
+            /**
+             * Format: int32
+             * @description Bookings a time takes in all.
+             */
+            capacity?: number;
         };
         MoveOutDayData: {
             /** Format: date */

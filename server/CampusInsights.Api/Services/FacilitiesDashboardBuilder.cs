@@ -277,6 +277,18 @@ public static class FacilitiesDashboardBuilder
         return items.Count == 0 ? null : new Widget("channels-by-cost", "RANKING", "Channels by cost per lead", 30, true, "Cheapest per unique prospect first. Cost per lead is not value: see the lease columns before shifting spend.", Items: items);
     }
 
+    /// <summary>Each campaign from its start to its end, as days. No state is judged: an end date is the planned one.</summary>
+    public static Widget? CampaignRiver(MarketingResult r)
+    {
+        static double Day(DateOnly d) => d.DayNumber - new DateOnly(1970, 1, 1).DayNumber;
+        var points = r.Campaigns.OrderBy(c => c.StartDate).ThenBy(c => c.CampaignCode, StringComparer.Ordinal)
+            .Select(c => new ChartPoint(c.CampaignCode, null, $"{c.CampaignCode}, {c.PropertyName}", Low: Day(c.StartDate), High: Day(c.EndDate))).ToList();
+        if (points.Count < 2) return null;
+        var chart = new ChartWidget("RIVER", "Campaigns by date", [new ChartSeries("campaigns", "Campaigns", null, points)],
+            "Each campaign that ran in the period, from its start date to its end date. The dates say nothing about what it brought in.");
+        return new Widget("campaign-river", "RIVER", chart.Title, 38, true, chart.Description, Chart: chart);
+    }
+
     public static DashboardData Marketing(MarketingResult r, ScopeContext scope)
     {
         var cards = MarketingCards(r);
@@ -290,6 +302,7 @@ public static class FacilitiesDashboardBuilder
         if (ChannelFlow(r) is { } flow) widgets.Add(flow);
         if (ChannelFunnel(r) is { } funnel) widgets.Add(funnel);
         if (ChannelScatter(r) is { } scatter) widgets.Add(scatter);
+        if (CampaignRiver(r) is { } river) widgets.Add(river);
         widgets.Add(ChannelTable(r));
         var title = scope.PropertyName ?? "Marketing";
         var subtitle = $"{r.PropertiesWithData} of {r.PropertiesInScope} {(r.PropertiesInScope == 1 ? "property" : "properties")} with spend or prospects, {Date(r.From)} to {Date(r.To)}";

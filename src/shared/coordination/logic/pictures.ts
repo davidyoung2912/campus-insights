@@ -10,15 +10,22 @@ const minutes = (time: string): number | undefined => {
   return m ? Number(m[1]) * 60 + Number(m[2]) : undefined
 }
 
-/** Tours at their times. Visits and deadlines carry no time, so they stay in the lists. */
-export function tourDay(board: Pick<DayBoard, 'tours'>): PictureData {
-  return {
-    kind: 'daytheatre', title: 'Tours through the day',
-    marks: board.tours.map((t): Mark => {
-      const start = minutes(t.time)
-      return { id: t.time, label: t.visitors === 1 ? '1 visitor' : `${t.visitors} visitors`, lane: 'Tours', time: t.time.slice(0, 5), ...(start === undefined ? {} : { start }) }
-    }),
-  }
+const WINDOW_WORDS: Readonly<Record<string, string>> = { MORNING: 'Morning', AFTERNOON: 'Afternoon', ANYTIME: 'Any time that day' }
+
+/** Tours at their times and visits across their windows. Deadlines carry no time, so they stay in the lists. */
+export function tourDay(board: Pick<DayBoard, 'tours' | 'visits'>): PictureData {
+  const tours = board.tours.map((t): Mark => {
+    const start = minutes(t.time)
+    return { id: t.time, label: t.visitors === 1 ? '1 visitor' : `${t.visitors} visitors`, lane: 'Tours', time: t.time.slice(0, 5), ...(start === undefined ? {} : { start }) }
+  })
+  const visits = board.visits.map((v): Mark => {
+    const { startMinute: start, endMinute: finish } = v
+    return {
+      id: `visit-${v.workOrderCode}`, label: v.workOrderCode, lane: 'Visits', time: WINDOW_WORDS[v.window] ?? v.window,
+      ...(start !== undefined && finish !== undefined && finish > start ? { start, finish } : {}),
+    }
+  })
+  return { kind: 'daytheatre', title: 'Tours and visits through the day', marks: [...tours, ...visits] }
 }
 
 /** The server's own percent per place; drawn only where confirmation is asked for. */

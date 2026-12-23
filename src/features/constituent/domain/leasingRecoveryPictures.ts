@@ -1,10 +1,10 @@
-import type { ManagerBrief, ManagerFinding, ManagerPlan } from '../../../shared/api/types'
+import type { ManagerBrief, ManagerFinding, ManagerPlan, ManagerTable } from '../../../shared/api/types'
 import type { Mark, MarkState, PictureData } from '../../../shared/visual/logic/model'
 import { managerRoute } from './leasingManager'
 
 /**
  * The leasing manager's recovery pages as pictures (docs/visual-pages-plan.md, VP9). Every word, date and figure is the server's; the tiles are one for each item, so nothing
- * is counted here. The nine measure pages wait for VP13.
+ * is counted here. The nine measure pages draw the series the server sends beside a table's words.
  */
 
 export const findingRowId = (id: string) => `mg-finding-${id}`
@@ -16,6 +16,17 @@ const SEVERITIES = ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW']
 const rank = (severity: string) => { const n = SEVERITIES.indexOf(severity); return n < 0 ? SEVERITIES.length : n }
 const severityState = (severity: string): MarkState => (rank(severity) === 0 ? 'bad' : rank(severity) === 1 ? 'watch' : 'neutral')
 const bySeverity = (findings: readonly ManagerFinding[]) => [...findings].sort((a, b) => rank(a.severity) - rank(b.severity) || a.openedAtUtc.localeCompare(b.openedAtUtc))
+
+/** A measure table's figures as bars. A figure the server does not have is hatched and keeps its words. */
+export function measureSeriesPicture(series: NonNullable<ManagerTable['series']>): PictureData {
+  return {
+    kind: 'bars', title: series.title, ...(series.limit != null ? { limit: series.limit } : {}), limitWord: 'similar',
+    marks: series.points.map((p, i): Mark => ({
+      id: `${i}:${p.label}`, label: p.label, value: p.value, valueText: p.valueText, hidden: p.value == null,
+      ...(p.target != null ? { target: p.target, targetText: p.targetText ?? '' } : {}),
+    })),
+  }
+}
 
 export function findingTilesPicture(findings: readonly ManagerFinding[]): PictureData {
   return {

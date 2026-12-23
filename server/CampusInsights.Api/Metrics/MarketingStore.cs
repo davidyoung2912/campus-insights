@@ -33,6 +33,14 @@ public sealed class DapperMarketingStore(IDbConnectionFactory db) : IMarketingSt
             WHERE {Filters}
             ORDER BY p.PropertyCode, x.LeadSourceCode
             """, args, cancellationToken: ct))).ToList();
-        return new MarketingFacts(properties, rows);
+        // Campaigns begun by the as-of date that ran in the period, latest first. An end date after it is the planned one.
+        var campaigns = (await c.QueryAsync<CampaignRun>(new CommandDefinition($"""
+            SELECT TOP (40) x.CampaignCode, p.PropertyName, x.ChannelCode, x.StartDate, x.EndDate
+            {ScopedProperties}
+            JOIN dw.FactCampaign x ON x.PropertyKey = p.PropertyKey AND x.StartDate <= @asOf AND x.EndDate >= @from AND x.StartDate <= @to
+            WHERE {Filters}
+            ORDER BY x.StartDate DESC, x.CampaignCode
+            """, args, cancellationToken: ct))).ToList();
+        return new MarketingFacts(properties, rows) { Campaigns = campaigns };
     }
 }

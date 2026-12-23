@@ -40,7 +40,7 @@ public sealed class FamilyGuarantorService(IFamilyGuarantorStore store, IFamilyS
             await family.LogAsync(x.RelationshipKey, FamilyGuarantyRules.ViewedCode, clock.UtcNow, ct);
         }
         return new FamilyGuarantyData(match, FamilyGuarantyRules.MatchText(match), x.PropertyName, record, changes,
-            "These records come from a simulated source and are a plain summary, not legal advice. When the guaranty ends, your access to its tasks, payments and move-in pages ends with it.");
+            "These records come from a simulated source and are a plain summary, not legal advice. When the guaranty ends, your access to its tasks, payments and move-in pages ends with it.", clock.Today);
     }
 
     public async Task<FamilyGuarantyHistoryData> HistoryAsync(UserRecord user, Guid? relationshipId, CancellationToken ct)

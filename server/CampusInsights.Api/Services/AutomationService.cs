@@ -31,7 +31,10 @@ public sealed class AutomationService(IAutomationStore store, IActionService act
         var drafts = (await store.DraftsAsync(user.Id, clock.UtcNow, null, ct)).Select(d => new AutomationDraftData(d.Id, d.AutomationTitle, d.ActionTitle,
             AutomationRules.Steps(d.ChecklistText), d.PropertyName, d.SourceText, d.CreatedAtUtc)).ToList();
         return new AutomationList(items, drafts, triggers.Select(t => new AutomationChoiceData(t.Kind, t.Code, t.Label)).ToList(),
-            AutomationRules.Roles.Select(r => new AutomationRoleData(r.Code, r.Label)).ToList(), manage);
+            AutomationRules.Roles.Select(r => new AutomationRoleData(r.Code, r.Label)).ToList(), manage)
+        {
+            History = await store.HistoryAsync(user.Id, clock.UtcNow, ct),
+        };
     }
 
     private static IReadOnlyList<string> Checked(AutomationRequest q)

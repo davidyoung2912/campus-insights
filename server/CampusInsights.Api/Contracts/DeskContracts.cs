@@ -9,7 +9,7 @@ public sealed record DeskCategoryData(string Code, string Label, string Answer, 
 public sealed record DeskQuestionData(Guid Id, string Category, string RouteTo, string? Summary, string? Resident, bool Closed, DateTime AtUtc);
 public sealed record DeskNoticeData(Guid Id, string Category, string Title, string Body, DateOnly Posted, bool Flagged);
 public sealed record DeskFlagData(string Kind, string Note, DateTime AtUtc);
-public sealed record DeskBookingData(Guid Id, string Amenity, string Time, int Capacity, string Resident, bool Arrived, bool Released, string? Rules);
+public sealed record DeskBookingData(Guid Id, string Amenity, string Time, int Capacity, string Resident, bool Arrived, bool Released, string? Rules, int StartMinute = 0, int EndMinute = 0);
 public sealed record DeskRouteData(string Kind, string Title, string Contact, string Scope, string Steps, bool OpenNow);
 public sealed record DeskCallbackData(Guid Id, string Resident, string Unit, string Topic, string Method, string Urgency, string Window, string State, string Owner, DateTime AtUtc);
 public sealed record DeskHandoffData(Guid Id, string Priority, string Text, string From, string? AcknowledgedBy, bool CanAcknowledge, DateTime AtUtc);

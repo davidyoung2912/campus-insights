@@ -5,7 +5,15 @@ public sealed record ManagerProperty(Guid Id, string Name);
 
 /// <summary>A table of words the server has already worked out. A flagged row wants a look; it is never a verdict about a person.</summary>
 public sealed record ManagerRow(IReadOnlyList<string> Cells, bool Flag);
-public sealed record ManagerTable(string Title, IReadOnlyList<string> Columns, IReadOnlyList<ManagerRow> Rows, string Empty, string? Note);
+public sealed record ManagerTable(string Title, IReadOnlyList<string> Columns, IReadOnlyList<ManagerRow> Rows, string Empty, string? Note)
+{
+    /// <summary>One column of the table as figures, for drawing. The server chooses it; absent where a table has nothing to compare.</summary>
+    public ManagerSeries? Series { get; init; }
+}
+
+/// <summary>A figure to draw and the words it is read in. A figure the server does not have is absent, never zero.</summary>
+public sealed record ManagerPoint(string Label, decimal? Value, string ValueText, decimal? Target = null, string? TargetText = null);
+public sealed record ManagerSeries(string Title, decimal? Limit, IReadOnlyList<ManagerPoint> Points);
 public sealed record ManagerSection(string Code, IReadOnlyList<ManagerTable> Tables, string Note);
 public sealed record ManagerMeasures(DateOnly AsOf, IReadOnlyList<ManagerProperty> Properties, Guid? PropertyId, int ExtraPlaces, IReadOnlyList<ManagerSection> Sections);
 

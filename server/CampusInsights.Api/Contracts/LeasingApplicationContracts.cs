@@ -49,6 +49,8 @@ public sealed record ApplicantWorkspace(
     bool CanSubmit, string? SubmitBlocked, IReadOnlyList<ApplicationChoice> CanReport, IReadOnlyList<ApplicationExplanationData> Explanations, string ExplanationNote, string ExplanationsVersion,
     ApplicationOptionsData Options, string SimulationNote)
 {
+    /// <summary>The stages that can still follow where the application is now, in order. None is promised: an application can also be turned down or withdrawn.</summary>
+    public IReadOnlyList<ApplicationChoice> StagesAhead { get; init; } = [];
     public IReadOnlyList<ApplicationPartyData> Parties { get; init; } = [];
     public IReadOnlyList<ApplicationChoice> CanInvite { get; init; } = [];
     public IReadOnlyList<ApplicationFeeData> Fees { get; init; } = [];

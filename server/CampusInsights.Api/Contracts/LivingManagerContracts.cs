@@ -23,7 +23,8 @@ public sealed record LivingManagerPatternData(string Source, string Label, strin
 public sealed record LivingManagerFindingData(string Code, string Title, string Basis, string? HandedTo);
 public sealed record LivingManagerActionData(Guid Id, string Label);
 public sealed record LivingManagerUpdateData(Guid Id, string YouSaid, string WeDid, string Action, string State);
-public sealed record LivingManagerMeasureData(string Label, string Value, string Definition);
+/// <summary>A measure in words, with its figures where it is a share. All three are absent when the words say the measure is unavailable.</summary>
+public sealed record LivingManagerMeasureData(string Label, string Value, string Definition, decimal? Percent = null, int? Numerator = null, int? Denominator = null);
 
 public sealed record LivingManagerWorkspaceData(Guid PropertyId, string PropertyName, IReadOnlyList<LivingManagerPropertyData> Properties, string StaffName, DateOnly AsOf,
     IReadOnlyList<LivingManagerDirectoryData> Directory, IReadOnlyList<LivingManagerChoiceData> EventKinds, IReadOnlyList<LivingManagerEventData> Events,

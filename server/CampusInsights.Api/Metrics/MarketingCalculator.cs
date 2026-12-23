@@ -18,7 +18,13 @@ public sealed record MarketingProperty(Guid PropertyId, string PropertyCode, str
 public sealed record ChannelRow(Guid PropertyId, string LeadSourceCode, string LeadSourceName, string ChannelGroupCode, string CurrencyCode, decimal Spend, int Prospects, int InquiryEvents,
     int Applications, int Leases);
 
-public sealed record MarketingFacts(IReadOnlyList<MarketingProperty> Properties, IReadOnlyList<ChannelRow> Rows);
+public sealed record MarketingFacts(IReadOnlyList<MarketingProperty> Properties, IReadOnlyList<ChannelRow> Rows)
+{
+    public IReadOnlyList<CampaignRun> Campaigns { get; init; } = [];
+}
+
+/// <summary>A campaign and the dates it runs, from <c>dw.FactCampaign</c>.</summary>
+public sealed record CampaignRun(string CampaignCode, string PropertyName, string ChannelCode, DateOnly StartDate, DateOnly EndDate);
 
 public sealed record MarketingMetricSet(MetricValue Spend, MetricValue CostPerLead, MetricValue CostPerApplication, MetricValue CostPerExecutedLease, MetricValue LeadToLease,
     int Prospects, int InquiryEvents, int Applications, int Leases);

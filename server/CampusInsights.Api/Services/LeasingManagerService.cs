@@ -246,12 +246,16 @@ public sealed class LeasingManagerService(
                 funnel.Properties.Select(x => Row(false, x.Row.PropertyName, N(x.Row.UniqueProspects), N(x.Row.ProspectsWithApplication), N(x.Row.ApplicationsWithLease), Ratio(x.Metrics.LeadToApplication.Value), Ratio(x.Metrics.ApplicationToLease.Value))).ToList(),
                 "No prospects in this period.", $"Cohort {D(funnel.From)} to {D(funnel.To)}. Data status: {funnel.Quality.Status}. Bed type is not recorded on prospects."),
             new("Measures", ["Measure", "Value", "Count", "Basis"],
-                card.Measures.Select(m => Row(false, m.Title, R.Percent(m.Value), $"{N(m.Numerator)} of {N(m.Denominator)}", m.Basis)).ToList(), "Nothing to measure.", card.SmallSample ? "Small sample: read with care." : null),
+                card.Measures.Select(m => Row(false, m.Title, R.Percent(m.Value), $"{N(m.Numerator)} of {N(m.Denominator)}", m.Basis)).ToList(), "Nothing to measure.", card.SmallSample ? "Small sample: read with care." : null)
+            {
+                Series = new("Funnel measures", 100, card.Measures.Select(m => new ManagerPoint(m.Title, m.Value, R.Percent(m.Value))).ToList()),
+            },
         ], "Two sources are shown apart and are never added together.");
     }
 
     private static ManagerSection Coverage(FunnelResult funnel, LeasingSummaryResult? summary)
     {
+        var gaps = new List<ManagerPoint>();
         var rows = (summary?.Properties ?? []).Select(x =>
         {
             var f = funnel.Properties.FirstOrDefault(p => p.Row.PropertyId == x.Row.PropertyId);
@@ -261,12 +265,13 @@ public sealed class LeasingManagerService(
             var open = f is null ? (int?)null : Math.Max(0, f.Row.UniqueProspects - f.Row.ProspectsWithApplication);
             var expected = open is { } o && f?.Metrics.LeadToApplication.Value is { } a && f.Metrics.ApplicationToLease.Value is { } b ? (int?)Math.Round(o * a * b) : null;
             var gap = remaining is { } r && expected is { } e ? (int?)Math.Max(0, r - e) : null;
+            gaps.Add(new(x.Row.PropertyName, gap, N(gap)));
             return Row(gap > 0, x.Row.PropertyName, N(target), N(net), N(remaining), N(open), N(expected), N(gap));
         }).ToList();
         return new ManagerSection("coverage",
         [
             new("Next fall", ["Property", "Target beds", "Leased (confirmed)", "Still to lease", "Open prospects", "Forecast leases from them", "Forecast shortfall"], rows, "No property has a pace snapshot for next fall.",
-                "Leased beds are confirmed records. The forecast columns assume open prospects convert as the last cohort did; they are not a commitment and suggest no price."),
+                "Leased beds are confirmed records. The forecast columns assume open prospects convert as the last cohort did; they are not a commitment and suggest no price.") { Series = new("Forecast shortfall by property, in beds", null, gaps) },
         ], "Demand is not split by bed type, because a prospect records none. Flagged rows are short on the forecast.");
     }
 
@@ -282,7 +287,10 @@ public sealed class LeasingManagerService(
                 $"Group rate {Ratio(result.ScopeRate)} over {result.Counted} properties." + (result.Excluded.Count > 0 ? $" Too few cases to compare: {string.Join(", ", result.Excluded)}." : "")));
         }
         tables.Add(new("By lead source", ["Source", "Prospects", "Applications", "Leases", "Lead to lease"],
-            channels.Channels.Select(c => Row(false, c.LeadSourceName, N(c.Metrics.Prospects), N(c.Metrics.Applications), N(c.Metrics.Leases), Ratio(c.Metrics.LeadToLease.Value))).ToList(), "No prospects by source.", "First source only."));
+            channels.Channels.Select(c => Row(false, c.LeadSourceName, N(c.Metrics.Prospects), N(c.Metrics.Applications), N(c.Metrics.Leases), Ratio(c.Metrics.LeadToLease.Value))).ToList(), "No prospects by source.", "First source only.")
+        {
+            Series = new("Lead to lease by source", 100, channels.Channels.Select(c => new ManagerPoint(c.LeadSourceName, Points(c.Metrics.LeadToLease.Value), Ratio(c.Metrics.LeadToLease.Value))).ToList()),
+        });
         var tours = facts.Tours.Where(t => propertyId is null || t.PropertyId == propertyId).ToList();
         tables.Add(new("After a staffed tour", ["Outcome", "Tours", "Followed by an application"],
             new[] { ("Attended", "ATTENDED"), ("No-show", "NO_SHOW"), ("No outcome recorded", "BOOKED") }
@@ -298,6 +306,7 @@ public sealed class LeasingManagerService(
         var rows = ops.Contacts.Join(shown, c => c.PropertyKey, p => p.PropertyKey, (c, p) => (Contact: c, Property: p,
             Hours: R.BusinessHours(R.Local(c.CreatedAtUtc, p.TimeZone), R.Local(c.AnsweredAtUtc ?? now, p.TimeZone)))).ToList();
         var waiting = rows.Where(x => x.Contact.Open && x.Contact.AnsweredAtUtc is null && x.Contact.FollowUp != "NONE").OrderByDescending(x => x.Hours).ToList();
+        var answered = new List<ManagerPoint>();
         return new ManagerSection("response",
         [
             new("Waiting for a person", ["Who", "Kind", "Property", "Arrived", "Business hours waiting"],
@@ -310,8 +319,10 @@ public sealed class LeasingManagerService(
                     var due = mine.Where(x => x.Contact.AnsweredAtUtc is not null || R.Overdue(x.Hours)).ToList();
                     var inTime = due.Count(x => x.Contact.AnsweredAtUtc is not null && !R.Overdue(x.Hours));
                     var late = waiting.Count(x => x.Property.PropertyKey == p.PropertyKey && R.Overdue(x.Hours));
-                    return Row(late > 0, p.Name, N(mine.Count), N(mine.Count(x => x.Contact.AnsweredAtUtc is not null)), R.Percent(due.Count == 0 ? null : Math.Round(100m * inTime / due.Count, 1)), N(late));
-                }).ToList(), "No leads or questions.", null),
+                    decimal? share = due.Count == 0 ? null : Math.Round(100m * inTime / due.Count, 1);
+                    answered.Add(new(p.Name, share, R.Percent(share)));
+                    return Row(late > 0, p.Name, N(mine.Count), N(mine.Count(x => x.Contact.AnsweredAtUtc is not null)), R.Percent(share), N(late));
+                }).ToList(), "No leads or questions.", null) { Series = new("Answered in time, by property", 100, answered) },
         ], $"Last {P.ResponseDays} days. A first response is in time within {P.TargetBusinessHours} business hours: Monday to Friday 09:00 to 18:00 and Saturday 10:00 to 14:00, property time. Holidays are not excluded.");
     }
 
@@ -321,6 +332,7 @@ public sealed class LeasingManagerService(
         var summary = new List<ManagerRow>();
         var days = new List<ManagerRow>();
         var hosts = new List<ManagerRow>();
+        var used = new List<ManagerPoint>();
         var names = new[] { "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday" };
         foreach (var p in shown)
         {
@@ -332,6 +344,8 @@ public sealed class LeasingManagerService(
             var recent = bookings.Where(b => b.Date < today && b.Date >= today.AddDays(-P.DemandDaysBack)).ToList();
             var weekly = Math.Round(recent.Count / (P.DemandDaysBack / 7m), 1);
             var scenario = places + extra * (P.CapacityDaysAhead / 7);
+            var share = R.Utilisation(booked, places);
+            used.Add(new(p.Name, share, R.Percent(share)));
             summary.Add(Row(weekly * (P.CapacityDaysAhead / 7) > scenario, p.Name, N(places), N(booked), R.Percent(R.Utilisation(booked, places)), Number(weekly), N(scenario), R.Percent(R.Utilisation(booked, scenario))));
             foreach (var weekday in windows.Select(w => w.Weekday).Concat(recent.Select(b => LeasingTourRules.Weekday(b.Date))).Distinct().Order())
             {
@@ -344,7 +358,7 @@ public sealed class LeasingManagerService(
         }
         return new ManagerSection("capacity",
         [
-            new($"Next {P.CapacityDaysAhead} days", ["Property", "Places", "Booked", "Used", "Recent tours a week", "Places with the extra", "Used with the extra"], summary, "No tour times are offered.", "The last two columns are a what-if. Nothing is scheduled or changed."),
+            new($"Next {P.CapacityDaysAhead} days", ["Property", "Places", "Booked", "Used", "Recent tours a week", "Places with the extra", "Used with the extra"], summary, "No tour times are offered.", "The last two columns are a what-if. Nothing is scheduled or changed.") { Series = new("Places booked, by property", 100, used) },
             new("By weekday", ["Property", "Day", "Places", "Recent tours a week"], days, "No tour times are offered.", $"Recent means the last {P.DemandDaysBack} days."),
             new("Hosts", ["Property", "Host", "Tour times a week", "Tours booked ahead"], hosts, "No hosts are named on the tour times.", null),
         ], "Host names come from the offered tour times. This is not a staff schedule.");
@@ -372,7 +386,10 @@ public sealed class LeasingManagerService(
             new("Application and tour fallout", ["Property", "Event", "Last 30 days", "The 60 days before"], exits, "No fallout recorded.", $"Flagged when the last 30 days are at least {P.SpikeMinimum} and more than {P.SpikeFactor:0} times the earlier average."),
             new("Lease cancellations (next fall)", ["Property", "Executed, past the window", "Cancelled", "Rate", "Too recent to judge", "Beds cancelled"],
                 (cancellations?.Properties ?? []).Select(x => Row(false, x.Row.PropertyName, N(x.Row.MatureExecuted), N(x.Row.MatureCancelled), Ratio(x.Metrics.CancellationRate.Value), N(x.Row.ImmatureExecuted), N(x.Row.MatureCancelledBeds))).ToList(),
-                "No executed leases to judge.", "Cancelled beds return to inventory. Whether one was leased again is not traced."),
+                "No executed leases to judge.", "Cancelled beds return to inventory. Whether one was leased again is not traced.")
+            {
+                Series = new("Lease cancellation rate by property", 100, (cancellations?.Properties ?? []).Select(x => new ManagerPoint(x.Row.PropertyName, Points(x.Metrics.CancellationRate.Value), Ratio(x.Metrics.CancellationRate.Value))).ToList()),
+            },
         ], "Application fallout, lease cancellations and tour events are different things and are not added together. Reasons are not collected.");
     }
 
@@ -388,7 +405,10 @@ public sealed class LeasingManagerService(
             new("Active concession programmes", ["Property", "Programme", "Per bed", "Approved limit", "Beds used", "Against policy"], programmes, "No active programmes.", null),
             new("Rent after concessions", ["Property", "Average rent", "Effective rent", "Concession rate"],
                 rent.Properties.Select(x => Row(false, x.Property.PropertyName, x.AverageRent.Value is { } a ? Money(a, rent.CurrencyCode) : "Not available", x.EffectiveRent.Value is { } e ? Money(e, rent.CurrencyCode) : "Not available", Ratio(x.ConcessionRate.Value))).ToList(),
-                "No leases in force.", $"Data status: {rent.Status}."),
+                "No leases in force.", $"Data status: {rent.Status}.")
+            {
+                Series = new("Concession rate by property", 100, rent.Properties.Select(x => new ManagerPoint(x.Property.PropertyName, Points(x.ConcessionRate.Value), Ratio(x.ConcessionRate.Value))).ToList()),
+            },
         ], "A flag asks for a review. Nothing here approves or changes an offer; that belongs to the pricing system and its authorised role.");
     }
 
@@ -397,17 +417,23 @@ public sealed class LeasingManagerService(
         new("Source outcomes", ["Source", "Spend", "Prospects", "Applications", "Leases", "Cost per lead", "Cost per application", "Cost per lease"],
             channels.Channels.Select(c => Row(false, c.LeadSourceName, c.Metrics.Spend.Value is { } s ? Money(s, channels.CurrencyCode) : "Not available", N(c.Metrics.Prospects), N(c.Metrics.Applications), N(c.Metrics.Leases),
                 Cost(c.Metrics.CostPerLead.Value, channels.CurrencyCode), Cost(c.Metrics.CostPerApplication.Value, channels.CurrencyCode), Cost(c.Metrics.CostPerExecutedLease.Value, channels.CurrencyCode))).ToList(),
-            "No marketing records in this period.", $"{D(channels.From)} to {D(channels.To)}. Data status: {channels.Status}."),
+            "No marketing records in this period.", $"{D(channels.From)} to {D(channels.To)}. Data status: {channels.Status}.")
+        {
+            Series = new("Cost per lease by source", null, channels.Channels.Select(c => new ManagerPoint(c.LeadSourceName, c.Metrics.CostPerExecutedLease.Value, Cost(c.Metrics.CostPerExecutedLease.Value, channels.CurrencyCode))).ToList()),
+        },
     ], "Each prospect is credited to their first source only. This is not multi-touch attribution, and no campaign record joins to Campus Leasing leads.");
 
     private static ManagerSection Peers(OccupancyResult occupancy, FunnelResult funnel, Guid? propertyId)
     {
         var inputs = occupancy.Properties.Select(p => new PeerInput(p.PropertyId, p.PropertyCode, p.PropertyName, p.RegionId, p.RegionName, (int?)p.Metrics.RentableBeds.Value, (int?)p.Metrics.LeasedOccupancy.Numerator)).ToList();
+        var occupied = new List<ManagerPoint>();
         var rows = inputs.Where(p => propertyId is null || p.PropertyId == propertyId).Select(p =>
         {
             var c = PeerCohortRules.Compare(inputs, p.PropertyId);
             var f = funnel.Properties.FirstOrDefault(x => x.Row.PropertyId == p.PropertyId);
             var lead = f is null ? "Not available" : $"{Ratio(f.Metrics.LeadToApplication.Value)} of {N(f.Row.EligibleProspects)}";
+            var similar = c.Status == PeerCohortStatus.Ok ? c.PeerRate : null;
+            occupied.Add(new(p.Name, Points(c.Subject?.Rate), c.Subject is { } own ? Ratio(own.Rate) : "Not available", Points(similar), similar is { } r ? $"similar {Ratio(r)}" : null));
             return c.Status == PeerCohortStatus.Ok
                 ? Row(c.Gap < 0, p.Name, c.BandLabel!, Ratio(c.Subject!.Rate), Ratio(c.PeerRate), N(c.Size), lead)
                 : Row(false, p.Name, c.BandLabel ?? "Unknown", c.Subject is { } s ? Ratio(s.Rate) : "Not available", c.Status == PeerCohortStatus.TooFew ? "Too few similar properties" : "Not available", N(c.Size), lead);
@@ -415,7 +441,7 @@ public sealed class LeasingManagerService(
         return new ManagerSection("peers",
         [
             new("Similar properties", ["Property", "Size band", "Leased occupancy", "Similar properties together", "In the group", "Lead to application (sample)"], rows, "No properties to compare.",
-                "Similar means same region and rentable-bed band among the properties you are assigned to. It is not a ranking."),
+                "Similar means same region and rentable-bed band among the properties you are assigned to. It is not a ranking.") { Series = new("Leased occupancy, with similar properties marked", 100, occupied) },
         ], "Market, calendar, bed mix and lead-source mix are not matched, so read a difference as a question, not a judgement.");
     }
 

@@ -15,7 +15,7 @@ export function KpiSkyline({ data, asOfUtc }: { data: KpiDetailData; asOfUtc?: s
   const picture = skylinePicture(title, items, (item) => {
     const row = data.properties.find((p) => p.propertyName === item.label)
     const p = row && filters?.properties.find((x) => x.propertyId === row.propertyId)
-    return p && { propertyId: p.propertyId, propertyCode: p.propertyCode, regionName: filters?.regions.find((r) => r.regionId === p.regionId)?.regionName }
+    return p && { propertyId: p.propertyId, propertyCode: p.propertyCode, rentableBeds: p.rentableBeds, regionName: filters?.regions.find((r) => r.regionId === p.regionId)?.regionName }
   }, asOfUtc)
   if (!picture) return null
   return <Picture id="kpi-skyline" data={picture} points={picturePoints(picture, items.map((i) => i.unit))} headline onAsk={onAsk} />

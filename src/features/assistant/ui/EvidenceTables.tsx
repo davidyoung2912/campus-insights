@@ -1,8 +1,10 @@
+import { Fragment } from 'react'
 import { Link } from 'react-router'
 import { TableWrap } from '../../../shared/ui/TableWrap'
+import { Picture } from '../../../shared/visual/ui/Picture'
 import type { AiEvidenceTable } from '../../../shared/api/types'
 import { labelHelp, labelWord } from '../../../shared/widgets/logic/recommendation'
-import { detailOf, evidenceCount, rowRoute, visibleTables } from '../logic/evidenceTable'
+import { detailOf, evidenceBars, evidenceCount, rowRoute, visibleTables } from '../logic/evidenceTable'
 
 /**
  * The labelled evidence behind an answer, as tables the server built from the numbers a tool returned. Every row says whether it is Known (calculated) or Indicated (a measured relationship that fits
@@ -11,8 +13,12 @@ import { detailOf, evidenceCount, rowRoute, visibleTables } from '../logic/evide
 export function EvidenceTables({ tables, compact = false }: { tables: readonly AiEvidenceTable[] | undefined; compact?: boolean }) {
   const shown = visibleTables(tables)
   if (shown.length === 0) return null
-  const body = shown.map((t) => (
-    <TableWrap key={t.title}>
+  const body = shown.map((t, n) => {
+    const bars = evidenceBars(t)
+    return (
+    <Fragment key={t.title}>
+    {bars && <Picture id={`evidence-${n}`} data={bars} points={[]} />}
+    <TableWrap>
       <table className="table">
         <caption>{t.title}{t.basis && <span className="muted"> {t.basis}</span>}</caption>
         <thead>
@@ -33,7 +39,9 @@ export function EvidenceTables({ tables, compact = false }: { tables: readonly A
         </tbody>
       </table>
     </TableWrap>
-  ))
+    </Fragment>
+    )
+  })
   return compact
     ? <details className="fold"><summary><h4>Evidence ({evidenceCount(shown)})</h4></summary>{body}</details>
     : <><h4>Evidence</h4>{body}</>

@@ -4,7 +4,7 @@ public sealed record MoveOutCheckData(string Code, string Label, string Detail, 
 
 public sealed record MoveOutAuditData(IReadOnlyList<MoveOutCheckData> Items, int Done, int Total, decimal EstimateOpen);
 
-public sealed record MoveOutTimeData(int StartMinute, int Remaining);
+public sealed record MoveOutTimeData(int StartMinute, int Remaining, int Capacity = 0);
 
 public sealed record MoveOutDayData(DateOnly Date, IReadOnlyList<MoveOutTimeData> Times);
 

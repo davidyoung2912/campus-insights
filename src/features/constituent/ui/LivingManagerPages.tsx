@@ -16,7 +16,7 @@ import { formatDay } from '../domain/familyTasks'
 import { capacityOf, long, minuteOf, percentText } from '../domain/livingManager'
 import {
   amenityDemandPicture, audienceBarsPicture, closureSpanPicture, dutyRailPicture, dutyRowId, dutyTilesPicture, entryRowId, eventCalendarPicture, eventPlacesPicture, eventRowId, findingTilesPicture,
-  lifecycleJourneyPicture, lowRatingDotsPicture, measureTilesPicture, patternBarsPicture, pulseRatingPicture, pulseResponsePicture, recoveryAgePicture, recoveryRowId, reviewDateRailPicture,
+  lifecycleJourneyPicture, lowRatingDotsPicture, measureSharesPicture, measureTilesPicture, patternBarsPicture, pulseRatingPicture, pulseResponsePicture, recoveryAgePicture, recoveryRowId, reviewDateRailPicture,
   sendTimelinePicture, updateTilesPicture,
 } from '../domain/livingManagerPictures'
 import { useLivingManagerProperty, useLivingManagerWorkspace, useLivingManagerWrite } from '../hooks/useLivingManager'
@@ -459,7 +459,7 @@ function Measures({ d }: { d: LivingManagerWorkspace }) {
   )
 }
 
-const PerformancePage = () => <Page>{(d) => <><Visual id="manager-measures" data={measureTilesPicture(d)} /><Measures d={d} /></>}</Page>
+const PerformancePage = () => <Page>{(d) => <><Visual id="manager-measures" data={measureTilesPicture(d)} /><Visual id="manager-shares" data={measureSharesPicture(d)} /><Measures d={d} /></>}</Page>
 
 /** By the feature each page stands for (LV04-01 to LV04-12). */
 const BY_FEATURE: Record<string, () => ReactElement> = {

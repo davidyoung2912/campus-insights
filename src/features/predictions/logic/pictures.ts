@@ -3,6 +3,15 @@ import type { PredictionData } from '../../../shared/api/types'
 import type { Mark, PictureData } from '../../../shared/visual/logic/model'
 import { formatValue } from '../../../shared/widgets/logic/format'
 
+/** How far off one prediction was for each past period, in the unit of its limit. */
+export function missHistory(p: PredictionData): PictureData {
+  const unit = p.relativeLimit ? 'PERCENT' : p.unit
+  return {
+    kind: 'bars', title: 'Typical miss by past period',
+    marks: (p.misses ?? []).map((m, i): Mark => ({ id: `${p.code}-${i}`, label: m.period, value: m.miss, valueText: m.miss == null ? 'Not available' : formatValue(m.miss, unit), hidden: m.miss == null })),
+  }
+}
+
 /** Each prediction's typical miss against its limit. A miss that cannot be read on the limit's own scale is not drawn. */
 export function missGauges(predictions: readonly PredictionData[]): PictureData {
   return {

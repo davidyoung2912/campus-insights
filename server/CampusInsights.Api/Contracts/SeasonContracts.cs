@@ -7,7 +7,14 @@ public sealed record SeasonPropertyData(Guid PropertyId, string PropertyName, de
     int Crews, int WorkOpened, int WorkDone, int TurnsOpened, int TurnsReady, decimal OtherCost);
 public sealed record SeasonDecisionData(int WeekNo, string PropertyName, string LeverCode, decimal Value, string ByName);
 public sealed record SeasonRunData(string SeasonCode, string Title, string State, DateOnly StartDate, DateOnly SeasonDate, int WeekNo, int TotalWeeks, string? CheckResult,
-    int? JournalRows, int? ResetMilliseconds, IReadOnlyList<SeasonPropertyData> Properties, IReadOnlyList<SeasonDecisionData> Decisions);
+    int? JournalRows, int? ResetMilliseconds, IReadOnlyList<SeasonPropertyData> Properties, IReadOnlyList<SeasonDecisionData> Decisions)
+{
+    /// <summary>The weeks played, for replaying the season. Running totals, so the client adds nothing.</summary>
+    public IReadOnlyList<SeasonWeekData> Weeks { get; init; } = [];
+}
+/// <summary>A property's running totals at the end of one week of the season.</summary>
+public sealed record SeasonWeekPropertyData(Guid PropertyId, string PropertyName, int SeededLeases, int SimulatedLeases, int WorkOpened, int WorkDone);
+public sealed record SeasonWeekData(int WeekNo, IReadOnlyList<SeasonWeekPropertyData> Properties);
 public sealed record SeasonData(SeasonRunData? Run, IReadOnlyList<SeasonKindData> Kinds, IReadOnlyList<SeasonLeverData> Levers, bool CanRun);
 /// <summary>What every signed-in person is told while a season is held: nothing about any property.</summary>
 /// <summary>When a season was held, so anything made then can be marked.</summary>
