@@ -32,7 +32,7 @@ public class HandoverKnowledgeRulesTests
 
     [Fact]
     public void Common_and_short_words_are_not_matched() =>
-        Assert.Equal(["late", "turns", "c-003"], KnowledgeRules.Words("Why are the late turns at C-003? Late!"));
+        Assert.Equal(new[] { "late", "turns", "c-003" }, KnowledgeRules.Words("Why are the late turns at C-003? Late!"));
 
     [Fact]
     public void Wildcards_in_a_word_are_escaped() => Assert.Equal(@"%50\%\_a%", KnowledgeRules.Like("50%_a"));

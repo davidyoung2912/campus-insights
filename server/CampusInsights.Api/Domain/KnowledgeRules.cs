@@ -59,5 +59,5 @@ public static class KnowledgeRules
     /// How alike an earlier case is (MEM-02): the same starting template counts most, then a shared kind of linked record, then the same property. Nought means not alike.
     /// </summary>
     public static int SeenBefore(bool sameTemplate, bool sharedLinkType, bool sameProperty, int wordsShared) =>
-        sameTemplate || wordsShared >= 2 ? (sameTemplate ? 4 : 0) + Math.Min(wordsShared, 3) + (sharedLinkType ? 1 : 0) + (sameProperty ? 1 : 0) : 0;
+        sameTemplate || wordsShared >= 2 ? (sameTemplate ? 6 : 0) + Math.Min(wordsShared, 3) + (sharedLinkType ? 1 : 0) + (sameProperty ? 1 : 0) : 0;
 }

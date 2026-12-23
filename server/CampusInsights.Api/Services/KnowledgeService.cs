@@ -34,7 +34,7 @@ public sealed class KnowledgeService(IKnowledgeStore store, ICaseStore cases, IT
     {
         var rows = await store.NotesAsync(user.Id, clock.UtcNow, propertyId, dutyCode, playbookCode, noteId, ManagesCompany(have), ct);
         var properties = await cases.PropertiesAsync(user.Id, clock.UtcNow, ct);
-        return new KnowledgeList(rows.Select(r => Data(user, have, r)).ToList(), properties.Select(p => new KnowledgeProperty(p.Id, p.Name)).ToList(),
+        return new KnowledgeList(rows.Select(r => Data(user, have, r)).ToList(), properties.Select(p => new KnowledgeProperty(p.PropertyId, p.Name)).ToList(),
             have.Contains(PermissionCodes.ActionsWrite), ManagesCompany(have));
     }
 
@@ -114,7 +114,7 @@ public sealed class KnowledgeService(IKnowledgeStore store, ICaseStore cases, IT
 
         hits.AddRange((await decisions.ListAsync(user.Id, now, clock.Today, null, ct))
             .Where(d => KnowledgeRules.Score(words, d.Title + " " + d.QuestionText) > 0)
-            .Select(d => new KnowledgeHit("DECISION", d.Id, d.Title, KnowledgeRules.Snippet(words, d.QuestionText), $"/work/decisions/{d.Id:D}", d.NeededByDate)));
+            .Select(d => new KnowledgeHit("DECISION", d.Id, d.Title, KnowledgeRules.Snippet(words, d.QuestionText), $"/work/decision-requests/{d.Id:D}", d.NeededByDate)));
 
         if (have.Contains(PermissionCodes.PortfolioRead))
             hits.AddRange((await announcements.ListAsync(user.Id, now, clock.Today, false, ct))
