@@ -118,7 +118,7 @@ public static class LeasingWorkReviews
             ReviewPage.Series("last", "Last year", "PERCENT", properties.Select(c => (page.Name(c), Acceptance(before.Where(l => l.PropertyCode == c))))),
             ReviewPage.Series("this", "This year", "PERCENT", properties.Select(c => (page.Name(c), Acceptance(now.Where(l => l.PropertyCode == c))))));
 
-        var approved = page.Of("RENEWAL_PRICE").Where(r => r.StatusCode == ReviewStatus.Approved).GroupBy(r => r.SubjectCode!)
+        var approved = page.Of("RENEWAL_PRICE").Where(r => r.SubjectCode is not null && r.StatusCode == ReviewStatus.Approved).GroupBy(r => r.SubjectCode!)
             .ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.Sequence).First().Amount, StringComparer.Ordinal);
         var sentHere = page.Of("RENEWAL_OFFER").Select(r => r.SubjectCode!).ToHashSet(StringComparer.Ordinal);
         var released = page.Of("BED_RELEASE").Select(r => r.SubjectCode!).ToHashSet(StringComparer.Ordinal);

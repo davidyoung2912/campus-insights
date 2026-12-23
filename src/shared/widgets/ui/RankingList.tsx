@@ -11,12 +11,13 @@ import { safeRoute } from '../logic/widgetModel'
 import { AskWinstonButton } from '../../winston/AskWinstonButton'
 import { rowQuestion } from '../../winston/askQuestions'
 import { List, LayoutGrid } from '../../ui/icons'
+import { DigInLink } from '../../datascope/DigInLink'
 
 /** An ordered list with a bar per item, scaled to the largest value. The rank is written as a number, not implied by position alone. */
-export function RankingList({ title, items, headingLevel = 3 }: { title: string; items: readonly RankingItem[]; headingLevel?: 2 | 3 }) {
+export function RankingList({ title, items, headingLevel = 3, metricCode }: { title: string; items: readonly RankingItem[]; headingLevel?: 2 | 3; metricCode?: string }) {
   const top = Math.max(0, ...items.map((i) => (isNumber(i.value) ? Math.abs(i.value) : 0)))
   const Heading = `h${headingLevel}` as 'h2' | 'h3'
-  const { filters } = useWorkspace()
+  const { filters, selection } = useWorkspace()
   const regionName = (route?: string) => {
     const id = route ? propertyIdFromRoute(route) : null
     const p = id ? filters?.properties.find((x) => x.propertyId.toLowerCase() === id) : undefined
@@ -30,6 +31,7 @@ export function RankingList({ title, items, headingLevel = 3 }: { title: string;
     <section className="ranking">
       <div className="chart__head">
         <Heading className="chart__title">{title}</Heading>
+        {metricCode && <DigInLink className="chart__dig" metricCode={metricCode} about={title} place={{ regionId: selection?.regionId, propertyId: selection?.propertyId }} />}
         {canMap && (
           <div className="chart__views" role="group" aria-label={`Show ${title} as`}>
             <button type="button" className="chip" aria-pressed={view === 'list'} onClick={() => setView('list')}><List aria-hidden="true" focusable="false" className="btn__icon" />List</button>

@@ -98,6 +98,49 @@ public class DataScopeSpecTests
     }
 }
 
+public class DataScopeSnapshotTests
+{
+    private static ValidSpec Spec(string[] rows, string[]? columns = null, string measure = "PHYSICAL") =>
+        SpecValidator.Validate(new("OCCUPANCY", null, rows, columns, [measure], null, null, null, null, null), new(2026, 12, 6));
+
+    [Fact]
+    public void A_position_is_the_latest_snapshot_in_each_group_and_never_a_sum_over_time()
+    {
+        var q = QueryCompiler.Compile(Spec(["PROPERTY"], ["MONTH"]));
+        Assert.Contains("MAX(v.SnapshotDate) OVER (PARTITION BY v.PropertyId) AS mall", q.Sql);
+        Assert.Contains("SUM(CASE WHEN x.SnapshotDate = x.mall THEN x.OccupiedBeds END) AS [Occupied]", q.Sql);
+        Assert.Contains("SUM(CASE WHEN x.SnapshotDate = x.m1 THEN x.OccupiedBeds END) AS [Occupied@1]", q.Sql);
+        Assert.Equal("Occupied", QueryCompiler.LatestColumn(q.Keys, [false, true], "Occupied"));
+        Assert.Equal("Occupied@1", QueryCompiler.LatestColumn(q.Keys, [false, false], "Occupied"));
+    }
+
+    [Fact]
+    public void The_finest_time_field_decides_which_snapshot_is_latest()
+    {
+        var q = QueryCompiler.Compile(Spec(["YEAR", "MONTH"]));
+        Assert.Equal("Leased@0", QueryCompiler.LatestColumn(q.Keys, [false, true], "Leased"));
+        Assert.Equal("Leased@1", QueryCompiler.LatestColumn(q.Keys, [false, false], "Leased"));
+    }
+
+    [Fact]
+    public void Months_left_out_of_a_position_are_not_added_into_Other()
+    {
+        var spec = Spec([], ["MONTH"], "RENTABLE");
+        var groups = Enumerable.Range(0, DataScopeLimits.MaxColumns + 3).Select(i => new DateOnly(2024, 1, 1).AddMonths(i).ToString("yyyy-MM"))
+            .Select(m => new GroupRow([m], [m], [false], new Dictionary<string, decimal> { ["Rentable"] = 100 })).ToList();
+        var r = ResultShaper.Shape(spec, groups);
+        Assert.True(r.ColumnsTruncated);
+        Assert.DoesNotContain(r.Columns, c => c.IsOther);
+    }
+
+    [Fact]
+    public void A_position_offers_no_share_of_time_and_no_running_total()
+    {
+        Assert.Equal([DataScopeLens.Rank, DataScopeLens.Index], DataScopeRegistry.Occupancy.Lenses);
+        Assert.Equal([DataScopeLens.Rank, DataScopeLens.Index], DataScopeRegistry.Receivables.Lenses);
+    }
+}
+
 public class DataScopeShaperTests
 {
     private static ValidSpec Spec(int? top = null, string[]? measures = null, string[]? rows = null) =>

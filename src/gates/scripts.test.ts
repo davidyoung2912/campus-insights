@@ -1,4 +1,6 @@
 // Guard: the load test statistics and the secret scan patterns behave as documented. The scripts are plain Node modules under scripts/, imported by path so the tests need no types for them.
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 interface Stats {
@@ -88,5 +90,21 @@ describe('secret scan patterns', () => {
   it('never returns the matched text', async () => {
     const { scanText } = await secrets()
     expect(JSON.stringify(scanText(ant))).not.toContain('a1B2c3D4')
+  })
+})
+
+const filesUnder = (dir: string, ext: string): string[] =>
+  readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? filesUnder(join(dir, e.name), ext) : e.name.endsWith(ext) ? [join(dir, e.name)] : []))
+
+// The API's SQL is only run against a real database by hand, so a name that no script creates is caught here.
+describe('the SQL in the API', () => {
+  it('reads and writes only tables, views and functions that the database scripts create', () => {
+    const scripts = filesUnder('db', '.sql').map((f) => readFileSync(f, 'utf8')).join('\n')
+    const made = new Set([...scripts.matchAll(/CREATE\s+(?:OR\s+ALTER\s+)?(?:TABLE|VIEW|FUNCTION|PROCEDURE)\s+((?:ref|stg|dw|sem|app|ops|audit|comm|mycroft|cdcsim|slacksim)\.\w+)/gi)].map((m) => m[1]!.toLowerCase()))
+    const missing = filesUnder('server/CampusInsights.Api', '.cs')
+      .filter((f) => !/[\\/](bin|obj)[\\/]/.test(f))
+      .flatMap((f) => [...readFileSync(f, 'utf8').matchAll(/\b(?:FROM|JOIN|INTO|UPDATE|APPLY|MERGE)\s+((?:ref|stg|dw|sem|app|ops|audit|comm|mycroft|cdcsim|slacksim)\.\w+)/g)].map((m) => ({ file: f, name: m[1]!.toLowerCase() })))
+      .filter((x) => !made.has(x.name))
+    expect(missing).toEqual([])
   })
 })

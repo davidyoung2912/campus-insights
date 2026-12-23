@@ -2654,6 +2654,103 @@ JOIN dw.DimLeadSource s ON s.LeadSourceKey=pr.LeadSourceKey
 JOIN dw.DimDate d ON d.DateKey=pr.FirstInquiryDateKey
 WHERE d.DateValue<=@AsOfDate;
 GO
+/* DataScope DS4a. Same rules as the datasets above: scope is inside, nothing is past the as-of date, no internal key or person is projected. */
+CREATE OR ALTER FUNCTION sem.fnDsTurns(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       fp.FloorPlanName,CASE WHEN x.ReadyDate IS NOT NULL THEN N'READY' WHEN t.TurnStatusCode=N'READY' THEN N'IN_PROGRESS' ELSE t.TurnStatusCode END StatusCode,
+       sd.DateValue StartedDate,x.ReadyDate,md.DateValue MoveOutDate,cu.CurrencyCode,
+       CASE WHEN x.ReadyDate IS NOT NULL THEN 1 ELSE 0 END IsReady,
+       CASE WHEN x.ReadyDate IS NULL THEN 1 ELSE 0 END IsOpen,
+       DATEDIFF(DAY,sd.DateValue,x.ReadyDate) CycleDays,
+       CASE WHEN x.ReadyDate<=t.RequiredReadyDate THEN 1 ELSE 0 END IsOnTime,
+       CASE WHEN x.ReadyDate IS NOT NULL THEN t.TurnCost ELSE 0 END ReadyCost
+FROM dw.FactUnitTurn t
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=t.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=t.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+JOIN ref.Currency cu ON cu.CurrencyId=p.CurrencyId
+JOIN dw.DimUnit u ON u.UnitKey=t.UnitKey
+JOIN dw.DimFloorPlan fp ON fp.FloorPlanKey=u.FloorPlanKey
+JOIN dw.DimDate sd ON sd.DateKey=t.TurnStartDateKey
+JOIN dw.DimDate md ON md.DateKey=t.MoveOutDateKey
+LEFT JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey
+CROSS APPLY(SELECT CASE WHEN rd.DateValue<=@AsOfDate THEN rd.DateValue END ReadyDate) x
+WHERE sd.DateValue<=@AsOfDate;
+GO
+CREATE OR ALTER FUNCTION sem.fnDsOccupancy(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       d.DateValue SnapshotDate,s.TotalBedCapacity,s.RentableBeds,s.OfflineBeds,s.PhysicalOccupiedBeds OccupiedBeds,s.LeasedBeds,s.RentableBeds-s.LeasedBeds AvailableBeds
+FROM dw.FactPropertyOperatingSnapshot s
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=s.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey
+WHERE s.AcademicTermKey IS NULL AND d.DateValue<=@AsOfDate;
+GO
+CREATE OR ALTER FUNCTION sem.fnDsLeases(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       lt.LeaseTypeCode,lt.LeaseTypeName,term.TermTypeCode,CASE WHEN l.IsRenewal=1 THEN N'RENEWAL' ELSE N'NEW' END RenewalCode,
+       ex.DateValue ExecutedDate,sd.DateValue StartDate,cu.CurrencyCode,CAST(l.AllocatedBedCount AS INT) Beds,CAST(l.IsRenewal AS INT) IsRenewal,
+       l.ContractualMonthlyRent MonthlyRent,l.TotalConcessionAmount ConcessionAmount
+FROM dw.FactLeaseAgreement l
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=l.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=l.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+JOIN ref.Currency cu ON cu.CurrencyId=p.CurrencyId
+JOIN dw.DimLeaseType lt ON lt.LeaseTypeKey=l.LeaseTypeKey
+JOIN dw.DimAcademicTerm term ON term.AcademicTermKey=l.AcademicTermKey
+JOIN dw.DimDate ex ON ex.DateKey=l.ExecutedDateKey
+JOIN dw.DimDate sd ON sd.DateKey=l.LeaseStartDateKey
+WHERE l.LeaseStatusCode NOT IN(N'CANCELLED',N'OFFERED') AND ex.DateValue<=@AsOfDate;
+GO
+CREATE OR ALTER FUNCTION sem.fnDsReceivables(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       d.DateValue SnapshotDate,s.AgingBucketCode,cu.CurrencyCode,s.OpenBalance,s.PastDueBalance,
+       CASE WHEN s.AgingBucketCode IN(N'31_60',N'61_90',N'90_PLUS') THEN s.OpenBalance ELSE 0 END DelinquentBalance
+FROM dw.FactReceivableSnapshot s
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=s.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+JOIN ref.Currency cu ON cu.CurrencyId=s.CurrencyId
+JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey
+WHERE d.DateValue<=@AsOfDate;
+GO
+CREATE OR ALTER FUNCTION sem.fnDsMarketing(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+WITH f AS(
+ SELECT s.PropertyKey,s.LeadSourceKey,d.DateValue ActivityDate,s.SpendAmount Spend,0 Prospects,0 Applications,0 Leases
+ FROM dw.FactMarketingSpend s JOIN dw.DimDate d ON d.DateKey=s.SpendDateKey JOIN ref.Currency sc ON sc.CurrencyId=s.CurrencyId AND sc.CurrencyCode=N'USD'
+ UNION ALL
+ SELECT x.PropertyKey,x.LeadSourceKey,d.DateValue,0,1,0,0
+ FROM dw.FactProspect x JOIN dw.DimDate d ON d.DateKey=x.FirstInquiryDateKey
+ UNION ALL
+ SELECT ap.PropertyKey,x.LeadSourceKey,d.DateValue,0,0,1,
+        CASE WHEN EXISTS(SELECT 1 FROM dw.FactApplicationStageEvent se JOIN dw.DimLeaseStage st ON st.LeaseStageKey=se.LeaseStageKey JOIN dw.DimDate sd ON sd.DateKey=se.EventDateKey
+                         WHERE se.ApplicationKey=ap.ApplicationKey AND st.StageCode=N'EXECUTED' AND se.OutcomeCode=N'EXECUTED' AND sd.DateValue<=@AsOfDate) THEN 1 ELSE 0 END
+ FROM dw.FactApplication ap JOIN dw.FactProspect x ON x.ProspectKey=ap.ProspectKey JOIN dw.DimDate d ON d.DateKey=ap.CreatedDateKey)
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       ls.LeadSourceCode,ls.LeadSourceName,ls.ChannelGroupCode,f.ActivityDate,N'USD' CurrencyCode,f.Spend,f.Prospects,f.Applications,f.Leases
+FROM f
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=f.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=f.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+JOIN dw.DimLeadSource ls ON ls.LeadSourceKey=f.LeadSourceKey
+WHERE f.ActivityDate<=@AsOfDate;
+GO
 /* R3: the turn board, work order triage and equipment. Triage is an overlay: the work order fact is never changed by the API. */
 IF OBJECT_ID(N'app.WorkOrderTriage',N'U') IS NULL CREATE TABLE app.WorkOrderTriage(
  WorkOrderKey BIGINT NOT NULL, PriorityCode NVARCHAR(20) NOT NULL, StatusCode NVARCHAR(30) NOT NULL, VendorKey BIGINT NULL,

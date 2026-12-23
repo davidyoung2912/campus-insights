@@ -8,11 +8,13 @@ import { linkedIndex, sameLabel } from '../logic/chartLink'
 import { useChartLink } from './ChartLinkContext'
 import { useChartPick } from './ChartPickContext'
 import { ChartMenu } from './ChartMenu'
+import { monthRange } from '../../datascope/digIn'
+import { useDigIn } from '../../datascope/useDigIn'
 import { ChartDepth } from './ChartDepth'
 import { ChartFindings } from './ChartFindings'
 import { ChartRecommendations } from './ChartRecommendations'
 import { Dialog } from '../../ui/Dialog'
-import { ChartColumn, CalendarRange, History, Funnel as FunnelIcon, ChartLine, ChartArea, ChartColumnStacked, Layers, ChartBar, ChartPie, Grid3x3, LayoutDashboard, Workflow, ChartScatter, Target, TrendingUp, LayoutGrid, Radar, CalendarDays, type LucideIcon, SlidersHorizontal, ArrowLeftRight, Columns2, CalendarCheck, Minus, MapPin, DoorOpen, ListOrdered, CalendarClock, Building2, Gauge } from '../../ui/icons'
+import { ChartColumn, CalendarRange, History, Funnel as FunnelIcon, ChartLine, ChartArea, ChartColumnStacked, Layers, ChartBar, ChartPie, Grid3x3, LayoutDashboard, Workflow, ChartScatter, Target, TrendingUp, LayoutGrid, Radar, CalendarDays, type LucideIcon, SlidersHorizontal, ArrowLeftRight, Columns2, CalendarCheck, Minus, MapPin, DoorOpen, ListOrdered, CalendarClock, Building2, Gauge, Compass } from '../../ui/icons'
 import { useFlat } from '../../visual/ui/useFlat'
 import '../../../styles/visuals.css'
 import { ChartFilterBar } from './ChartFilterBar'
@@ -141,6 +143,9 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
   // Comments belong to one property's chart: a portfolio figure depends on who is looking, so it takes none.
   const propertyId = propertyIdFromRoute(pathname) ?? selection?.propertyId
   const chartKey = chartId ?? chart.title
+  const digIn = useDigIn()
+  const place = { regionId: selection?.regionId, propertyId: propertyId ?? undefined }
+  const dig = digIn(chart.metricCode, place)
   const marked = useQuery({ queryKey: ['thread-marks', propertyId], queryFn: ({ signal }) => listThreadMarks(propertyId!, signal), enabled: !!propertyId && !!filters })
   const notes = notesFor(chartKey, marked.data?.data ?? [])
   return (
@@ -150,7 +155,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
         <Heading id={`${id}-t`} className="chart__title">{chart.title}</Heading>
         <ChartDepth metricCode={chart.metricCode} />
         {!empty && <button type="button" className="chip" aria-pressed={flat} onClick={toggleFlat}><Layers aria-hidden="true" focusable="false" className="btn__icon" />Flat view</button>}
-        {!empty && <ChartMenu title={chart.title} figure={figureRef} series={series} table={table} onExpand={expanded ? undefined : () => setFull(true)} />}
+        {!empty && <ChartMenu title={chart.title} figure={figureRef} series={series} table={table} digIn={dig} onExpand={expanded ? undefined : () => setFull(true)} />}
       </div>
       {full && <Dialog title={chart.title} subtext="The same chart, larger. Press Escape to close." icon={ChartColumn} onClose={() => setFull(false)}><ChartWidget chart={chart} headingLevel={3} asOfUtc={asOfUtc} expanded /></Dialog>}
       {chart.description && <p className="muted">{chart.description}</p>}
@@ -198,16 +203,24 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
             : kind === 'RADAR' ? <Suspense fallback={<ChartFallback />}><RadarChart series={series} unit={unit} marks={marks} /></Suspense>
             : kind === 'CALENDAR' ? <Suspense fallback={<ChartFallback />}><CalendarChart series={series[0]} marks={marks} /></Suspense>
             : kind === 'HEATMAP' ? <Heat series={series} marks={marks} />
-            : <Plot kind={kind as PlotKind} series={series} hidden={hidden} marks={marks} hint={panel('Point at, tap or arrow through the chart to read a value.')} asOf={asOfUtc ? formatDate(asOfUtc) : undefined} unit={unit} yLabel={chart.yAxisLabel} xLabel={chart.xAxisLabel} onBrush={zooms.length > 0 ? (a, b) => { const r = brushRange(range, a, b, fullLength); if (r) setRange(r) } : undefined} />}
+            : <Plot kind={kind as PlotKind} series={series} hidden={hidden} marks={marks} hint={panel('Point at, tap or arrow through the chart to read a value.')} asOf={asOfUtc ? formatDate(asOfUtc) : undefined} unit={unit} yLabel={chart.yAxisLabel} xLabel={chart.xAxisLabel} digMonth={dig ? (month) => (monthRange(month) ? digIn(chart.metricCode, { ...place, month }) : null) : undefined} onBrush={zooms.length > 0 ? (a, b) => { const r = brushRange(range, a, b, fullLength); if (r) setRange(r) } : undefined} />}
           {!PLOT_KINDS.includes(kind) && insights.length > 0 && <div className="chart__readout chart__readout--insight">{panel()}</div>}
           {drill.length > 0 && (
-            <nav className="chart__drill" aria-label={`Open detail for ${chart.title}`}>
-              <span className="muted">Open a property, or filter this page to it:</span>
-              <ul>{drill.map((d) => {
+            <details className="chart__drill">
+              <summary><Building2 aria-hidden="true" focusable="false" className="btn__icon" />Properties in this chart ({drill.length})</summary>
+              <ul aria-label={`Properties in ${chart.title}`}>{drill.map((d) => {
                 const f = focus(d.route)
-                return <li key={d.route} className="chart__drill-item"><Link to={d.route} className="chart__drill-link">{d.label}</Link>{f && <button type="button" className="chart__drill-filter" onClick={f}><FunnelIcon aria-hidden="true" focusable="false" className="btn__icon" />Filter<span className="visually-hidden"> page to {d.label}</span></button>}</li>
+                const id = propertyIdFromRoute(d.route)
+                const there = id ? digIn(chart.metricCode, { propertyId: id }) : null
+                return (
+                  <li key={d.route} className="chart__drill-item">
+                    <Link to={d.route} className="chart__drill-link">{d.label}</Link>
+                    {f && <button type="button" className="chart__drill-act" onClick={f} title="Filter this page"><FunnelIcon aria-hidden="true" focusable="false" /><span className="visually-hidden">Filter page to {d.label}</span></button>}
+                    {there && <Link to={there} className="chart__drill-act" title="Dig in"><Compass aria-hidden="true" focusable="false" /><span className="visually-hidden">Dig in to {d.label}</span></Link>}
+                  </li>
+                )
               })}</ul>
-            </nav>
+            </details>
           )}
           {propertyId && filters && <ChartNotes title={chart.title} chartKey={chartKey} propertyId={propertyId} series={series} notes={notes} />}
           <ChartFindings metricCode={chart.metricCode} />
@@ -223,7 +236,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
   )
 }
 
-function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, marks, hint }: { marks: readonly Mark[]; hint: ReactNode; onBrush?: (from: number, to: number) => void; kind: PlotKind; series: ChartSeriesInput[]; hidden: ReadonlySet<string>; asOf?: string; unit: string; yLabel?: string; xLabel?: string }) {
+function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, marks, hint, digMonth }: { digMonth?: (month: string) => string | null; marks: readonly Mark[]; hint: ReactNode; onBrush?: (from: number, to: number) => void; kind: PlotKind; series: ChartSeriesInput[]; hidden: ReadonlySet<string>; asOf?: string; unit: string; yLabel?: string; xLabel?: string }) {
   const cats = categories(all)
   const series = all.filter((s) => !hidden.has(s.id))
   const gid = useId().replace(/:/g, '')
@@ -384,6 +397,7 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
           <ul>{readout.rows.map((r) => <li key={r.seriesId}><span>{r.name}</span> <strong>{r.value}</strong>{r.target && <span className="muted"> target {r.target}</span>}{r.delta && <span className="chart__delta"> {r.delta} from {readout.compareTitle}</span>}</li>)}</ul>
           {readout.asOf && <span className="muted">As of {readout.asOf}</span>}
           {pinned !== null && <span className="muted"> Kept. Tap the same point to clear.</span>}
+          {pinned !== null && digMonth?.(String(cats[pinned])) && <Link className="chart__dig" to={digMonth(String(cats[pinned]))!}><Compass aria-hidden="true" focusable="false" className="btn__icon" />Dig in to {labels[pinned]}</Link>}
         </>
       ) : hint}
     </div>

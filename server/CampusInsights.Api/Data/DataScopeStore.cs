@@ -47,7 +47,11 @@ public sealed class DapperDataScopeStore(IDbConnectionFactory db) : IDataScopeSt
             labels[i] = row[$"l{i}"] as string;
             rolled[i] = Convert.ToInt32(row[$"g{i}"], CultureInfo.InvariantCulture) == 1;
         }
-        var parts = query.Parts.ToDictionary(p => p, p => row[p] is { } v and not DBNull ? Convert.ToDecimal(v, CultureInfo.InvariantCulture) : 0, StringComparer.Ordinal);
+        var parts = query.Parts.ToDictionary(p => p, p =>
+        {
+            var column = query.Spec.Dataset.Snapshot ? QueryCompiler.LatestColumn(query.Keys, rolled, p) : p;
+            return row[column] is { } v and not DBNull ? Convert.ToDecimal(v, CultureInfo.InvariantCulture) : 0;
+        }, StringComparer.Ordinal);
         var min = query.Money ? row[QueryCompiler.CurrencyMin] as string : null;
         var max = query.Money ? row[QueryCompiler.CurrencyMax] as string : null;
         // NULL on the budget or forecast side means there is no line there, so the part is left out rather than read as 0.

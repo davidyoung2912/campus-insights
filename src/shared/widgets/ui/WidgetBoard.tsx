@@ -20,6 +20,7 @@ import { Scorecard } from './Scorecard'
 import { WaterfallChart } from './WaterfallChart'
 import { WidgetBoundary } from './WidgetBoundary'
 import { WidgetFrame } from './WidgetFrame'
+import { DIG_RANKINGS } from '../../datascope/digIn'
 
 /** One tile: the widget and the state of the page it came from, so each keeps its own trust status and as-of time. */
 export interface BoardCell {
@@ -53,7 +54,7 @@ function body(kind: WidgetKind, w: Widget, now: number, asOfUtc?: string, scorec
     }
     case 'exceptions': return <ExceptionList title={w.title} items={(w.items ?? []) as unknown as ExceptionSummary[]} now={now} />
     case 'actions': return <ActionQueue title={w.title} items={(w.items ?? []) as unknown as ActionSummary[]} />
-    case 'ranking': return <RankingList title={w.title} items={toRankingItems((w.items ?? []) as Record<string, unknown>[])} />
+    case 'ranking': return <RankingList title={w.title} metricCode={DIG_RANKINGS[w.key]} items={toRankingItems((w.items ?? []) as Record<string, unknown>[])} />
     case 'narrative': return <section><h3 className="chart__title">{w.title}</h3><p>{w.text}</p></section>
   }
 }

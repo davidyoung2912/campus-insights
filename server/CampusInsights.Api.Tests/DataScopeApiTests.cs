@@ -48,12 +48,16 @@ public class DataScopeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task The_catalogue_and_queries_follow_permissions()
     {
         var catalogue = (await Json(await (await As("demo.analyst")).GetAsync("/api/v1/datascope/datasets"))).GetProperty("data");
-        Assert.Equal(["WORK", "RESULTS", "FUNNEL"], catalogue.GetProperty("datasets").EnumerateArray().Select(d => d.GetProperty("code").GetString()));
+        Assert.Equal(["WORK", "RESULTS", "FUNNEL", "TURNS", "OCCUPANCY", "LEASES", "RECEIVABLES", "MARKETING"], catalogue.GetProperty("datasets").EnumerateArray().Select(d => d.GetProperty("code").GetString()));
 
-        // Marketing holds DATASCOPE.USE and reads leasing only: the funnel and nothing else, and a direct query of another is refused.
+        // Marketing holds DATASCOPE.USE and reads leasing only: no work, money or receivables, and a direct query of one is refused.
         var marketing = await As("demo.marketing");
         var theirs = (await Json(await marketing.GetAsync("/api/v1/datascope/datasets"))).GetProperty("data").GetProperty("datasets").EnumerateArray();
-        Assert.Equal("FUNNEL", Assert.Single(theirs).GetProperty("code").GetString());
+        var codes = theirs.Select(d => d.GetProperty("code").GetString()).ToList();
+        Assert.Contains("FUNNEL", codes);
+        Assert.DoesNotContain("WORK", codes);
+        Assert.DoesNotContain("RESULTS", codes);
+        Assert.DoesNotContain("RECEIVABLES", codes);
         Assert.Equal(HttpStatusCode.Forbidden, (await marketing.PostAsJsonAsync(Query, Spec())).StatusCode);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await (await As("demo.investor")).GetAsync("/api/v1/datascope/datasets")).StatusCode);
@@ -64,7 +68,8 @@ public class DataScopeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task Money_figures_need_the_finance_permission()
     {
         var facilities = await As("demo.facilities");
-        var dataset = Assert.Single((await Json(await facilities.GetAsync("/api/v1/datascope/datasets"))).GetProperty("data").GetProperty("datasets").EnumerateArray());
+        var dataset = Assert.Single((await Json(await facilities.GetAsync("/api/v1/datascope/datasets"))).GetProperty("data").GetProperty("datasets").EnumerateArray(),
+            d => d.GetProperty("code").GetString() == "WORK");
         Assert.DoesNotContain(dataset.GetProperty("measures").EnumerateArray(), m => m.GetProperty("unit").GetString() == "CURRENCY");
         foreach (var measure in new[] { "COST", "COST_PER_ORDER" })
             Assert.Equal(HttpStatusCode.Forbidden, (await facilities.PostAsJsonAsync(Query, new { dataset = "WORK", rows = new[] { "VENDOR" }, measures = new[] { measure } })).StatusCode);

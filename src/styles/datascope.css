@@ -1,4 +1,5 @@
 /* DataScope (docs/datascope-plan.md): the shelf beside the answer from 1024px, a sheet below that. Theme tokens only. */
+.ds-starters { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .page.ds-page { max-width: 90rem; }
 .ds { display: grid; gap: var(--space-4); align-items: start; }
 .ds__main { display: grid; gap: var(--space-4); min-width: 0; }

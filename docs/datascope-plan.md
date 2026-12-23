@@ -4,7 +4,7 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS2 is built, on `main`, and **stops for your review**. The web checks pass; it needs your SQL and `dotnet` run (below). Next is DS3 (Dig in from anywhere, and the starter gallery). The security review of the query path is done (below); DS2's new reads have had no separate review.
+**Resume here (23 December 2026):** DS4a is built and awaits your SQL and `dotnet` run (below); the same run covers DS2's SQL and the renewals desk fix. Next is **DS4b** (drill-through), then DS4c (added data). DS2 still awaits your review; its new reads have had no separate security review, and neither have DS4a's.
 
 ## Status
 
@@ -14,7 +14,7 @@ Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0
 | DS0D | Extended seed: variety, history and planted stories | SQL | Built ahead of DS0, not yet run |
 | DS1 | Workbench: field shelf, live pivot, views, phone layout | `dotnet` | Done: web checks pass; builds and tests pass |
 | DS2 | Signature moves: Explain this number, Trail, X-ray, Ties out. **Stops for your review** | `dotnet`, SQL | Built; web checks pass; awaiting your SQL and `dotnet` run |
-| DS3 | Dig in from anywhere, and the starter gallery | `dotnet` | Proposed |
+| DS3 | Dig in from anywhere, and the starter gallery | None | Built; web checks pass |
 | DS4 | Datasets for the Insights showcase | `dotnet`, SQL | Proposed |
 | DS5 | Methods: compare, trend and pace, bridge, contribution, funnel | `dotnet` | Proposed |
 | DS6 | Methods: cohort, distribution, relationship and sets | `dotnet`, SQL | Proposed |
@@ -38,6 +38,27 @@ Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0
 | Expanded list parameters of one filter could collide with another filter's name | Low | Parameters named `f0_`, `f1_` |
 
 Left as they are: refused requests are not written to the audit log (as elsewhere in the API); a query is bounded by the 30 second timeout and the general per-user rate limit, with no limit of its own. Not tested against SQL Server or a running API by the reviewer.
+
+**DS4 in three parts** (started 23 December 2026; one commit each if asked, stop after DS4c):
+
+| Part | Build | You run | Status |
+| --- | --- | --- | --- |
+| DS4a | Datasets on existing data: unit turns, occupancy, leases, receivables, marketing. Snapshot figures take the last date in each group, never a sum | `dotnet`, SQL (`01-schema.sql`, `02-verify.sql`) | In progress |
+| DS4b | Drill-through: `POST /datascope/drillthrough`, records behind a figure with record-page links, X-ray | `dotnet` | Not started |
+| DS4c | Added data: turn delay reasons and stages, repeat visits, tour format and outcome | `dotnet`, SQL, reseed | Not started |
+
+**DS4a as built.** Registry 1.2. Unit turns (`OPERATIONS.READ`), occupancy (`PORTFOLIO.READ`), leases and renewals (`LEASING.READ`; rent and concessions also `FINANCE.READ`), receivables (`FINANCE.READ`), marketing spend (`LEASING.READ`, as its page is). Dig in now covers turns (MNT-006 to 008), occupancy (OCC-002 to 005, 007), receivables (REV-007, 010) and marketing (MKT-001 to 005). Five more starter questions. Choices: leases exclude cancelled and offered ones and are not the pace-snapshot LEA-006; marketing is USD only; none of the five is tied out. No OpenAPI change (the catalogue's shape is the same). Run list: `db/01-schema.sql`, `db/02-verify.sql`, `dotnet build`, `dotnet test`. Not tried against SQL Server.
+
+**DS3 as built.** `shared/datascope/` turns a metric code into a DataScope address using the dataset catalogue, so it offers only measures the person may see. "Dig in" is on KPI cards, the chart menu, a chart's property links, a kept month on a line or column chart, and the NOI margin ranking. "Questions" on the DataScope screen lists eight ready analyses; "Why did operating expense differ from budget?" also opens Explain. Gate `gates/dataScope.test.ts`. Changes from the plan:
+
+| Item | As built |
+| --- | --- |
+| Server | No change, so no `dotnet` run |
+| Figures covered | Only those tied to a registry metric code: work orders (MNT-001 to 004), revenue, expense, NOI and margin (FIN-001 to 004), prospects (LEA-001) |
+| Period | A card carries its place but not its period: the analysis opens on the last 12 months (all open work for the two backlog figures), so its total can differ from the card's. A kept month on a chart does carry |
+| Place | Property, else region, from the figure's link or the context bar. Market and campus are not in the context bar |
+| Rankings | One (NOI margin by property); the others list figures no dataset holds yet |
+| Gallery | A "Questions" dialog, not a separate DataScope home, so the screen still opens on an answer |
 
 **DS2 run list:** `db/01-schema.sql` (adds `sem.fnDsResults`, `fnDsBeds`, `fnDsFunnel`), then `db/02-verify.sql` (three new `Ds…` checks); then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. No seed change.
 

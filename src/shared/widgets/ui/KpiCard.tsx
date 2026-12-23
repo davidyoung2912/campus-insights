@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { AskFigureButton } from '../../ask/AskFigure'
+import { DigInLink } from '../../datascope/DigInLink'
 import { useOptionalWorkspace } from '../../workspace/useWorkspace'
 import { ArrowDown, ArrowRight, ArrowUp, Minus } from '../../ui/icons'
 import { changeDisplay, severityDisplay } from '../logic/favourability'
@@ -8,6 +9,7 @@ import { kpiBullet } from '../logic/kpiBullet'
 import { formatValue, formatVariance, isNumber, NOT_AVAILABLE } from '../logic/format'
 import { trustForCertification } from '../logic/trust'
 import { safeRoute } from '../logic/widgetModel'
+import { propertyIdFromRoute } from '../logic/chart'
 import type { KpiCardData } from '../../api/types'
 import { AskWinstonButton } from '../../winston/AskWinstonButton'
 import { definitionQuestion } from '../../winston/askQuestions'
@@ -79,6 +81,7 @@ export function KpiCard({ card, now }: { card: KpiCardData; now: number }) {
         {sev && <span className={`badge badge--${sev.tone}`}>{sev.label}</span>}
         <AskWinstonButton question={definitionQuestion(card.title, m.code)} about={card.title} label="Explain" />
         {workspace && propertyId && /^[A-Z]{2,4}-\d{3}$/.test(m.code) && <AskFigureButton anchor={{ propertyId, anchorKind: 'METRIC', anchorCode: m.code, label: card.title }} />}
+        {workspace && hasValue && <DigInLink className="kpi__dig" metricCode={m.code} about={card.title} place={{ regionId: workspace.selection?.regionId, propertyId: propertyIdFromRoute(route ?? '') ?? propertyId }} />}
         {route && <Link className="kpi__link" to={route}>Details</Link>}
       </div>
     </article>

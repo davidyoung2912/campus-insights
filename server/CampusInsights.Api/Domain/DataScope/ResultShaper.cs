@@ -136,6 +136,8 @@ public static class ResultShaper
         var kept = chronological ? ordered.TakeLast(keep).ToList() : ordered.Take(keep).ToList();
         var folded = ordered.Select(c => c.Id).Except(kept.Select(c => c.Id)).ToList();
         Fold(root, folded);
+        // Positions at different times cannot be added up, so the columns left out of a snapshot by time are only left out.
+        if (spec.Dataset.Snapshot && spec.Columns.Any(d => d.Kind == DimensionKind.Time)) return (kept, true);
         kept.Add((OtherKey, [new Member(OtherKey, "Other")]));
         return (kept, true);
 
@@ -183,7 +185,7 @@ public static class ResultShaper
             }
             root.Children.Remove(m.Member!.Key);
         }
-        root.Children[OtherKey] = other;
+        if (!(spec.Dataset.Snapshot && spec.Rows[0].Kind == DimensionKind.Time)) root.Children[OtherKey] = other;
         // Top is what the person asked for; only the row limit counts as truncation.
         return truncated;
     }

@@ -21,6 +21,22 @@ public static class QueryCompiler
     public const string CurrencyMax = "CurrencyMax";
     public const string ComparePrefix = "cmp_";
     private const string Amount = "{amount}";
+    /// <summary>In a snapshot part: the row is of the latest snapshot of its property within the group.</summary>
+    public const string Latest = "{latest}";
+
+    /// <summary>
+    /// The result column of a snapshot part for one group. "Latest" depends on which time fields the group keeps, so each is summed once over the whole period
+    /// (the part's own name) and once within each time field (<c>part@i</c>); the finest time field not rolled up decides.
+    /// </summary>
+    public static string LatestColumn(IReadOnlyList<DimensionDef> keys, IReadOnlyList<bool> rolled, string part)
+    {
+        var finest = -1;
+        for (var i = 0; i < keys.Count; i++)
+            if (keys[i].Kind == DimensionKind.Time && !rolled[i] && (finest < 0 || Fineness(keys[i]) > Fineness(keys[finest]))) finest = i;
+        return finest < 0 ? part : $"{part}@{finest}";
+
+        static int Fineness(DimensionDef d) => d.Code == "MONTH" ? 3 : d.Code == "QUARTER" ? 2 : 1;
+    }
 
     public static CompiledQuery Compile(ValidSpec spec) => Build(spec, spec.From, spec.To, 0, 0);
 
@@ -39,8 +55,12 @@ public static class QueryCompiler
         var compareParts = spec.Compare is DataScopeLens.Budget or DataScopeLens.Forecast ? parts : [];
         var money = dataset.CurrencyColumn is not null && spec.Measures.Any(m => m.Unit == DataScopeRegistry.Currency);
 
-        var columns = parts.Select(p => $"{Part(dataset, p, DataScopeLens.Actual)} AS [{p}]")
-            .Concat(compareParts.Select(p => $"{Part(dataset, p, spec.Compare!)} AS [{ComparePrefix}{p}]")).ToList();
+        var timeKeys = dataset.Snapshot ? Enumerable.Range(0, keys.Count).Where(i => keys[i].Kind == DimensionKind.Time).ToList() : [];
+        var columns = dataset.Snapshot
+            ? parts.SelectMany(p => timeKeys.Select(i => $"{dataset.Parts[p].Replace(Latest, $"x.{dataset.DateColumns[spec.Basis]} = x.m{i}")} AS [{p}@{i}]")
+                .Prepend($"{dataset.Parts[p].Replace(Latest, $"x.{dataset.DateColumns[spec.Basis]} = x.mall")} AS [{p}]")).ToList()
+            : parts.Select(p => $"{Part(dataset, p, DataScopeLens.Actual)} AS [{p}]")
+                .Concat(compareParts.Select(p => $"{Part(dataset, p, spec.Compare!)} AS [{ComparePrefix}{p}]")).ToList();
         if (money) columns.Add($"MIN(x.{dataset.CurrencyColumn}) AS {CurrencyMin}, MAX(x.{dataset.CurrencyColumn}) AS {CurrencyMax}");
 
         var sets = new List<IReadOnlyList<int>>();
@@ -98,6 +118,13 @@ public static class QueryCompiler
         sql.Append("\nFROM (\n  SELECT v.*");
         for (var i = 0; i < keys.Count; i++)
             sql.Append($", {Fragment(keys[i].KeySql)} AS k{i}, {Fragment(keys[i].LabelSql)} AS l{i}");
+        if (dataset.Snapshot)
+        {
+            // Read after the WHERE, so it is the latest of the rows asked for.
+            sql.Append($", MAX(v.{date}) OVER (PARTITION BY v.PropertyId) AS mall");
+            for (var i = 0; i < keys.Count; i++)
+                if (keys[i].Kind == DimensionKind.Time) sql.Append($", MAX(v.{date}) OVER (PARTITION BY v.PropertyId, {Fragment(keys[i].KeySql)}) AS m{i}");
+        }
         sql.Append($"\n  FROM {dataset.FromSql} v\n  WHERE v.{date} BETWEEN @from AND @to");
 
         for (var i = 0; i < filters.Count; i++)

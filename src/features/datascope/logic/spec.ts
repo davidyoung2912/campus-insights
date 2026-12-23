@@ -68,11 +68,22 @@ export function carry(a: Analysis, to: Dataset): { analysis: Analysis; carried: 
   return { analysis: { ...defaultAnalysis(to), filters, from: a.from, to: a.to }, carried: filters.map((f) => f.dimension) }
 }
 
+const OPENS_ON: Readonly<Record<string, { row: string; measures: string[] }>> = {
+  WORK: { row: 'CATEGORY', measures: ['ORDERS', 'COST', 'DAYS'] },
+  RESULTS: { row: 'PROPERTY', measures: ['NOI', 'REVENUE', 'EXPENSE'] },
+  FUNNEL: { row: 'SOURCE', measures: ['PROSPECTS', 'LEASED', 'LEASE_RATE'] },
+  TURNS: { row: 'PROPERTY', measures: ['TURNS', 'DAYS', 'ON_TIME'] },
+  OCCUPANCY: { row: 'PROPERTY', measures: ['PHYSICAL', 'RENTABLE', 'AVAILABLE'] },
+  LEASES: { row: 'PROPERTY', measures: ['LEASES', 'BEDS', 'RENT_PER_BED'] },
+  RECEIVABLES: { row: 'PROPERTY', measures: ['BALANCE', 'PAST_DUE', 'DELINQUENT_RATE'] },
+  MARKETING: { row: 'SOURCE', measures: ['SPEND', 'COST_PER_LEAD', 'COST_PER_LEASE'] },
+}
+
 /** What the screen opens on: a question with an answer, not an empty grid. */
 export function defaultAnalysis(d: Dataset): Analysis {
   const has = (code: string) => d.dimensions.some((x) => x.code === code)
-  const preferred = ['ORDERS', 'COST', 'DAYS', 'NOI', 'REVENUE', 'EXPENSE', 'PROSPECTS', 'LEASED', 'LEASE_RATE'].filter((c) => d.measures.some((m) => m.code === c))
-  const first = d.code === 'RESULTS' ? 'PROPERTY' : d.code === 'FUNNEL' ? 'SOURCE' : 'CATEGORY'
+  const preferred = (OPENS_ON[d.code]?.measures ?? []).filter((c) => d.measures.some((m) => m.code === c))
+  const first = OPENS_ON[d.code]?.row ?? 'PROPERTY'
   return {
     dataset: d.code,
     rows: has(first) ? [first] : d.dimensions.slice(0, 1).map((x) => x.code),

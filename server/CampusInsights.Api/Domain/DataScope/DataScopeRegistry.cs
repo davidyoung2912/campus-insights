@@ -28,6 +28,9 @@ public sealed record DatasetDef(string Code, string Label, string Description, s
     IReadOnlyDictionary<string, string> DateColumns, string DefaultBasis,
     IReadOnlyList<DimensionDef> Dimensions, IReadOnlyDictionary<string, string> Parts, IReadOnlyList<MeasureDef> Measures, string? CurrencyColumn = null)
 {
+    /// <summary>Monthly positions, such as beds or balances: each figure is the position at the latest snapshot of each property in the group, never a sum over time.
+    /// Its parts hold <see cref="QueryCompiler.Latest"/> where the compiler picks that snapshot.</summary>
+    public bool Snapshot { get; init; }
     /// <summary>Whole complete months only, as the finance figures are.</summary>
     public bool MonthGrain { get; init; }
     public IReadOnlyList<string> Compares { get; init; } = [DataScopeLens.PriorYear, DataScopeLens.PriorPeriod];
@@ -61,12 +64,14 @@ public static class DataScopeLens
 /// <summary>The catalogue of what DataScope can explore. Change the registry version when a definition changes meaning.</summary>
 public static class DataScopeRegistry
 {
-    public const string Version = "1.1";
+    public const string Version = "1.2";
     public const string Unassigned = "none";
     public const string Count = "COUNT";
     public const string Currency = "CURRENCY";
     public const string Days = "DAYS";
     public const string Percent = "PERCENT";
+    /// <summary>The BEDS unit. Named apart from the <see cref="Beds"/> basis below.</summary>
+    public const string BedsUnit = "BEDS";
 
     private const string Place = "WHERE";
     private const string When = "WHEN";
@@ -213,7 +218,128 @@ public static class DataScopeRegistry
         },
         []) { MonthGrain = true };
 
-    public static readonly IReadOnlyList<DatasetDef> Datasets = [Work, Results, Funnel];
+    private static Dictionary<string, string> Dates(params (string Basis, string Column)[] dates) =>
+        dates.ToDictionary(d => d.Basis, d => d.Column, StringComparer.Ordinal);
+
+    private static string At(string column) => $"SUM(CASE WHEN {QueryCompiler.Latest} THEN x.{column} END)";
+
+    /// <summary>A position is compared with an earlier one, ranked or indexed; a share of time or a running total of positions would mean nothing.</summary>
+    private static readonly IReadOnlyList<string> SnapshotLenses = [DataScopeLens.Rank, DataScopeLens.Index];
+
+    public static readonly DatasetDef Turns = new(
+        "TURNS", "Unit turns", "Turns between residents: how many are ready, how long they took and what they cost.", PermissionCodes.OperationsRead,
+        "sem.fnDsTurns(@userKey, @utc, @asOf)", Dates(("STARTED", "StartedDate"), ("READY", "ReadyDate"), ("MOVE_OUT", "MoveOutDate")), "STARTED",
+        [
+            .. PlaceAndTime(),
+            Coded("FLOOR_PLAN", "Floor plan", "FloorPlanName", ["unit type"]),
+            Coded("STATUS", "Status", "StatusCode", ["state"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Turns"] = "COUNT_BIG(*)", ["Ready"] = "SUM(x.IsReady)", ["Open"] = "SUM(x.IsOpen)", ["CycleDays"] = "SUM(x.CycleDays)",
+            ["OnTime"] = "SUM(x.IsOnTime)", ["Cost"] = "SUM(x.ReadyCost)",
+        },
+        [
+            new("TURNS", "Turns", Count, "NONE", "Turns", null, null, "Unit turns started in the period", ["turns"]),
+            new("READY", "Ready", Count, "NONE", "Ready", null, null, "Turns ready on or before the as-of date", ["finished"]),
+            new("OPEN", "Not ready yet", Count, "LOWER", "Open", null, null, "Turns not ready on the as-of date", ["open"], Comparable: false),
+            new("DAYS", "Days to turn", Days, "LOWER", "CycleDays", "Ready", MetricRegistry.TurnCycleTime, "Days from start to ready / ready turns", ["turn time", "how long"]),
+            new("ON_TIME", "Ready by the required date", Percent, "HIGHER", "OnTime", "Ready", MetricRegistry.ReadyByDateRate, "Ready on or before the required date / ready turns", ["on time", "late"]),
+            new("COST", "Turn cost", Currency, "LOWER", "Cost", null, null, "Cost of the ready turns", ["cost", "spend"]),
+            new("COST_PER_TURN", "Cost per ready turn", Currency, "LOWER", "Cost", "Ready", MetricRegistry.TurnCostPerUnit, "Cost of the ready turns / ready turns", ["cost per turn"]),
+        ],
+        "CurrencyCode")
+    {
+        CompareNote = "A turn's readiness is as it stands today for both periods.",
+    };
+
+    public static readonly DatasetDef Occupancy = new(
+        "OCCUPANCY", "Occupancy", "Beds rentable, occupied and leased, at the latest month end of each group.", PermissionCodes.PortfolioRead,
+        "sem.fnDsOccupancy(@userKey, @utc, @asOf)", Dates(("SNAPSHOT", "SnapshotDate")), "SNAPSHOT",
+        [.. PlaceAndTime()],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Rentable"] = At("RentableBeds"), ["Offline"] = At("OfflineBeds"), ["Occupied"] = At("OccupiedBeds"), ["Leased"] = At("LeasedBeds"), ["Available"] = At("AvailableBeds"),
+        },
+        [
+            new("PHYSICAL", "Physical occupancy", Percent, "HIGHER", "Occupied", "Rentable", MetricRegistry.PhysicalOccupancy, "Occupied beds / rentable beds at the latest month end", ["occupancy"]),
+            new("LEASED_RATE", "Leased occupancy", Percent, "HIGHER", "Leased", "Rentable", MetricRegistry.LeasedOccupancy, "Leased beds / rentable beds at the latest month end", ["leased"]),
+            new("RENTABLE", "Rentable beds", BedsUnit, "NONE", "Rentable", null, MetricRegistry.RentableBeds, "Rentable beds at the latest month end", ["beds"]),
+            new("OCCUPIED", "Occupied beds", BedsUnit, "HIGHER", "Occupied", null, null, "Physically occupied beds at the latest month end", ["occupied"]),
+            new("AVAILABLE", "Available beds", BedsUnit, "LOWER", "Available", null, MetricRegistry.AvailableBeds, "Rentable beds - leased beds at the latest month end", ["vacant"]),
+            new("OFFLINE", "Offline beds", BedsUnit, "LOWER", "Offline", null, MetricRegistry.OfflineBeds, "Offline beds at the latest month end", ["offline"]),
+        ])
+    {
+        Snapshot = true,
+        Lenses = SnapshotLenses,
+    };
+
+    public static readonly DatasetDef Leases = new(
+        "LEASES", "Leases and renewals", "Signed leases that have not been cancelled: how many, for how many beds and at what rent.", PermissionCodes.LeasingRead,
+        "sem.fnDsLeases(@userKey, @utc, @asOf)", Dates(("SIGNED", "ExecutedDate"), ("START", "StartDate")), "SIGNED",
+        [
+            .. PlaceAndTime(),
+            Named("LEASE_TYPE", "Lease type", "v.LeaseTypeCode", "v.LeaseTypeName", ["type of lease"]),
+            Coded("TERM", "Term", "TermTypeCode", ["term type"]),
+            Coded("RENEWAL", "New or renewal", "RenewalCode", ["renewals"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Leases"] = "COUNT_BIG(*)", ["Beds"] = "SUM(x.Beds)", ["Renewals"] = "SUM(x.IsRenewal)", ["Rent"] = "SUM(x.MonthlyRent)", ["Concessions"] = "SUM(x.ConcessionAmount)",
+        },
+        [
+            new("LEASES", "Leases signed", Count, "HIGHER", "Leases", null, null, "Leases signed in the period and not cancelled", ["leases"]),
+            new("BEDS", "Beds", BedsUnit, "HIGHER", "Beds", null, null, "Beds on those leases", ["beds"]),
+            new("RENEWAL_SHARE", "Renewal share", Percent, "HIGHER", "Renewals", "Leases", null, "Renewal leases / leases", ["renewal rate"]),
+            new("RENT_PER_BED", "Monthly rent per bed", Currency, "HIGHER", "Rent", "Beds", null, "Contract monthly rent / beds", ["rent"], PermissionCodes.FinanceRead),
+            new("CONCESSIONS", "Concessions given", Currency, "LOWER", "Concessions", null, null, "Total concessions on those leases", ["discounts"], PermissionCodes.FinanceRead),
+        ],
+        "CurrencyCode");
+
+    public static readonly DatasetDef Receivables = new(
+        "RECEIVABLES", "Receivables", "What is owed, by age, at the latest monthly position of each property.", PermissionCodes.FinanceRead,
+        "sem.fnDsReceivables(@userKey, @utc, @asOf)", Dates(("SNAPSHOT", "SnapshotDate")), "SNAPSHOT",
+        [.. PlaceAndTime(), Coded("AGING", "Age of balance", "AgingBucketCode", ["aging", "overdue by"])],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Open"] = At("OpenBalance"), ["PastDue"] = At("PastDueBalance"), ["Delinquent"] = At("DelinquentBalance"),
+        },
+        [
+            new("BALANCE", "Open balance", Currency, "LOWER", "Open", null, MetricRegistry.ReceivablesBalance, "Open balance at the latest position", ["receivables", "owed"]),
+            new("PAST_DUE", "Past due", Currency, "LOWER", "PastDue", null, null, "Past-due balance at the latest position", ["overdue"]),
+            new("DELINQUENT_RATE", "31 or more days past due", Percent, "LOWER", "Delinquent", "Open", MetricRegistry.DelinquentRate, "Balance 31+ days past due / open balance", ["delinquency"]),
+        ],
+        "CurrencyCode")
+    {
+        Snapshot = true,
+        Lenses = SnapshotLenses,
+    };
+
+    public static readonly DatasetDef Marketing = new(
+        "MARKETING", "Marketing spend", "Spend and what came of it, by lead source.", PermissionCodes.LeasingRead,
+        "sem.fnDsMarketing(@userKey, @utc, @asOf)", Dates(("ACTIVITY", "ActivityDate")), "ACTIVITY",
+        [
+            .. PlaceAndTime(),
+            Named("SOURCE", "Lead source", "v.LeadSourceCode", "v.LeadSourceName", ["source", "channel"], "CHANNEL"),
+            Coded("CHANNEL", "Channel group", "ChannelGroupCode", ["channel groups"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Spend"] = "SUM(x.Spend)", ["Prospects"] = "SUM(x.Prospects)", ["Applications"] = "SUM(x.Applications)", ["Leases"] = "SUM(x.Leases)",
+        },
+        [
+            new("SPEND", "Spend", Currency, "NONE", "Spend", null, MetricRegistry.MarketingSpend, "Marketing spend dated in the period", ["cost", "spend"]),
+            new("COST_PER_LEAD", "Cost per prospect", Currency, "LOWER", "Spend", "Prospects", MetricRegistry.CostPerLead, "Spend / unique prospects", ["cost per lead"]),
+            new("COST_PER_APPLICATION", "Cost per application", Currency, "LOWER", "Spend", "Applications", MetricRegistry.CostPerApplication, "Spend / applications created", []),
+            new("COST_PER_LEASE", "Cost per lease", Currency, "LOWER", "Spend", "Leases", MetricRegistry.CostPerExecutedLease, "Spend / executed leases from those applications", ["cost to win"]),
+            new("CONVERSION", "Lead to lease", Percent, "HIGHER", "Leases", "Prospects", MetricRegistry.ChannelLeadToLease, "Executed leases / unique prospects, with no time limit", ["conversion"]),
+        ],
+        "CurrencyCode")
+    {
+        CompareNote = "Earlier prospects have had longer to move on, so their rates tend to be higher.",
+    };
+
+    public static readonly IReadOnlyList<DatasetDef> Datasets = [Work, Results, Funnel, Turns, Occupancy, Leases, Receivables, Marketing];
 
     public static DatasetDef? Dataset(string? code) => Datasets.FirstOrDefault(d => d.Code == code);
 }

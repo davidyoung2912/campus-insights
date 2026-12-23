@@ -121,7 +121,7 @@ public sealed class DapperResponsibilityStore(IDbConnectionFactory db, ICommHub 
         LEFT JOIN dw.DimRegion g ON g.RegionKey = p.RegionKey
         WHERE (@scopeType = N'PROPERTY' AND p.PublicId = @scopeId)
            OR (@scopeType = N'REGION' AND g.PublicId = @scopeId)
-           OR (@scopeType = N'ORGANIZATION' AND EXISTS(SELECT 1 FROM dw.BridgePropertyOrganization b JOIN dw.DimOrganization o ON o.OrganizationKey = b.OrganizationKey WHERE b.PropertyKey = p.PropertyKey AND o.PublicId = @scopeId))
+           OR (@scopeType = N'ORGANIZATION' AND EXISTS(SELECT 1 FROM dw.BridgePropertyManagement b JOIN dw.DimOrganization o ON o.OrganizationKey = b.OrganizationKey WHERE b.PropertyKey = p.PropertyKey AND o.PublicId = @scopeId AND b.EffectiveStartDate <= CAST(@now AS DATE) AND (b.EffectiveEndDate IS NULL OR b.EffectiveEndDate > CAST(@now AS DATE))))
         """;
 
     private const string SeesWholeScope = "NOT EXISTS(" + "SELECT s.PropertyKey FROM (" + ScopeProperties + ") s EXCEPT SELECT a.PropertyKey FROM app.fnAllowedProperty(u.AppUserKey, @now) a)";
@@ -290,7 +290,8 @@ public sealed class DapperResponsibilityStore(IDbConnectionFactory db, ICommHub 
             WITH mine AS (SELECT PropertyKey FROM app.fnAllowedProperty(@userKey, @now))
             SELECT N'ORGANIZATION' AS ScopeTypeCode, o.PublicId AS ScopeId, o.OrganizationName AS ScopeName,
                    CAST(CASE WHEN COUNT(*) = COUNT(m.PropertyKey) THEN 1 ELSE 0 END AS BIT) AS SeesAll
-            FROM dw.DimOrganization o JOIN dw.BridgePropertyOrganization b ON b.OrganizationKey = o.OrganizationKey LEFT JOIN mine m ON m.PropertyKey = b.PropertyKey
+            FROM dw.DimOrganization o JOIN dw.BridgePropertyManagement b ON b.OrganizationKey = o.OrganizationKey AND b.EffectiveStartDate <= CAST(@now AS DATE) AND (b.EffectiveEndDate IS NULL OR b.EffectiveEndDate > CAST(@now AS DATE))
+                LEFT JOIN mine m ON m.PropertyKey = b.PropertyKey
             GROUP BY o.PublicId, o.OrganizationName HAVING COUNT(m.PropertyKey) > 0
             UNION ALL
             SELECT N'REGION', g.PublicId, g.RegionName, CAST(CASE WHEN COUNT(*) = COUNT(m.PropertyKey) THEN 1 ELSE 0 END AS BIT)
@@ -307,7 +308,7 @@ public sealed class DapperResponsibilityStore(IDbConnectionFactory db, ICommHub 
         return (await c.QueryAsync<PlaceRow>(new CommandDefinition("""
             SELECT p.PublicId AS PropertyId, p.PropertyName, g.PublicId AS RegionId, org.PublicId AS OrganizationId
             FROM dw.DimProperty p JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = p.PropertyKey JOIN dw.DimRegion g ON g.RegionKey = p.RegionKey
-            CROSS APPLY (SELECT TOP (1) o.PublicId FROM dw.BridgePropertyOrganization b JOIN dw.DimOrganization o ON o.OrganizationKey = b.OrganizationKey WHERE b.PropertyKey = p.PropertyKey ORDER BY b.OrganizationKey) org
+            CROSS APPLY (SELECT TOP (1) o.PublicId FROM dw.BridgePropertyManagement b JOIN dw.DimOrganization o ON o.OrganizationKey = b.OrganizationKey WHERE b.PropertyKey = p.PropertyKey AND b.EffectiveStartDate <= CAST(@now AS DATE) AND (b.EffectiveEndDate IS NULL OR b.EffectiveEndDate > CAST(@now AS DATE)) ORDER BY b.OrganizationKey) org
             ORDER BY p.PropertyName
             """, new { userKey, now }, cancellationToken: ct))).ToList();
     }

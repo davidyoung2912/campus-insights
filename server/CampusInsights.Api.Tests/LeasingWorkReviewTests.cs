@@ -1,3 +1,5 @@
+using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Tests;
@@ -32,5 +34,15 @@ public class LeasingWorkReviewTests
         var bins = LeasingWorkReviews.ReplyBins([(0, 2), (2, 1), (7, 4)]);
         Assert.Equal([("0 to 3 h", 3), ("3 to 6 h", 0), ("6 to 9 h", 4)], bins);
         Assert.Empty(LeasingWorkReviews.ReplyBins([]));
+    }
+
+    /// <summary>The demonstration seed holds approved price records that name no lease; the desk lists them and prices no lease by them.</summary>
+    [Fact]
+    public void A_price_record_without_a_lease_does_not_stop_the_renewal_desk()
+    {
+        var record = new ReviewRecordRow { KindCode = "RENEWAL_PRICE", StatusCode = ReviewStatus.Approved, Title = "Another price", Amount = 985m };
+        var page = new ReviewPage(ReviewCatalog.Find("renewals")!, new DateOnly(2026, 12, 1), new HashSet<string>(), [], [record]);
+        var built = LeasingWorkReviews.Renewals(page, new RenewalDeskFacts([]));
+        Assert.Single(built.Data.Lists.Single(l => l.Key == "prices").Rows);
     }
 }

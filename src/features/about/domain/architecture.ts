@@ -271,7 +271,7 @@ export const DB_FIGURES: readonly Fig[] = [
   { value: '654', label: 'CHECK constraints' },
   { value: '494', label: 'DEFAULT constraints' },
   { value: '412', label: 'explicit indexes', note: 'covering, filtered and unique' },
-  { value: '51', label: 'inline table functions', note: 'forty-five semantic, six for scope and routing' },
+  { value: '56', label: 'inline table functions', note: 'forty-five semantic, six for scope and routing' },
   { value: '6', label: 'semantic views' },
   { value: '3', label: 'immutability triggers' },
   { value: '166', label: 'tables with a public GUID' },
@@ -493,7 +493,7 @@ export const UX_FIGURES: readonly Fig[] = [
   { value: '18', label: 'owl poses' },
   { value: '55', label: 'chart views' },
   { value: '339', label: 'web test files' },
-  { value: '62', label: 'guard tests', note: 'that read the whole source tree' },
+  { value: '63', label: 'guard tests', note: 'that read the whole source tree' },
 ]
 
 export const BREAKPOINTS: DetailTable = {

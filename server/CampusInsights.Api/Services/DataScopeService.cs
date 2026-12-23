@@ -95,7 +95,8 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         {
             // A field already narrowed to one member has nothing to say, and time cannot be matched across "the period before".
             if (valid.Filters.Any(f => f.Dimension.Code == dimension.Code && f.Values.Count == 1)) continue;
-            if (dimension.Kind == DimensionKind.Time && valid.Compare == DataScopeLens.PriorPeriod) continue;
+            // Positions at different times do not add up to the change either.
+            if (dimension.Kind == DimensionKind.Time && (valid.Compare == DataScopeLens.PriorPeriod || valid.Dataset.Snapshot)) continue;
             var cut = SpecValidator.Validate(plain with { Rows = [dimension.Code] }, clock.Today);
             var result = await RunAsync(user, cut, ct);
             cuts.Add(Explainer.Cut(measure, dimension, result.Rows));
@@ -111,6 +112,9 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         var asked = await CheckAsync(spec, ct);
         var code = asked.Dataset.Code;
         static TieRun Not(string reason) => new(TieStatuses.NotComparable, null, reason, [], null);
+
+        if (code != DataScopeRegistry.Work.Code && code != DataScopeRegistry.Results.Code && code != DataScopeRegistry.Funnel.Code)
+            return Not("This dataset is not checked against its page yet.");
 
         // The pages these figures are on filter by one region, market, campus and property, and nothing else.
         if (asked.Filters.Any(f => !PlaceFields.Contains(f.Dimension.Code) || f.Ids.Count != 1 || f.IncludeUnassigned))

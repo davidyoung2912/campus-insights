@@ -11,7 +11,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { SelectField } from '../../../shared/ui/Field'
-import { ChartColumn, Check, Compass, Grid3x3, History, Lightbulb, RotateCcw, ShieldCheck, SlidersHorizontal, X } from '../../../shared/ui/icons'
+import { ChartColumn, Check, CircleHelp, Compass, Grid3x3, History, Lightbulb, RotateCcw, ShieldCheck, SlidersHorizontal, X } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
@@ -27,6 +27,7 @@ import { Pivot, type PickedCell } from './Pivot'
 import { TrailPanel } from './TrailPanel'
 import { XrayPanel } from './XrayPanel'
 import { Shelf } from './Shelf'
+import { StarterDialog } from './StarterDialog'
 import '../../../styles/datascope.css'
 
 /** The trail of each signed-in person, kept while the app is open. Codes and keys only. */
@@ -52,7 +53,7 @@ export default function DataScopeScreen() {
   )
 }
 
-type Open = { kind: 'explain' } | { kind: 'trail' } | { kind: 'xray'; picked: PickedCell }
+type Open = { kind: 'explain' } | { kind: 'starters' } | { kind: 'trail' } | { kind: 'xray'; picked: PickedCell }
 
 function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datasets: Dataset[]; limits: DataScopeLimits; registryVersion: string }) {
   const { owner } = useWorkspace()
@@ -124,6 +125,7 @@ function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datas
           <SelectField label="Set against or show as" value={shownValue(a)} emptyLabel="Plain figures" options={shown} onChange={(v) => change(setShown(a, v))} />
           <div className="work-actions">
             <Button icon={Lightbulb} onClick={() => setOpen({ kind: 'explain' })}>Explain this number</Button>
+            <Button icon={CircleHelp} variant="secondary" onClick={() => setOpen({ kind: 'starters' })}>Questions</Button>
             <Button icon={History} variant="secondary" onClick={() => setOpen({ kind: 'trail' })}>Trail ({trail.steps.length})</Button>
             {!wide && <Button icon={SlidersHorizontal} onClick={() => setSheet(true)}>Change view</Button>}
             {([['table', 'Table', Grid3x3], ['chart', 'Chart', ChartColumn]] as const).map(([view, label, Icon]) => (
@@ -147,7 +149,8 @@ function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datas
         )}
         {besideAddress && <Beside step={besideAddress} datasets={datasets} limits={limits} names={names} change={change} go={(to) => { setBesideStep(null); setParams(to) }} onClose={() => setBesideStep(null)} />}
       </div>
-      {open?.kind === 'explain' && <ExplainPanel d={d} a={a} limits={limits} change={change} onClose={() => setOpen(null)} />}
+      {open?.kind === 'explain' && <ExplainPanel key={`${a.dataset}:${a.measures[0]}:${a.compare ?? ''}`} d={d} a={a} limits={limits} change={change} onClose={() => setOpen(null)} />}
+      {open?.kind === 'starters' && <StarterDialog datasets={datasets} onClose={() => setOpen(null)} open={(starter, to) => { setCarried(''); setParams(to); setOpen(starter.explain ? { kind: 'explain' } : null) }} />}
       {open?.kind === 'trail' && <TrailPanel trail={trail} go={(to) => setParams(to)} beside={(step) => { setBesideStep(step); setOpen(null) }} onClose={() => setOpen(null)} />}
       {open?.kind === 'xray' && result && <XrayPanel d={d} a={a} result={result} picked={open.picked} names={names} registryVersion={registryVersion} tie={tie} onClose={() => setOpen(null)} />}
       {sheet && !wide && (

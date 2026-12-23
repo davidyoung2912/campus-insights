@@ -334,6 +334,21 @@ SELECT N'DsExplainS003Utilities' CheckName,CASE WHEN (SELECT TOP(1) f.CategoryCo
    JOIN dw.DimProperty p ON p.PublicId=f.PropertyId
    WHERE u.ExternalSubject=N'demo.analyst' AND p.PropertyCode=N'S-003' AND f.NoiClassCode=N'OPERATING_EXPENSE' AND f.MonthDate BETWEEN '2026-06-01' AND '2026-11-01'
    GROUP BY f.CategoryCode ORDER BY SUM(COALESCE(f.ActualAmount,0))-SUM(COALESCE(f.BudgetAmount,0)) DESC)=N'UTILITIES' THEN N'PASS' ELSE N'FAIL' END Result;
+/* DataScope DS4a: each new dataset agrees with what it is built on, for the Analyst's scope. Read only. */
+SELECT N'DsTurnsOneRowPerTurn' CheckName,CASE WHEN x.n=y.n AND x.n>0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT COUNT(*) n FROM app.AppUser u CROSS APPLY sem.fnDsTurns(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst') x
+CROSS JOIN(SELECT COUNT(*) n FROM app.AppUser u CROSS APPLY app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()) a JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey AND p.IsActive=1 JOIN dw.FactUnitTurn t ON t.PropertyKey=p.PropertyKey JOIN dw.DimDate d ON d.DateKey=t.TurnStartDateKey AND d.DateValue<='2026-12-06' WHERE u.ExternalSubject=N'demo.analyst') y;
+SELECT N'DsOccupancyAgreesWithInventory' CheckName,CASE WHEN x.n=y.n AND x.n>0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT SUM(q.OccupiedBeds) n FROM(SELECT f.OccupiedBeds,f.SnapshotDate,MAX(f.SnapshotDate) OVER(PARTITION BY f.PropertyId) Latest FROM app.AppUser u CROSS APPLY sem.fnDsOccupancy(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst') q WHERE q.SnapshotDate=q.Latest) x
+CROSS JOIN(SELECT SUM(i.PhysicalOccupiedBeds) n FROM app.AppUser u CROSS APPLY app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()) a JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey AND p.IsActive=1 JOIN sem.fnOccupancyInventoryAsOf('2026-12-06') i ON i.PropertyKey=p.PropertyKey WHERE u.ExternalSubject=N'demo.analyst') y;
+SELECT N'DsReceivablesAgreesWithAging' CheckName,CASE WHEN x.n=y.n AND x.n>0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT SUM(q.OpenBalance) n FROM(SELECT f.OpenBalance,f.SnapshotDate,MAX(f.SnapshotDate) OVER(PARTITION BY f.PropertyId) Latest FROM app.AppUser u CROSS APPLY sem.fnDsReceivables(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst') q WHERE q.SnapshotDate=q.Latest) x
+CROSS JOIN(SELECT SUM(i.OpenBalance) n FROM app.AppUser u CROSS APPLY app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()) a JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey AND p.IsActive=1 JOIN sem.fnReceivablesAsOf('2026-12-06') i ON i.PropertyKey=p.PropertyKey WHERE u.ExternalSubject=N'demo.analyst') y;
+SELECT N'DsMarketingAgreesWithChannels' CheckName,CASE WHEN x.s=y.s AND x.p=y.p AND x.a=y.a AND x.l=y.l AND x.s>0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT SUM(f.Spend) s,SUM(f.Prospects) p,SUM(f.Applications) a,SUM(f.Leases) l FROM app.AppUser u CROSS APPLY sem.fnDsMarketing(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst' AND f.ActivityDate>='2026-01-01') x
+CROSS JOIN(SELECT SUM(i.Spend) s,SUM(i.Prospects) p,SUM(i.Applications) a,SUM(COALESCE(i.Leases,0)) l FROM app.AppUser u CROSS APPLY app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()) a JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey AND p.IsActive=1 JOIN sem.fnMarketingChannels('2026-01-01','2026-12-06','2026-12-06') i ON i.PropertyKey=p.PropertyKey WHERE u.ExternalSubject=N'demo.analyst') y;
+SELECT N'DsLeasesSignedOnly' CheckName,CASE WHEN COUNT(*)>0 AND SUM(CASE WHEN f.ExecutedDate>'2026-12-06' THEN 1 ELSE 0 END)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AppUser u CROSS APPLY sem.fnDsLeases(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst';
 GO
 SET NOEXEC OFF;
 GO
