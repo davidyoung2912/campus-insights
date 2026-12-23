@@ -9,7 +9,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 7.3 to 7.7). This file 
 | V6c | Planners that propose | plans and vendor quotes | built, awaiting your `dotnet` run |
 | V6d | Where the company's time goes | process steps and process changes, seeded | built, awaiting your `dotnet` run |
 | V6e | What the app was worth: value record | findings, seeded | built, awaiting your `dotnet` run |
-| V6f | Winston entries, introductions, demo lines, About labels, code map | none | not started |
+| V6f | Winston entries, introductions, demo lines, About labels, code map | none | built |
 
 All schema changes are additive and make one database step, handed over after V6f.
 

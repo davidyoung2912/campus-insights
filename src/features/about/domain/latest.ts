@@ -60,6 +60,8 @@ export const SPOTLIGHTS: readonly Spotlight[] = [
     'Preventive visits, repeat failures and an equipment watch list',
     'A replacement plan, and a failing asset turned into a capital request',
   ] },
+  { id: 'depth', kicker: 'Depth', title: 'Look behind a figure, and plan the next step', text: 'Record pages, a tree for why NOI moved, planners that propose and a record of what findings came to.',
+    items: ['A page for a building, unit, lease, vendor and more, with search and conversation', 'Planners that say what they could not satisfy and apply nothing by themselves', 'Days by step and team, never by person', 'Measured, estimated and not known value, kept apart'] },
 ]
 
 export interface ReviewCard { code: string; icon: Point['icon']; title: string; see: string; act: readonly string[] }

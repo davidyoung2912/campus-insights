@@ -159,3 +159,11 @@ Stop after the Trust step. Steps 4 to 10 (property manager queue, facilities, as
 3. Open **Fees and price disclosure** and use **Total monthly cost** to show what a resident really pays a month.
 4. Open **Work, then Field checks**: a move-out with a damaged wall, and raise an action from it.
 5. Finish on the **Opportunity board**: what is owed once, missed each month, estimated and at risk, each with its basis and never added together.
+
+## Depth (industry expansion V6)
+
+1. As Finance, open **Finance, then Why NOI moved** and follow one branch down to an account.
+2. Open a property, then one of its buildings: the record page, its history and a conversation on it.
+3. As facilities, open **Me, then Planners**, ask for a turn schedule, read what could not be satisfied, untick a line and accept.
+4. Open **Where time goes**: find the step that waits longest and compare the figures before and after the recorded change.
+5. As the executive, open **Value record** and say what is measured, what is estimated and what is not known. The history is invented.
