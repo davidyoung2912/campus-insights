@@ -56,7 +56,7 @@ export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
       { app: 'connect', text: 'Prepares, approves and audits what partners see.' },
     ],
     without: 'Without Campus Insights the other apps would still work for their own audiences, but nobody would be able to see the portfolio as a whole, notice a slipping figure early or govern what the other audiences are shown.',
-    proof: ['16 role workspaces over one fictional portfolio', '42 working reviews and six planners', 'Nineteen monitors running, and nine fixed read-only tools for Winston', 'Every figure carries its definition, as-of date and quality'],
+    proof: ['16 role workspaces over one fictional portfolio', '42 working reviews and six planners', 'Nineteen monitors running, and fourteen fixed read-only tools for Winston', 'Every figure carries its definition, as-of date and quality'],
   },
   leasing: {
     line: 'The front door: where a stranger becomes a prospect, and a prospect becomes a resident.',

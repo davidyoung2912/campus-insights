@@ -459,7 +459,7 @@ export const CONCEPTS: readonly Concept[] = [
             ]
           ]
         },
-        "today": "Winston is the one assistant today: nine read-only tools, a daily briefing built from rules over your own exceptions and actions, and proposals you review and confirm.",
+        "today": "Winston is the one assistant today: fourteen read-only tools, a daily briefing built from rules over your own exceptions and actions, and proposals you review and confirm.",
         "missing": "The specialized agents themselves."
       },
       {
@@ -1556,7 +1556,7 @@ export const NEXT_HUB = {
       "title": "Winston: Guidance & Assistance",
       "text": "Helps people interpret findings, ask questions, compare options and prepare actions.",
       "status": "Built",
-      "today": "Nine read-only tools, page guidance, a briefing and proposals you confirm."
+      "today": "Fourteen read-only tools, page guidance, a briefing and proposals you confirm."
     }
   ],
   "shared": [

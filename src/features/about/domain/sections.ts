@@ -236,7 +236,7 @@ export const ASK_WONT: readonly string[] = [
 ]
 
 export const ASSISTANT_FAQ: readonly Faq[] = [
-  { q: 'How is it tested?', a: 'An evaluation set of around 60 cases runs with the build and needs no key: ordinary questions must reach the right tool, requests Winston never serves must make no call, and hostile text must never become a tool argument.' },
+  { q: 'How is it tested?', a: 'An evaluation set of 85 test questions runs with the build and needs no key: ordinary questions must reach the right tool, requests Winston never serves must make no call, and hostile text must never become a tool argument.' },
   { q: 'What if the fuller mode is not set up?', a: 'Winston’s plain mode answers from the same governed tools, and the screen says so. The demonstration never depends on a network.' },
   { q: 'Can it read our policy documents?', a: 'Not in this release. Retrieval over documents needs a governed document store, so Winston is tools-only by design, and the decision is recorded.' },
   { q: 'Who can ask him?', a: 'Roles with permission to ask. Everyone signed in still gets page help, and the tools need no model at all.' },

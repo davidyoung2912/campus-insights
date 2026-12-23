@@ -197,7 +197,7 @@ export const ASSISTANT_POINTS: readonly Point[] = [
   { icon: 'data', title: 'Budgeted and audited', text: 'Every request is checked, counted against a budget and audited. Usage records counts only, never the question or the answer.' },
   { icon: 'badge', title: 'On every page', text: 'Winston opens from the top bar, or docks beside your work on a wide screen, with starter questions for the page and your role.' },
   { icon: 'flow', title: 'Looks out for you', text: 'A short briefing on Home lists what needs you, from fixed rules over what you can already see. A quiet day says so.' },
-  { icon: 'users', title: 'He prepares, you confirm', text: 'More than twenty kinds of step, from an action to a scheduled report. You review each one, and the audit trail notes that Winston prepared it.' },
+  { icon: 'users', title: 'He prepares, you confirm', text: 'Twenty kinds of step, from an action to a scheduled report. You review each one, and the audit trail notes that Winston prepared it.' },
   { icon: 'bot', title: 'Works with no key', text: 'When the fuller mode is unavailable, Winston’s plain mode answers from the same tools. The demonstration never depends on a network.' },
 ]
 

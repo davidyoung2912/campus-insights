@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { API_AREAS, API_FIGURES, API_PARTS, DB_FIGURES, DB_PARTS, ERDS, OVERVIEW_FIGURES, PLATFORM_APPS, TABLES_BY_SCHEMA, UX_FIGURES, UX_PARTS } from '../features/about/domain/architecture'
+import { API_AREAS, API_FIGURES, API_PARTS, CONSTRAINT_ROWS, DB_FIGURES, DB_PARTS, ERDS, OVERVIEW_FIGURES, PLATFORM_APPS, TABLES_BY_SCHEMA, UX_FIGURES, UX_PARTS } from '../features/about/domain/architecture'
 import { PRODUCT_IDS } from '../shared/product/product'
 
 const read = (p: string) => readFileSync(p, 'utf8')
@@ -35,8 +35,17 @@ function operations(): { method: string; path: string }[] {
   return ops
 }
 
-/** The number in a stated figure such as "360+" or "1,200+". */
-const floor = (v: string): number => Number(v.replace(/[^0-9]/g, ''))
+/** The number in a stated figure such as "1,200". Figures are stated exactly: a "+" floor goes stale without anyone noticing. */
+const floor = (v: string): number => {
+  expect(v, 'state the exact number').toMatch(/^[\d,]+$/)
+  return Number(v.replace(/,/g, ''))
+}
+/** Sizes that move with almost every commit (lines, files, tests) may drift this far before the page has to be updated. UNTUNED. */
+const DRIFT = 0.02
+const near = (stated: number, actual: number, what: string) =>
+  expect(Math.abs(actual - stated), `${what}: the page says ${stated}, the code has ${actual}`).toBeLessThanOrEqual(Math.ceil(actual * DRIFT))
+/** The schema script without its comments. */
+const sql = schema.replace(/\/\*[\s\S]*?\*\//g, '').replace(/--[^\n]*/g, '')
 const fig = (label: string): number => floor(OVERVIEW_FIGURES.find((f) => f.label === label)!.value)
 const figIn = (figs: readonly { value: string; label: string }[], label: string): number => floor(figs.find((f) => f.label === label)!.value)
 const count = (re: RegExp, s: string): number => (s.match(re) ?? []).length
@@ -55,18 +64,30 @@ describe('the Architecture page matches the code', () => {
     expect(t.length).toBe(Object.values(TABLES_BY_SCHEMA).flat().length)
     expect(fig('SQL tables')).toBe(t.length)
   })
-  it('never states more than the schema holds', () => {
-    expect(count(/REFERENCES\s+\w+\.\w+\s*\(/g, schema)).toBeGreaterThanOrEqual(fig('foreign keys'))
-    expect(count(/\bUNIQUE\b/g, schema)).toBeGreaterThanOrEqual(figIn(DB_FIGURES, 'unique constraints'))
-    expect(count(/\bCHECK\s*\(/g, schema)).toBeGreaterThanOrEqual(figIn(DB_FIGURES, 'CHECK constraints'))
-    expect(count(/\bDEFAULT\b/g, schema)).toBeGreaterThanOrEqual(figIn(DB_FIGURES, 'DEFAULT constraints'))
-    expect(count(/CREATE (?:UNIQUE )?(?:NONCLUSTERED )?INDEX/gi, schema)).toBeGreaterThanOrEqual(figIn(DB_FIGURES, 'explicit indexes'))
+  it('states exactly what the schema holds', () => {
+    const indexes = [...sql.matchAll(/CREATE\s+(UNIQUE\s+)?(?:NONCLUSTERED\s+)?INDEX\s[\s\S]*?(?=;|\n\s*(?:IF|GO|CREATE|END)\b)/gi)]
+    const stated = {
+      'foreign keys': count(/REFERENCES\s+\w+\.\w+\s*\(/g, sql),
+      'unique constraints': count(/\bUNIQUE\b/g, sql) - count(/CREATE UNIQUE/gi, sql),
+      'CHECK constraints': count(/\bCHECK\s*\(/g, sql),
+      'DEFAULT constraints': count(/\bDEFAULT\b/g, sql),
+      'explicit indexes': indexes.length,
+      'tables with a public GUID': t.filter((x) => /\bPublicId\b/.test(x.body)).length,
+    }
+    for (const [label, n] of Object.entries(stated)) expect(figIn(DB_FIGURES, label), label).toBe(n)
+    expect(fig('foreign keys')).toBe(stated['foreign keys'])
+    const row = (kind: string) => floor(CONSTRAINT_ROWS.rows.find((r) => r[0] === kind)![1]!)
+    expect(row('PRIMARY KEY')).toBe(count(/PRIMARY KEY/g, sql))
+    expect(row('FOREIGN KEY')).toBe(stated['foreign keys'])
+    expect(row('UNIQUE')).toBe(stated['unique constraints'])
+    expect(row('CHECK')).toBe(stated['CHECK constraints'])
+    expect(row('DEFAULT')).toBe(stated['DEFAULT constraints'])
+    expect(row('Filtered unique index')).toBe(indexes.filter((m) => m[1] && /\bWHERE\b/i.test(m[0])).length)
     expect(figIn(DB_FIGURES, 'tables')).toBe(t.length)
     expect(figIn(DB_FIGURES, 'seed scripts')).toBe(readdirSync('db/seed').length)
-    expect(count(/CREATE (?:OR ALTER )?FUNCTION/gi, schema)).toBeGreaterThanOrEqual(46)
-    expect(count(/CREATE (?:OR ALTER )?VIEW/gi, schema)).toBe(6)
-    expect(count(/CREATE (?:OR ALTER )?TRIGGER/gi, schema)).toBe(3)
-    expect(t.filter((x) => /\bPublicId\b/.test(x.body)).length).toBeGreaterThanOrEqual(figIn(DB_FIGURES, 'tables with a public GUID'))
+    expect(figIn(DB_FIGURES, 'inline table functions')).toBe(count(/CREATE (?:OR ALTER )?FUNCTION/gi, sql))
+    expect(figIn(DB_FIGURES, 'semantic views')).toBe(count(/CREATE (?:OR ALTER )?VIEW/gi, sql))
+    expect(figIn(DB_FIGURES, 'immutability triggers')).toBe(count(/CREATE (?:OR ALTER )?TRIGGER/gi, sql))
   })
   it('keeps every key a BIGINT and every PublicId unique', () => {
     for (const x of t) {
@@ -99,36 +120,46 @@ describe('the Architecture page matches the code', () => {
     for (const a of API_AREAS) expect(ops.filter((o) => area(o.path) === a).length, a.name).toBe(a.count)
     expect(ops.filter((o) => !area(o.path))).toEqual([])
     expect(API_AREAS.reduce((s, a) => s + a.count, 0)).toBe(ops.length)
-    expect(ops.length).toBeGreaterThanOrEqual(fig('API operations'))
+    expect(fig('API operations')).toBe(ops.length)
+    expect(figIn(API_FIGURES, 'operations')).toBe(ops.length)
     const get = ops.filter((o) => o.method === 'get').length
-    expect(get).toBeGreaterThanOrEqual(figIn(API_FIGURES, 'reads (GET)'))
-    expect(ops.filter((o) => o.method === 'post').length).toBeGreaterThanOrEqual(figIn(API_FIGURES, 'creates and actions (POST)'))
-    expect(ops.length - get - ops.filter((o) => o.method === 'post').length).toBeGreaterThanOrEqual(figIn(API_FIGURES, 'changes and removals'))
-    expect(ops.length).toBeGreaterThanOrEqual(figIn(API_FIGURES, 'operations'))
-    const schemasBlock = spec.slice(spec.indexOf('\n  schemas:'))
-    expect(count(/^ {4}\w[\w.-]*:\s*$/gm, schemasBlock)).toBeGreaterThanOrEqual(figIn(API_FIGURES, 'contract schemas'))
+    const post = ops.filter((o) => o.method === 'post').length
+    expect(figIn(API_FIGURES, 'reads (GET)')).toBe(get)
+    expect(figIn(API_FIGURES, 'creates and actions (POST)')).toBe(post)
+    expect(figIn(API_FIGURES, 'changes and removals')).toBe(ops.length - get - post)
+    const after = spec.slice(spec.indexOf('\n  schemas:') + '\n  schemas:'.length)
+    const schemasBlock = after.slice(0, after.search(/\n {2}\w+:\s*\n/))
+    expect(figIn(API_FIGURES, 'contract schemas')).toBe(count(/^ {4}\w[\w.-]*:\s*$/gm, schemasBlock))
   })
   it('counts the server and the web app', () => {
-    expect(readdirSync('server/CampusInsights.Api/Endpoints').length).toBeGreaterThanOrEqual(figIn(API_FIGURES, 'endpoint files'))
+    expect(figIn(API_FIGURES, 'endpoint files')).toBe(readdirSync('server/CampusInsights.Api/Endpoints').length)
     const cs = files('server/CampusInsights.Api', /\.cs$/)
-    expect(cs.length).toBeGreaterThanOrEqual(figIn(API_FIGURES, 'C# files'))
-    expect(cs.reduce((n, f) => n + read(f).split('\n').length, 0)).toBeGreaterThanOrEqual(fig('lines of C#') )
+    const lines = (list: string[]) => list.reduce((n, f) => n + count(/\n/g, read(f)), 0)
+    near(figIn(API_FIGURES, 'C# files'), cs.length, 'C# files')
+    near(fig('lines of C#'), lines(cs), 'lines of C#')
     const tests = files('server/CampusInsights.Api.Tests', /\.cs$/).reduce((n, f) => n + count(/\[(?:Fact|Theory)/g, read(f)), 0)
-    expect(tests).toBeGreaterThanOrEqual(figIn(API_FIGURES, 'automated tests'))
-    expect(tests).toBeGreaterThanOrEqual(fig('automated .NET tests'))
+    near(figIn(API_FIGURES, 'automated tests'), tests, '.NET tests')
+    near(fig('automated .NET tests'), tests, '.NET tests')
     const ts = files('src', /\.tsx?$/).filter((f) => !/\.test\.tsx?$/.test(f) && !f.endsWith('schema.d.ts'))
-    expect(ts.reduce((n, f) => n + read(f).split('\n').length, 0)).toBeGreaterThanOrEqual(fig('lines of hand-written TypeScript'))
-    expect(ts.filter((f) => f.endsWith('.tsx')).length).toBeGreaterThanOrEqual(figIn(UX_FIGURES, 'React components'))
-    expect(ts.filter((f) => f.endsWith('.ts')).length).toBeGreaterThanOrEqual(figIn(UX_FIGURES, 'TypeScript modules'))
-    expect(count(/= screen\(/g, read('src/app/screens.ts'))).toBeGreaterThanOrEqual(fig('screens'))
-    expect(readdirSync('src/features', { withFileTypes: true }).filter((e) => e.isDirectory()).length).toBeGreaterThanOrEqual(fig('feature areas'))
-    expect(readdirSync('src/styles').filter((n) => n.endsWith('.css')).length).toBe(figIn(UX_FIGURES, 'stylesheets'))
-    expect(readdirSync('src/assets/mascot').length).toBe(18)
-    expect(files('src', /\.test\.tsx?$/).length).toBeGreaterThanOrEqual(figIn(UX_FIGURES, 'web test files'))
-    expect(readdirSync('src/gates').length).toBeGreaterThanOrEqual(figIn(UX_FIGURES, 'guard tests'))
-    expect(readdirSync('db/fixtures').length).toBeGreaterThanOrEqual(17)
-    expect(readdirSync('docs/runbooks').filter((n) => n !== 'README.md').length).toBeGreaterThanOrEqual(13)
-    expect(count(/^## /gm, read('docs/kpi-fixtures.md'))).toBeGreaterThanOrEqual(90)
+    near(fig('lines of hand-written TypeScript'), lines(ts), 'lines of TypeScript')
+    near(figIn(UX_FIGURES, 'React component files'), ts.filter((f) => f.endsWith('.tsx')).length, 'component files')
+    near(figIn(UX_FIGURES, 'TypeScript modules'), ts.filter((f) => f.endsWith('.ts')).length, 'modules')
+    near(figIn(UX_FIGURES, 'web test files'), files('src', /\.test\.tsx?$/).length, 'web test files')
+    const screens = count(/= screen\(/g, read('src/app/screens.ts'))
+    expect(fig('screens')).toBe(screens)
+    expect(figIn(UX_FIGURES, 'screens')).toBe(screens)
+    const features = readdirSync('src/features', { withFileTypes: true }).filter((e) => e.isDirectory()).length
+    expect(fig('feature areas')).toBe(features)
+    expect(figIn(UX_FIGURES, 'feature folders')).toBe(features)
+    expect(figIn(UX_FIGURES, 'stylesheets')).toBe(readdirSync('src/styles').filter((n) => n.endsWith('.css')).length)
+    expect(figIn(UX_FIGURES, 'owl poses')).toBe(readdirSync('src/assets/mascot').length)
+    expect(figIn(UX_FIGURES, 'guard tests')).toBe(readdirSync('src/gates').length)
+    const tested = API_PARTS.concat(DB_PARTS, UX_PARTS).flatMap((p) => p.blocks).flatMap((x) => (x.kind === 'stats' ? x.stats : []))
+    const stat = (label: string) => floor(tested.find((s) => s.label === label)!.value)
+    near(stat('.NET tests'), tests, '.NET tests')
+    expect(stat('SQL fixtures')).toBe(readdirSync('db/fixtures').length)
+    expect(stat('runbooks')).toBe(readdirSync('docs/runbooks').filter((n) => n !== 'README.md').length)
+    expect(stat('fixture sections')).toBe(count(/^## \d/gm, read('docs/kpi-fixtures.md')))
   })
   it('describes every app and the access domains the code has', () => {
     expect(PLATFORM_APPS.rows.length).toBe(PRODUCT_IDS.length)

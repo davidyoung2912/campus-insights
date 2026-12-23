@@ -21,9 +21,9 @@ describe('the Intelligence page figures match the code', () => {
     expect(figure('monitors running')).toBe(MONITORS.length)
     expect(figure('fixed tools')).toBe(WINSTON_TOOLS.rows.length)
     const measures = new Set(read('server/CampusInsights.Api/Metrics/MetricRegistry.cs').match(/"[A-Z0-9]{2,4}-\d{3}"/g))
-    expect(measures.size).toBeGreaterThanOrEqual(figure('certified measures'))
-    expect((read('db/seed/14-playbooks.sql').match(/^\s*\(N'/gm) ?? []).length).toBeGreaterThanOrEqual(figure('playbooks'))
-    expect((read('server/CampusInsights.Api/Domain/WinstonPageCatalogue.cs').match(/^\s*P\("/gm) ?? []).length).toBeGreaterThanOrEqual(figure('pages with built-in help'))
+    expect(figure('certified measures')).toBe(measures.size)
+    expect(figure('playbooks')).toBe((read('db/seed/14-playbooks.sql').match(/^\s*\(N'/gm) ?? []).length)
+    expect(figure('pages with built-in help')).toBe((read('server/CampusInsights.Api/Domain/WinstonPageCatalogue.cs').match(/^\s*P\("/gm) ?? []).length)
   })
   it('keeps a model out of every app but Campus Insights', () => {
     const allowed = [/Program\.cs$/, /Endpoints\/AiEndpoints\.cs$/, /Endpoints\/SimulatorEndpoints\.cs$/, /Services\/Ai\//]
@@ -45,8 +45,10 @@ describe('Mycroft, Winston and Charts About pages match the code', () => {
   })
   it('counts the tools', () => {
     const tools = [...read('server/CampusInsights.Api/Domain/AiPolicy.cs').matchAll(/public const string \w+ = "([a-z_]+)";/g)].map((m) => m[1]!).filter((n) => n.includes('_') || n === 'metric_lookup')
-    expect(WINSTON_TOOLS.rows.length).toBe(9)
-    expect(tools.length).toBeGreaterThanOrEqual(9)
+    // Every approved tool has a row, so a new tool fails here until the page lists it.
+    const approved = /Approved = \[([^\]]+)\]/.exec(read('server/CampusInsights.Api/Domain/AiPolicy.cs'))![1]!.split(',').length
+    expect(tools.length).toBeGreaterThanOrEqual(approved)
+    expect(WINSTON_TOOLS.rows.length).toBe(approved)
   })
   it('groups every chart view', () => {
     const named = CHART_GROUPS.rows.flatMap((r) => r[1]!.split(', ')).length

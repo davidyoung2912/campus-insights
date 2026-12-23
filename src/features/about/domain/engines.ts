@@ -191,7 +191,7 @@ export const MYCROFT_DETAILS: readonly DetailBlock[] = [
     head: ['Layer', 'Design'],
     rows: [
       ['Hosting', 'Hosted workers in the API process, one per stage, with leases, heartbeats and back-off. “Always on” means durable and self-healing: a checkpoint and catch-up on start, with idempotent replay, rather than an assumption that the process never stops.'],
-      ['State', 'A `mycroft` schema of 28 tables. Every key is a BIGINT and every addressable row also has a public identifier.'],
+      ['State', 'A `mycroft` schema of 31 tables. Every key is a BIGINT and every addressable row also has a public identifier.'],
       ['Capture seam', 'One interface with a simulated and a real SQL Server provider. Nothing above it knows which is live.'],
       ['Rules', 'Pure evaluators over the same metric services and SQL functions the dashboards use, with named, untuned parameters and a hand-calculated fixture each.'],
       ['Live updates', 'SignalR hints plus a durable change cursor; the cursor is the guarantee.'],
@@ -250,7 +250,7 @@ export const MYCROFT_NEXT: readonly Capability[] = [
   cap('M10', 'Rule lifecycle and shadow mode', 'Proposed', 'Move a monitor safely from draft to live, and let people say whether a finding was useful.', [
     'Draft, Testing, Shadow, Approved, Active, Paused, Deprecated, with a second person approving a threshold change', 'Shadow findings that only administrators see, to prove a rule before anyone is told', 'Useful, not useful and incorrect feedback, and quality measures per rule',
   ], 'Rules have immutable versions, parameters and a pause per stage.', 'The lifecycle states, shadow findings and feedback. Nothing would tune itself from dismissals.'),
-  cap('M11', 'More monitors', 'Partly built', 'About twenty further monitors across leasing, finance, operations and data, and one finding that groups related ones.', [
+  cap('M11', 'More monitors', 'Partly built', 'Twenty-one further registered monitors across leasing, finance, operations and data, and one finding that groups related ones.', [
     'Cancellation spikes, concessions, receivables ageing, forecast drift, repeat work orders, ready inventory against demand', 'Cross-domain risk concentration as a parent finding with children', 'Audience policies for all sixteen roles and coordination with the older exception rules',
   ], MONITORS.length + ' of the ' + REGISTERED_MONITORS + ' monitors run.', 'The rest, and parent and child findings.'),
   cap('M12', 'An analyst, triage assist and a rule drafter', 'Proposed', 'The agentic step: a model looks across the metrics for movements no rule covers and proposes, and code verifies.', [
@@ -289,7 +289,7 @@ export const MYCROFT_HUMAN: readonly string[] = [
 /* ============================== Winston ============================== */
 
 export const WINSTON_TOOLS: DetailTable = {
-  caption: 'Winston’s nine fixed tools',
+  caption: 'Winston’s fourteen fixed tools',
   head: ['Tool', 'What it reads', 'Takes'],
   rows: [
     ['Metric lookup', 'Any measure in the registry, including finance and the leased-occupancy forecast, for the properties you can see.', 'A measure code and a scope, as choices'],
@@ -301,6 +301,11 @@ export const WINSTON_TOOLS: DetailTable = {
     ['How do I', 'The fixed help for a task on a page.', 'A page and a task code'],
     ['Work queue', 'Your actions and what is due.', 'Choices only'],
     ['Finding lookup', 'The evidence package for a Mycroft finding you may see.', 'A finding’s public identifier'],
+    ['Waiting on', 'What is waiting on you, or what you are waiting for from others, as your inbox lists it.', 'A side, as a choice'],
+    ['Case catch-up', 'Where the open cases you can see stand: stage, lead, next date and blocker count. Nothing people wrote.', 'Choices only'],
+    ['Who handles', 'The primary and backup for each duty at a property.', 'A property'],
+    ['Saved answers', 'The titles and review dates of saved answers you can read.', 'Choices only'],
+    ['Draft note', 'A short handover or status note built from record counts and titles. Nothing is sent or saved.', 'A kind and a property'],
   ],
 }
 
@@ -332,11 +337,11 @@ export const WINSTON_BRIEFING: readonly string[] = [
 
 export const WINSTON_DETAILS: readonly DetailBlock[] = [
   { id: 'wn-what', title: 'What Winston is today', lead: 'A governed assistant that is on every page, knows what you are looking at and prepares the next step. He explains and prepares; he never decides.', paragraphs: [
-    'He reaches data only through nine fixed tools that call the same scoped services you use, as you. He cannot see a property, project or vehicle you cannot. There is no raw SQL, from you or from him, and no tool takes free text.',
+    'He reaches data only through fourteen fixed tools that call the same scoped services you use, as you. He cannot see a property, project or vehicle you cannot. There is no raw SQL, from you or from him, and no tool takes free text.',
     'Answers are labelled line by line as Fact, Interpretation or Suggestion, with the evidence, the as-of date and the data status, so you can open the same view and check it. When the fuller mode is unavailable, the plain mode answers from the same tools and says so.',
   ] },
   { id: 'wn-where', title: 'Where he appears', lead: 'He is a feature of every page rather than a separate destination.', tiles: WINSTON_STARTS },
-  { id: 'wn-tools', title: 'The nine tools', lead: 'The list is fixed. A test fails the build if a tool ever takes free text, a query or a write path.', table: WINSTON_TOOLS, note: 'Investor and legal pages are deliberately not readable by Winston, and he does not read documents: retrieval over documents needs a governed document store, and the decision is recorded.' },
+  { id: 'wn-tools', title: 'The fourteen tools', lead: 'The list is fixed. A test fails the build if a tool ever takes free text, a query or a write path.', table: WINSTON_TOOLS, note: 'Investor and legal pages are deliberately not readable by Winston, and he does not read documents: retrieval over documents needs a governed document store, and the decision is recorded.' },
   { id: 'wn-context', title: 'What he knows about where you are', lead: 'Context makes a short question enough, and it is validated before it is used.', tiles: WINSTON_CONTEXT, paragraphs: [
     'Context carries display text and codes only, never a figure from the screen and never an internal key. An unknown value is refused with a validation error rather than guessed at. Nothing about your trail or your last question is stored on the server.',
   ] },
@@ -374,7 +379,7 @@ export const WINSTON_DETAILS: readonly DetailBlock[] = [
     'Every request is checked against an approved use case, then against a per-person and system budget.',
     'Switches turn Winston off or turn off a kind of suggestion at runtime, without a release.',
     'The data administrator’s Winston area shows use, the briefing and the evaluation set. Use is counts: offered, accepted, dismissed. The question and the answer are never stored.',
-    'An evaluation set of around sixty cases runs with the build and needs no key: ordinary questions reach the right tool, forbidden requests make no call, and hostile text never becomes a tool argument.',
+    'An evaluation set of 85 test questions runs with the build and needs no key: ordinary questions reach the right tool, forbidden requests make no call, and hostile text never becomes a tool argument.',
     'Plain mode and fuller mode share the same tools, so the demonstration never depends on a network.',
   ] },
   { id: 'wn-plan', title: 'The finished design (planned)', lead: 'The remaining parts of the plan complete the same idea: Winston is on every page, reads everything a person may read, prepares everything a person may do and decides nothing.', items: [

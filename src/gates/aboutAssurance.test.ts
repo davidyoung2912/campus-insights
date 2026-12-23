@@ -29,11 +29,12 @@ describe('the Trust, Security and Status pages match the repository', () => {
     const domains = /CK_AppRole_Domain CHECK\(AccessDomainCode IN\(([^)]*)\)/.exec(read('db/01-schema.sql'))![1]!.match(/N'[A-Z_]+'/g)!
     expect(DOMAINS.length).toBe(domains.length)
   })
-  it('says “more than twenty” only while there are more than twenty kinds of step', () => {
+  it('states how many kinds of step Winston prepares', () => {
     const src = read('server/CampusInsights.Api/Domain/WinstonProposals.cs')
-    const kinds = [...src.matchAll(/public const string (\w+) = "([A-Z_]+)";/g)].map((m) => m[2]!).filter((k) => !['NAVIGATE', 'FORM', 'WRITE', 'DISPLAY', 'OFFERED', 'CONFIRMED', 'DISMISSED'].includes(k))
-    expect(kinds.length).toBeGreaterThan(20)
-    expect(ASSISTANT_POINTS.map((p) => p.text).join(' ')).toContain('More than twenty kinds of step')
+    // ANNOTATE to RECORD_MEETING are the prepared steps, as in about.test.ts; the others only open a page or arrange a table.
+    const prepared = [...src.slice(src.indexOf('"ANNOTATE"') - 60, src.indexOf('"RECORD_MEETING"') + 20).matchAll(/public const string \w+ = "[A-Z_]+";/g)]
+    expect(prepared.length).toBe(20)
+    expect(ASSISTANT_POINTS.map((p) => p.text).join(' ')).toContain('Twenty kinds of step')
   })
   it('keeps the descriptions in step with what is built', () => {
     expect(HOOD.map((h) => h.text).join(' ')).toContain('Mycroft')

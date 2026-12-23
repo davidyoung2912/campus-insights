@@ -1,7 +1,7 @@
 import type { Tile, DetailTable } from './engines'
 
 /**
- * The words and figures of the Architecture About page (Overview, Database, API, UX), as data. Every count is a floor checked against the code by
+ * The words and figures of the Architecture About page (Overview, Database, API, UX), as data. Every count is exact and checked against the code by
  * src/gates/architecture.test.ts, so a number here can fall behind the code but never run ahead of it. The ER diagrams name real tables and columns, and
  * the test checks each one exists. Describe only what is built. Never name a real company.
  */
@@ -205,16 +205,16 @@ export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '570', label: 'SQL tables', note: 'in eight schemas, plus a semantic layer of views and functions' },
   { value: '11', label: 'apps', note: 'six working and five proposed, on one platform' },
   { value: '12', label: 'access domains', note: 'so each audience can reach only its own endpoints' },
-  { value: '500+', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
-  { value: '500+', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
-  { value: '75+', label: 'screens', note: 'each loaded only when opened' },
-  { value: '37', label: 'feature areas', note: 'one folder each in the web app' },
+  { value: '1,035', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
+  { value: '1,057', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
+  { value: '114', label: 'screens', note: 'each loaded only when opened' },
+  { value: '46', label: 'feature areas', note: 'one folder each in the web app' },
   { value: '16', label: 'role workspaces', note: 'each with its own Home' },
-  { value: '1,500+', label: 'automated .NET tests', note: 'plus more than 230 web test files' },
-  { value: '54,000+', label: 'lines of C#', note: 'hand-written SQL, no ORM' },
-  { value: '49,000+', label: 'lines of hand-written TypeScript', note: 'plain CSS, no framework' },
+  { value: '1,964', label: 'automated .NET tests', note: 'plus 337 web test files' },
+  { value: '98,404', label: 'lines of C#', note: 'hand-written SQL, no ORM' },
+  { value: '89,814', label: 'lines of hand-written TypeScript', note: 'plain CSS, no framework' },
   { value: '55', label: 'chart views', note: 'our own SVG, no charting library' },
-  { value: '36', label: 'tools', note: 'calculators that start from the page you are on' },
+  { value: '54', label: 'tools', note: 'calculators that start from the page you are on' },
   { value: '3', label: 'themes', note: 'light, dark and high contrast' },
 ]
 
@@ -266,15 +266,15 @@ export const READING_PATHS: readonly { audience: string; text: string }[] = [
 export const DB_FIGURES: readonly Fig[] = [
   { value: '570', label: 'tables' },
   { value: '9', label: 'schemas', note: 'plus two simulation schemas on a demonstration database' },
-  { value: '500+', label: 'foreign keys' },
-  { value: '280+', label: 'unique constraints' },
-  { value: '320+', label: 'CHECK constraints' },
-  { value: '310+', label: 'DEFAULT constraints' },
-  { value: '280+', label: 'explicit indexes', note: 'covering, filtered and unique' },
+  { value: '1,035', label: 'foreign keys' },
+  { value: '540', label: 'unique constraints' },
+  { value: '654', label: 'CHECK constraints' },
+  { value: '494', label: 'DEFAULT constraints' },
+  { value: '412', label: 'explicit indexes', note: 'covering, filtered and unique' },
   { value: '47', label: 'inline table functions', note: 'forty-one semantic, six for scope and routing' },
   { value: '6', label: 'semantic views' },
   { value: '3', label: 'immutability triggers' },
-  { value: '85+', label: 'tables with a public GUID' },
+  { value: '166', label: 'tables with a public GUID' },
   { value: '118', label: 'seed scripts', note: 'one synthetic enterprise behind the six working apps' },
 ]
 
@@ -309,12 +309,12 @@ export const CONSTRAINT_ROWS: DetailTable = {
   caption: 'The kinds of constraint, and an example of each',
   head: ['Kind', 'Count', 'Example from the schema'],
   rows: [
-    ['PRIMARY KEY', '289', 'LeaseKey BIGINT IDENTITY PRIMARY KEY'],
-    ['FOREIGN KEY', '500+', 'FK_Lease_Property: a lease must belong to a real property'],
-    ['UNIQUE', '280+', 'UQ_FactPace_Grain: one pace row per property, term and day'],
-    ['CHECK', '320+', 'CK_Lease_Amounts: rent and concessions are never negative, a lease has at least one bed'],
-    ['DEFAULT', '310+', 'CreatedAtUtc defaults to SYSUTCDATETIME(); IsSynthetic defaults to 1'],
-    ['Filtered unique index', '14+', 'UX_PropertyLifecycleState_Open: one open lifecycle row per property'],
+    ['PRIMARY KEY', '570', 'LeaseKey BIGINT IDENTITY PRIMARY KEY'],
+    ['FOREIGN KEY', '1,035', 'FK_Lease_Property: a lease must belong to a real property'],
+    ['UNIQUE', '540', 'UQ_FactPace_Grain: one pace row per property, term and day'],
+    ['CHECK', '654', 'CK_Lease_Amounts: rent and concessions are never negative, a lease has at least one bed'],
+    ['DEFAULT', '494', 'CreatedAtUtc defaults to SYSUTCDATETIME(); IsSynthetic defaults to 1'],
+    ['Filtered unique index', '37', 'UX_PropertyLifecycleState_Open: one open lifecycle row per property'],
     ['Trigger', '3', 'A published forecast, a frozen page snapshot and a role’s access domain cannot be changed or mixed'],
   ],
 }
@@ -375,14 +375,14 @@ export const LIFECYCLE: readonly Tile[] = [
 /* ============================== API ============================== */
 
 export const API_FIGURES: readonly Fig[] = [
-  { value: '500+', label: 'operations', note: 'in one OpenAPI 3.1 file' },
-  { value: '270+', label: 'reads (GET)' },
-  { value: '170+', label: 'creates and actions (POST)' },
-  { value: '50', label: 'changes and removals', note: 'PUT, PATCH, DELETE' },
-  { value: '70+', label: 'endpoint files', note: 'one per area' },
-  { value: '1,000+', label: 'contract schemas' },
-  { value: '500+', label: 'C# files' },
-  { value: '1,500+', label: 'automated tests' },
+  { value: '1,057', label: 'operations', note: 'in one OpenAPI 3.1 file' },
+  { value: '469', label: 'reads (GET)' },
+  { value: '459', label: 'creates and actions (POST)' },
+  { value: '129', label: 'changes and removals', note: 'PUT, PATCH, DELETE' },
+  { value: '120', label: 'endpoint files', note: 'one per area' },
+  { value: '1,791', label: 'contract schemas' },
+  { value: '906', label: 'C# files' },
+  { value: '1,964', label: 'automated tests' },
   { value: '12', label: 'access domains', note: 'one per audience' },
 ]
 
@@ -481,18 +481,18 @@ export const API_QUALITY: readonly string[] = [
 
 export const UX_FIGURES: readonly Fig[] = [
   { value: '11', label: 'apps', note: 'each with its own address, install and colour' },
-  { value: '75+', label: 'screens', note: 'each its own lazy chunk' },
-  { value: '37', label: 'feature folders' },
-  { value: '300+', label: 'React components' },
-  { value: '360+', label: 'TypeScript modules', note: 'most of them pure logic' },
+  { value: '114', label: 'screens', note: 'each its own lazy chunk' },
+  { value: '46', label: 'feature folders' },
+  { value: '492', label: 'React component files' },
+  { value: '647', label: 'TypeScript modules', note: 'most of them pure logic' },
   { value: '15', label: 'stylesheets', note: 'plain CSS' },
   { value: '3', label: 'themes', note: 'light, dark, high contrast' },
   { value: '5', label: 'colour areas' },
   { value: '4', label: 'layout steps', note: 'phone, tablet, desktop, wide' },
   { value: '18', label: 'owl poses' },
   { value: '55', label: 'chart views' },
-  { value: '230+', label: 'web test files' },
-  { value: '27', label: 'guard tests', note: 'that read the whole source tree' },
+  { value: '337', label: 'web test files' },
+  { value: '61', label: 'guard tests', note: 'that read the whole source tree' },
 ]
 
 export const BREAKPOINTS: DetailTable = {
@@ -578,7 +578,7 @@ export const FRONT_LAYERS: DetailTable = {
     ['shared', 'Primitives, hooks, the typed API client, auth, widgets, workspace data, settings, design maths', 'shared never imports a feature.'],
     ['domain', 'Rules no single feature owns', 'Framework-free.'],
     ['gates', 'Tests that read the whole source tree', 'They enforce the rules above: no internal ids, no cached API data, a standalone product.'],
-    ['styles', 'Thirteen plain CSS files: tokens, themes, layout, components, widgets, motion, print', 'No framework, no runtime styling library.'],
+    ['styles', 'Fifteen plain CSS files: tokens, themes, layout, components, widgets, motion, print', 'No framework, no runtime styling library.'],
   ],
 }
 
@@ -693,7 +693,7 @@ export const DB_PARTS: readonly ArchPart[] = [
     { kind: 'table', title: 'Naming conventions', table: NAMING_ROWS },
   ] },
   { id: 'indexes', label: 'Indexes', icon: 'gauge', blocks: [
-    { kind: 'text', title: 'Hundreds of explicit indexes, each with a reason', lead: 'Primary keys and unique constraints already create indexes. The two hundred and eighty or so written by hand each answer one question.' },
+    { kind: 'text', title: '412 explicit indexes, each with a reason', lead: 'Primary keys and unique constraints already create indexes. The 412 written by hand, 37 of them filtered and unique, each answer one question.' },
     { kind: 'tiles', title: 'Four patterns', tiles: [
       { title: 'Foreign-key lookups', text: 'A foreign key does not index itself. Where a join on it is hot, we add an index, usually with the second column the query sorts or filters on.' },
       { title: 'Covering indexes', text: 'INCLUDE adds the columns a screen reads, so the directory and inventory screens are answered from the index without touching the table.' },
@@ -743,7 +743,7 @@ export const API_PARTS: readonly ArchPart[] = [
     { kind: 'flow', title: 'The path of one request', lead: 'In order, from the wire to the database.', nodes: PIPELINE },
   ] },
   { id: 'areas', label: 'Areas', icon: 'layout', blocks: [
-    { kind: 'text', title: 'Seventeen areas', lead: 'Every one of the 500+ operations belongs to one of these. The counts are checked against the contract.' },
+    { kind: 'text', title: 'Eighteen areas', lead: 'Every one of the 1,057 operations belongs to one of these. The counts are checked against the contract.' },
     { kind: 'table', table: { caption: 'API areas', head: ['Area', 'Operations', 'What it is for', 'Who may call it'], rows: API_AREAS.map((a) => [a.name, String(a.count), a.text, a.permission]) } },
     note('Write operations are deliberately few and always specific: a named transition on a record, not a generic update. Winston’s proposals go through the same endpoints as a person’s own clicks.'),
   ] },
@@ -756,7 +756,7 @@ export const API_PARTS: readonly ArchPart[] = [
   { id: 'security', label: 'Security', icon: 'lock', blocks: [
     { kind: 'steps', title: 'Signing in and staying signed in', steps: AUTH_STEPS },
     { kind: 'code', title: 'Permissions are a filter on the route', language: 'csharp', code: "public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)\n{\n    var have = await access.PermissionsAsync(ct);\n    if (!codes.All(have.Contains)) throw ApiException.Forbidden();     // every listed permission, or nothing\n    return await next(context);\n}\n// On the endpoint:   .RequirePermission(PermissionCodes.FinanceRead)" },
-    { kind: 'checks', title: 'The other locks', items: ['Secure by default: a fallback policy requires a signed-in person on every endpoint that does not explicitly say otherwise.', 'Residents reach only resident endpoints, staff never reach them, and the second lock checks both ways.', 'Rate limits: a global per-person limit and a tighter one on sign-in.', 'Responses under /api are marked no-store; every response is nosniff, no-referrer, and denies framing except the documentation.', 'Secrets (connection string, signing key, model key) come from user-secrets or environment variables and are never committed. A check fails the build if a placeholder is not empty.', 'Every state change writes an audit event with the correlation id of the request that caused it.', 'Winston’s toolbox has nine fixed, read-only tools with enumerated arguments, each calling an existing scoped service as the signed-in person.', 'Ten access domains keep the audiences apart. A person belongs to one, a trigger refuses roles from two, and a filter on every route checks that the person’s domain may hold the permission, so a resident, a vendor, a family member, a prospect, a partner and staff cannot reach one another’s endpoints.', 'Only health, sign-in, invitation by link and Campus Leasing’s public pages are open to anyone, and the public ones sit behind the sign-in rate limiter, a simulated bot check and a duplicate rule.'] },
+    { kind: 'checks', title: 'The other locks', items: ['Secure by default: a fallback policy requires a signed-in person on every endpoint that does not explicitly say otherwise.', 'Residents reach only resident endpoints, staff never reach them, and the second lock checks both ways.', 'Rate limits: a global per-person limit and a tighter one on sign-in.', 'Responses under /api are marked no-store; every response is nosniff, no-referrer, and denies framing except the documentation.', 'Secrets (connection string, signing key, model key) come from user-secrets or environment variables and are never committed. A check fails the build if a placeholder is not empty.', 'Every state change writes an audit event with the correlation id of the request that caused it.', 'Winston’s toolbox has fourteen fixed, read-only tools with enumerated arguments, each calling an existing scoped service as the signed-in person.', 'Ten access domains keep the audiences apart. A person belongs to one, a trigger refuses roles from two, and a filter on every route checks that the person’s domain may hold the permission, so a resident, a vendor, a family member, a prospect, a partner and staff cannot reach one another’s endpoints.', 'Only health, sign-in, invitation by link and Campus Leasing’s public pages are open to anyone, and the public ones sit behind the sign-in rate limiter, a simulated bot check and a duplicate rule.'] },
     { kind: 'table', table: ERROR_ROWS },
   ] },
   { id: 'background', label: 'Background work', icon: 'workflow', blocks: [
@@ -770,7 +770,7 @@ export const API_PARTS: readonly ArchPart[] = [
   ] },
   { id: 'quality', label: 'Quality', icon: 'check', blocks: [
     { kind: 'checks', title: 'How the contract is kept honest', items: API_QUALITY },
-    { kind: 'stats', title: 'Tested at every level', stats: [{ value: '1,500+', label: '.NET tests', note: 'rules, calculators, endpoints, guards' }, { value: '90+', label: 'fixture sections', note: 'hand-calculated, one per group of measures' }, { value: '17', label: 'SQL fixtures', note: 'run against the database and rolled back' }, { value: '13', label: 'runbooks' }] },
+    { kind: 'stats', title: 'Tested at every level', stats: [{ value: '1,964', label: '.NET tests', note: 'rules, calculators, endpoints, guards' }, { value: '156', label: 'fixture sections', note: 'hand-calculated, one per group of measures' }, { value: '17', label: 'SQL fixtures', note: 'run against the database and rolled back' }, { value: '15', label: 'runbooks' }] },
   ] },
 ]
 

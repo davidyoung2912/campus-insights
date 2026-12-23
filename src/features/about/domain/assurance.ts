@@ -53,7 +53,7 @@ export const SECURITY_EDGES: readonly Point[] = [
   { icon: 'data', title: 'A strict content policy', text: 'The web app loads scripts, styles and images from its own origin only, and its only network destination is its own API.' },
   { icon: 'badge', title: 'Errors that reveal nothing', text: 'A failure becomes a plain problem body with a stable code and a correlation id. A stack trace never leaves. Unknown and out of scope are the same 404.' },
   { icon: 'flow', title: 'Every request traceable', text: 'A correlation id is created or accepted, echoed in the response and every error, and written on the audit row, so a complaint can be followed to the exact call.' },
-  { icon: 'bot', title: 'A model with no write path', text: 'Winston has nine fixed, read-only tools with enumerated arguments. What he prepares is previewed without writing anything and saved only when a person confirms, through the same endpoint a click would use.' },
+  { icon: 'bot', title: 'A model with no write path', text: 'Winston has fourteen fixed, read-only tools with enumerated arguments. What he prepares is previewed without writing anything and saved only when a person confirms, through the same endpoint a click would use.' },
 ]
 
 export const SECURITY_DATABASE: readonly Point[] = [
