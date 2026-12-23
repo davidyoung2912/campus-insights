@@ -308,4 +308,28 @@ export const SUITE_TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = 
     'Display settings change text size, colours and motion on this device.',
     'Choosing a safe way to be contacted is planned for this page.',
   ],
+  'projects/delivery/datascope': [
+    'DataScope preview lists questions it could answer for this app. It is not built here.',
+    'No figures are shown and nothing on this page is measured.',
+    'DataScope is the Campus Insights way of arranging figures and digging into them.',
+    'One question is about cost: which projects forecast over budget.',
+    'Another is about time: which milestones slipped and what waits on them.',
+    'Use the questions to say which answer would help your work most.',
+  ],
+  'talent/workforce/datascope': [
+    'DataScope preview lists questions it could answer for this app. It is not built here.',
+    'No figures are shown and nothing on this page is measured.',
+    'DataScope is the Campus Insights way of arranging figures and digging into them.',
+    'One question is about learning: which roles have it overdue.',
+    'Another is about coverage: where it falls short before move-in.',
+    'Use the questions to say which answer would help your work most.',
+  ],
+  'safety/respond/datascope': [
+    'DataScope preview lists questions it could answer for this app. It is not built here.',
+    'No figures are shown and nothing on this page is measured.',
+    'DataScope is the Campus Insights way of arranging figures and digging into them.',
+    'One question is about hazards: which kinds keep coming back.',
+    'Another is about follow-up: whether corrective actions close on time. In an emergency, call 911.',
+    'Use the questions to say which answer would help your work most.',
+  ],
 }

@@ -93,6 +93,9 @@ DROP FUNCTION IF EXISTS sem.fnDsService;
 DROP FUNCTION IF EXISTS sem.fnDsFeedback;
 DROP FUNCTION IF EXISTS sem.fnDsEvents;
 DROP FUNCTION IF EXISTS sem.fnDsAmenityUse;
+DROP FUNCTION IF EXISTS sem.fnDsCrewJobs;
+DROP FUNCTION IF EXISTS sem.fnDsConnectPackages;
+DROP FUNCTION IF EXISTS sem.fnDsConnectObligations;
 DROP FUNCTION IF EXISTS app.fnSimTerm;
 DROP FUNCTION IF EXISTS app.fnSimTotals;
 GO

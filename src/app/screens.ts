@@ -119,6 +119,8 @@ export const DataScope = screen(() => import('../features/datascope/ui/DataScope
 export const DataScopeSavedLink = screen(() => import('../features/datascope/ui/SavedOpen'))
 export const LeasingExplore = screen(() => import('../features/datascope/ui/TeamDataScope').then((m) => ({ default: m.LeasingExplore })))
 export const LivingExplore = screen(() => import('../features/datascope/ui/TeamDataScope').then((m) => ({ default: m.LivingExplore })))
+export const CrewExplore = screen(() => import('../features/datascope/ui/TeamDataScope').then((m) => ({ default: m.CrewExplore })))
+export const ConnectExplore = screen(() => import('../features/datascope/ui/TeamDataScope').then((m) => ({ default: m.ConnectExplore })))
 export const ReportBuilder = screen(() => import('../features/studio/ui/ReportBuilderScreen'))
 export const Compare = screen(() => import('../features/studio/ui/CompareScreen'))
 export const Packs = screen(() => import('../features/studio/ui/PacksScreen'))

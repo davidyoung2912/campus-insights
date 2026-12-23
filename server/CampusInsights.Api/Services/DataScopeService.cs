@@ -36,8 +36,8 @@ public interface IDataScopeService
     Task<DataScopeRun> QueryAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct);
     /// <summary>The team datasets of one app that the caller's permissions open (DS10).</summary>
     Task<IReadOnlyList<DatasetDef>> TeamDatasetsAsync(IReadOnlyList<TeamDataset> catalogue, CancellationToken ct);
-    /// <summary>A query of one app's team datasets; a staff dataset is unknown here.</summary>
-    Task<DataScopeRun> TeamQueryAsync(UserRecord user, IReadOnlyList<TeamDataset> catalogue, AnalysisSpec spec, CancellationToken ct);
+    /// <summary>A query of one app's team datasets; a staff dataset is unknown here. <paramref name="narrow"/> can only restrict the checked spec further.</summary>
+    Task<DataScopeRun> TeamQueryAsync(UserRecord user, IReadOnlyList<TeamDataset> catalogue, AnalysisSpec spec, CancellationToken ct, Func<ValidSpec, ValidSpec>? narrow = null);
     /// <summary>A query for another service's own use: checked and suppressed as any other, not audited. The caller records what it did.</summary>
     Task<(ValidSpec Spec, ShapedResult Result)> ReadAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct);
     /// <summary>As <see cref="ReadAsync"/>, for a scheduled job: the person it reads for is not the caller, so their permissions are given.</summary>
@@ -113,11 +113,12 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
     public async Task<IReadOnlyList<DatasetDef>> TeamDatasetsAsync(IReadOnlyList<TeamDataset> catalogue, CancellationToken ct) =>
         TeamDatasets.Open(catalogue, await access.PermissionsAsync(ct));
 
-    public async Task<DataScopeRun> TeamQueryAsync(UserRecord user, IReadOnlyList<TeamDataset> catalogue, AnalysisSpec spec, CancellationToken ct)
+    public async Task<DataScopeRun> TeamQueryAsync(UserRecord user, IReadOnlyList<TeamDataset> catalogue, AnalysisSpec spec, CancellationToken ct, Func<ValidSpec, ValidSpec>? narrow = null)
     {
         var valid = SpecValidator.Validate(spec, clock.Today, code => catalogue.FirstOrDefault(d => d.Def.Code == code)?.Def);
         var have = await access.PermissionsAsync(ct);
         if (!TeamDatasets.Open(catalogue, have).Contains(valid.Dataset)) throw ApiException.Forbidden();
+        if (narrow is not null) valid = narrow(valid);
         var result = await RunAsync(user, valid, ct);
         var inScope = await store.PropertiesInScopeAsync(user.Id, clock.UtcNow, ct);
         await audit.WriteAsync(user.ExternalSubject, "DATASCOPE_TEAM_QUERY", "DATASCOPE_DATASET", null, AuditOutcome.Success, new { spec }, ct);

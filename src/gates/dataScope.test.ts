@@ -21,11 +21,12 @@ const datasets: Dataset[] = registry.split('public static readonly DatasetDef ')
     .map((m) => ({ code: m[1]!, label: m[1]!, unit: 'COUNT', better: 'NONE', addsUp: true, comparable: true, formula: '', metricCode: m[2] ? metricCodes.get(m[2]) : null }))
   // The team datasets (DS10) are read apart: they are not in the staff catalogue.
   if (!code || measures.length === 0) return []
-  const dimensions = [...(block.includes('PlaceAndTime()') ? shared : []), ...dimensionCodes(block)].map((c) => ({ code: c, label: c, group: 'WHAT', kind: 'CODE' }))
+  const place = block.includes('PropertyAndTime()') ? shared.filter((c) => !['REGION', 'MARKET', 'CAMPUS'].includes(c)) : block.includes('PlaceAndTime()') ? shared : []
+  const dimensions = [...place, ...dimensionCodes(block)].map((c) => ({ code: c, label: c, group: 'WHAT', kind: 'CODE' }))
   return [{ code, label: code, dimensions, measures, bases: [...block.matchAll(/\("([A-Z_]+)", "\w+Date"\)|\["([A-Z_]+)"\] = "\w+Date"/g)].map((m) => m[1] ?? m[2]!), compares: ['BUDGET', 'FORECAST', 'PRIOR_YEAR', 'PRIOR_PERIOD'], lenses: [] } as unknown as Dataset]
 })
 
-const TEAM_ONLY = ['EVENTS', 'AMENITY']
+const TEAM_ONLY = ['EVENTS', 'AMENITY', 'CREW_JOBS', 'CONNECT_PACKAGES', 'CONNECT_OBLIGATIONS']
 const staff = datasets.filter((d) => !TEAM_ONLY.includes(d.code))
 const limits = { maxRowDimensions: 3, maxColumnDimensions: 2, maxMeasures: 8, maxRows: 500, maxColumns: 24 }
 const linked = datasets.flatMap((d) => d.measures.flatMap((m) => (m.metricCode ? [m.metricCode] : [])))

@@ -21,7 +21,7 @@ export function PagePlan({ app, page }: { app: string; page: PageDef }) {
             <p>{page.intro}</p>
           </div>
         </div>
-        <h3>What you can do</h3>
+        <h3>{page.key === 'datascope' ? 'Questions it would answer' : 'What you can do'}</h3>
         <ul>{page.willDo.map((w) => <li key={w}>{w}</li>)}</ul>
       </Card>
     </>

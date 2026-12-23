@@ -34,6 +34,7 @@ export const TALENT: AppDef = {
       page('coverage', 'Coverage', 'Required coverage beside confirmed availability.', ['Show gaps and vacancies for your scope', 'Plan for leasing season, turns and move-in', 'Route a gap to a manager with approved options'], 'TAL', SRC, 'calendar'),
       page('development', 'Development', 'Agreed goals, coaching notes and internal mobility.', ['Record goals and review milestones', 'Keep coaching notes to the people who may see them', 'Give feedback through a privacy-aware channel'], 'TAL', SRC, 'idea'),
       page('trends', 'Workforce health', 'Aggregate time-to-fill, time-to-productivity, training currency and retention.', ['Show a measure only when the group is large enough to protect individuals', 'Send aggregate measures to Campus Insights with their lineage'], 'TAL', SRC, 'checklist'),
+      page('datascope', 'DataScope preview', 'Questions DataScope could answer here. It is not built for this app, and no figures are shown.', ['Which roles have required learning overdue, by property?', 'Where does coverage fall short before move-in?'], 'TAL', 'DS11', 'thinking'),
     ] },
     { key: 'me', label: 'Me', area: 'plum', blurb: 'Your profile, role and settings.', pages: [
       page('me', 'Me', 'Your profile, role, manager and display settings.', ['Update the details you are allowed to change', 'Send restricted changes to the HR process'], 'TAL', SRC, 'wave'),
@@ -85,7 +86,7 @@ export const TALENT: AppDef = {
       ['Compare required and confirmed coverage', 'Note the coming seasonal peak', 'Route a gap with its due date'],
       ['Gaps seen weeks ahead', 'Qualified people in each shift', 'Peaks planned, not survived'],
       ['Coverage, qualifications needed for a shift and aggregate trends'], ['Coaching notes', 'Changing pay or employment status'],
-      'Onboarding detail belongs to managers and HR.', { learning: ['competencies'], workforce: ['coverage', 'trends'] }),
+      'Onboarding detail belongs to managers and HR.', { learning: ['competencies'], workforce: ['coverage', 'trends', 'datascope'] }),
     persona('trainer', 'Subject-Matter Expert / Trainer', 'Mentors and trains others', ['learning', 'start'],
       'You mentor, share knowledge and run structured training.',
       ['See the learners you are paired with', 'Record a practice session', 'Improve an article'],
@@ -97,6 +98,6 @@ export const TALENT: AppDef = {
       ['Read the workforce health page', 'Compare readiness with service measures', 'Pick where to invest'],
       ['Capacity for the season ahead', 'Retention you can act on', 'Investment backed by evidence'],
       ['Aggregate coverage, readiness, training currency and retention'], ['Any individual\'s record', 'Small groups that could identify someone'],
-      'A strategy leader sees aggregates only.', { workforce: ['trends', 'coverage'] }),
+      'A strategy leader sees aggregates only.', { workforce: ['trends', 'coverage', 'datascope'] }),
   ],
 }

@@ -5,9 +5,11 @@ import type { DataScopeAnalysisSpec, DataScopeCatalog, DataScopeDrillRequest, Da
 export const getDataScopeDatasets = (signal?: AbortSignal) => http.get<Envelope<DataScopeCatalog>>('/datascope/datasets', { signal })
 export const queryDataScope = (spec: DataScopeAnalysisSpec, signal?: AbortSignal) => http.post<Envelope<DataScopeResult>>('/datascope/query', spec, { signal })
 /** A team app's own datasets (DS10). */
-export type TeamDataScopeApp = 'leasing' | 'living'
-export const getTeamDataScopeDatasets = (app: TeamDataScopeApp, signal?: AbortSignal) => http.get<Envelope<DataScopeCatalog>>(`/${app}/team/datascope/datasets`, { signal })
-export const queryTeamDataScope = (app: TeamDataScopeApp, spec: DataScopeAnalysisSpec, signal?: AbortSignal) => http.post<Envelope<DataScopeResult>>(`/${app}/team/datascope/query`, spec, { signal })
+export type TeamDataScopeApp = 'leasing' | 'living' | 'crew' | 'connect'
+/** A staff team's routes sit under its team; an outside company's or partner's sit under the app (DS11). */
+const teamRoot = (app: TeamDataScopeApp) => (app === 'crew' || app === 'connect' ? `/${app}/datascope` : `/${app}/team/datascope`)
+export const getTeamDataScopeDatasets = (app: TeamDataScopeApp, signal?: AbortSignal) => http.get<Envelope<DataScopeCatalog>>(`${teamRoot(app)}/datasets`, { signal })
+export const queryTeamDataScope = (app: TeamDataScopeApp, spec: DataScopeAnalysisSpec, signal?: AbortSignal) => http.post<Envelope<DataScopeResult>>(`${teamRoot(app)}/query`, spec, { signal })
 export const draftDataScope = (request: DataScopeAskRequest) => http.post<Envelope<DataScopeDraft>>('/datascope/draft', request)
 export const lookDataScope = (spec: DataScopeAnalysisSpec, signal?: AbortSignal) => http.post<Envelope<DataScopeLook>>('/datascope/look', spec, { signal })
 export const explainDataScope = (request: DataScopeExplainRequest, signal?: AbortSignal) => http.post<Envelope<DataScopeExplain>>('/datascope/explain', request, { signal })

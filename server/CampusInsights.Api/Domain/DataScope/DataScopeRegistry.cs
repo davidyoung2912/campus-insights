@@ -364,6 +364,74 @@ public static class DataScopeRegistry
         MonthGrain = true,
     };
 
+    /// <summary>DS11: what an outside company or partner may explore. Also team datasets, so never in <see cref="Datasets"/>. No person, amount or resident is in a row.</summary>
+    public static readonly DatasetDef CrewJobs = new(
+        "CREW_JOBS", "Your company's jobs", "Jobs offered to your company: how many, how they were answered and how reviews went.", PermissionCodes.CrewUse,
+        "sem.fnDsCrewJobs(@userKey, @utc, @asOf)", Dates(("OFFERED", "OfferedDate")), "OFFERED",
+        [
+            .. PropertyAndTime(),
+            Coded("CATEGORY", "Trade", "CategoryCode", ["category", "kind of work"]),
+            Coded("JOB_STATE", "Job state", "JobStateCode", ["status"]),
+            Coded("DECLINE_REASON", "Decline reason", "DeclineReasonCode", ["why declined"]),
+            Coded("REVIEW", "Latest review", "ReviewCode", ["review decision"]),
+            Coded("WINDOW", "Time window", "WindowCode", ["morning or afternoon"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Jobs"] = "COUNT_BIG(*)", ["Answered"] = "SUM(x.IsAnswered)", ["Accepted"] = "SUM(x.IsAccepted)", ["Declined"] = "SUM(x.IsDeclined)",
+            ["Completed"] = "SUM(x.IsCompleted)", ["Reviewed"] = "SUM(x.IsReviewed)", ["Reworked"] = "SUM(x.IsReworked)",
+        },
+        [
+            new("JOBS", "Jobs offered", Count, "NONE", "Jobs", null, null, "Jobs offered in the period", ["jobs"]),
+            new("ACCEPTED", "Jobs accepted", Count, "HIGHER", "Accepted", null, null, "Offers accepted", ["accepted"]),
+            new("COMPLETED", "Jobs completed", Count, "HIGHER", "Completed", null, null, "Jobs completed on site by the as-of date", ["completed"]),
+            new("DECLINE_RATE", "Decline rate", Percent, "LOWER", "Declined", "Answered", null, "Declined offers / offers the company answered", ["declines"]),
+            new("REWORK_RATE", "Rework rate", Percent, "LOWER", "Reworked", "Reviewed", null, "Jobs sent back at least once / jobs the property has reviewed", ["sent back"]),
+        ]);
+
+    public static readonly DatasetDef ConnectPackages = new(
+        "CONNECT_PACKAGES", "Approved reporting packages", "Bed figures from the packages approved and shared with you. A package with a figure not shown is left out.",
+        PermissionCodes.ConnectUse, "sem.fnDsConnectPackages(@userKey, @utc, @asOf)", Dates(("PACKAGE", "PackageDate")), "PACKAGE",
+        [.. PropertyAndTime(), Id("AGREEMENT", "Agreement", What, "AgreementId", "AgreementCode", ["agreements"])],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Rentable"] = At("RentableBeds"), ["Leased"] = At("LeasedBeds"), ["Vacant"] = At("VacantBeds"),
+        },
+        [
+            new("RENTABLE_BEDS", "Rentable beds", BedsUnit, "NONE", "Rentable", null, null, "Rentable beds in the latest approved package of each property", ["beds"]),
+            new("LEASED_BEDS", "Leased beds", BedsUnit, "HIGHER", "Leased", null, null, "Leased beds in the latest approved package of each property", ["leased"]),
+            new("VACANT_BEDS", "Vacant beds", BedsUnit, "LOWER", "Vacant", null, null, "Vacant beds in the latest approved package of each property", ["vacant"]),
+            new("LEASED_OCCUPANCY", "Leased occupancy", Percent, "HIGHER", "Leased", "Rentable", null, "Leased beds / rentable beds", ["occupancy"]),
+        ])
+    {
+        Snapshot = true,
+        Compares = [],
+        Lenses = [],
+    };
+
+    public static readonly DatasetDef ConnectObligations = new(
+        "CONNECT_OBLIGATIONS", "Agreement obligations", "Obligations of your agreements that have fallen due: how many are complete and how many are overdue.",
+        PermissionCodes.ConnectUse, "sem.fnDsConnectObligations(@userKey, @utc, @asOf)", Dates(("DUE", "DueDate")), "DUE",
+        [
+            .. PropertyAndTime(),
+            Id("AGREEMENT", "Agreement", What, "AgreementId", "AgreementCode", ["agreements"]),
+            Coded("STATUS", "Status", "ObligationStatusCode", ["state"]),
+            Coded("EVIDENCE", "Evidence", "EvidenceStatusCode", ["evidence status"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Obligations"] = "COUNT_BIG(*)", ["Complete"] = "SUM(x.IsComplete)", ["Overdue"] = "SUM(x.IsOverdue)",
+        },
+        [
+            new("OBLIGATIONS", "Obligations due", Count, "NONE", "Obligations", null, null, "Obligations due in the period", ["obligations"]),
+            new("COMPLETE_RATE", "Complete", Percent, "HIGHER", "Complete", "Obligations", null, "Obligations with work and evidence complete / obligations due", ["completed"]),
+            new("OVERDUE", "Overdue", Count, "LOWER", "Overdue", null, null, "Obligations due before the as-of date and not complete", ["late"]),
+        ]);
+
+    /// <summary>Property and time only: an outside account has no use for the region, market or campus of Campus's portfolio.</summary>
+    private static IEnumerable<DimensionDef> PropertyAndTime() =>
+        PlaceAndTime().Where(d => d.Code is not ("REGION" or "MARKET" or "CAMPUS")).Select(d => d.Code == "PROPERTY" ? d with { Parent = null } : d);
+
     private static Dictionary<string, string> Dates(params (string Basis, string Column)[] dates) =>
         dates.ToDictionary(d => d.Basis, d => d.Column, StringComparer.Ordinal);
 

@@ -444,6 +444,7 @@ services.AddScoped<IResidentCommsService, ResidentCommsService>();
 services.AddScoped<IAccessService, AccessService>();
 services.AddScoped<IDataScopeStore, DapperDataScopeStore>();
 services.AddScoped<IDataScopeService, DataScopeService>();
+services.AddScoped<IPartnerDataScopeService, PartnerDataScopeService>();
 services.AddSingleton<IAnalysisDrafter, ClaudeAnalysisDrafter>();
 services.AddScoped<IDataScopeAskService, DataScopeAskService>();
 services.AddScoped<IAnalysisSetStore, DapperAnalysisSetStore>();

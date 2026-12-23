@@ -42,6 +42,23 @@ public static class DataScopeEndpoints
             Answer(http, clock, await svc.TeamQueryAsync(await current.LoadAsync(ct), TeamDatasets.Living, body, ct))
         ).RequirePermission(PermissionCodes.LivingManageUse).WithName("queryLivingTeamDataScope").WithTags(tag);
 
+        // DS11: an outside company's or partner's own datasets; the role and agreement gates are in PartnerDataScopeService.
+        v1.MapGet("/crew/datascope/datasets", async (HttpContext http, ICurrentUser current, IPartnerDataScopeService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, Catalogue(await svc.CrewDatasetsAsync(await current.LoadAsync(ct), ct))))
+        ).RequirePermission(PermissionCodes.CrewUse).WithName("getCrewDataScopeDatasets").WithTags(tag);
+
+        v1.MapPost("/crew/datascope/query", async (AnalysisSpec body, HttpContext http, ICurrentUser current, IPartnerDataScopeService svc, IClock clock, CancellationToken ct) =>
+            Answer(http, clock, await svc.CrewQueryAsync(await current.LoadAsync(ct), body, ct))
+        ).RequirePermission(PermissionCodes.CrewUse).WithName("queryCrewDataScope").WithTags(tag);
+
+        v1.MapGet("/connect/datascope/datasets", async (HttpContext http, ICurrentUser current, IPartnerDataScopeService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, Catalogue(await svc.ConnectDatasetsAsync(await current.LoadAsync(ct), ct))))
+        ).RequirePermission(PermissionCodes.ConnectUse).WithName("getConnectDataScopeDatasets").WithTags(tag);
+
+        v1.MapPost("/connect/datascope/query", async (AnalysisSpec body, HttpContext http, ICurrentUser current, IPartnerDataScopeService svc, IClock clock, CancellationToken ct) =>
+            Answer(http, clock, await svc.ConnectQueryAsync(await current.LoadAsync(ct), body, ct))
+        ).RequirePermission(PermissionCodes.ConnectUse).WithName("queryConnectDataScope").WithTags(tag);
+
         v1.MapPost("/datascope/draft", async (AskRequest body, HttpContext http, ICurrentUser current, IDataScopeAskService svc, IClock clock, CancellationToken ct) =>
         {
             var user = await current.LoadAsync(ct);

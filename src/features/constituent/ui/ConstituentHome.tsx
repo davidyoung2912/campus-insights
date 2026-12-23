@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { Lock, Sparkles } from '../../../shared/ui/icons'
+import { Compass, Lock, Sparkles } from '../../../shared/ui/icons'
 import { tipKey } from '../../../domain/constituentApps/tipKey'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { newForProfile } from '../domain/newForProfile'
@@ -40,6 +40,8 @@ function BrowsePage({ page }: { page: string }) {
 
 /** The team personas with datasets of their own to explore (DataScope DS10); the server decides access. */
 const EXPLORERS: ReadonlySet<string> = new Set(['leasing_manager', 'marketing_manager', 'community_manager'])
+/** Outside accounts with their own data to explore (DS11), as app:profile. */
+const OUTSIDE_EXPLORERS: ReadonlySet<string> = new Set(['crew:admin', 'crew:dispatcher', 'connect:director'])
 
 /**
  * Home: the person's relationship, then one card for every tab (a tab the relationship does not include is shown locked, so the difference between relationships is
@@ -60,6 +62,7 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
       <PageHeader title={home.label} subtext={profile.homeIntro ?? app.homeIntro} icon={constituentTabIcon(app.id, 'home')} tipId={current && tipKey(app, profile.code, 'home', current.key)} />
       <div className="page">
         {team ? <TeamInbox app={team} explore={EXPLORERS.has(profile.code)} /> : <ConstituentUpdates />}
+        {signedIn && OUTSIDE_EXPLORERS.has(`${app.id}:${profile.code}`) && <p className="row"><LinkButton icon={Compass} variant="secondary" to={`/${app.id}/explore`}>Explore your data</LinkButton></p>}
         <HomePictures />
         {(EXTENSION_IDS as readonly string[]).includes(app.id) && <Visual id={`${app.id}-home-path`} data={tabPathFlow(app, profile)} />}
         <Card labelledBy="cs-rel-h">

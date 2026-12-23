@@ -4,7 +4,7 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS10 (Leasing team and Living team) is built; the web checks pass. It awaits your reset and `dotnet` run (the DS10 run list below), which also covers DS6 to DS9. Next is **DS11** (Crew, Connect and the proposed apps' preview pages). DS2 still awaits your review; the reads added in DS2 and DS4 to DS10, and the saved-set, saved-analysis and watch writes, have had no separate security review.
+**Resume here (23 December 2026):** DS11 (Crew, Connect and the proposed apps' preview pages) is built; the web checks pass. It awaits your schema run and `dotnet` build and tests (the DS11 run list below), which also covers DS6 to DS10. Next is **DS12** (what-if, outlook bands, capacity, projects and safety datasets). DS2 still awaits your review; the reads added in DS2 and DS4 to DS11, and the saved-set, saved-analysis and watch writes, have had no separate security review. DS11 opens data to outside accounts, so it is the first to review.
 
 **DS10 run list** (also covers DS6 to DS9): `db\reset-db.ps1` (or `db/01-schema.sql`, seeds `126` to `129` if not yet run, then `db/02-verify.sql`); then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. The DS10 .NET code and SQL have not been compiled or run.
 
@@ -129,7 +129,7 @@ Under a method there is no Ties out, X-ray or records. Five more starter questio
 | DS8 | Keep and tell: save, share, story, present, export | `dotnet`, SQL | Built, awaiting your run |
 | DS9 | From finding to follow-up: actions and watches | `dotnet`, SQL | Built, awaiting your run |
 | DS10 | Leasing team and Living team | `dotnet`, SQL | Built, awaiting your run |
-| DS11 | Crew, Connect, and preview pages in the proposed apps | `dotnet`, SQL | Proposed |
+| DS11 | Crew, Connect, and preview pages in the proposed apps | `dotnet`, SQL | Built |
 | DS12 | What-if, outlook and capacity | `dotnet`, SQL | Proposed |
 | DS13 | Close-out, demonstration script, About pages | None | Proposed |
 
@@ -503,6 +503,27 @@ Owner personas: **leasing manager** and **marketing manager** (Campus Leasing), 
 | DS10b | Team screen in both apps, docs | Built |
 
 As built: the screen is "Explore" at `/leasing/team/explore` and `/living/team/explore`, linked from the Home inbox for the leasing manager, marketing manager and community manager. Ready questions are buttons on the screen. Comparisons and lenses the datasets offer are there; records behind a figure, X-ray, explain, methods, saving and export are not. Also fixed: in a DataScope method result, the chart no longer sits against the figures above it.
+
+### DS11 as built (23 December 2026)
+
+Owner personas: **vendor administrator** and **dispatcher** (Campus Crew), **housing director** (Campus Connect).
+
+| Item | As built |
+| --- | --- |
+| Crew | "Your company's jobs": jobs offered, accepted and completed, decline rate, rework rate, by property, trade, job state, decline reason, review and time window. Administrator, dispatcher or supervisor only; `sem.fnDsCrewJobs` checks the company and the role again |
+| Connect packages | Rentable, leased, vacant and leased occupancy from **approved** packages only, latest per property. A package with any figure not shown is left out whole, so suppression is never undone and nothing reads as 0 |
+| Connect obligations | Obligations that have fallen due: complete and overdue, by agreement, status and evidence. Committed and delivered amounts are **not** offered: Connect shows no partner amounts |
+| Connect access | A dataset is offered only where an agreement is in force, permits viewing that data product and the role may see it; every query is narrowed to those agreements (`PartnerDataScopeService`) |
+| Routes | `GET datasets` and `POST query` under `/crew/datascope` (`CREW.USE`) and `/connect/datascope` (`CONNECT.USE`). No new permission |
+| Screens | "Explore your data" on Home, at `/crew/explore` and `/connect/explore` |
+| Preview pages | "DataScope preview" in Capital, Projects, Talent, Marketplace and Safety, in a staff tab: two questions each, no figures |
+
+Changes from the plan:
+
+- **Connect facilities managers get no dataset.** Their role sees neither reporting packages nor obligations (`ConnectRules.RoleCanSee`).
+- **No new seed.** Seeds 125 and 126 already give the demonstration vendor and partner jobs, packages and obligations. The demonstration vendor's jobs are all recent, so a by-month view of them is short.
+
+**DS11 run list** (also covers DS6 to DS10): `db\reset-db.ps1` (or `db/01-schema.sql`, seeds `126` to `129` if not yet run, then `db/02-verify.sql`); then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. The DS11 .NET code and SQL have not been compiled or run.
 
 ## 5. The demonstration (about eight minutes)
 

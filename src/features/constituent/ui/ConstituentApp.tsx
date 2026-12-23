@@ -97,6 +97,7 @@ export default function ConstituentApp() {
         {id === 'leasing' && <Route path="team/announcements" element={<TeamAnnouncements base="/leasing/team" />} />}
         {id === 'leasing' && <Route path="team/heads-ups" element={<TeamHeadsUps base="/leasing/team" />} />}
         {id === 'leasing' && <Route path="team/explore" element={explore.leasing} />}
+        {(id === 'crew' || id === 'connect') && <Route path="explore" element={explore[id]} />}
         {PAGE_ROUTES}
       </Route>
     </Routes>

@@ -31,6 +31,7 @@ export const PROJECTS: AppDef = {
       page('progress', 'Progress and field evidence', 'Contractors report progress against their work packages with evidence.', ['Submit progress with photos', 'Flag a report that contradicts the schedule for a person to check'], 'PRJ', SRC, 'maintenance'),
       page('cost', 'Budget and commitments', 'Budget, committed, actual, pending change, contingency and forecast final cost, never mixed.', ['Link each commitment to its contract, scope and cost code', 'Route pay applications that do not match progress'], 'PRJ', SRC, 'idea'),
       page('changes', 'Change requests', 'Cause, cost and schedule impact, alternatives, evidence and approvals.', ['Apply approval thresholds and separation of duties', 'Update the baseline only through a versioned, approved change'], 'PRJ', SRC, 'checklist'),
+      page('datascope', 'DataScope preview', 'Questions DataScope could answer here. It is not built for this app, and no figures are shown.', ['Which projects forecast over budget, and in which cost codes?', 'Which milestones slipped, and which gate waits on them?'], 'PRJ', 'DS11', 'thinking'),
     ] },
     { key: 'handover', label: 'Handover', area: 'pink', blurb: 'Inspections, deficiencies, commissioning and acceptance.', pages: [
       page('inspections', 'Inspections', 'Configurable inspections with inspectors, results, photos and corrective actions.', ['Record a result on site', 'Raise a corrective action from a failed item'], 'PRJ', SRC, 'checklist'),

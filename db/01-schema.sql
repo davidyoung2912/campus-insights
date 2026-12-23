@@ -6417,5 +6417,71 @@ JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
 JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
 WHERE f.MonthStartDate<=@AsOfDate;
 GO
+/* DataScope DS11: a vendor company's own crew jobs. The company is the one of the person's own crew relationship in force (the oldest), and only for an administrator,
+   dispatcher or supervisor: nothing else can reach a row. No worker, resident, amount or internal key is projected. */
+CREATE OR ALTER FUNCTION sem.fnDsCrewJobs(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,w.CategoryCode,j.WindowCode,CONVERT(date,j.OfferedAtUtc) OfferedDate,
+       CASE WHEN d.Decided=1 THEN j.StatusCode WHEN j.OfferedUntil<@AsOfDate THEN N'EXPIRED' ELSE N'OFFERED' END JobStateCode,
+       CASE WHEN d.Decided=1 AND j.StatusCode=N'DECLINED' THEN j.DeclineReasonCode ELSE N'NOT_DECLINED' END DeclineReasonCode,
+       ISNULL(rv.DecisionCode,N'NOT_REVIEWED') ReviewCode,
+       CASE WHEN d.Decided=1 THEN 1 ELSE 0 END IsAnswered,
+       CASE WHEN d.Decided=1 AND j.StatusCode=N'ACCEPTED' THEN 1 ELSE 0 END IsAccepted,
+       CASE WHEN d.Decided=1 AND j.StatusCode=N'DECLINED' THEN 1 ELSE 0 END IsDeclined,
+       CASE WHEN v.StatusCode=N'COMPLETED' AND CONVERT(date,v.CompletedAtUtc)<=@AsOfDate THEN 1 ELSE 0 END IsCompleted,
+       CASE WHEN rv.DecisionCode IS NOT NULL THEN 1 ELSE 0 END IsReviewed,
+       CASE WHEN rw.Rounds>0 THEN 1 ELSE 0 END IsReworked
+FROM (SELECT TOP(1) r.OrganizationKey,r.RelationshipCode
+      FROM app.Relationship r JOIN app.Organization o ON o.OrganizationKey=r.OrganizationKey AND o.OrganizationTypeCode=N'VENDOR'
+      WHERE r.AppUserKey=@AppUserKey AND r.ProductCode=N'crew' AND r.StatusCode=N'ACTIVE' AND r.StartUtc<=@AsOfUtc AND (r.EndUtc IS NULL OR r.EndUtc>@AsOfUtc)
+      ORDER BY r.StartUtc,r.RelationshipKey) me
+JOIN app.CrewJob j ON j.OrganizationKey=me.OrganizationKey
+JOIN dw.FactWorkOrder w ON w.WorkOrderKey=j.WorkOrderKey
+JOIN dw.DimProperty p ON p.PropertyKey=w.PropertyKey AND p.IsActive=1
+CROSS APPLY(SELECT CASE WHEN j.StatusCode<>N'OFFERED' AND (j.DecidedAtUtc IS NULL OR CONVERT(date,j.DecidedAtUtc)<=@AsOfDate) THEN 1 ELSE 0 END Decided) d
+LEFT JOIN app.CrewJobVisit v ON v.CrewJobKey=j.CrewJobKey
+OUTER APPLY(SELECT TOP(1) x.DecisionCode FROM app.CrewJobReview x WHERE x.CrewJobKey=j.CrewJobKey AND CONVERT(date,x.ReviewedAtUtc)<=@AsOfDate ORDER BY x.ReviewedAtUtc DESC,x.CrewJobReviewKey DESC) rv
+OUTER APPLY(SELECT COUNT(*) Rounds FROM app.CrewJobReview y WHERE y.CrewJobKey=j.CrewJobKey AND y.DecisionCode=N'REWORK' AND CONVERT(date,y.ReviewedAtUtc)<=@AsOfDate) rw
+WHERE me.RelationshipCode IN(N'ADMIN',N'DISPATCHER',N'SUPERVISOR') AND CONVERT(date,j.OfferedAtUtc)<=@AsOfDate;
+GO
+/* DataScope DS11: the approved reporting packages of the person's own organization. Which agreements may be read (access in force, the product and the role) is decided by
+   the API, which narrows the query to them. A package with any figure not shown (small-number suppression) is left out whole, so nothing hidden is read as 0. */
+CREATE OR ALTER FUNCTION sem.fnDsConnectPackages(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT x.AgreementId,x.AgreementCode,x.PropertyId,x.PropertyName,x.PropertyTypeCode,x.PackageDate,x.RentableBeds,x.LeasedBeds,x.VacantBeds
+FROM (
+ SELECT ca.PublicId AgreementId,a.AgreementCode,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,k.AsOfDate PackageDate,m.RentableBeds,m.LeasedBeds,m.VacantBeds,
+        ROW_NUMBER() OVER(PARTITION BY k.ConnectAgreementKey,k.AsOfDate ORDER BY k.DecidedAtUtc DESC,k.ConnectPackageKey DESC) Pick
+ FROM (SELECT TOP(1) r.OrganizationKey
+       FROM app.Relationship r JOIN app.Organization o ON o.OrganizationKey=r.OrganizationKey AND o.OrganizationTypeCode=N'UNIVERSITY'
+       WHERE r.AppUserKey=@AppUserKey AND r.ProductCode=N'connect' AND r.StatusCode=N'ACTIVE' AND r.StartUtc<=@AsOfUtc AND (r.EndUtc IS NULL OR r.EndUtc>@AsOfUtc)
+       ORDER BY r.StartUtc,r.RelationshipKey) me
+ JOIN app.ConnectAgreement ca ON ca.OrganizationKey=me.OrganizationKey
+ JOIN dw.FactPartnershipAgreement a ON a.PartnershipAgreementKey=ca.PartnershipAgreementKey
+ JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey
+ JOIN app.ConnectPackage k ON k.ConnectAgreementKey=ca.ConnectAgreementKey AND k.StatusCode=N'APPROVED' AND k.AsOfDate<=@AsOfDate AND CONVERT(date,k.DecidedAtUtc)<=@AsOfDate
+ CROSS APPLY(SELECT MAX(CASE WHEN pm.MeasureCode=N'RENTABLE_BEDS' THEN pm.ValueNumber END) RentableBeds,
+                    MAX(CASE WHEN pm.MeasureCode=N'LEASED_BEDS' THEN pm.ValueNumber END) LeasedBeds,
+                    MAX(CASE WHEN pm.MeasureCode=N'VACANT_BEDS' THEN pm.ValueNumber END) VacantBeds
+             FROM app.ConnectPackageMeasure pm WHERE pm.ConnectPackageKey=k.ConnectPackageKey) m
+) x
+WHERE x.Pick=1 AND x.RentableBeds IS NOT NULL AND x.LeasedBeds IS NOT NULL AND x.VacantBeds IS NOT NULL;
+GO
+/* DataScope DS11: the obligations of the person's own organization's agreements, as the partner register reads them. No name of a person and no amount. */
+CREATE OR ALTER FUNCTION sem.fnDsConnectObligations(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT ca.PublicId AgreementId,a.AgreementCode,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,o.ObligationStatusCode,o.EvidenceStatusCode,o.DueDate,c.IsComplete,
+       CASE WHEN c.IsComplete=0 AND o.DueDate<@AsOfDate THEN 1 ELSE 0 END IsOverdue
+FROM (SELECT TOP(1) r.OrganizationKey
+      FROM app.Relationship r JOIN app.Organization g ON g.OrganizationKey=r.OrganizationKey AND g.OrganizationTypeCode=N'UNIVERSITY'
+      WHERE r.AppUserKey=@AppUserKey AND r.ProductCode=N'connect' AND r.StatusCode=N'ACTIVE' AND r.StartUtc<=@AsOfUtc AND (r.EndUtc IS NULL OR r.EndUtc>@AsOfUtc)
+      ORDER BY r.StartUtc,r.RelationshipKey) me
+JOIN app.ConnectAgreement ca ON ca.OrganizationKey=me.OrganizationKey
+JOIN dw.FactPartnershipAgreement a ON a.PartnershipAgreementKey=ca.PartnershipAgreementKey
+JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey
+JOIN dw.FactPartnershipObligation o ON o.PartnershipAgreementKey=a.PartnershipAgreementKey
+CROSS APPLY(SELECT CASE WHEN o.ObligationStatusCode IN(N'COMPLETE',N'ACCEPTED') AND o.EvidenceStatusCode IN(N'COMPLETE',N'ACCEPTED') THEN 1 ELSE 0 END IsComplete) c
+WHERE o.DueDate<=@AsOfDate;
+GO
 SET NOEXEC OFF;
 GO

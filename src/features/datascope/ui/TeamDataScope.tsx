@@ -28,7 +28,7 @@ import { ResultChart } from './ResultChart'
 import { Shelf } from './Shelf'
 import '../../../styles/datascope.css'
 
-/** DataScope for a team app (DS10): arrange the team's own datasets and read the answer. Nothing is saved, sent or drilled into. */
+/** DataScope for a team app (DS10) or an outside company's or partner's (DS11): arrange their own datasets and read the answer. Nothing is saved, sent or drilled into. */
 function TeamDataScope({ app }: { app: TeamDataScopeApp }) {
   const userId = useSession()?.user.userId ?? ''
   const workspace = useMemo(() => quietWorkspace(userId), [userId])
@@ -78,7 +78,7 @@ function Workbench({ app, d, datasets, limits }: { app: TeamDataScopeApp; d: Dat
           {d.minimumGroup && <p className="muted">A group of fewer than {d.minimumGroup} is hidden, and others with it so it cannot be worked out from a total.</p>}
           <h2 id="ds-q">{describeAnalysis(d, a.rows, a.columns, a.measures)}</h2>
           <p className="muted" role="status">
-            {query.isFetching ? 'Working it out.' : result ? `${formatDate(result.fromDate)} to ${formatDate(result.toDate)}, as of ${formatDate(result.asOfDate)}. ${result.propertiesInScope} of your ${result.propertiesInScope === 1 ? 'property' : 'properties'}. Illustrative data.` : ''}
+            {query.isFetching ? 'Working it out.' : result ? `${formatDate(result.fromDate)} to ${formatDate(result.toDate)}, as of ${formatDate(result.asOfDate)}. ${app === 'crew' ? 'Your company only. ' : app === 'connect' ? 'Your agreements only. ' : `${result.propertiesInScope} of your ${result.propertiesInScope === 1 ? 'property' : 'properties'}. `}Illustrative data.` : ''}
           </p>
           {result?.compareNote && <p className="muted">{result.compareNote}</p>}
           {shown.length > 0 && <SelectField label="Set against or show as" value={shownValue(a)} emptyLabel="Plain figures" options={shown} onChange={(v) => change(setShown(a, v))} />}
@@ -126,4 +126,12 @@ export function LeasingExplore() {
 
 export function LivingExplore() {
   return <TeamDataScope app="living" />
+}
+
+export function CrewExplore() {
+  return <TeamDataScope app="crew" />
+}
+
+export function ConnectExplore() {
+  return <TeamDataScope app="connect" />
 }

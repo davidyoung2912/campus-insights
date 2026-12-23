@@ -176,6 +176,7 @@ export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageV
     'me': show('VP10', 'rail bars ring dots steps timeline'),
   },
   'capital': {
+    'datascope': show('VP12', 'flow'),
     'home': show('VP12', 'flow'),
     'performance': show('VP12', 'flow'),
     'packs': show('VP12', 'flow'),
@@ -190,6 +191,7 @@ export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageV
     'me': none('VP12', 'profile and settings'),
   },
   'projects': {
+    'datascope': show('VP12', 'flow'),
     'home': show('VP12', 'flow'),
     'register': show('VP12', 'flow'),
     'gates': show('VP12', 'flow'),
@@ -206,6 +208,7 @@ export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageV
     'me': none('VP12', 'profile and settings'),
   },
   'talent': {
+    'datascope': show('VP12', 'flow'),
     'home': show('VP12', 'flow'),
     'roles': show('VP12', 'flow'),
     'preboarding': show('VP12', 'flow'),
@@ -219,6 +222,7 @@ export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageV
     'me': none('VP12', 'profile and settings'),
   },
   'marketplace': {
+    'datascope': show('VP12', 'flow'),
     'home': show('VP12', 'flow'),
     'services': show('VP12', 'flow'),
     'offers': show('VP12', 'flow'),
@@ -233,6 +237,7 @@ export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageV
     'me': none('VP12', 'profile and settings'),
   },
   'safety': {
+    'datascope': show('VP12', 'flow'),
     'home': show('VP12', 'flow'),
     'guidance': show('VP12', 'flow'),
     'plans': show('VP12', 'flow'),

@@ -33,6 +33,7 @@ export const CAPITAL: AppDef = {
       page('briefs', 'Decision briefs', 'A recommendation with its assumptions, alternatives, risks, evidence and approvals.', ['Version assumptions and keep them apart from results', 'Compare performance with the approved investment thesis', 'Record the decision, conditions, approver and review date'], 'CAP', '2.3', 'idea'),
       page('scenarios', 'Scenarios', 'Stress tests and sensitivities over approved assumptions, always labelled hypothetical.', ['Change one assumption and see the effect', 'Keep every saved scenario with its assumptions'], 'CAP', '2.3', 'thinking'),
       page('partners', 'Partners and access', 'Legal entities, investments, partners and who may see what.', ['Invite a representative through a verified organization workflow', 'Grant access by entity, document class, period and action', 'Set expiry, suspend and revoke with an audit trail'], 'CAP', '2.3', 'keys'),
+      page('datascope', 'DataScope preview', 'Questions DataScope could answer here. It is not built for this app, and no figures are shown.', ['Which investments moved furthest from plan, and in which measure?', 'Which obligations and capital dates fall due next?'], 'CAP', 'DS11', 'thinking'),
     ] },
     { key: 'me', label: 'Me', area: 'plum', blurb: 'Your organization, access and settings.', pages: [
       page('me', 'Me', 'Your organization, the entities you are linked to and when your access is reviewed.', ['Show your grants and their expiry', 'Show your display settings'], 'CAP', '2.3', 'wave'),
@@ -73,7 +74,7 @@ export const CAPITAL: AppDef = {
       ['Open Reporting for performance against plan', 'Check Oversight for open covenant exceptions', 'Start or update a decision brief'],
       ['Spot thesis drift early', 'Bring evidence-backed briefs to committee', 'Keep hypothetical values out of actuals'],
       ['Performance, packs and documents for your investments', 'Covenants, decision briefs and scenarios'], ['Partner access administration', 'Publishing without approval'],
-      'Partner notices and events are run by capital relations.', { oversight: ['covenants', 'briefs', 'scenarios'] }),
+      'Partner notices and events are run by capital relations.', { oversight: ['covenants', 'briefs', 'scenarios', 'datascope'] }),
     persona('accounting', 'Capital Accounting Analyst', 'Validates inputs and reconciliations', ['reporting', 'activity', 'oversight'],
       'You validate the inputs behind every figure a partner sees: reconciliations, reporting schedules, capital activity and the evidence for each.',
       ['Check reconciliation status on material values', 'Validate the pack waiting for you', 'Match capital events to their source reference'],
@@ -85,6 +86,6 @@ export const CAPITAL: AppDef = {
       ['Open Oversight and read the briefs awaiting decision', 'Check the portfolio measures behind them', 'Record your decision with its conditions'],
       ['Decide with the alternatives visible', 'See exceptions without hunting', 'Learn from past decisions at their review date'],
       ['Portfolio performance', 'Decision briefs, scenarios and their approvals'], ['Day-to-day partner inquiries', 'Editing source data'],
-      'A committee member sees performance and decision material, not partner servicing.', { reporting: ['performance'], oversight: ['briefs', 'scenarios'] }),
+      'A committee member sees performance and decision material, not partner servicing.', { reporting: ['performance'], oversight: ['briefs', 'scenarios', 'datascope'] }),
   ],
 }

@@ -95,4 +95,12 @@ export const CAPITAL_TIPS: Readonly<Record<string, readonly string[]>> = {
     'Your organization, linked entities and access review date are meant to appear later.',
     'Display settings apply on this device only.',
   ],
+  'capital/oversight/datascope': [
+    'DataScope preview lists questions it could answer for this app. It is not built here.',
+    'No figures are shown and nothing on this page is measured.',
+    'DataScope is the Campus Insights way of arranging figures and digging into them.',
+    'One question is about plan: which investments moved furthest from it.',
+    'Another is about dates: which obligations and capital events fall due next.',
+    'Use the questions to say which answer would help your work most.',
+  ],
 }

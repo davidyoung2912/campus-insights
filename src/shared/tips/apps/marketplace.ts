@@ -95,4 +95,12 @@ export const MARKETPLACE_TIPS: Readonly<Record<string, readonly string[]>> = {
     'Open All sections for the list of pages your role reaches.',
     'Use Sign in as someone else to compare a shopper with a provider or a team role.',
   ],
+  'marketplace/partners/datascope': [
+    'DataScope preview lists questions it could answer for this app. It is not built here.',
+    'No figures are shown and nothing on this page is measured.',
+    'DataScope is the Campus Insights way of arranging figures and digging into them.',
+    'One question is about fulfilment: what is booked and not delivered.',
+    'Another is about demand: which services draw repeat complaints.',
+    'Use the questions to say which answer would help your work most.',
+  ],
 }
