@@ -45,4 +45,19 @@ public static class KnowledgeRules
         : null;
 
     public static bool ReviewDue(DateOnly review, DateOnly today) => review <= today;
+
+    /// <summary>A short piece of a text around the first word found, for a search hit.</summary>
+    public static string Snippet(IReadOnlyList<string> words, string text, int length = 160)
+    {
+        if (text.Length <= length) return text;
+        var at = words.Select(w => text.IndexOf(w, StringComparison.OrdinalIgnoreCase)).Where(i => i >= 0).DefaultIfEmpty(0).Min();
+        var start = Math.Clamp(at - length / 4, 0, text.Length - length);
+        return (start > 0 ? "…" : "") + text.Substring(start, length).Trim() + (start + length < text.Length ? "…" : "");
+    }
+
+    /// <summary>
+    /// How alike an earlier case is (MEM-02): the same starting template counts most, then a shared kind of linked record, then the same property. Nought means not alike.
+    /// </summary>
+    public static int SeenBefore(bool sameTemplate, bool sharedLinkType, bool sameProperty, int wordsShared) =>
+        sameTemplate || wordsShared >= 2 ? (sameTemplate ? 4 : 0) + Math.Min(wordsShared, 3) + (sharedLinkType ? 1 : 0) + (sameProperty ? 1 : 0) : 0;
 }

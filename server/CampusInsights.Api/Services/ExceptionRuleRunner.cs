@@ -49,6 +49,8 @@ public sealed class ExceptionRuleRunner(IServiceScopeFactory scopes, ILogger<Exc
                 if (decisions > 0) log.LogInformation("{Count} decision requests are late or due for review", decisions);
                 // The day before a meeting, its people are told (MTG-03).
                 await scope.ServiceProvider.GetRequiredService<IMeetingService>().SweepAsync(stoppingToken);
+                // And asks the owner of a saved answer to look at it again (KNW-01).
+                await scope.ServiceProvider.GetRequiredService<IKnowledgeService>().SweepAsync(stoppingToken);
             }
             catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Scheduled exception rule run failed"); }
         }

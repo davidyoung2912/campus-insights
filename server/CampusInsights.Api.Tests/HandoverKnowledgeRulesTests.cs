@@ -37,6 +37,22 @@ public class HandoverKnowledgeRulesTests
     [Fact]
     public void Wildcards_in_a_word_are_escaped() => Assert.Equal(@"%50\%\_a%", KnowledgeRules.Like("50%_a"));
 
+    [Fact]
+    public void A_snippet_holds_the_word_it_matched()
+    {
+        var text = new string('a', 300) + " turnover " + new string('b', 300);
+        var snippet = KnowledgeRules.Snippet(["turnover"], text);
+        Assert.Contains("turnover", snippet);
+        Assert.True(snippet.Length <= 162);
+    }
+
+    [Fact]
+    public void A_case_is_seen_before_by_its_template_or_two_shared_words()
+    {
+        Assert.Equal(0, KnowledgeRules.SeenBefore(false, true, true, 1));
+        Assert.True(KnowledgeRules.SeenBefore(true, false, false, 0) > KnowledgeRules.SeenBefore(false, true, true, 2));
+    }
+
     [Theory]
     [InlineData(1, true)]
     [InlineData(0, false)]

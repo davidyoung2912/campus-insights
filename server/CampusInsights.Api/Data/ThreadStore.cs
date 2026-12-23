@@ -49,6 +49,15 @@ public sealed record ThreadDraft(string Type, string Text, Guid? ReplyToId, Guid
 /// <summary>Pinning "where this stands": done, nothing to pin to, or someone changed it first.</summary>
 public enum StandsResult { Done, NoThread, Changed }
 
+/// <summary>A message found by a search, before anyone's access to its record has been checked.</summary>
+public sealed class ThreadHit
+{
+    public string SubjectType { get; set; } = "";
+    public Guid SubjectId { get; set; }
+    public string BodyText { get; set; } = "";
+    public DateTime CreatedAtUtc { get; set; }
+}
+
 public interface IThreadStore
 {
     /// <summary>The record, or null when it does not exist or this person may not see it.</summary>
@@ -65,6 +74,8 @@ public interface IThreadStore
     /// <summary>Replaces the pinned line only when it is still the one the person saw (LIV-04).</summary>
     Task<StandsResult> StandsAsync(ThreadSubject subject, long userKey, string? text, DateTime? seenAtUtc, DateTime now, CancellationToken ct);
     Task MarkReadAsync(ThreadSubject subject, long userKey, Guid messageId, DateTime now, CancellationToken ct);
+    /// <summary>Newest staff messages holding any of the words. These are candidates only: the caller asks <see cref="SubjectAsync"/> about each record before showing anything.</summary>
+    Task<IReadOnlyList<ThreadHit>> SearchAsync(IReadOnlyList<string> patterns, int take, CancellationToken ct);
 }
 
 public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : IThreadStore
@@ -86,6 +97,27 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         AND (@PropertyKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @now) al WHERE al.PropertyKey = @PropertyKey))
         AND (@PropertyKey IS NOT NULL OR @ProjectKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProject(u.AppUserKey, @now) ap WHERE ap.ProjectKey = @ProjectKey))
         """;
+
+    public async Task<IReadOnlyList<ThreadHit>> SearchAsync(IReadOnlyList<string> patterns, int take, CancellationToken ct)
+    {
+        if (patterns.Count == 0) return [];
+        await using var c = await db.OpenAsync(ct);
+        var args = new DynamicParameters(new { take, types = SearchedSubjects });
+        var any = string.Join(" OR ", patterns.Select((pattern, i) =>
+        {
+            args.Add("w" + i, pattern);
+            return $"m.BodyText LIKE @w{i} ESCAPE N'\\'";
+        }));
+        return (await c.QueryAsync<ThreadHit>(new CommandDefinition($"""
+            SELECT TOP (@take) t.SubjectTypeCode AS SubjectType, t.SubjectPublicId AS SubjectId, m.BodyText, m.CreatedAtUtc
+            FROM comm.Message m JOIN comm.Thread t ON t.ThreadKey = m.ThreadKey
+            WHERE t.SideCode = N'INTERNAL' AND m.WithdrawnAtUtc IS NULL AND t.SubjectTypeCode IN @types AND ({any})
+            ORDER BY m.CreatedAtUtc DESC, m.MessageKey DESC
+            """, args, cancellationToken: ct))).ToList();
+    }
+
+    /// <summary>Records whose staff conversations belong to Campus Insights staff; the other staff apps' records are left out.</summary>
+    private static readonly string[] SearchedSubjects = ThreadSubjects.All.Where(t => t != ThreadSubjects.Chart && ThreadSubjects.DomainOf(t) == AccessRules.Employee).ToArray();
 
     private static object Scope(ThreadSubject s, DateTime now) => new { s.Type, s.RecordKey, s.PropertyKey, s.ProjectKey, s.Permission, Domain = ThreadSubjects.DomainOf(s.Type), now };
 
@@ -135,7 +167,7 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         _ => Auth.PermissionCodes.PortfolioRead,
     };
 
-    private static string RouteTo(ThreadSubject s) => s.Type switch
+    internal static string RouteTo(ThreadSubject s) => s.Type switch
     {
         ThreadSubjects.Exception => $"/work/exceptions/{s.Id:D}",
         ThreadSubjects.Finding => $"/mycroft/findings/{s.Id:D}",
