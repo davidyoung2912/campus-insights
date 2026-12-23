@@ -12,8 +12,10 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { FileDownload } from '../../../shared/ui/FileDownload'
 import { CalendarClock, ChartColumn, Download, Save } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { builderCharts } from '../logic/builderCharts'
 import { builderQuery, cellText as measureText, readBuilder } from '../logic/studioModel'
 import { describeSaved, keepReport, readSaved } from './savedReports'
 
@@ -64,6 +66,7 @@ export default function ReportBuilderScreen() {
         {result.isError && <Banner kind="danger" title="The report could not be built"><p>{saveProblem(result.error)}</p></Banner>}
         {data && (
           <Card>
+            {builderCharts(data).map((c) => <ChartWidget key={c.series[0]!.seriesId} chart={c} headingLevel={2} />)}
             <ManagedTable
               tableId="report-builder"
               title={`Built report as of ${data.asOfDate}`}

@@ -21,7 +21,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VI4 | Insights: Work and coordination | None | Built (not yet looked at) |
 | VI5 | Insights: oversight functions and personal pages | None | Built (not yet looked at) |
 | VI6 | Insights: industry-expansion pages | None | Built (not yet looked at) |
-| VI7 | Insights: Mycroft, Winston and studio | None | Proposed |
+| VI7 | Insights: Mycroft, Winston and studio | None | Built (not yet looked at) |
 | VP2 | Living resident, first half | None | Proposed |
 | VP3 | Living resident, second half | None | Proposed |
 | VP4 | Family: guarantor and payer | None | Proposed |
@@ -666,6 +666,35 @@ Changes from the plan:
 | Report builder | Live `ChartWidget` preview | The server's result, in any view that reads honestly |
 | Simulator, configuration | None | Controls and forms |
 
+#### VI7 as built (22 December 2026)
+
+| Page | Picture | Mapping |
+| --- | --- | --- |
+| Mycroft overview | Flow map: capture, events waiting, workers | `mycroft/logic/pictures.ts` |
+| Events | Bars of accepted events by source | same |
+| Findings | Terrain of the server's counts by severity and state | same |
+| Finding (both) | Gauges of readings against limits; timeline of state changes | same |
+| Activity | Timeline of the newest entries | same |
+| Rule | Flow map of sources, monitor and latest check; bars of findings by state | same |
+| Delivery | Bars by channel and state | same |
+| Winston administration | Bars of prepared-step outcomes | same |
+| Report builder | A `ChartWidget` for each unit, above the table | `studio/logic/builderCharts.ts` |
+
+Tests: `src/gates/studioPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- Events have no severity and the response no counts, so the page draws each source's event count instead of a terrain.
+- The findings terrain uses the activity summary, so it covers every finding and does not follow the page's filter.
+- Histories and activity are timelines, not rivers: entries often share a day, and a timeline shows the time.
+- Rule versions carry no figure, so they stay a list.
+- Winston has no use-against-limit gauge: the page has the limits but no usage figure.
+- Winston conversation evidence has no chart: its values arrive as words. A numeric field is a VP13 item.
+- The finding pages have no Ask on their pictures: evidence labels can carry unit codes, and the person's page already has Ask Winston.
+- `SOURCE_BARS`, `HISTORY_DRAWN`, `ACTIVITY_DRAWN`, `EVIDENCE_GAUGES`, `OUTCOME_BARS` and `DEPENDENCIES_DRAWN` are untuned starting values.
+
+**Resume here (after VI7):** the Insights phases are done. VP2 next.
+
 ### VP2 Campus Living resident: frame, Pre-arrival, Move-in, Daily routine
 
 **Frame pages**
@@ -1140,6 +1169,7 @@ Home strips reuse the queries the tab pages already make (no new endpoint). A pe
 | Skyline bed footprint | Beds per property in the ranking response |
 | Season week replay, prediction and automation history, collaboration trends | Dated series; some may need stored history, which is checked first |
 | Review hub tiles | A headline figure per review |
+| Winston conversation evidence as charts | A numeric value beside each evidence row's text |
 | Campaign River in Insights Marketing; collections roll flows | Campaign dates; flows between aging states, if not already sent |
 | Day theatre visit windows | Start and end minutes (with the lane row above) |
 

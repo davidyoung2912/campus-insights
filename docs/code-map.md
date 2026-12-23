@@ -449,3 +449,7 @@ Plan: `visual-pages-plan.md` (VI5 as built). Front end only.
 ## Visual pages VI6 (industry-expansion pages)
 
 Plan: `visual-pages-plan.md` (VI6 as built). Front end only. Each feature's mapping is in its `logic/pictures.ts` (reviews, records, process, predictions, season, automations, residentcomms); the checklist ring is `domain/pictures.ts`, drawn by `shared/ui/FieldCheckForm.tsx`. `ChartWidget`: Show me for the special forms is `shared/widgets/logic/formInsights.ts`; `STACK` and `ROOMBOARD` also offer `BUILDING` (`asBuilding` in `pictureForms.ts`). Tests: `src/gates/expansionPictures.test.ts`.
+
+## Visual pages VI7 (Mycroft, Winston and studio)
+
+Plan: `visual-pages-plan.md` (VI7 as built). Front end only. Mycroft and Winston administration mappings are in `features/mycroft/logic/pictures.ts`; the report builder's charts are `features/studio/logic/builderCharts.ts` (one per unit). Tests: `gates/studioPictures.test.ts`.

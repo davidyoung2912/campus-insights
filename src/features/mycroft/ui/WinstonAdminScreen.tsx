@@ -5,6 +5,9 @@ import { Card } from '../../../shared/ui/Card'
 import { Bot, ChartColumn, ClipboardCheck, ShieldCheck, SlidersHorizontal, Sparkles } from '../../../shared/ui/icons'
 import { Mascot } from '../../../shared/ui/Mascot'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { outcomeBars } from '../logic/pictures'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { WinstonUsePanel } from '../../../shared/winston/WinstonUsePanel'
@@ -22,6 +25,7 @@ export default function WinstonAdminScreen() {
   const config = useMycroftConfiguration()
   const briefing = useWinstonAdminBriefing()
   const evaluation = useWinstonAdminEvaluation()
+  const onAsk = useAskAboutMark('Winston administration')
   if (!allowed) {
     return (
       <>
@@ -59,6 +63,7 @@ export default function WinstonAdminScreen() {
             <section aria-labelledby="w-briefing" className="page__section">
               <h3 id="w-briefing">Briefing and outcomes</h3>
               <p className="muted">What people did with the prepared steps in the briefing over the last {briefing.data?.data.windowDays ?? 30} days. Counts only; no person is named.</p>
+              {briefing.data && <Picture id="winston-outcomes" data={outcomeBars(briefing.data.data.outcomes)} onAsk={onAsk} />}
               {briefing.data && outcomesByKind(briefing.data.data.outcomes).length === 0 && <p>No step has been confirmed or dismissed yet.</p>}
               {briefing.data && outcomesByKind(briefing.data.data.outcomes).length > 0 && (
                 <Card>

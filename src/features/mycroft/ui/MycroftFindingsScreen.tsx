@@ -6,10 +6,13 @@ import { SelectField } from '../../../shared/ui/Field'
 import { TriangleAlert } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { findingTerrain } from '../logic/pictures'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { useMycroftFindings, useMycroftRules } from '../hooks/useMycroft'
+import { useMycroftActivitySummary, useMycroftFindings, useMycroftRules } from '../hooks/useMycroft'
 import { FINDING_SCOPES, SEVERITIES, findingSentence, findingStateView, outcomeText, ruleStateText, severityView } from '../logic/mycroftModel'
 
 const Badge = ({ view }: { view: { label: string; tone: string } }) => <span className={`badge badge--${view.tone}`}>{view.label}</span>
@@ -22,6 +25,8 @@ export default function MycroftFindingsScreen() {
   const [severity, setSeverity] = useState('')
   const findings = useMycroftFindings(scope, severity)
   const rules = useMycroftRules()
+  const summary = useMycroftActivitySummary()
+  const onAsk = useAskAboutMark('Mycroft findings')
   if (!allowed) {
     return (
       <>
@@ -35,6 +40,7 @@ export default function MycroftFindingsScreen() {
     <>
       <PageHeader title="Mycroft findings" subtext="What Mycroft has found, and the monitors that look" icon={TriangleAlert} back />
       <div className="page">
+        {summary.data && <Picture id="mycroft-finding-terrain" data={findingTerrain(summary.data.data.findings)} onAsk={onAsk} />}
         <section aria-labelledby="findings-heading" className="page__section">
           <h3 id="findings-heading">Findings</h3>
           <p className="muted">You are seeing every finding as the data administrator. A person sees only the ones addressed to them, inside their own scope. Conditions already present when Mycroft was switched on are kept as &ldquo;There at go-live&rdquo; and nobody is told about them.</p>

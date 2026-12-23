@@ -7,6 +7,9 @@ import { Button } from '../../../shared/ui/Button'
 import { Radar, RefreshCw } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { sourceBars } from '../logic/pictures'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
@@ -24,6 +27,7 @@ export default function MycroftEventsScreen() {
   const quarantine = useMycroftQuarantine()
   const sources = useMycroftSources()
   const replay = useReplayEvent()
+  const onAsk = useAskAboutMark('Mycroft events')
   if (!allowed) {
     return (
       <>
@@ -37,6 +41,7 @@ export default function MycroftEventsScreen() {
     <>
       <PageHeader title="Mycroft events" subtext="What Mycroft has noticed, newest first" icon={Radar} back />
       <div className="page">
+        {sources.data && <Picture id="mycroft-source-events" data={sourceBars(sources.data.data.items)} onAsk={onAsk} />}
         <section aria-labelledby="events-heading" className="page__section">
           <h3 id="events-heading">Accepted events</h3>
           <p className="muted">One event for each change to a watched table. An update shows which columns changed. Nothing here is a finding yet: findings come from rules.</p>

@@ -9,6 +9,9 @@ import { Field } from '../../../shared/ui/Field'
 import { FlaskConical, History, ListChecks, Pause, Play, Radar, RotateCcw, Send, Settings, TriangleAlert, Workflow } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { overviewMap } from '../logic/pictures'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
@@ -26,6 +29,7 @@ export default function MycroftScreen() {
   const overview = useMycroftOverview()
   const sources = useMycroftSources()
   const summary = useMycroftActivitySummary()
+  const onAsk = useAskAboutMark('Mycroft')
   if (!allowed) {
     return (
       <>
@@ -49,6 +53,7 @@ export default function MycroftScreen() {
         </nav>
         {overview.isPending && <p role="status">Loading Mycroft&hellip;</p>}
         {overview.isError && <Banner kind="danger" title="Mycroft could not be loaded">Try again shortly.</Banner>}
+        {overview.data && <Picture id="mycroft-map" data={overviewMap(overview.data.data)} onAsk={onAsk} />}
         {overview.data && <Overview data={overview.data.data} />}
         <Attention overview={overview.data?.data} summary={summary.data?.data} />
         {summary.data && <FindingsTiles summary={summary.data.data} />}

@@ -6,6 +6,9 @@ import { SelectField } from '../../../shared/ui/Field'
 import { Send } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { deliveryBars } from '../logic/pictures'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useMycroftDelivery } from '../hooks/useMycroft'
@@ -20,6 +23,7 @@ export default function MycroftDeliveryScreen() {
   const allowed = canAdministerData(user?.permissions ?? [])
   const [hours, setHours] = useState('24')
   const delivery = useMycroftDelivery(Number(hours))
+  const onAsk = useAskAboutMark('Mycroft delivery')
   if (!allowed) {
     return (
       <>
@@ -42,6 +46,7 @@ export default function MycroftDeliveryScreen() {
             <Banner kind={sentence.tone === 'bad' ? 'danger' : sentence.tone === 'watch' ? 'warning' : sentence.tone === 'good' ? 'success' : 'info'} title={sentence.text}>
               {d.hubConnections} live {d.hubConnections === 1 ? 'connection is' : 'connections are'} open. The bell and Alerts always show a finding on the next refresh, whether or not a live hint arrived.
             </Banner>
+            <Picture id="mycroft-delivery" data={deliveryBars(d.counts)} onAsk={onAsk} />
             <section aria-labelledby="dl-counts" className="page__section">
               <h3 id="dl-counts">Sent, by channel</h3>
               {d.counts.length === 0 ? <p>Nothing was sent in this window.</p> : (

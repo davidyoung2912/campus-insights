@@ -8,6 +8,8 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { CircleCheck, Compass, ListPlus, TriangleAlert, UserPlus } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { evidenceGauges, findingTimeline } from '../logic/pictures'
 import { AskWinstonButton } from '../../../shared/winston/AskWinstonButton'
 import { ThreadPanel } from '../../../shared/threads/ui/ThreadPanel'
 import { ShareToSlack } from '../../../shared/slack/ShareToSlack'
@@ -77,6 +79,9 @@ export default function FindingScreen() {
           </div>
           {failed && <Banner kind="danger" title="That did not save.">Nothing was changed. Try again.</Banner>}
         </Card>
+
+        <Picture id="finding-readings" data={evidenceGauges(d.evidence)} />
+        <Picture id="finding-changes" data={findingTimeline(d.history)} />
 
         <section aria-labelledby="finding-evidence" className="page__section">
           <h3 id="finding-evidence">Evidence</h3>

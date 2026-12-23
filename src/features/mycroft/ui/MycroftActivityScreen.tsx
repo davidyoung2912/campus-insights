@@ -6,6 +6,8 @@ import { SelectField } from '../../../shared/ui/Field'
 import { History } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { activityTimeline } from '../logic/pictures'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useMycroftActivity } from '../hooks/useMycroft'
@@ -33,6 +35,7 @@ export default function MycroftActivityScreen() {
     <>
       <PageHeader title="Mycroft activity" subtext="What Mycroft has done, newest first" icon={History} back />
       <div className="page">
+        <Picture id="mycroft-activity" data={activityTimeline(items)} />
         <section aria-labelledby="activity-heading" className="page__section">
           <h3 id="activity-heading">Timeline</h3>
           <p className="muted">Each line is one thing Mycroft did or saw. A line about a finding opens the findings page.</p>

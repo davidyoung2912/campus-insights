@@ -4,6 +4,9 @@ import { Card } from '../../../shared/ui/Card'
 import { TriangleAlert } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { ruleMap, ruleStateBars } from '../logic/pictures'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useMycroftRule } from '../hooks/useMycroft'
@@ -18,6 +21,7 @@ export default function MycroftRuleScreen() {
   const { user } = useWorkspace()
   const allowed = canAdministerData(user?.permissions ?? [])
   const rule = useMycroftRule(ruleCode)
+  const onAsk = useAskAboutMark('Mycroft monitor')
   if (!allowed) {
     return (
       <>
@@ -36,6 +40,8 @@ export default function MycroftRuleScreen() {
         {rule.isError && <Banner kind="danger" title="That monitor could not be loaded">It may not exist. Go back to the monitors list.</Banner>}
         {d && state && (
           <>
+            <Picture id="rule-map" data={ruleMap(d)} onAsk={onAsk} />
+            <Picture id="rule-states" data={ruleStateBars(d.findingsByState)} onAsk={onAsk} />
             <section aria-labelledby="r-summary" className="page__section">
               <h3 id="r-summary">Summary</h3>
               <Card>

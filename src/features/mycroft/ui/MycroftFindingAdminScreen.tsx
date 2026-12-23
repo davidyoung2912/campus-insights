@@ -4,6 +4,8 @@ import { Card } from '../../../shared/ui/Card'
 import { TriangleAlert } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { evidenceGauges, findingTimeline } from '../logic/pictures'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useMycroftAdminFinding } from '../hooks/useMycroft'
@@ -43,6 +45,8 @@ export default function MycroftFindingAdminScreen() {
               <p className="muted"><Link to={'/mycroft/rules/' + d.finding.ruleCode}>{d.finding.ruleCode}</Link> {d.finding.ruleName}. {d.finding.propertyCode ?? 'Portfolio'}. Opened {when(d.finding.openedAtUtc)}, checked {when(d.finding.lastEvaluatedAtUtc)}, seen {d.finding.occurrenceCount} {d.finding.occurrenceCount === 1 ? 'time' : 'times'}.</p>
               {d.finding.qualifiedReason && <p className="muted">{d.finding.qualifiedReason}</p>}
             </Card>
+            <Picture id="admin-finding-readings" data={evidenceGauges(d.evidence)} />
+            <Picture id="admin-finding-changes" data={findingTimeline(d.history)} />
             <section aria-labelledby="fa-audience" className="page__section">
               <h3 id="fa-audience">Who it was addressed to</h3>
               {d.audience.length === 0 ? <p>Nobody. This finding was kept and no one was told.</p> : (
