@@ -15,6 +15,9 @@ import { CalendarDays, ChartColumn, Download, FileText, Printer, RefreshCw } fro
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { jobRail } from '../../../domain/pictures'
 
 /** One place for files: your report jobs (history, expiry, run again), the action register, your dates calendar, the builder and the printable packs. */
 export default function ExportCentreScreen() {
@@ -59,11 +62,13 @@ function Jobs() {
   const jobs = useQuery({ queryKey: queryKeys.reports(owner, 'jobs'), queryFn: ({ signal }) => listJobs(signal) })
   const rerun = useMutation({ mutationFn: (job: ExportJob) => createReportExport(job.reportId!, job.exportType as ExportFormat), onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.reports(owner) }) })
   const items = jobs.data?.data.items ?? []
+  const onAsk = useAskAboutMark('Report files')
   return (
     <Card labelledBy="jobs-h">
       <h2 id="jobs-h">Report files</h2>
       {(jobs.isError || rerun.isError) && <Banner kind="danger" title="Something went wrong"><p>{saveProblem(jobs.error ?? rerun.error)}</p></Banner>}
       {jobs.isSuccess && items.length === 0 && <p>No report files yet. Create a report from a dashboard table, then run it.</p>}
+      <Picture id="export-jobs" data={jobRail(items, (s) => s.toLowerCase())} onAsk={onAsk} />
       <ul className="plain">
         {items.map((j) => (
           <li key={j.jobId} className="work-actions">

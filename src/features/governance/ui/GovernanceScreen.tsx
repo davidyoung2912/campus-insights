@@ -16,6 +16,9 @@ import { AssumptionsAdmin, ContractsSection, LineageSection, MappingsSection, Sc
 import { TableWrap } from '../../../shared/ui/TableWrap'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { datasetGauges, reviewRail } from '../logic/pictures'
 
 const Badge = ({ tone, label }: { tone: string; label: string }) => <span className={`badge badge--${tone}`}>{label}</span>
 
@@ -104,6 +107,7 @@ function NoticesSection() {
 }
 
 function FreshnessSection() {
+  const onAsk = useAskAboutMark('Ownership and freshness')
   const q = useDataGovernance()
   const updateClass = useUpdateClass()
   const updateDataset = useUpdateDataset()
@@ -124,6 +128,7 @@ function FreshnessSection() {
       {data && (
         <>
           <Banner kind={data.overdueCount > 0 ? 'warning' : 'success'} title={data.overdueCount > 0 ? `${data.overdueCount} dataset${data.overdueCount === 1 ? ' is' : 's are'} past the freshness limit` : 'Every dataset is within its freshness limit'} />
+          <Picture id="governance-freshness" data={datasetGauges(data.datasets)} onAsk={onAsk} />
           <TableWrap>
             <table className="table">
               <caption className="visually-hidden">Freshness classes</caption>
@@ -183,12 +188,14 @@ function FreshnessSection() {
 }
 
 function CalendarSection() {
+  const onAsk = useAskAboutMark('Certification review calendar')
   const q = useCalendar()
   const review = useReview()
   const data = q.data?.data
   return (
     <section aria-labelledby="cal-heading" className="page__section">
       <h3 id="cal-heading">Certification review calendar</h3>
+      {data && <Picture id="governance-reviews" data={reviewRail(data.items)} onAsk={onAsk} />}
       <p className="muted">Each metric definition is reviewed on a cycle (180 days to start). Recording a review sets its next date. Certified here means certified for the synthetic demonstration.</p>
       {q.isError && <p role="alert">The calendar could not be loaded.</p>}
       {data && (

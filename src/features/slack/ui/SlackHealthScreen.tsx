@@ -15,6 +15,9 @@ import { isApiError } from '../../../shared/api/errors'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useSlackChange } from '../hooks/useSlackChange'
 import { SEVERITY_CHOICES, words } from '../../../shared/slack/card'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { queueBars } from '../logic/pictures'
 
 /** Health, channel bindings and event policies of the simulated integration, for a platform administrator. */
 export default function SlackHealthScreen() {
@@ -42,6 +45,7 @@ function Health({ data }: { data: SlackHealth }) {
   const replay = useSlackChange((outboxId: string) => replaySlackMessage(outboxId))
   const installed = data.installation?.status === 'INSTALLED'
   const q = data.queue
+  const onAsk = useAskAboutMark('Slack posting queue')
   return (
     <>
       {!data.simulated && <Banner kind="warning" title="Slack is off"><p>{data.notice}</p></Banner>}
@@ -49,6 +53,7 @@ function Health({ data }: { data: SlackHealth }) {
         <h2 className="chart__title">{data.installation?.workspaceName ?? 'Not installed'}</h2>
         <p>{installed ? 'Installed' : 'Access revoked'}. {data.switchedOff ? 'Posting is switched off.' : 'Posting is on.'}</p>
         <p className="muted">{q.pending} waiting, {q.sent} sent, {q.failed} failed, {q.unconfirmed} with no answer.{q.oldestPendingSeconds != null && ` Oldest wait ${q.oldestPendingSeconds} s.`}{q.lastError && ` Last error: ${q.lastError}.`}</p>
+        <Picture id="slack-queue" data={queueBars(q)} onAsk={onAsk} />
         <div className="work-actions">
           <Button icon={data.switchedOff ? Power : PowerOff} variant="secondary" disabled={toggle.isPending} onClick={() => toggle.mutate(!data.switchedOff)}>{data.switchedOff ? 'Switch posting on' : 'Switch posting off'}</Button>
           {data.installation && <Button icon={installed ? PowerOff : Power} variant="secondary" disabled={install.isPending} onClick={() => install.mutate(!installed)}>{installed ? 'Revoke access' : 'Reinstall'}</Button>}

@@ -16,6 +16,9 @@ import { inAppRoute } from '../logic/inbox'
 import { ALL_KINDS, DIRECT_KINDS, MODE_CHOICES, SLACK, minutesToTime, modesOf, muteRoute, settingsRequest, timeToMinutes } from '../logic/noticeSettings'
 import { problemText } from '../logic/problemText'
 import { QueryGate } from './WorkParts'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { coverDial, quietDial } from '../logic/noticePictures'
 
 /** A person's own notice choices, quiet hours and mutes, and who covers for them while away. */
 export default function NoticesScreen() {
@@ -36,6 +39,7 @@ export default function NoticesScreen() {
 }
 
 function CoverCards({ data }: { data: CoverData }) {
+  const onAsk = useAskAboutMark('Cover while away')
   const [person, setPerson] = useState('')
   const [start, setStart] = useState('')
   const [end, setEnd] = useState('')
@@ -48,6 +52,7 @@ function CoverCards({ data }: { data: CoverData }) {
       <h2 className="chart__title">Cover while away</h2>
       <p className="muted">Only people who can already see your properties can cover.</p>
       {data.coveringFor.map((c) => <p key={`${c.name}:${c.endDate}`}>You are covering for <strong>{c.name}</strong> until {c.endDate}.</p>)}
+      <Picture id="notice-cover" data={coverDial(data.absences)} onAsk={onAsk} />
       {data.absences.length > 0 && (
         <section className="item-list">
           <ul>
@@ -98,12 +103,14 @@ function ChoiceCards({ data }: { data: CommSettings }) {
   const save = useWorkMutation(() => saveCommSettings(settingsRequest(modes, start, end, slackModes)))
   const unmute = useWorkMutation((m: { subjectType: string; subjectId: string }) => unmuteSubject(m.subjectType, m.subjectId))
   const half = (timeToMinutes(start) === null) !== (timeToMinutes(end) === null)
+  const onAsk = useAskAboutMark('Quiet hours')
   const set = (kind: string) => (mode: string) => setModes({ ...modes, [kind]: mode })
   const setSlack = (kind: string) => (mode: string) => setSlackModes({ ...slackModes, [kind]: mode })
   return (
     <>
       <Card>
         <h2 className="chart__title">Email, Slack and quiet hours</h2>
+        <Picture id="notice-quiet" data={quietDial(data.quietStartMinute, data.quietEndMinute, minutesToTime(data.quietStartMinute), minutesToTime(data.quietEndMinute))} onAsk={onAsk} />
         <p className="muted">The app list is always on. Email and Slack are simulated: they are recorded and never sent.</p>
         <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (!half) save.mutate(undefined) }}>
           <SelectField label="Email me" value={modes[ALL_KINDS] ?? 'OFF'} options={MODE_CHOICES} onChange={set(ALL_KINDS)} />

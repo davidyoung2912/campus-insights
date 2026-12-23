@@ -13,6 +13,9 @@ import { evidenceProblems, gateStatusText, signedPercent, slipText } from '../lo
 import { changeProblem } from '../logic/problem'
 import { Send, Paperclip, Check, X } from '../../../shared/ui/icons'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { gateSteps, slipDots } from '../logic/pictures'
 
 const money = (n: number, c: string) => new Intl.NumberFormat('en', { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(n)
 
@@ -23,6 +26,7 @@ export function ProjectWork() {
   const rows = q.data?.data.rows ?? []
   const [picked, setPicked] = useState('')
   const id = picked || rows[0]?.projectId || ''
+  const onAsk = useAskAboutMark('Projects against underwriting')
   usePageSubject('project', id || undefined, rows.find((r) => r.projectId === id)?.projectName)
   if (q.isSuccess && rows.length === 0) return null
   return (
@@ -30,6 +34,7 @@ export function ProjectWork() {
       <section aria-labelledby="cmp-h" className="page__section">
         <h2 id="cmp-h">Underwriting against actual</h2>
         {q.isError && <p role="alert">The comparison could not be loaded.</p>}
+        <Picture id="project-slip" data={slipDots(rows)} onAsk={onAsk} />
         {rows.length > 0 && (
           <ManagedTable
             tableId="development-comparison"
@@ -77,8 +82,10 @@ export function ProjectWork() {
 function Gates({ projectId }: { projectId: string }) {
   const q = useGates(projectId)
   const gates = q.data?.data.gates ?? []
+  const onAsk = useAskAboutMark('Stage gates')
   return (
     <>
+      <Picture id="project-gates" data={gateSteps(gates)} onAsk={onAsk} />
       {q.isError && <p role="alert">The stage gates could not be loaded.</p>}
       <ol className="plain">{gates.map((g) => <li key={g.gateCode}><Gate projectId={projectId} gate={g} /></li>)}</ol>
     </>

@@ -14,6 +14,9 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useSlackChange } from '../hooks/useSlackChange'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { shareRail } from '../logic/pictures'
 
 const SCOPES = [
   { value: 'NOTICE', label: 'A notice only: that there is an update' },
@@ -41,11 +44,13 @@ export default function SlackExternalScreen() {
 }
 
 function External({ data }: { data: SlackExternal }) {
+  const onAsk = useAskAboutMark('Shared channels')
   return (
     <>
       <Banner kind="info" title="Outside organisations"><p>{data.notice}</p></Banner>
       <Card>
         <h2 className="chart__title">Shared channels</h2>
+        <Picture id="slack-shares" data={shareRail(data.shares)} onAsk={onAsk} />
         {data.shares.length === 0 ? <p>No channel is shared.</p> : (
           <section className="item-list"><ul>{data.shares.map((s) => <Share key={s.shareId} share={s} />)}</ul></section>
         )}

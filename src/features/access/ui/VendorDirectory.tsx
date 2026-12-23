@@ -5,6 +5,9 @@ import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { useSetVendorStatus, useVendorDirectory } from '../hooks/useVendorDirectory'
 import { changeProblem } from '../logic/problem'
 import { vendorAction, vendorSummary, type VendorState } from '../logic/vendorDirectory'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { documentRail } from '../logic/pictures'
 
 /**
  * The Campus Crew directory for access administrators (CRW1): every company and worker with the state worked out from dates, and Suspend or Reinstate. A suspension blocks new work only; each
@@ -14,6 +17,7 @@ export function VendorDirectory() {
   const q = useVendorDirectory(true)
   const change = useSetVendorStatus()
   const vendors = q.data?.data.vendors ?? []
+  const onAsk = useAskAboutMark('Campus Crew companies')
   const workers = vendors.flatMap((v) => v.workers.map((w) => ({ ...w, company: v.name })))
   const button = (id: string, worker: boolean, state: VendorState, name: string) => {
     const act = vendorAction(state)
@@ -29,6 +33,7 @@ export function VendorDirectory() {
       <p className="muted">Each state follows the document and clearance dates, except a suspension, which you set. A suspended or expired company or worker cannot take new work.</p>
       {q.isError && <p role="alert">The directory could not be loaded.</p>}
       {q.isSuccess && vendors.length === 0 && <p>No Campus Crew companies yet.</p>}
+      <Picture id="access-documents" data={documentRail({ vendors })} onAsk={onAsk} />
       {vendors.length > 0 && (
         <ManagedTable
           sensitive

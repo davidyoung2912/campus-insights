@@ -8,6 +8,9 @@ import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { useFamilyInvitations, useOfferFamilyInvitation, useRevokeFamilyInvitation } from '../hooks/useFamilyInvitations'
 import { FAMILY_OFFERS, inviteLink, offerProblems, revokeAction, statusLabel, type OfferForm } from '../logic/familyInvitations'
 import { changeProblem } from '../logic/problem'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { invitationRiver } from '../logic/pictures'
 
 /**
  * The Campus Family support view for access administrators (FAM1): offer a guarantor, payer or emergency-contact relationship, see every invitation with its state, withdraw one or end
@@ -21,6 +24,7 @@ export function FamilyInvitations() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [link, setLink] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const onAsk = useAskAboutMark('Family invitations')
   const rows = q.data?.data ?? []
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -54,6 +58,7 @@ export function FamilyInvitations() {
       )}
       {q.isError && <p role="alert">The invitations could not be loaded.</p>}
       {q.isSuccess && rows.length === 0 && <p>No invitations yet.</p>}
+      <Picture id="access-invitations" data={invitationRiver(rows)} onAsk={onAsk} />
       {rows.length > 0 && (
         <ManagedTable
           sensitive

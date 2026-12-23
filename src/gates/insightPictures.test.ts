@@ -15,6 +15,15 @@ import { compareChart } from '../features/studio/logic/compareChart'
 import { weekPicture } from '../features/teamwork/logic/weekPicture'
 import { countStairs, moneyStairs } from '../features/value/logic/pictures'
 import { actionLanes, blockerFlow, caseSteps, checkGauge, commentaryBars, cycleRiver, fieldTiles, STEPS_DRAWN, thresholdGauge, voteGauge } from '../features/work/logic/pictures'
+import { jobRail, tableRows } from '../domain/pictures'
+import { documentRail } from '../features/access/logic/pictures'
+import { gapTiles, shareGauges } from '../features/responsibility/logic/pictures'
+import { milestoneRiver } from '../features/development/logic/pictures'
+import { vehicleStairs } from '../features/investor/logic/pictures'
+import { deliveryGauges } from '../features/partnerships/logic/pictures'
+import { agendaRing } from '../features/meetings/logic/pictures'
+import { ownerLanes } from '../features/teamwork/logic/pictures'
+import { quietDial } from '../features/work/logic/noticePictures'
 import { coveragePicture, tourDay } from '../shared/coordination/logic/pictures'
 import type { CommentaryPlace, CycleBoard, DecisionAskDetail, ExceptionDetail, CrewBatchesPropertyData, CrewReviewQueueData, DataHealthData, MaintenanceData, TurnBoardData, ActionItem, DashboardData, InventoryMixData, KpiDetailData, LeasingFunnelWorkData, Notification, PropertyStructureData, ValueQuarter, CollectionsForecastData, PlanData, PricingData, ResidentCollectionsData } from '../shared/api/types'
 
@@ -199,5 +208,38 @@ describe('Work and coordination', () => {
     expect(tourDay({ tours: [{ time: '14:30:00', visitors: 2 }] }).marks[0]).toMatchObject({ start: 870, time: '14:30', label: '2 visitors' })
     expect(coveragePicture([{ placeName: 'P', asked: 4, confirmed: 1, percent: 25 }], true).marks[0]!.value).toBe(25)
     expect(coveragePicture([{ placeName: 'P', asked: 4, confirmed: 1, percent: 25 }], false).marks).toEqual([])
+  })
+})
+
+describe('Oversight and personal pages', () => {
+  it('reads dashboard table rows by widget key', () => {
+    expect(tableRows({ widgets: [] }, 'x')).toEqual([])
+  })
+  it('spans a milestone from the earlier date to the later one', () => {
+    const p = milestoneRiver([{ project: 'P', milestone: 'M', baseline: '2026-12-10', forecast: '2026-12-01', state: 'Open', slip: -9 }])
+    expect(p.marks[0]).toMatchObject({ date: '2026-12-01', end: '2026-12-10', state: 'next' })
+  })
+  it('draws no staircase across two currencies', () => {
+    const row = { vehicle: 'V', currency: 'USD', committed: 10, contributed: 5, distributed: 1 }
+    expect(vehicleStairs([row]).marks).toHaveLength(3)
+    expect(vehicleStairs([row, { ...row, currency: 'GBP' }]).marks).toEqual([])
+  })
+  it('gauges only what has something due', () => {
+    expect(deliveryGauges([{ agreement: 'A', property: 'P', due: 0, completed: 0 }, { agreement: 'B', property: 'Q', due: 4, completed: 3, overdue: 1 }]).marks.map((m) => [m.value, m.target, m.state])).toEqual([[3, 4, 'bad']])
+  })
+  it('keeps nobody and no backup apart, and gauges shares only', () => {
+    const tiles = gapTiles({ duties: [], gaps: [{ propertyId: 'p', propertyName: 'One', dutyCode: 'TURNS', noPrimary: true }] })
+    expect(tiles.marks[0]).toMatchObject({ group: 'One', state: 'bad', stateText: 'Nobody' })
+    const measure = { code: 'a', label: 'A', value: 0.5, numerator: 1, denominator: 2 }
+    expect(shareGauges('t', [{ ...measure, unit: 'RATIO' }, { ...measure, code: 'b', unit: 'HOURS' }]).marks.map((m) => m.id)).toEqual(['a'])
+  })
+  it('lanes open work by owner and marks covered agenda items', () => {
+    expect(ownerLanes([action({ actionId: '1' }), action({ actionId: '2', statusCode: 'COMPLETED' })]).marks.map((m) => m.lane)).toEqual(['Not assigned'])
+    expect(agendaRing([{ position: 1, title: 'A' }, { position: 2, title: 'B' }] as never, [2]).marks.map((m) => m.state)).toEqual(['later', 'done'])
+  })
+  it('draws quiet hours only with both ends, and dates files by the day asked for', () => {
+    expect(quietDial(1320, null, '22:00', '').marks).toEqual([])
+    expect(jobRail([{ jobId: 'j', exportType: 'CSV', status: 'FAILED', createdAtUtc: '2026-12-22T10:00:00Z' }], (s) => s).marks[0]).toMatchObject({ date: '2026-12-22', state: 'bad' })
+    expect(documentRail({ vendors: [] }).marks).toEqual([])
   })
 })

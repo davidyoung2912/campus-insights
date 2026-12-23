@@ -19,7 +19,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VI2 | Insights: finance, asset, pricing and collections | None | Built (not yet looked at) |
 | VI3 | Insights: operations | None | Built (not yet looked at) |
 | VI4 | Insights: Work and coordination | None | Built (not yet looked at) |
-| VI5 | Insights: oversight functions and personal pages | None | Proposed |
+| VI5 | Insights: oversight functions and personal pages | None | Built (not yet looked at) |
 | VI6 | Insights: industry-expansion pages | None | Proposed |
 | VI7 | Insights: Mycroft, Winston and studio | None | Proposed |
 | VP2 | Living resident, first half | None | Proposed |
@@ -575,6 +575,38 @@ Changes from the plan:
 | Snapshots, exports, scheduled reports | Rail | Dates and states |
 | Slack, channels, shared | Gauge, Rail | Pending, failed and oldest age; share expiry. Messages stay plain |
 | Me, settings, welcome, search, glossary, following, saved collections | None | Profile, forms and lists |
+
+#### VI5 as built (22 December 2026)
+
+| Page | Picture | Mapping |
+| --- | --- | --- |
+| Projects | River of critical milestones against baseline; forecast finish as dots; stage gates as steps | `development/logic/pictures.ts` |
+| Partners | Dial of open obligations; gauges of complete against due per agreement | `partnerships/logic/pictures.ts` |
+| Ownership | Stairs: committed, contributed and distributed per vehicle | `investor/logic/pictures.ts` |
+| Legal | Rail of open obligations; gauges of complete against due per vehicle | `legal/logic/pictures.ts` |
+| Governance | Gauges of dataset age against limit; rail of next metric reviews | `governance/logic/pictures.ts` |
+| Access | Rivers of temporary access, grants and family invitations; rail of company document expiries | `access/logic/pictures.ts` |
+| Responsibilities | Tiles of duties with a gap; gauges of the share measures on the two measure cards | `responsibility/logic/pictures.ts` |
+| Slack channels, shared channels | Bars of the posting queue; rail of share end dates | `slack/logic/pictures.ts` |
+| Meetings, meeting mode | Dial of next meetings; ring of agenda covered | `meetings/logic/pictures.ts` |
+| Team, decisions | Lanes of open work by owner; river of decisions | `teamwork/logic/pictures.ts` |
+| Notices and cover | Dials of quiet hours and cover dates | `work/logic/noticePictures.ts` |
+| Snapshots, exports, reports | Rails by date | `reports/logic/pictures.ts`, `domain/pictures.ts` |
+
+Tests: `src/gates/insightPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- The dashboard pages (projects, partners, ownership, legal) draw from their own table widgets, so a picture appears only when the dashboard sends the table.
+- Ownership draws nothing when vehicles are in more than one currency, and has no treemap of its own.
+- Legal and governance use gauges and rails instead of a ring and a calendar: a ring is one total, and the calendar shows only one month.
+- Team is lanes by owner, not bars: a count per person would be worked out in the client.
+- The Slack workspace page has no picture: it has no queue figures, and messages stay plain.
+- Only share measures are gauged; times and counts have no line to be measured against. No trends (VP13).
+- The reports page draws recent exports; scheduled run dates are read one report at a time and are not drawn.
+- `RAIL_ITEMS`, `GAUGE_ITEMS`, `DIAL_MARKS`, `VEHICLE_FLIGHTS`, `GAP_TILES`, `OWNER_CARDS` and `DECISION_MARKS` are untuned starting values.
+
+**Resume here (after VI5):** VI6 next.
 
 ### VI6 Industry-expansion pages
 

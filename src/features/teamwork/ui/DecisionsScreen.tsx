@@ -12,6 +12,9 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { DecisionRows } from './DecisionList'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { decisionRiver } from '../logic/pictures'
 
 /** The decision register: decisions noted by people and meetings, and requests approved or rejected on the reviews. */
 export default function DecisionsScreen() {
@@ -20,6 +23,7 @@ export default function DecisionsScreen() {
   const [propertyId, setPropertyId] = useState('')
   const [title, setTitle] = useState('')
   const [detail, setDetail] = useState('')
+  const onAsk = useAskAboutMark('Decision register')
   const list = useQuery({ queryKey: queryKeys.team(owner, 'decisions', { propertyId }), queryFn: ({ signal }) => listDecisions(propertyId || undefined, signal) })
   const save = useMutation({
     mutationFn: () => recordDecision({ title: title.trim(), detail: detail.trim() || undefined, propertyId: propertyId || undefined }),
@@ -33,6 +37,7 @@ export default function DecisionsScreen() {
         <Card>
           {list.isPending && <PageLoading label="Loading decisions" />}
           {list.isError && <Banner kind="danger" title="Not available"><p>{saveProblem(list.error)}</p></Banner>}
+          {list.data && <Picture id="decisions" data={decisionRiver(list.data.data.items)} onAsk={onAsk} />}
           {list.data && <DecisionRows items={list.data.data.items} />}
         </Card>
         <Card labelledBy="note-decision-h">

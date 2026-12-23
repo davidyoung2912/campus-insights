@@ -19,6 +19,9 @@ import { audienceWord, exportBlocker, failureWord, FORMATS, FREQUENCIES, jobFile
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
 import { reportModule } from '../../../shared/widgets/logic/exportModel'
 import { SCREEN_TABLES } from '../logic/screenTables'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { jobRail } from '../../../domain/pictures'
 
 const problem = (e: unknown): string =>
   isApiError(e) ? (e.code === 'forbidden' ? 'Your role cannot do that.' : e.code === 'conflict' ? 'That is not possible in the report\'s current state.' : e.code === 'offline' ? 'You are offline.' : 'That did not work. Try again.') : 'That did not work. Try again.'
@@ -169,6 +172,7 @@ function RecentExports() {
   const jobs = useJobs()
   const [error, setError] = useState('')
   const items = jobs.data?.data.items ?? []
+  const onAsk = useAskAboutMark('Recent exports')
   const download = async (job: ExportJob) => {
     setError('')
     try { saveBlob(await downloadJob(job.jobId), jobFileName(job)) } catch (e) { setError(problem(e)) }
@@ -177,6 +181,7 @@ function RecentExports() {
     <Card labelledBy="jobs-h">
       <h3 id="jobs-h">Recent exports</h3>
       <p className="muted">{jobs.isSuccess && items.length === 0 ? 'No exports yet. ' : ''}A finished export stays for 24 hours. Downloading checks your access again.</p>
+      <Picture id="report-jobs" data={jobRail(items, statusWord)} onAsk={onAsk} />
       <ul className="plain-list">
         {items.map((j) => (
           <li key={j.jobId} className="item-row">

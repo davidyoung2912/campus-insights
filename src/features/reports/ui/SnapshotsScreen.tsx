@@ -11,11 +11,15 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { snapshotRail } from '../logic/pictures'
 
 /** Frozen tables: figures exactly as they were on the day, approved by a second person and never changed. */
 export default function SnapshotsScreen() {
   const { owner } = useWorkspace()
   const client = useQueryClient()
+  const onAsk = useAskAboutMark('Snapshots')
   const list = useQuery({ queryKey: queryKeys.reports(owner, 'snapshots'), queryFn: ({ signal }) => listSnapshots(signal) })
   const decide = useMutation({ mutationFn: (v: { id: string; decision: 'approve' | 'discard' }) => decideSnapshot(v.id, v.decision), onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.reports(owner) }) })
   const [openId, setOpenId] = useState<string | null>(null)
@@ -26,6 +30,7 @@ export default function SnapshotsScreen() {
         {list.isPending && <PageLoading label="Loading snapshots" />}
         {(list.isError || decide.isError) && <Banner kind="danger" title="Something went wrong"><p>{saveProblem(list.error ?? decide.error)}</p></Banner>}
         {list.isSuccess && list.data.data.items.length === 0 && <Card><p>None yet. On a dashboard, open “Download or save a table” and keep a snapshot.</p></Card>}
+        {list.data && <Picture id="snapshots" data={snapshotRail(list.data.data.items)} onAsk={onAsk} />}
         {list.data?.data.items.map((s) => (
           <Card key={s.snapshotId}>
             <h2>{s.title}</h2>

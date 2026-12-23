@@ -13,6 +13,8 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { FileDownload } from '../../../shared/ui/FileDownload'
 import { Check, Download, ListPlus, Presentation } from '../../../shared/ui/icons'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { agendaRing } from '../logic/pictures'
 
 /** Run a meeting from its pack: walk the agenda, capture decisions and actions as you go, then take the minutes. */
 export function MeetingMode({ pack }: { pack: MeetingPackData }) {
@@ -54,6 +56,7 @@ function Running({ pack }: { pack: MeetingPackData }) {
   return (
     <div className="meeting-mode">
       <h3>Agenda</h3>
+      <Picture id="meeting-agenda" data={agendaRing(pack.items, done)} />
       <ol>
         {pack.items.map((i) => (
           <li key={i.position}>

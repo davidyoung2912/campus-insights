@@ -16,6 +16,9 @@ import { CADENCES, VIEWS, addItem, cadenceText, emptyPack, isIsoDate, packProble
 import { changeProblem } from '../logic/problem'
 import { MeetingMode } from './MeetingMode'
 import { MeetingPeople } from './MeetingPeople'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { meetingDial } from '../logic/pictures'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -23,12 +26,14 @@ const today = () => new Date().toISOString().slice(0, 10)
 export default function MeetingsScreen() {
   const q = useMeetingPacks()
   const packs = q.data?.data.items ?? []
+  const onAsk = useAskAboutMark('Meeting packs')
   return (
     <>
       <PageHeader title="Meeting packs" subtext="Recurring agendas of live views" icon={CalendarDays} back />
       <div className="page">
         {q.isError && <p role="alert">Meeting packs could not be loaded.</p>}
         {q.isSuccess && packs.length === 0 && <p>No meeting packs yet. Create one below.</p>}
+        <Picture id="meetings-next" data={meetingDial(packs)} onAsk={onAsk} />
         {packs.map((p) => <PackCard key={p.packId} pack={p} />)}
         <LockedCommentary />
         <NewPack />

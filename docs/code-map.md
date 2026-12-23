@@ -439,3 +439,9 @@ Plan: `visual-pages-plan.md` (VI3 as built). Front end only.
 Plan: `visual-pages-plan.md` (VI4 as built). Front end only.
 
 - Mappings: `work/logic/pictures` (every Work page) and `shared/coordination/logic/pictures` (`tourDay`, `coveragePicture`, `noticeLanes`, also seen on the Living team pages); fixtures in `gates/insightPictures.test.ts`.
+
+## Visual pages VI5 (oversight functions and personal pages)
+
+Plan: `visual-pages-plan.md` (VI5 as built). Front end only.
+
+- Mappings: `logic/pictures` in `development`, `partnerships`, `investor`, `legal`, `governance`, `access`, `responsibility`, `slack`, `meetings`, `teamwork`, `reports`; `work/logic/noticePictures`; `domain/pictures` (`tableRows` for dashboard table widgets, `jobRail`). Fixtures in `gates/insightPictures.test.ts`.

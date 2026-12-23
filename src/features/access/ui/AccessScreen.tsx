@@ -19,6 +19,9 @@ import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { FamilyInvitations } from './FamilyInvitations'
 import { VendorDirectory } from './VendorDirectory'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { delegationRiver, grantRiver } from '../logic/pictures'
 
 const Badge = ({ tone, label }: { tone: string; label: string }) => <span className={`badge badge--${tone}`}>{label}</span>
 
@@ -84,6 +87,7 @@ function RequestForm() {
 }
 
 function DelegationList({ isAdmin }: { isAdmin: boolean }) {
+  const onAskDelegation = useAskAboutMark('Temporary access')
   const q = useDelegations()
   const decide = useDecideDelegation()
   const cancel = useCancelDelegation()
@@ -97,6 +101,7 @@ function DelegationList({ isAdmin }: { isAdmin: boolean }) {
       <h3 id="del-heading">{isAdmin ? 'Temporary access requests' : 'Your temporary access requests'}</h3>
       {q.isError && <p role="alert">Requests could not be loaded.</p>}
       {q.isSuccess && items.length === 0 && <p>No requests yet.</p>}
+      <Picture id="access-delegations" data={delegationRiver(items)} onAsk={onAskDelegation} />
       {items.length > 0 && (
         <ManagedTable
           sensitive
@@ -147,6 +152,7 @@ function DelegationList({ isAdmin }: { isAdmin: boolean }) {
 }
 
 function ReviewSection() {
+  const onAsk = useAskAboutMark('Access review')
   const q = useAccessReview(true)
   const review = useRecordReview()
   const data = q.data?.data
@@ -157,6 +163,7 @@ function ReviewSection() {
       {q.isError && <p role="alert">The review could not be loaded.</p>}
       {data && (
         <>
+          <Picture id="access-grants" data={grantRiver(data.items)} onAsk={onAsk} />
           <Banner kind={data.flagged > 0 ? 'warning' : 'success'} title={data.flagged > 0 ? `${data.flagged} grant${data.flagged === 1 ? ' needs' : 's need'} a look` : 'No grant is flagged'} />
           <ManagedTable
             sensitive

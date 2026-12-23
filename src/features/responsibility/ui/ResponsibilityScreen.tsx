@@ -16,6 +16,9 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { groupGaps, nameList, rowsFor } from '../logic/coverage'
 import { CollaborationHealthCard } from './CollaborationHealthCard'
 import { WorkMeasuresCard } from './WorkMeasuresCard'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { gapTiles } from '../logic/pictures'
 
 type Scope = ResponsibilityOverview['scopes'][number]
 type Row = ReturnType<typeof rowsFor>[number]
@@ -28,6 +31,7 @@ export default function ResponsibilityScreen() {
   const key = queryKeys.work(owner, 'responsibilities')
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => getResponsibilities(signal) })
   const [picked, setPicked] = useState('')
+  const onAsk = useAskAboutMark('Responsibilities')
   const [editing, setEditing] = useState<Row | null>(null)
   const data = query.data?.data
   const scope = data?.scopes.find((s) => s.scopeId === picked) ?? data?.scopes[0]
@@ -65,6 +69,7 @@ export default function ResponsibilityScreen() {
             </Card>
             <Card>
               <h2 className="chart__title">Gaps</h2>
+              <Picture id="duty-gaps" data={gapTiles(data)} onAsk={onAsk} />
               {data.gaps.length === 0 ? <p>Every duty has someone, and someone behind them.</p> : (
                 <ul>
                   {groupGaps(data).map((d) => (
