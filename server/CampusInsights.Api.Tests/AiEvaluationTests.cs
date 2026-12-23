@@ -44,6 +44,13 @@ public class AiEvaluationTests
         ["Any critical exceptions?", "exception_summary", "severity", "CRITICAL"],
         ["Are there high severity issues?", "exception_summary", "severity", "HIGH"],
         ["What alerts need attention?", "exception_summary", null, null],
+        ["What is waiting on me?", "waiting_on", "side", "needs_me"],
+        ["What am I waiting for?", "waiting_on", "side", "waiting"],
+        ["Catch me up on my cases", "case_catch_up", null, null],
+        ["Who handles this property?", "who_handles", null, null],
+        ["Was this asked before?", "saved_answers", null, null],
+        ["Draft a handover note", "draft_note", "kind", "handover"],
+        ["Draft a status note", "draft_note", "kind", "status"],
     ];
 
     [Theory]

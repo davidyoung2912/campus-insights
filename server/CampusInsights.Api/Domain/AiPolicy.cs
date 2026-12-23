@@ -21,6 +21,8 @@ public static class AiUseCases
             "Labelled INTERPRETATION or SUGGESTED_ACTION, apart from the facts it rests on; the user decides."),
         new("AI-UC-05", "Guide the person on the page they are on", AiRisk.Low, "AI-001, AI-005", [AiToolNames.PageSnapshot, AiToolNames.GlossaryLookup, AiToolNames.HowDoI, AiToolNames.WorkQueue, AiToolNames.FindingLookup],
             "Reads what the page itself shows through the same services, quotes approved definitions and the product's own help, lists the person's own open work and reads one Mycroft finding addressed to them (never its comments); it changes nothing."),
+        new("AI-UC-06", "Say what is waiting and help hand work on", AiRisk.Low, "WIN-01 to WIN-05", [AiToolNames.WaitingOn, AiToolNames.CaseCatchUp, AiToolNames.WhoHandles, AiToolNames.SavedAnswers, AiToolNames.DraftNote],
+            "Built from the person's own inbox, case stages and dates, the responsibility map and record counts through the same services as the screens; never from what people wrote. A draft is shown to copy and nothing is sent."),
     ];
 
     /// <summary>Plain statements of what the assistant is not allowed to do. Shown on the Ask Winston screen and checked by tests.</summary>
@@ -47,8 +49,14 @@ public static class AiToolNames
     public const string HowDoI = "how_do_i";
     public const string WorkQueue = "work_queue";
     public const string FindingLookup = "finding_lookup";
+    public const string WaitingOn = "waiting_on";
+    public const string CaseCatchUp = "case_catch_up";
+    public const string WhoHandles = "who_handles";
+    public const string SavedAnswers = "saved_answers";
+    public const string DraftNote = "draft_note";
 
-    public static readonly IReadOnlyList<string> Approved = [MetricLookup, VarianceContributors, PropertyComparison, ExceptionSummary, PageSnapshot, GlossaryLookup, HowDoI, WorkQueue, FindingLookup];
+    public static readonly IReadOnlyList<string> Approved = [MetricLookup, VarianceContributors, PropertyComparison, ExceptionSummary, PageSnapshot, GlossaryLookup, HowDoI, WorkQueue, FindingLookup,
+        WaitingOn, CaseCatchUp, WhoHandles, SavedAnswers, DraftNote];
 }
 
 /// <summary>Budgets and limits (AI-009). UNTUNED starting values, listed in docs/kpi-fixtures.md section 24.</summary>

@@ -8,7 +8,7 @@ Parent plan: `docs/collaboration-requirements-plan.md` (section 9, row C10; requ
 | C10b | Handover: store, service, endpoints (MEM-01) | built (not compiled; SQL not run) |
 | C10c | Knowledge: saved answers, earlier answers, search, seen before, saved case templates, playbook page (KNW-01..04, MEM-02, MEM-03) | built (not compiled; SQL not run) |
 | C10d | Roll-out across properties with a progress grid (CAS-09, G10) | built (not compiled; SQL not run) |
-| C10e | Winston: waiting on me, catch me up, who should know, drafts (WIN-01..08) | not started |
+| C10e | Winston: waiting on me, catch me up, who should know, drafts (WIN-01..08) | built (not compiled) |
 | C10f | Collaboration health measures (plan 8.4) | not started |
 | C10g | Seed 111, OpenAPI, API reference, generated types | not started |
 | C10h | Screens, Winston pages, tips, About labels, data classification, code map | not started |

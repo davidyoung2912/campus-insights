@@ -300,10 +300,20 @@ public sealed class OfflineAiModel : IAiModel
     {
         var q = Normalise(question);
         bool Has(params string[] words) => words.Any(w => q.Contains(" " + w));
-        if (Has(Refused) || !Has(Topics)) return [];
-        var plan = new List<(string Tool, Dictionary<string, object> Args)>();
-
+        if (Has(Refused)) return [];
         static Dictionary<string, object> D(string key, object value) => new() { [key] = value };
+
+        // Coordination questions (collaboration C10): fixed phrases, fixed arguments.
+        if (Has("waiting on me", "waiting for me")) return [(AiToolNames.WaitingOn, D("side", "needs_me"))];
+        if (Has("am i waiting", "i am waiting", "i m waiting")) return [(AiToolNames.WaitingOn, D("side", "waiting"))];
+        if (Has("catch me up", "my cases", "open cases")) return [(AiToolNames.CaseCatchUp, new Dictionary<string, object>())];
+        if (Has("who handles", "who should know", "who is responsible", "who looks after")) return [(AiToolNames.WhoHandles, new Dictionary<string, object>())];
+        if (Has("saved answer", "how we do", "asked before")) return [(AiToolNames.SavedAnswers, new Dictionary<string, object>())];
+        if (Has("handover note", "hand over note")) return [(AiToolNames.DraftNote, D("kind", "handover"))];
+        if (Has("status note", "draft a note")) return [(AiToolNames.DraftNote, D("kind", "status"))];
+
+        if (!Has(Topics)) return [];
+        var plan = new List<(string Tool, Dictionary<string, object> Args)>();
 
         if (Has("exception", "alert", "issue", "problem", "flag"))
         {

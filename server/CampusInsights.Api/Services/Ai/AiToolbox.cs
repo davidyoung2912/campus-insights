@@ -38,7 +38,8 @@ public interface IAiToolbox
 public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finance, IForecastService forecasts, IAccessService access, IActionService actions, ICurrentUser current, IClock clock,
     IDashboardService dashboards, ILeasingService leasing, IFinanceDashboardService financeDashboard, IFacilitiesDashboardService facilitiesDashboard, IFacilitiesService facilities, IMarketingService marketing,
     IAssetDashboardService assetDashboard, IProcurementDashboardService procurementDashboard, IExpenseService expenses, IDevelopmentDashboardService developmentDashboard,
-    IPartnershipDashboardService partnershipDashboard, IPartnershipService partnerships, IMycroftFindingService findings) : IAiToolbox
+    IPartnershipDashboardService partnershipDashboard, IPartnershipService partnerships, IMycroftFindingService findings,
+    IInboxService inbox, ICaseService cases, IResponsibilityService responsibility, IKnowledgeService knowledge, IHandoverService handovers) : IAiToolbox
 {
     private const string OccupancyRoute = "/performance";
     private const string ExceptionRoute = "/work";
@@ -72,6 +73,16 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"all\",\"actions\",\"exceptions\"]}," + ScopeProps + "},\"additionalProperties\":false}"),
         new(AiToolNames.FindingLookup, "Read one Mycroft finding addressed to the signed-in person: its title, severity, state, the evidence behind it (actual, threshold, as-of, freshness) and how it changed. Only a finding in the person's own audience and scope can be read. Pass the findingId given for the page; never invent one. Comments written by people are not returned.",
             "{\"type\":\"object\",\"properties\":{\"findingId\":{\"type\":\"string\",\"format\":\"uuid\",\"description\":\"Public id of the finding\"}},\"required\":[\"findingId\"],\"additionalProperties\":false}"),
+        new(AiToolNames.WaitingOn, "What is waiting on the signed-in person, or what they are waiting for from others, as their inbox lists it.",
+            "{\"type\":\"object\",\"properties\":{\"side\":{\"type\":\"string\",\"enum\":[\"needs_me\",\"waiting\",\"both\"]}},\"additionalProperties\":false}"),
+        new(AiToolNames.CaseCatchUp, "Where the open cases the person can see stand: stage, lead, next date and how many blockers. Causes, notes and conversations written by people are not returned.",
+            "{\"type\":\"object\",\"properties\":{" + ScopeProps + "},\"additionalProperties\":false}"),
+        new(AiToolNames.WhoHandles, "Who is primary and backup for each duty at one property, from the responsibility map. Needs a property.",
+            "{\"type\":\"object\",\"properties\":{" + ScopeProps + "},\"additionalProperties\":false}"),
+        new(AiToolNames.SavedAnswers, "List the titles of saved answers (how we do things) the person can read, with their review dates. The answers themselves are read on the screen, not here.",
+            "{\"type\":\"object\",\"properties\":{" + ScopeProps + "},\"additionalProperties\":false}"),
+        new(AiToolNames.DraftNote, "Draft a short note from record counts and titles for the person to copy and send themselves: a handover note for their work at a property, or a status note on a property's open cases. Nothing is sent or saved. Needs a property.",
+            "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"handover\",\"status\"]}," + ScopeProps + "},\"additionalProperties\":false}"),
     ];
 
     private static string EnumJson(IReadOnlyList<string> values) => "[" + string.Join(",", values.Select(v => "\"" + v + "\"")) + "]";
@@ -109,6 +120,11 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             AiToolNames.HowDoI => await HowDoIAsync(StrArg(input, "page"), ct),
             AiToolNames.WorkQueue => await WorkQueueAsync(user, StrArg(input, "kind"), property, region, ct),
             AiToolNames.FindingLookup => await FindingAsync(user, GuidArg(input, "findingId"), ct),
+            AiToolNames.WaitingOn => await WaitingAsync(user, StrArg(input, "side"), ct),
+            AiToolNames.CaseCatchUp => await CasesAsync(user, property, ct),
+            AiToolNames.WhoHandles => await WhoAsync(user, property, ct),
+            AiToolNames.SavedAnswers => await AnswersAsync(user, property, ct),
+            AiToolNames.DraftNote => await DraftAsync(user, StrArg(input, "kind"), property, ct),
             _ => await ExceptionsAsync(user, StrArg(input, "severity"), property, region, ct),
         };
         if (output.Source is { } s) sources.Add(s);
@@ -604,6 +620,102 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         }
         var json = JsonSerializer.Serialize(new { actions = actionJson, exceptions = exceptionJson }, Json);
         return new AiToolOutput(json, facts, new AiSource("WORK", "Your work queue", null, "/work", $"as of {today:yyyy-MM-dd}"));
+    }
+
+    private async Task<AiToolOutput> WaitingAsync(UserRecord user, string? side, CancellationToken ct)
+    {
+        var want = (side ?? "both").ToLowerInvariant();
+        if (want is not ("needs_me" or "waiting" or "both")) return Fail("side must be needs_me, waiting or both.");
+        if (!(await access.PermissionsAsync(ct)).Contains(PermissionCodes.PortfolioRead)) return Fail("Your role does not include the work inbox.");
+        var data = await inbox.InboxAsync(user, ct);
+        Note(clock.Today, MetricStatus.Current);
+        var facts = new List<string>();
+        object Rows(IReadOnlyList<InboxRow> rows) => rows.Take(AiLimits.ListLimit).Select(r => new { r.Title, r.Place, r.DueDate, r.WithName, r.Reason, r.Route });
+        if (want is "needs_me" or "both")
+        {
+            facts.Add(data.NeedsMe.Count == 0 ? "Nothing is waiting on you." : $"{data.NeedsMe.Count} items are waiting on you.");
+            facts.AddRange(data.NeedsMe.Take(3).Select(r => $"{r.Title}{(r.Place is null ? "" : $" at {r.Place}")}{(r.DueDate is { } d ? $", due {d:yyyy-MM-dd}" : "")}."));
+        }
+        if (want is "waiting" or "both")
+        {
+            facts.Add(data.Waiting.Count == 0 ? "You are not waiting on anyone." : $"You are waiting on others for {data.Waiting.Count} items.");
+            facts.AddRange(data.Waiting.Take(3).Select(r => $"{r.Title}{(r.WithName is null ? "" : $", with {r.WithName}")}."));
+        }
+        var json = JsonSerializer.Serialize(new
+        {
+            needsMe = want == "waiting" ? null : Rows(data.NeedsMe), needsMeCount = data.NeedsMe.Count,
+            waiting = want == "needs_me" ? null : Rows(data.Waiting), waitingCount = data.Waiting.Count,
+        }, Json);
+        return new AiToolOutput(json, facts, new AiSource("WORK", "Your inbox", null, "/work", $"as of {clock.Today:yyyy-MM-dd}"));
+    }
+
+    private async Task<AiToolOutput> CasesAsync(UserRecord user, Guid? property, CancellationToken ct)
+    {
+        if (!(await access.PermissionsAsync(ct)).Contains(PermissionCodes.PortfolioRead)) return Fail("Your role does not include cases.");
+        var rows = (await cases.ListAsync(user, false, property, null, null, ct)).OrderByDescending(c => c.Lead || c.OfferedToMe).ToList();
+        Note(clock.Today, MetricStatus.Current);
+        var facts = new List<string> { rows.Count == 0 ? "There are no open cases in your scope." : $"There are {rows.Count} open cases in your scope, {rows.Count(c => c.Lead)} led by you." };
+        // Titles, stages, names and dates only: what people wrote about a case stays on its screen.
+        facts.AddRange(rows.Take(3).Select(c => $"{c.Title} at {c.PropertyName}: {c.Stage.ToLowerInvariant()}, led by {c.LeadName}{(c.NextDate is { } d ? $", next date {d:yyyy-MM-dd}" : "")}{(c.OpenBlockers > 0 ? $", {c.OpenBlockers} blockers" : "")}."));
+        var json = JsonSerializer.Serialize(new { count = rows.Count, items = rows.Take(AiLimits.ListLimit).Select(c => new { c.CaseId, c.Title, c.PropertyName, c.Stage, c.LeadName, c.NextDate, c.OpenBlockers, c.Lead }) }, Json);
+        return new AiToolOutput(json, facts, new AiSource("CASES", "Open cases", null, "/work?tab=cases", $"as of {clock.Today:yyyy-MM-dd}"));
+    }
+
+    private async Task<AiToolOutput> WhoAsync(UserRecord user, Guid? property, CancellationToken ct)
+    {
+        if (!(await access.PermissionsAsync(ct)).Contains(PermissionCodes.PortfolioRead)) return Fail("Your role does not include the responsibility map.");
+        if (property is not { } id) return Fail("Choose a property first, then ask who handles it.");
+        IReadOnlyList<DutyWho> who;
+        try { who = await responsibility.WhoAsync(user, id, ct); }
+        catch (ApiException e) when (e.Status == StatusCodes.Status404NotFound) { return Fail("That property was not found in your scope."); }
+        Note(clock.Today, MetricStatus.Current);
+        var named = who.Where(w => w.Primary is not null).ToList();
+        var facts = new List<string> { named.Count == 0 ? "Nobody is named for any duty there." : $"{named.Count} of {who.Count} duties have someone named there." };
+        facts.AddRange(named.Take(AiLimits.ListLimit).Select(w => $"{w.Label}: {w.Primary!.DisplayName}{(w.Backup is null ? ", no backup" : $", backup {w.Backup.DisplayName}")}."));
+        var json = JsonSerializer.Serialize(new { duties = who.Select(w => new { w.Label, primary = w.Primary?.DisplayName, backup = w.Backup?.DisplayName }) }, Json);
+        return new AiToolOutput(json, facts, new AiSource("RESPONSIBILITY", "Who handles what", null, "/me/responsibilities", $"as of {clock.Today:yyyy-MM-dd}"));
+    }
+
+    private async Task<AiToolOutput> AnswersAsync(UserRecord user, Guid? property, CancellationToken ct)
+    {
+        var have = await access.PermissionsAsync(ct);
+        if (!have.Contains(PermissionCodes.PortfolioRead)) return Fail("Your role does not include saved answers.");
+        var notes = (await knowledge.ListAsync(user, have, property, null, null, null, ct)).Notes.Where(n => !n.Retired).ToList();
+        Note(clock.Today, MetricStatus.Current);
+        var facts = new List<string> { notes.Count == 0 ? "There are no saved answers you can read." : $"There are {notes.Count} saved answers you can read; the newest are listed." };
+        facts.AddRange(notes.Take(3).Select(n => $"{n.Title}{(n.PropertyName is null ? "" : $" ({n.PropertyName})")}{(n.ReviewDue ? ", due for review" : "")}."));
+        var json = JsonSerializer.Serialize(new { count = notes.Count, items = notes.Take(AiLimits.ListLimit).Select(n => new { n.Id, n.Title, n.PropertyName, n.ReviewDate, n.ReviewDue }) }, Json);
+        return new AiToolOutput(json, facts, new AiSource("KNOWLEDGE", "Saved answers", null, "/work/answers", $"as of {clock.Today:yyyy-MM-dd}"));
+    }
+
+    private async Task<AiToolOutput> DraftAsync(UserRecord user, string? kind, Guid? property, CancellationToken ct)
+    {
+        var want = (kind ?? "status").ToLowerInvariant();
+        if (want is not ("handover" or "status")) return Fail("kind must be handover or status.");
+        var have = await access.PermissionsAsync(ct);
+        if (!have.Contains(PermissionCodes.ActionsWrite)) return Fail("Your role does not include drafting notes.");
+        if (property is not { } id) return Fail("Choose a property first, then ask for a draft.");
+        var lines = new List<string>();
+        string route;
+        if (want == "handover")
+        {
+            IReadOnlyList<HandoverItem> items;
+            try { items = await handovers.PreviewAsync(user, have, id, null, null, ct); }
+            catch (ApiException e) when (e.Status == StatusCodes.Status404NotFound) { return Fail("That property was not found in your scope."); }
+            foreach (var group in items.GroupBy(i => i.Kind))
+                lines.Add($"{group.Count()} {group.Key.ToLowerInvariant()}{(group.Count() == 1 ? "" : "s")}: {string.Join("; ", group.Take(3).Select(i => i.Label))}.");
+            route = "/work/handovers";
+        }
+        else
+        {
+            var rows = await cases.ListAsync(user, false, id, null, null, ct);
+            lines.AddRange(rows.Take(AiLimits.ListLimit).Select(c => $"{c.Title}: {c.Stage.ToLowerInvariant()}{(c.NextDate is { } d ? $", next date {d:yyyy-MM-dd}" : "")}{(c.OpenBlockers > 0 ? $", waiting on {c.OpenBlockers}" : "")}."));
+            route = "/work?tab=cases";
+        }
+        Note(clock.Today, MetricStatus.Current);
+        var draft = lines.Count == 0 ? "There is nothing open to put in a note." : $"{(want == "handover" ? "Handing over" : "Where things stand")} on {clock.Today:yyyy-MM-dd}. {string.Join(" ", lines)}";
+        var facts = new List<string> { "A draft to copy and change. Nothing has been sent or saved.", draft };
+        return new AiToolOutput(JsonSerializer.Serialize(new { draft, sent = false }, Json), facts, new AiSource("WORK", want == "handover" ? "Handover" : "Open cases", null, route, $"as of {clock.Today:yyyy-MM-dd}"));
     }
 
     /// <summary>
