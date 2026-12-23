@@ -442,6 +442,8 @@ services.AddScoped<ILivingRecordsService, LivingRecordsService>();
 services.AddScoped<IResidentCommsStore, DapperResidentCommsStore>();
 services.AddScoped<IResidentCommsService, ResidentCommsService>();
 services.AddScoped<IAccessService, AccessService>();
+services.AddScoped<IDataScopeStore, DapperDataScopeStore>();
+services.AddScoped<IDataScopeService, DataScopeService>();
 services.AddScoped<IWorkspaceService, WorkspaceService>();
 
 services.AddExceptionHandler<ApiExceptionHandler>();
@@ -557,6 +559,7 @@ v1.MapAnalyticsEndpoints();
 v1.MapDashboardEndpoints();
 v1.MapFinanceEndpoints();
 v1.MapFacilitiesEndpoints();
+v1.MapDataScopeEndpoints();
 v1.MapRenewalEndpoints();
 v1.MapPipelineEndpoints();
 v1.MapEnterpriseEndpoints();

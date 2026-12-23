@@ -101,7 +101,7 @@ public class ForecastQualityApiTests(ApiFactory factory) : IClassFixture<ApiFact
     public async Task The_route_needs_a_sign_in_and_finance_read_and_hides_an_unknown_property()
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().GetAsync(Path)).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await (await As("demo.analyst")).GetAsync($"{Path}?{Period}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As("demo.marketing")).GetAsync($"{Path}?{Period}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await (await As("demo.cfo")).GetAsync($"{Path}?{Period}&propertyId={Guid.NewGuid()}")).StatusCode);
     }
 

@@ -41,7 +41,7 @@ public class FinanceApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Finance_routes_need_finance_read()
     {
-        foreach (var who in new[] { "demo.analyst", "demo.coo", "demo.dataadmin" })
+        foreach (var who in new[] { "demo.marketing", "demo.coo", "demo.dataadmin" })
         {
             var c = await As(who);
             foreach (var path in Paths) Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync($"{path}?{Period}")).StatusCode);

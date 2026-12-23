@@ -78,6 +78,7 @@ DROP FUNCTION IF EXISTS sem.fnExceptionActivity;
 DROP FUNCTION IF EXISTS sem.fnVendorSpend;
 DROP FUNCTION IF EXISTS sem.fnExpenseControl;
 DROP FUNCTION IF EXISTS app.fnResidentSelf;
+DROP FUNCTION IF EXISTS sem.fnDsWork;
 DROP FUNCTION IF EXISTS app.fnDutyCandidates;
 DROP FUNCTION IF EXISTS app.fnSimTerm;
 DROP FUNCTION IF EXISTS app.fnSimTotals;

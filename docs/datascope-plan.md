@@ -2,13 +2,15 @@
 
 Plan for DataScope, the self-service exploration experience in Campus One, as a showcase feature for demonstrations. It starts from `CampusOne_DataScope_Analytical_Experience_Proposal.md` and builds on the built code and on `visual-pages-plan.md`. All data is fictional and synthetic.
 
-Version 1, 22 December 2026. The decisions in section 7 are settled. **Nothing here is built.**
+Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
+
+**Resume here (23 December 2026):** DS1 (the workbench). The security review of the query path is still to do before DS1 is shown.
 
 ## Status
 
 | Phase | Scope | You run | Status |
 | --- | --- | --- | --- |
-| DS0 | Engine: dataset registry, analysis spec, query compiler, first dataset end to end | `dotnet`, SQL | Proposed |
+| DS0 | Engine: dataset registry, analysis spec, query compiler, first dataset end to end | `dotnet`, SQL | Done: builds and tests pass |
 | DS0D | Extended seed: variety, history and planted stories | SQL | Built ahead of DS0, not yet run |
 | DS1 | Workbench: field shelf, live pivot, views, phone layout | None | Proposed |
 | DS2 | Signature moves: Explain this number, Trail, X-ray, Ties out. **Stops for your review** | `dotnet`, SQL | Proposed |
@@ -23,6 +25,10 @@ Version 1, 22 December 2026. The decisions in section 7 are settled. **Nothing h
 | DS11 | Crew, Connect, and preview pages in the proposed apps | `dotnet`, SQL | Proposed |
 | DS12 | What-if, outlook and capacity | `dotnet`, SQL | Proposed |
 | DS13 | Close-out, demonstration script, About pages | None | Proposed |
+
+**DS0 run list:** `db/01-schema.sql`, `db/seed/126-datascope-stories.sql` (if not yet run), `db/seed/127-datascope-access.sql`, `db/02-verify.sql`; then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. A reset with `db/reset-db.ps1` does the SQL steps in order.
+
+**DS0 as built.** `sem.fnDsWork`; registry, spec validator, compiler and shaper in `Domain/DataScope/`; `GET /datascope/datasets` and `POST /datascope/query`; seed 127 (permissions, and `FINANCE.READ` for Analyst). Changes from the plan: compare, lens, view and method settings are not in spec v1 yet (DS1 and DS2 add them); subtotals are by row level, with columns as full combinations plus a total; the persona intros need no change until there is a screen to reach; `DATASCOPE.PUBLISH` goes to COO and Analyst (a starting choice); Data Administrator is not granted, having no dataset to open. The planned security review is still to do.
 
 ## Assumption: the seed data will be extended
 

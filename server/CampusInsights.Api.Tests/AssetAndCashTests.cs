@@ -89,7 +89,7 @@ public class AssetAndCashApiTests(ApiFactory factory) : IClassFixture<ApiFactory
     {
         var anonymous = factory.CreateClient();
         foreach (var p in Paths) Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.GetAsync(p)).StatusCode);
-        foreach (var who in new[] { "demo.analyst", "demo.coo", "demo.dataadmin" })
+        foreach (var who in new[] { "demo.marketing", "demo.coo", "demo.dataadmin" })
         {
             var c = await As(who);
             foreach (var p in Paths) Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync($"{p}?{Period}")).StatusCode);

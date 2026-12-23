@@ -2170,3 +2170,18 @@ No new route. Responses gained these fields.
 | Predictions | `misses` (the latest 12 past periods, a starting value, untuned) |
 | Automations | `history` (the latest 60 drafts in any state) |
 | Marketing dashboard | widget `campaign-river`, type `RIVER` (up to 40 campaigns) |
+
+## DataScope (DS0)
+
+Self-service exploration (`datascope-plan.md`, ADR-020). `DATASCOPE.USE` opens it and each dataset also needs its own permission. Both routes are built; there is no screen until DS1.
+
+| Route | Needs | What |
+| --- | --- | --- |
+| `GET /datascope/datasets` | DATASCOPE.USE | Datasets the caller may explore, with their fields, figures and limits |
+| `POST /datascope/query` | DATASCOPE.USE and the dataset's permission | Runs an analysis spec. A POST because the spec is a document; it changes nothing. Audited with the spec, never the results |
+
+A spec holds registry codes and member keys only: `dataset`, `method` (only `PIVOT`), `rows` (up to 3), `columns` (up to 2), `measures` (1 to 8), `filters`, `period` (`basis` OPENED or COMPLETED for maintenance work; default the last 12 months), `sort`, `top`, `asOfDate` (never later than today).
+
+In the result, rows are a tree in display order with subtotals at each level, `cells[column][measure]`, then row totals, column totals and a grand total. A ratio is computed from summed parts at every level; one with nothing to divide by has no value. Rows past 500 and columns past 24 are summed into "Other" and the response says so. The limits and the default period are starting values, untuned.
+
+Datasets: `WORK` (maintenance work, OPERATIONS.READ): 12 fields, 8 figures.

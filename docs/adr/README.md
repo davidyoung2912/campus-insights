@@ -23,3 +23,4 @@ One short file per decision that shapes the build. Copy `000-template.md`, numbe
 | 017 | The hybrid AI boundary: Claude explains, suggests and proposes; code decides (proposed) |
 | 018 | Resetting the demonstration data from inside the app (proposed) |
 | 019 | Depth in pictures is hand-built isometric SVG and CSS |
+| 020 | DataScope compiles queries from hand-written registry fragments |

@@ -99,6 +99,9 @@ public static class PermissionCodes
     public const string MycroftAdmin = "MYCROFT.ADMIN";
     public const string MycroftSimulate = "MYCROFT.SIMULATE";
     public const string AdminDemo = "ADMIN.DEMO";
+    /// <summary>DataScope (DS0): open it (each dataset still needs its own permission), and publish a starter analysis (DS8). Employee domain only.</summary>
+    public const string DataScopeUse = "DATASCOPE.USE";
+    public const string DataScopePublish = "DATASCOPE.PUBLISH";
 }
 
 /// <summary>Endpoint metadata: the permissions an endpoint needs (all of them). Empty means any signed-in user. A contract test requires every protected endpoint to carry this.</summary>

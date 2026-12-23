@@ -73,6 +73,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeFindingReader MycroftFindings { get; } = new();
     public FakeChangeStore MycroftChanges { get; } = new();
     public FakeCommChangeStore CommChanges { get; } = new();
+    public FakeDataScopeStore DataScope { get; } = new();
 
     public ApiFactory()
     {
@@ -168,6 +169,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             services.RemoveAll<IUserStore>();
             services.RemoveAll<IRefreshTokenStore>();
+            services.RemoveAll<IDataScopeStore>();
+            services.AddSingleton<IDataScopeStore>(DataScope);
             services.RemoveAll<IAuditLog>();
             services.RemoveAll<IDbConnectionFactory>();
             services.RemoveAll<IIdentityStore>();

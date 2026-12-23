@@ -206,7 +206,7 @@ export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '11', label: 'apps', note: 'six working and five proposed, on one platform' },
   { value: '12', label: 'access domains', note: 'so each audience can reach only its own endpoints' },
   { value: '1,035', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
-  { value: '1,057', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
+  { value: '1,059', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
   { value: '114', label: 'screens', note: 'each loaded only when opened' },
   { value: '46', label: 'feature areas', note: 'one folder each in the web app' },
   { value: '16', label: 'role workspaces', note: 'each with its own Home' },
@@ -271,11 +271,11 @@ export const DB_FIGURES: readonly Fig[] = [
   { value: '654', label: 'CHECK constraints' },
   { value: '494', label: 'DEFAULT constraints' },
   { value: '412', label: 'explicit indexes', note: 'covering, filtered and unique' },
-  { value: '47', label: 'inline table functions', note: 'forty-one semantic, six for scope and routing' },
+  { value: '48', label: 'inline table functions', note: 'forty-two semantic, six for scope and routing' },
   { value: '6', label: 'semantic views' },
   { value: '3', label: 'immutability triggers' },
   { value: '166', label: 'tables with a public GUID' },
-  { value: '118', label: 'seed scripts', note: 'one synthetic enterprise behind the six working apps' },
+  { value: '119', label: 'seed scripts', note: 'one synthetic enterprise behind the six working apps' },
 ]
 
 export const KEY_RULES: DetailTable = {
@@ -375,11 +375,11 @@ export const LIFECYCLE: readonly Tile[] = [
 /* ============================== API ============================== */
 
 export const API_FIGURES: readonly Fig[] = [
-  { value: '1,057', label: 'operations', note: 'in one OpenAPI 3.1 file' },
-  { value: '469', label: 'reads (GET)' },
-  { value: '459', label: 'creates and actions (POST)' },
+  { value: '1,059', label: 'operations', note: 'in one OpenAPI 3.1 file' },
+  { value: '470', label: 'reads (GET)' },
+  { value: '460', label: 'creates and actions (POST)' },
   { value: '129', label: 'changes and removals', note: 'PUT, PATCH, DELETE' },
-  { value: '120', label: 'endpoint files', note: 'one per area' },
+  { value: '121', label: 'endpoint files', note: 'one per area' },
   { value: '1,791', label: 'contract schemas' },
   { value: '906', label: 'C# files' },
   { value: '1,964', label: 'automated tests' },
@@ -390,6 +390,7 @@ export const API_FIGURES: readonly Fig[] = [
 export interface ApiArea { name: string; text: string; permission: string; prefixes: readonly string[]; count: number }
 
 export const API_AREAS: readonly ApiArea[] = [
+  { name: 'DataScope', text: 'Self-service exploration: the datasets a person may open and the analysis they ask for, built from registry codes and limited to their own properties.', permission: 'DATASCOPE.USE and the dataset’s own permission', prefixes: ['datascope'], count: 2 },
   { name: 'Measures', text: 'Leasing, occupancy, finance, renewals, receivables, marketing, facilities, expenses, vendors and the KPI page. Every figure arrives with its definition, as-of date, freshness and quality.', permission: 'The measure’s own read permission, plus scope', prefixes: ['analytics', 'kpis', 'metric-definitions', 'recommendations'], count: 45 },
   { name: 'Dashboards', text: 'One composed page per role: executive, regional, property, leasing, finance, facilities, marketing, development, partnerships, investor, legal, procurement, asset, platform and more.', permission: 'The dashboard’s own read permission', prefixes: ['dashboards'], count: 61 },
   { name: 'Worklists and reviews', text: 'Pricing, resident collections, unit turns, maintenance, resident communications, the review pages and the calculating tools.', permission: 'Per area', prefixes: ['reviews', 'tools', 'pricing', 'collections', 'turns', 'maintenance', 'resident-comms'], count: 35 },
@@ -713,7 +714,7 @@ export const DB_PARTS: readonly ArchPart[] = [
     ] },
   ] },
   { id: 'semantic', label: 'Semantic layer', icon: 'search', blocks: [
-    { kind: 'text', title: 'Business questions, as functions', lead: 'The sem schema is how the API reads. It holds six views and forty-one inline functions, each answering one question in business terms; six more functions in app say who may see what and who is next in line for a duty.' },
+    { kind: 'text', title: 'Business questions, as functions', lead: 'The sem schema is how the API reads. It holds six views and forty-two inline functions, each answering one question in business terms; six more functions in app say who may see what and who is next in line for a duty.' },
     { kind: 'table', table: FUNCTION_FAMILIES },
     { kind: 'code', title: 'The scope function, shortened', language: 'sql', lead: 'This is the lock on every property-scoped read. It returns the property keys a person may see at a moment in time.', code: "CREATE OR ALTER FUNCTION app.fnAllowedProperty(@AppUserKey BIGINT, @AsOfUtc DATETIME2(3))\nRETURNS TABLE AS RETURN\nSELECT p.PropertyKey\nFROM dw.DimProperty p\nWHERE EXISTS(                                   -- at least one live ALLOW grant that reaches this property...\n   SELECT 1 FROM app.UserScopeGrant g\n   WHERE g.AppUserKey=@AppUserKey AND g.GrantTypeCode=N'ALLOW'\n     AND g.EffectiveStartUtc<=@AsOfUtc AND (g.EffectiveEndUtc IS NULL OR g.EffectiveEndUtc>@AsOfUtc)\n     AND (g.RegionKey=p.RegionKey OR g.PropertyKey=p.PropertyKey      -- by region or by property\n          OR EXISTS(/* managed by the granted organisation, effective-dated */ ...)\n          OR EXISTS(/* owned through the granted ownership vehicle  */ ...)))\n  AND NOT EXISTS(                               -- ...and no live DENY that also reaches it\n   SELECT 1 FROM app.UserScopeGrant d\n   WHERE d.AppUserKey=@AppUserKey AND d.GrantTypeCode=N'DENY' AND (d.RegionKey=p.RegionKey OR d.PropertyKey=p.PropertyKey) ...);", after: 'Region, property, managing organisation, ownership vehicle, project and agreement grants all resolve here, with start and end dates, and a deny always wins.' },
     { kind: 'code', title: 'A semantic view', language: 'sql', code: "CREATE OR ALTER VIEW sem.vwPropertyDirectory AS\nSELECT p.PublicId PropertyId, p.PropertyCode, p.PropertyName, r.PublicId RegionId, r.RegionName,\n       m.PublicId MarketId, c.PublicId CampusId, p.OperatingStageCode, p.TotalBedCapacity, p.TargetRentableBeds\nFROM dw.DimProperty p JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey\nJOIN dw.DimMarket m ON m.MarketKey=p.MarketKey JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey;\n-- the projection carries PublicIds and business codes only: no BIGINT key can leak through a view." },
@@ -743,7 +744,7 @@ export const API_PARTS: readonly ArchPart[] = [
     { kind: 'flow', title: 'The path of one request', lead: 'In order, from the wire to the database.', nodes: PIPELINE },
   ] },
   { id: 'areas', label: 'Areas', icon: 'layout', blocks: [
-    { kind: 'text', title: 'Eighteen areas', lead: 'Every one of the 1,057 operations belongs to one of these. The counts are checked against the contract.' },
+    { kind: 'text', title: 'Nineteen areas', lead: 'Every one of the 1,059 operations belongs to one of these. The counts are checked against the contract.' },
     { kind: 'table', table: { caption: 'API areas', head: ['Area', 'Operations', 'What it is for', 'Who may call it'], rows: API_AREAS.map((a) => [a.name, String(a.count), a.text, a.permission]) } },
     note('Write operations are deliberately few and always specific: a named transition on a record, not a generic update. Winston’s proposals go through the same endpoints as a person’s own clicks.'),
   ] },

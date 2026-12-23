@@ -482,6 +482,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/127-datascope-access.sql",
+      "kind": "seed"
+    },
+    {
       "file": "sim-procedures.sql",
       "kind": "seed"
     },

@@ -1,0 +1,112 @@
+namespace CampusInsights.Api.Domain.DataScope;
+
+/// <summary>Members to keep, by the keys a result returned: public ids, codes or periods.</summary>
+public sealed record SpecFilter(string? Dimension, string[]? Values);
+public sealed record SpecPeriod(DateOnly? From, DateOnly? To, string? Basis);
+public sealed record SpecSort(string? Measure, string? Direction);
+
+/// <summary>Analysis spec, version 1: registry codes and member keys only. It holds no data, so it can be kept, shared and replayed.</summary>
+public sealed record AnalysisSpec(string? Dataset, string? Method, string[]? Rows, string[]? Columns, string[]? Measures, SpecFilter[]? Filters,
+    SpecPeriod? Period, SpecSort? Sort, int? Top, DateOnly? AsOfDate);
+
+public sealed record ValidFilter(DimensionDef Dimension, IReadOnlyList<string> Values, IReadOnlyList<Guid> Ids, bool IncludeUnassigned);
+
+/// <summary>A spec resolved against the registry: everything the compiler and the shaper need, and nothing the client typed except member keys.</summary>
+public sealed record ValidSpec(DatasetDef Dataset, IReadOnlyList<DimensionDef> Rows, IReadOnlyList<DimensionDef> Columns, IReadOnlyList<MeasureDef> Measures,
+    IReadOnlyList<ValidFilter> Filters, DateOnly AsOfDate, DateOnly From, DateOnly To, string Basis, MeasureDef SortMeasure, bool SortByMeasure, bool Descending, int? Top);
+
+/// <summary>Limits on one request. Starting values, untuned.</summary>
+public static class DataScopeLimits
+{
+    public const int MaxRowDimensions = 3;
+    public const int MaxColumnDimensions = 2;
+    public const int MaxMeasures = 8;
+    public const int MaxRows = 500;
+    public const int MaxColumns = 24;
+    public const int MaxFilterValues = 200;
+    public const int MaxTop = 100;
+    public const int MaxPeriodDays = 1830;
+    public const int DefaultPeriodMonths = 12;
+    public const int QueryTimeoutSeconds = 30;
+}
+
+public static class SpecValidator
+{
+    public const string Pivot = "PIVOT";
+
+    /// <summary>Checks a spec against the registry. <paramref name="today"/> is the business date: the as-of date defaults to it and never passes it.</summary>
+    public static ValidSpec Validate(AnalysisSpec spec, DateOnly today)
+    {
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        void Fail(string field, string message) => errors.TryAdd(field, [message]);
+
+        var dataset = DataScopeRegistry.Dataset(spec.Dataset);
+        if (dataset is null) throw Invalid(new() { ["dataset"] = ["Unknown dataset."] });
+        if (spec.Method is not null && spec.Method != Pivot) Fail("method", "Only PIVOT is available.");
+
+        var rows = Dimensions(dataset, spec.Rows, "rows", DataScopeLimits.MaxRowDimensions, Fail);
+        var columns = Dimensions(dataset, spec.Columns, "columns", DataScopeLimits.MaxColumnDimensions, Fail);
+        if (rows.Select(d => d.Code).Intersect(columns.Select(d => d.Code)).Any()) Fail("columns", "A field cannot be in both rows and columns.");
+
+        var codes = spec.Measures ?? [];
+        var measures = codes.Select(c => dataset.Measure(c ?? "")).Where(m => m is not null).Select(m => m!).ToList();
+        if (codes.Length == 0) Fail("measures", "Choose at least one figure.");
+        else if (measures.Count != codes.Length) Fail("measures", "Unknown figure.");
+        else if (codes.Distinct(StringComparer.Ordinal).Count() != codes.Length) Fail("measures", "A figure is listed twice.");
+        else if (codes.Length > DataScopeLimits.MaxMeasures) Fail("measures", $"At most {DataScopeLimits.MaxMeasures} figures.");
+
+        var filters = new List<ValidFilter>();
+        foreach (var f in spec.Filters ?? [])
+        {
+            var dim = dataset.Dimension(f?.Dimension ?? "");
+            if (dim is null) { Fail("filters", "Unknown field."); continue; }
+            var values = (f!.Values ?? []).Where(v => !string.IsNullOrWhiteSpace(v)).Distinct(StringComparer.Ordinal).ToList();
+            if (values.Count == 0 || values.Count > DataScopeLimits.MaxFilterValues) { Fail("filters", $"Give 1 to {DataScopeLimits.MaxFilterValues} values for {dim.Label}."); continue; }
+            if (filters.Any(x => x.Dimension.Code == dim.Code)) { Fail("filters", $"{dim.Label} is filtered twice."); continue; }
+            var ids = new List<Guid>();
+            var unassigned = false;
+            if (dim.Kind == DimensionKind.Id)
+            {
+                foreach (var v in values)
+                {
+                    if (v == DataScopeRegistry.Unassigned) unassigned = true;
+                    else if (Guid.TryParse(v, out var id)) ids.Add(id);
+                    else Fail("filters", $"{dim.Label} values must be ids from a result.");
+                }
+            }
+            else if (values.Any(v => v.Length > 60)) Fail("filters", $"{dim.Label} values are too long.");
+            filters.Add(new(dim, values, ids, unassigned));
+        }
+
+        var asOf = spec.AsOfDate is { } a && a < today ? a : today;
+        var basis = spec.Period?.Basis ?? dataset.DefaultBasis;
+        if (!dataset.DateColumns.ContainsKey(basis)) Fail("period.basis", "Unknown date to measure the period by.");
+        var to = spec.Period?.To is { } t && t < asOf ? t : asOf;
+        var from = spec.Period?.From ?? to.AddMonths(-DataScopeLimits.DefaultPeriodMonths).AddDays(1);
+        if (from > to) Fail("period.from", "The period starts after it ends.");
+        else if (to.DayNumber - from.DayNumber > DataScopeLimits.MaxPeriodDays) Fail("period.from", $"A period is at most {DataScopeLimits.MaxPeriodDays} days.");
+
+        var sort = spec.Sort?.Measure is { } code ? measures.FirstOrDefault(m => m.Code == code) : measures.FirstOrDefault();
+        if (spec.Sort?.Measure is not null && sort is null) Fail("sort.measure", "Sort by one of the chosen figures.");
+        if (spec.Sort?.Direction is not (null or "ASC" or "DESC")) Fail("sort.direction", "Use ASC or DESC.");
+        if (spec.Top is { } top && (top < 1 || top > DataScopeLimits.MaxTop)) Fail("top", $"Top is 1 to {DataScopeLimits.MaxTop}.");
+
+        if (errors.Count > 0) throw Invalid(errors);
+        return new(dataset, rows, columns, measures, filters, asOf, from, to, basis, sort!, spec.Sort?.Measure is not null, spec.Sort?.Direction != "ASC", spec.Top);
+    }
+
+    private static List<DimensionDef> Dimensions(DatasetDef dataset, string[]? codes, string field, int max, Action<string, string> fail)
+    {
+        var list = new List<DimensionDef>();
+        foreach (var code in codes ?? [])
+        {
+            if (dataset.Dimension(code ?? "") is not { } d) fail(field, "Unknown field.");
+            else if (list.Contains(d)) fail(field, $"{d.Label} is listed twice.");
+            else list.Add(d);
+        }
+        if (list.Count > max) fail(field, $"At most {max} fields.");
+        return list;
+    }
+
+    private static ApiException Invalid(Dictionary<string, string[]> errors) => ApiException.Invalid("The analysis is not valid.", errors);
+}

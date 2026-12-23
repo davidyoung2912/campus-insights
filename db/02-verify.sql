@@ -314,6 +314,11 @@ FROM app.CrewJob j JOIN app.Organization o ON o.OrganizationKey=j.OrganizationKe
 LEFT JOIN (SELECT DISTINCT CrewJobKey FROM app.CrewJobReview WHERE DecisionCode=N'ACCEPTED') r ON r.CrewJobKey=j.CrewJobKey
 WHERE o.OrganizationName IN(N'Cedar Peak Mechanical',N'Northline Painting Co',N'Gridway Electrical');
 SELECT N'DsaProjects' CheckName,CASE WHEN (SELECT COUNT(*) FROM dw.DimProject WHERE ProjectCode LIKE N'PRJ-DSA-%')=10 AND (SELECT COUNT(DISTINCT PropertyKey) FROM dw.DimProject)=16 THEN N'PASS' ELSE N'FAIL' END Result;
+/* DataScope access (seed 127, DS0). Only the employee domain may hold the permissions, and the Analyst reads finance. */
+SELECT N'DsAccessPermissions' CheckName,CASE WHEN (SELECT COUNT(*) FROM app.Permission WHERE PermissionCode IN(N'DATASCOPE.USE',N'DATASCOPE.PUBLISH'))=2
+ AND (SELECT COUNT(*) FROM app.RolePermission rp JOIN app.Permission p ON p.PermissionKey=rp.PermissionKey WHERE p.PermissionCode=N'DATASCOPE.USE')=13
+ AND EXISTS(SELECT 1 FROM app.RolePermission rp JOIN app.Permission p ON p.PermissionKey=rp.PermissionKey JOIN app.Role r ON r.RoleKey=rp.RoleKey WHERE p.PermissionCode=N'FINANCE.READ' AND r.RoleCode=N'ANALYST')
+ AND NOT EXISTS(SELECT 1 FROM app.AccessDomainPermission d JOIN app.Permission p ON p.PermissionKey=d.PermissionKey WHERE p.PermissionCode LIKE N'DATASCOPE.%' AND d.AccessDomainCode<>N'EMPLOYEE') THEN N'PASS' ELSE N'FAIL' END Result;
 SELECT N'DsaCommitmentYears' CheckName,CASE WHEN (SELECT COUNT(DISTINCT YEAR(DueDate)) FROM dw.FactPartnershipCommitment)>=6 AND (SELECT COUNT(*) FROM dw.FactPartnershipCommitment)>=56 THEN N'PASS' ELSE N'FAIL' END Result;
 GO
 SET NOEXEC OFF;

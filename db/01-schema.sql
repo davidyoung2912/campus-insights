@@ -2562,6 +2562,34 @@ IF OBJECT_ID(N'app.WriteOffRequest',N'U') IS NULL CREATE TABLE app.WriteOffReque
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_WriteOff_Pending' AND object_id=OBJECT_ID(N'app.WriteOffRequest')) CREATE UNIQUE INDEX UX_WriteOff_Pending ON app.WriteOffRequest(ResidentAccountKey) WHERE StatusCode=N'PENDING';
 GO
+/* DATASCOPE DATASETS (ADR-020, docs/datascope-plan.md). One inline function per dataset: fixed columns, already limited to the properties the caller may see
+   (app.fnAllowedProperty) and clipped to the as-of date. The API's compiler groups these columns and nothing else. Internal query surfaces: no internal key is
+   projected. Maintenance work is one row per work order opened on or before the as-of date, read from the facts (not the triage overlay), so it agrees with the
+   facilities figures. A completion after the as-of date has not happened yet. */
+CREATE OR ALTER FUNCTION sem.fnDsWork(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       v.PublicId VendorId,v.VendorName,w.CategoryCode,w.PriorityCode,
+       CASE WHEN w.StatusCode=N'COMPLETED' AND x.DoneDate IS NULL THEN N'OPEN' ELSE w.StatusCode END StatusCode,
+       od.DateValue OpenedDate,x.DoneDate CompletedDate,cu.CurrencyCode,
+       CASE WHEN w.StatusCode=N'COMPLETED' AND x.DoneDate IS NOT NULL THEN 1 ELSE 0 END IsCompleted,
+       CASE WHEN w.StatusCode<>N'CANCELLED' AND x.DoneDate IS NULL THEN 1 ELSE 0 END IsOpen,
+       DATEDIFF(DAY,od.DateValue,x.DoneDate) CompletionDays,
+       DATEDIFF(DAY,od.DateValue,@AsOfDate) AgeDays,
+       CASE WHEN w.StatusCode=N'COMPLETED' AND x.DoneDate IS NOT NULL THEN COALESCE(w.ActualCost,0) ELSE 0 END CompletedCost
+FROM dw.FactWorkOrder w
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=w.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=w.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+JOIN ref.Currency cu ON cu.CurrencyId=p.CurrencyId
+JOIN dw.DimDate od ON od.DateKey=w.OpenedDateKey
+LEFT JOIN dw.DimDate cd ON cd.DateKey=w.CompletedDateKey
+LEFT JOIN dw.DimVendor v ON v.VendorKey=w.VendorKey
+CROSS APPLY(SELECT CASE WHEN cd.DateValue<=@AsOfDate THEN cd.DateValue END DoneDate) x
+WHERE od.DateValue<=@AsOfDate;
+GO
 /* R3: the turn board, work order triage and equipment. Triage is an overlay: the work order fact is never changed by the API. */
 IF OBJECT_ID(N'app.WorkOrderTriage',N'U') IS NULL CREATE TABLE app.WorkOrderTriage(
  WorkOrderKey BIGINT NOT NULL, PriorityCode NVARCHAR(20) NOT NULL, StatusCode NVARCHAR(30) NOT NULL, VendorKey BIGINT NULL,
