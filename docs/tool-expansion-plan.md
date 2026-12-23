@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | TE0 | Framework: context, rows, handoffs, inputs, drawer for many tools | 5 | 0 | **built** |
 | TE1 | Tools that follow the selection, on every list and record | 3 | 14 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TA0 | App framework: the other ten apps get page-aware tools | 4 | 0 | not started |
+| TA0 | App framework: the other ten apps get page-aware tools | 4 | 0 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA1 | Campus Living, residents | 3 | ~39 | not started |
 | TA2 | Campus Living, team and roommates | 3 | ~35 | not started |
 | TE2 | Reviews: leasing, residents, market | 4 | ~51 | not started |
@@ -22,7 +22,16 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE1 is built. Once the user's `dotnet build` and `dotnet test` pass, start TA0.
+**Resume here:** TA0 is built. Once the user's `dotnet build` and `dotnet test` pass, start TA1 (confirm each entry's data fields first).
+
+**TA0, what shipped differently:**
+- Server: nine audience routes in `Endpoints/AppToolEndpoints.cs`, lists in `Domain/Tools/AppToolCatalog.cs`, typed-value calculators in `Metrics/AppToolRunner.cs`. The only calculator listed so far is `monthly-cost`, on Leasing's visitor, prospect and team routes; the other lists are empty until TA1 and TA3 to TA7. The family shapes are unchanged.
+- The app drawer takes its audience from the session, not from each shell. It offers the calculator, term clock, the row tools and Meeting one-pager. Row history is left out (it reads review rows).
+- Rows are reported by four lists so far: Crew assigned jobs, Family tasks, Living open requests and Connect obligations. Each later phase adds its own pages' lists. Leasing desk leads are lists of people and are never reported.
+- Handoffs in the apps are Copy only; no calculator yet has a form to open.
+- The term clock still takes typed dates; feeding it an app's own dates moves to the app phases.
+- The visitor has Tools inside the Leasing frame; the landing and sign-in pages, which have none, move to TA4.
+- The proposed apps have the local tools only; their endpoint comes with TA8.
 
 **TE1, what shipped differently:**
 - 14 tools: 10 page tools and 4 calculating tools. The fifteenth entry, figure reporting, shipped with TE0.

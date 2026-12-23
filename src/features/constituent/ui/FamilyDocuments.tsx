@@ -17,6 +17,8 @@ import { guarantySteps, proofSpanPicture, proofSteps, taskFacts, taskRailPicture
 import { deadlineText, documentTone, formatDay, MIN_COVER_DAYS, proofSchema, proofServerErrors, taskSummary, taskTone, TASK_STATE_LABEL, whyNotActionable, type ProofValues } from '../domain/familyTasks'
 import { useConstituent } from '../hooks/constituentContext'
 import { useFamilyActions, useFamilyTasks } from '../hooks/useFamilyTasks'
+import { useReportRows } from '../../../shared/tools/useReportRows'
+import { TASK_COLUMNS, taskRows } from '../domain/toolRows'
 
 /** Reads the person's tasks for the relationship in force, with the loading and failure states every page of this tab shares. */
 function useTasksView() {
@@ -53,6 +55,7 @@ function TaskRow({ task }: { task: FamilyTaskData }) {
 export function FamilyTasksPage() {
   const { query } = useTasksView()
   const ask = useHelpAboutPictures()
+  useReportRows('Tasks', TASK_COLUMNS, taskRows(query.data?.data.tasks ?? []))
   if (!query.data) return <Loading query={query} />
   const d = query.data.data
   return (

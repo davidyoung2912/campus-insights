@@ -18,6 +18,8 @@ import { assigneeText, jobTone, MAX_NOTE, offerText, orderJobs, placeText, queue
 import { formatDay } from '../domain/familyTasks'
 import { useConstituent } from '../hooks/constituentContext'
 import { useCrewJobActions, useCrewJobs } from '../hooks/useCrewJobs'
+import { useReportRows } from '../../../shared/tools/useReportRows'
+import { JOB_COLUMNS, jobRows } from '../domain/toolRows'
 import { CrewFieldDialog } from './CrewField'
 
 type Mode = { kind: 'decline' | 'assign' | 'ask' | 'record'; job: CrewJobData }
@@ -142,6 +144,7 @@ function Queue({ d, relationshipId }: { d: CrewJobsData; relationshipId: string 
   const close = () => { setMode(null); actions.decline.reset(); actions.assign.reset(); actions.ask.reset(); actions.record.reset() }
   const acceptError = actions.accept.isError ? messageOf(actions.accept.error) : ''
   const ask = useHelpAboutPictures()
+  useReportRows('Assigned jobs', JOB_COLUMNS, jobRows(d.jobs))
   const accept = (id: string) => { actions.accept.reset(); actions.accept.mutate(id) }
   // The same buttons the job's row carries, on the calendar's detail card.
   const act = (markId: string) => {

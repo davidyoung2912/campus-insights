@@ -1,63 +1,72 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { Suspense, useState, useSyncExternalStore } from 'react'
+import { useLocation } from 'react-router'
+import { listAppTools, runAppTool } from '../../../shared/api/appToolEndpoints'
+import { queryKeys } from '../../../shared/api/queryKeys'
+import { useSession } from '../../../shared/auth/useSession'
 import { useWide } from '../../../shared/hooks/useWide'
-import { ToolIcon } from '../../../shared/tools/toolIcon'
+import { productForPath, PRODUCTS } from '../../../shared/product/product'
+import { readAppPins, toggleAppPin } from '../../../shared/tools/appPins'
+import { appToolRoute } from '../../../shared/tools/appToolRoute'
+import { pageRows, pageTicked } from '../../../shared/tools/pageRows'
+import { pageSubject } from '../../../shared/tools/pageSubject'
+import type { ToolContext } from '../../../shared/tools/toolContext'
 import type { ToolsDrawerProps } from '../../../shared/tools/toolsSlot'
-import { appTools } from '../../../shared/tools/toolModel'
-import { Button } from '../../../shared/ui/Button'
+import { appTools, calcTools, toolsFor } from '../../../shared/tools/toolModel'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { DockPanel } from '../../../shared/ui/DockPanel'
-import { ArrowLeft, PencilRuler } from '../../../shared/ui/icons'
-import { TOOL_VIEWS } from './toolViews'
-
-const TOOLS = appTools()
+import { PencilRuler } from '../../../shared/ui/icons'
+import { CopyResult } from './CopyResult'
+import { ToolBrowser, ToolTop } from './ToolBrowser'
+import { ToolHostContext } from './toolHost'
+import { CALC_VIEW, TOOL_VIEWS } from './toolViews'
+import { useOpenTool } from './useOpenTool'
 
 /**
- * The tools drawer of the apps that have no Insights workspace (Living, Family, Crew, Leasing, Connect). It offers the Everyday tools that need nothing from an Insights page: the
- * calculator and the term clock. It calls no API and holds no data of its own.
+ * The tools drawer of the apps that have no Insights workspace (Living, Family, Crew, Leasing, Connect and the proposed apps): the calculator, the term clock, the tools that work on
+ * the list on screen, and the calculators on the account's own route. It reads no workspace; a row is only ever what the page has already drawn.
  */
 export default function EverydayToolDrawer({ memory, onClose }: ToolsDrawerProps) {
   const Frame = useWide() ? DockPanel : Dialog
-  const [openCode, setOpenCode] = useState<string | null>(() => memory.get<string | null>('open', null))
-  const heading = useRef<HTMLHeadingElement>(null)
-  const listed = useRef<string | null>(null)
-  const moved = useRef(false)
-  const open = TOOLS.find((t) => t.code === openCode)
-  const View = open ? TOOL_VIEWS[open.code] : undefined
-  const show = (code: string | null) => { moved.current = true; listed.current = code ?? openCode; memory.set('open', code); setOpenCode(code) }
-  // After a person opens or leaves a tool, focus follows: to the tool's heading, or back to the button that opened it.
-  useEffect(() => {
-    if (!moved.current) return
-    moved.current = false
-    if (openCode) heading.current?.focus()
-    else document.getElementById(`tool-${listed.current}`)?.focus()
-  }, [openCode])
+  const session = useSession()
+  const { pathname } = useLocation()
+  const app = productForPath(pathname)
+  const route = appToolRoute(session?.user.accessDomain, app)
+  const owner = { userId: session?.user.userId ?? 'visitor', persona: null }
+  const listing = useQuery({ queryKey: queryKeys.tools(owner, route ?? ''), queryFn: ({ signal }) => listAppTools(route!, signal), enabled: !!route })
+  const subject = useSyncExternalStore(pageSubject.subscribe, pageSubject.get)
+  const hasRows = useSyncExternalStore(pageRows.subscribe, pageRows.get).length > 0
+  const ticking = useSyncExternalStore(pageTicked.subscribe, pageTicked.get).length > 0
+  const { openCode, show, heading, recent } = useOpenTool(memory)
+  const [pinned, setPinned] = useState(() => readAppPins(app))
+
+  // The address's last word is the app's page key ('home' for the app's front page).
+  const parts = pathname.split('/').filter(Boolean)
+  const pageKey = parts.length > 1 ? parts[parts.length - 1]! : 'home'
+  const title = PRODUCTS[app].name
+  const context: ToolContext = { app, pageKey, pageTitle: title, params: {}, subject: subject ?? undefined, line: title }
+
+  // An app's calculators are for everyone in it, so they list with the everyday tools when the page does not claim them.
+  const served = calcTools(listing.data?.data.items ?? []).map((t) => ({ ...t, personas: 'any' as const }))
+  const offered = toolsFor([...served, ...appTools()], { rows: hasRows, row: !!subject?.row, ticking, history: false })
+  const open = offered.find((t) => t.code === openCode)
+  const View = open ? (TOOL_VIEWS[open.code] ?? (open.kind === 'CALC' ? CALC_VIEW : undefined)) : undefined
+
   return (
-    <Frame title="Tools" icon={PencilRuler} compact onClose={onClose}>
-      <div className="stack tool-drawer">
-        {open && View ? (
-          <section className="stack" aria-labelledby="tool-open-h">
-            <div className="tool-top">
-              <h3 id="tool-open-h" ref={heading} tabIndex={-1} className="tool-name"><ToolIcon code={open.code} /> {open.title}</h3>
-              <div className="tool-top__actions"><Button icon={ArrowLeft} variant="secondary" className="btn--small" onClick={() => show(null)}>All tools</Button></div>
-            </div>
-            <Suspense fallback={<p className="muted">Loading the tool…</p>}><View key={open.code} context={{ line: 'Everyday tools' }} memory={memory} tool={open} onOpenTool={show} /></Suspense>
-          </section>
-        ) : (
-          <section aria-labelledby="tools-everyday">
-            <div className="tool-group"><h3 id="tools-everyday">Everyday</h3></div>
-            <ul className="tool-list">
-              {TOOLS.map((t) => (
-                <li key={t.code}>
-                  <button type="button" id={`tool-${t.code}`} className="tool-list__item" onClick={() => show(t.code)}>
-                    <span className="tool-list__title tool-name"><ToolIcon code={t.code} /> {t.title}</span>
-                    <span className="muted">{t.summary}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-    </Frame>
+    <ToolHostContext value={{ owner, run: (code, body, signal) => runAppTool(route!, code, body, signal), Next: CopyResult }}>
+      <Frame title="Tools" icon={PencilRuler} compact onClose={onClose}>
+        <div className="stack tool-drawer">
+          {open && View ? (
+            <section className="stack" aria-labelledby="tool-open-h">
+              <ToolTop tool={open} headingRef={heading} pinned={pinned.includes(open.code)} pinDisabled={false} onPin={() => setPinned(toggleAppPin(app, open.code))} onBack={() => show(null)} />
+              <Suspense fallback={<p className="muted">Loading the tool…</p>}><View key={open.code} context={context} memory={memory} tool={open} onOpenTool={show} /></Suspense>
+            </section>
+          ) : (
+            <ToolBrowser offered={offered} memory={memory} failed={listing.isError} onOpen={show}
+              groupOptions={{ pageKey, persona: null, pinned, recent, subject: subject?.type, rowSelected: !!subject?.row }} />
+          )}
+        </div>
+      </Frame>
+    </ToolHostContext>
   )
 }

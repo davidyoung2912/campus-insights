@@ -1,4 +1,3 @@
-import { appTools } from '../tools/toolModel'
 import { helperName } from '../product/product'
 import { useProduct } from '../product/useProduct'
 import { Card } from '../ui/Card'
@@ -15,7 +14,7 @@ export function HelperIntroCards({ appName }: { appName: string }) {
       </Card>
       <Card labelledBy="pi-tools">
         <h2 id="pi-tools">Tools beside the page</h2>
-        <ul>{toolsIntro(appTools().map((t) => t.title)).map((x) => <li key={x}>{x}</li>)}</ul>
+        <ul>{toolsIntro.map((x) => <li key={x}>{x}</li>)}</ul>
       </Card>
     </>
   )

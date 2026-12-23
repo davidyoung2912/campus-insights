@@ -82,8 +82,8 @@ export function toolsFor(tools: readonly Tool[], has: PageHas): Tool[] {
   return tools.filter((t) => !t.follows || available[t.follows])
 }
 
-/** The tools the apps with no Insights workspace offer (Living, Family, Crew, Leasing, Connect): the Everyday tools that need no page figures or permissions. */
-export const APP_TOOL_CODES: readonly string[] = ['calc', 'dates']
+/** The page instruments the apps with no Insights workspace offer: what needs no page figures, permissions or review history. */
+export const APP_TOOL_CODES: readonly string[] = ['calc', 'dates', 'row-brief', 'list-summary', 'ticked-rows', 'chase-list', 'sort-day', 'draft-message', 'changed-since', 'question-owner', 'one-pager']
 export const appTools = (): Tool[] => PAGE_TOOLS.filter((t) => APP_TOOL_CODES.includes(t.code))
 
 export const offeredTools = (tools: readonly Tool[], permissions: readonly string[]): Tool[] => tools.filter((t) => t.permissions.every((p) => permissions.includes(p)))

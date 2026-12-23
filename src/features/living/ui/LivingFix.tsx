@@ -15,6 +15,7 @@ import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
 import { ratingsPicture, reportFlowPicture, requestRowId, trackPoints, trackStepsPicture, windowSpanPicture } from '../domain/residentPictures'
 import { useLiving } from '../hooks/livingContext'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 
 const SUBTEXT: Readonly<Record<string, string>> = {
   report: 'Tell the building what needs fixing',
@@ -169,6 +170,9 @@ function RateForm({ r, busy, onRate }: { r: RequestData; busy: boolean; onRate: 
   )
 }
 
+// What the tools drawer may work on: no description or note.
+const REQUEST_COLUMNS = [{ key: 'request', label: 'Request', dataType: 'TEXT' }, { key: 'urgency', label: 'Urgency', dataType: 'TEXT' }, { key: 'reported', label: 'Reported', dataType: 'DATE' }, { key: 'visitDate', label: 'Visit from', dataType: 'DATE' }, { key: 'status', label: 'Where it is', dataType: 'TEXT' }] as const
+
 /** Report a problem, track it and rate the repair. One read serves the three pages; the server decides what may be rated and moved on. */
 export default function LivingFix({ tab, page }: LiveProps) {
   const q = useRequests()
@@ -179,6 +183,7 @@ export default function LivingFix({ tab, page }: LiveProps) {
   const notFixed = useStillNotFixed()
   const ask = useHelpAboutPictures()
   const { me } = useLiving()
+  useReportRows('Open requests', REQUEST_COLUMNS, (q.data?.items ?? []).filter((r) => r.status !== 'DONE').map((r) => ({ request: r.categoryLabel, urgency: r.urgencyLabel, reported: r.created, visitDate: r.windowFrom, status: r.steps.find((s) => s.code === r.status)?.label ?? r.status })))
   const [params] = useSearchParams()
   const [seed, setSeed] = useState<Draft>(() => ({ ...EMPTY, category: params.get('category') ?? '' }))
   const [formKey, setFormKey] = useState(0)

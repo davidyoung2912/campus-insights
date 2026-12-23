@@ -5,8 +5,8 @@ export const helperIntro = (appName: string, helper: string): readonly string[] 
   `${helper} does not look at your account and changes nothing. For anything about your own situation, ask a person at the property.`,
 ]
 
-export const toolsIntro = (titles: readonly string[]): readonly string[] => [
-  `Open Tools from the top bar (or press Alt+T) for ${titles.map((t) => `the ${t.toLowerCase()}`).join(' and ')}.`,
+export const toolsIntro: readonly string[] = [
+  'Open Tools from the top bar (or press Alt+T) for the calculator, the term clock and tools that work on a list shown on the page.',
   'On a wide screen, Tools stays beside the page while you move around.',
-  'These tools read nothing from your account and change nothing.',
+  'They use what is on screen and what you type. They change nothing.',
 ]

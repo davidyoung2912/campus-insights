@@ -1,7 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import type { ToolMemory } from '../../../shared/tools/toolMemory'
-import { runTool } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import type { Envelope, ToolResultData } from '../../../shared/api/types'
@@ -10,9 +9,8 @@ import { Button } from '../../../shared/ui/Button'
 import { Field } from '../../../shared/ui/Field'
 import { TrustBadge } from '../../../shared/widgets/ui/TrustBadge'
 import { unavailableText } from '../../../shared/widgets/logic/format'
-import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { buildRequest, MAX_TEXT, pageValue, scopeKey, toolDelta, toolValue, type TypedValues } from '../logic/calcTool'
-import { Handoffs } from './Handoffs'
+import { useToolHost } from './toolHost'
 import type { ToolViewProps } from './toolViews'
 import { useToolState } from './useToolState'
 import { ArrowLeftRight, RefreshCw, FileInput, RotateCcw, Copy } from '../../../shared/ui/icons'
@@ -36,7 +34,7 @@ const failure = (e: unknown): string => {
 
 /** One form and one result for every calculating tool the server offers, drawn from the tool's own description. It runs with the page's values as soon as it opens. */
 export default function CalcTool({ context, memory, tool, onOpenTool }: ToolViewProps) {
-  const { owner, filters } = useWorkspace()
+  const { owner, filters, run: runTool, Next } = useToolHost()
   const inputs = tool.inputs ?? []
   const wantsProperties = (tool.maxProperties ?? 0) > 0
   const [state, update] = useToolState<CalcState>(memory, `calc:${tool.code}`, { typed: {}, applied: {}, picked: null, compared: null })
@@ -156,7 +154,7 @@ export default function CalcTool({ context, memory, tool, onOpenTool }: ToolView
       {run.data && !run.isError && <Result envelope={run.data} memory={memory} />}
       {/* Not while the last answer stands in for the next: the next step must be about the figures on show. */}
       {run.data && !run.isError && !run.isPlaceholderData && (
-        <Handoffs key={JSON.stringify(built.request)} tool={tool} context={context} request={built.request} data={run.data.data} asOf={asOfText(run.data.meta.asOfUtc) || null} onOpenTool={onOpenTool} />
+        <Next key={JSON.stringify(built.request)} tool={tool} context={context} request={built.request} data={run.data.data} asOf={asOfText(run.data.meta.asOfUtc) || null} onOpenTool={onOpenTool} />
       )}
     </div>
   )

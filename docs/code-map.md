@@ -576,3 +576,10 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 - Page tools: `features/tools/logic/rowTools.ts` (tests beside it), `ui/RowTools.tsx` and `CopyBox.tsx`; offered by what the page has (`toolsFor`, `Tool.follows` in `shared/tools/toolModel.ts`). Selected rows travel in `PageSubject.row`; ticked rows in `pageTicked` (`useReportTicked`, used by `ReviewListCard`).
 - Server: `Domain/Tools/RecordToolSpecs.cs`, `Services/Tools/RecordTools.cs`, `Metrics/RecordToolCalculators.cs` (`open-items`, `who-to-ask`, `record-clock`, `record-brief`), fixtures in `docs/tool-fixtures.md`. They read through `IWorkItemReader`, `ICaseReader`, `IBlockerReader`, `IDutyReader`, `IFindingReader` and `IRecordService`.
 - A record page sends choices `record` and `kind` (`toolContext.ts`).
+
+## Tool expansion TA0 (tools in the other apps)
+
+- Server: `Endpoints/AppToolEndpoints.cs` (one list and one run route per audience, the visitor's anonymous), `Domain/Tools/AppToolCatalog.cs`, `Metrics/AppToolRunner.cs`, tests `AppToolTests.cs`.
+- Client: `shared/tools/appToolRoute.ts`, `appPins.ts` (device pins), `shared/api/appToolEndpoints.ts`; `features/tools/ui/EverydayToolDrawer.tsx` shares `ToolBrowser.tsx`, `useOpenTool.ts` and `toolHost.ts` (who runs a tool, what follows a result) with the Insights drawer.
+- Rows: `features/constituent/domain/toolRows.ts` and `LivingFix.tsx`. Never report lists of people.
+- Gate: `src/gates/appTools.test.ts`.

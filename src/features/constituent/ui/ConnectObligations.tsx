@@ -11,6 +11,8 @@ import { Field } from '../../../shared/ui/Field'
 import { Send } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import type { ConnectObligationData } from '../../../shared/api/types'
+import { useReportRows } from '../../../shared/tools/useReportRows'
+import { OBLIGATION_COLUMNS, obligationRows } from '../domain/toolRows'
 
 function EvidenceForm({ agreementId, relationshipId, o }: { agreementId: string; relationshipId: string | undefined; o: ConnectObligationData }) {
   const submit = useSubmitConnectEvidence(agreementId, relationshipId)
@@ -43,6 +45,7 @@ function EvidenceForm({ agreementId, relationshipId, o }: { agreementId: string;
 export function Obligations({ agreementId, relationshipId }: { agreementId: string; relationshipId: string | undefined }) {
   const q = useConnectObligations(agreementId, relationshipId, true)
   const ask = useHelpAboutPictures()
+  useReportRows(q.data ? `Obligations for ${q.data.data.agreementCode}` : null, OBLIGATION_COLUMNS, obligationRows(q.data?.data.obligations ?? []))
   if (q.isPending) return <Skeleton height="6rem" />
   if (!q.data) return <p className="muted" role="status">The obligations could not load. Nothing was changed.</p>
   const d = q.data.data

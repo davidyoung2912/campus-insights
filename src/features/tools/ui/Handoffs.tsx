@@ -4,27 +4,17 @@ import { useNavigate } from 'react-router'
 import { createScenario } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import { queryKeys } from '../../../shared/api/queryKeys'
-import type { ScenarioRequest, ToolResultData, ToolRunRequest } from '../../../shared/api/types'
-import type { ToolContext } from '../../../shared/tools/toolContext'
-import type { Tool } from '../../../shared/tools/toolModel'
+import type { ScenarioRequest } from '../../../shared/api/types'
 import { Button } from '../../../shared/ui/Button'
 import { Field } from '../../../shared/ui/Field'
 import { Compass, Copy, ListChecks, Save, StickyNote } from '../../../shared/ui/icons'
 import { AskWinstonContext } from '../../../shared/winston/askContext'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import type { NextStepsProps } from './toolHost'
 import { actionState, resultText, scenarioRequest, winstonQuestion } from '../logic/handoffs'
 
-interface Props {
-  tool: Tool
-  context: ToolContext
-  request: ToolRunRequest
-  data: ToolResultData
-  asOf: string | null
-  onOpenTool: (code: string) => void
-}
-
 /** What can be done with the result on show. Each step leads to the screen or endpoint that already does it; the tool itself changes nothing. */
-export function Handoffs({ tool, context, request, data, asOf, onOpenTool }: Props) {
+export function Handoffs({ tool, context, request, data, asOf, onOpenTool }: NextStepsProps) {
   const { user } = useWorkspace()
   const permissions = user?.permissions ?? []
   const navigate = useNavigate()
