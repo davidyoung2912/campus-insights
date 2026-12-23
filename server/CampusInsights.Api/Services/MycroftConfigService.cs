@@ -7,9 +7,13 @@ using Microsoft.Extensions.Options;
 
 namespace CampusInsights.Api.Services;
 
-public interface IMycroftConfigService
+public interface IMycroftSettingsReader
 {
     Task<MycroftConfiguration> ListAsync(bool canEdit, CancellationToken ct);
+}
+
+public interface IMycroftConfigService : IMycroftSettingsReader
+{
     Task<MycroftConfiguration> SetAsync(UserRecord user, string code, string? value, Guid correlationId, CancellationToken ct);
     /// <summary>Removes the administrator's change, so the setting returns to the configuration.</summary>
     Task<MycroftConfiguration> ClearAsync(UserRecord user, string code, Guid correlationId, CancellationToken ct);

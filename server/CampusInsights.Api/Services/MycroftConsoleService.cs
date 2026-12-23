@@ -7,13 +7,17 @@ using CampusInsights.Api.Services.Ai;
 
 namespace CampusInsights.Api.Services;
 
-public interface IMycroftConsoleService
+public interface IMycroftConsoleReader
 {
     Task<MycroftDeliveryData> DeliveryAsync(int? windowHours, CancellationToken ct);
-    Task<MycroftReplayResult> ReplayAsync(UserRecord user, Guid eventId, Guid correlationId, CancellationToken ct);
     Task<MycroftAdminFindingDetail> FindingAsync(Guid findingId, CancellationToken ct);
-    Task<MycroftRuleDetail> RuleAsync(string ruleCode, CancellationToken ct);
     Task<WinstonBriefingAdmin> WinstonBriefingAsync(CancellationToken ct);
+}
+
+public interface IMycroftConsoleService : IMycroftConsoleReader
+{
+    Task<MycroftReplayResult> ReplayAsync(UserRecord user, Guid eventId, Guid correlationId, CancellationToken ct);
+    Task<MycroftRuleDetail> RuleAsync(string ruleCode, CancellationToken ct);
     WinstonEvaluationData WinstonEvaluation();
 }
 

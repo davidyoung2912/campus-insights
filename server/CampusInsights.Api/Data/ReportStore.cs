@@ -32,10 +32,16 @@ public interface ISavedViewStore
     Task<bool> DeleteAsync(long userKey, Guid viewId, CancellationToken ct);
 }
 
-/// <summary>Report definitions and export jobs, owner only. A job records the request, never the data: a download runs the export again under the owner's current scope.</summary>
-public interface IReportStore
+public interface IReportReader
 {
     Task<IReadOnlyList<ReportRow>> ListReportsAsync(long userKey, int take, CancellationToken ct);
+    Task<ScheduleRow?> GetScheduleAsync(long userKey, Guid reportId, CancellationToken ct);
+    Task<IReadOnlyList<JobRow>> ListJobsAsync(long userKey, Guid? reportId, int take, CancellationToken ct);
+}
+
+/// <summary>Report definitions and export jobs, owner only. A job records the request, never the data: a download runs the export again under the owner's current scope.</summary>
+public interface IReportStore : IReportReader
+{
     Task<ReportRow?> GetReportAsync(long userKey, Guid reportId, CancellationToken ct);
     Task<ReportRow> CreateReportAsync(long userKey, string name, string moduleCode, string definitionJson, string audienceCode, CancellationToken ct);
     /// <summary>
@@ -52,10 +58,8 @@ public interface IReportStore
     Task<ReportForDecision?> GetForDecisionAsync(Guid reportId, CancellationToken ct);
     /// <summary>Records a decision on a report that is still PENDING_APPROVAL; false when it has moved on.</summary>
     Task<bool> DecideAsync(Guid reportId, string status, CancellationToken ct);
-    Task<IReadOnlyList<JobRow>> ListJobsAsync(long userKey, Guid? reportId, int take, CancellationToken ct);
     /// <summary>Creates or replaces the schedule of the caller's own report; null when the report is not theirs.</summary>
     Task<ScheduleRow?> SaveScheduleAsync(long userKey, Guid reportId, string frequency, string timeZone, string delivery, bool enabled, DateTime? nextRunAtUtc, CancellationToken ct);
-    Task<ScheduleRow?> GetScheduleAsync(long userKey, Guid reportId, CancellationToken ct);
     Task<IReadOnlyList<DueSchedule>> ListDueSchedulesAsync(DateTime now, int max, CancellationToken ct);
     /// <summary>Moves a due schedule on, only if it is still due at <paramref name="expected"/> (so two runners cannot both fire it).</summary>
     Task<bool> AdvanceScheduleAsync(long scheduleKey, DateTime expected, DateTime next, DateTime now, CancellationToken ct);

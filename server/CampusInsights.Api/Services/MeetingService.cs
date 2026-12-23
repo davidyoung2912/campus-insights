@@ -4,9 +4,13 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IMeetingService
+public interface IMeetingReader
 {
     Task<MeetingDetail> GetAsync(UserRecord user, Guid packId, CancellationToken ct);
+}
+
+public interface IMeetingService : IMeetingReader
+{
     Task<MeetingDetail> SetAttendeesAsync(UserRecord user, Guid packId, MeetingAttendeesRequest request, CancellationToken ct);
     Task<MeetingDetail> AddTopicAsync(UserRecord user, Guid packId, MeetingTopicRequest request, CancellationToken ct);
     Task<MeetingDetail> SetTopicAsync(UserRecord user, Guid packId, Guid topicId, MeetingTopicStateRequest request, CancellationToken ct);

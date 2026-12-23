@@ -11,6 +11,7 @@ public interface IInboxReader
 {
     Task<InboxData> InboxAsync(UserRecord user, CancellationToken ct);
     Task<CoverData> CoverAsync(UserRecord user, CancellationToken ct);
+    Task<CommSettingsData> SettingsAsync(UserRecord user, CancellationToken ct);
 }
 
 public interface IInboxService : IInboxReader
@@ -22,7 +23,6 @@ public interface IInboxService : IInboxReader
     Task<InboxData> UnsnoozeAsync(UserRecord user, string subjectType, Guid subjectId, CancellationToken ct);
     Task<RemindData> RemindAsync(UserRecord user, RemindRequest request, CancellationToken ct);
     Task<ReadManyData> ReadManyAsync(UserRecord user, ReadManyRequest request, CancellationToken ct);
-    Task<CommSettingsData> SettingsAsync(UserRecord user, CancellationToken ct);
     Task<CommSettingsData> SaveSettingsAsync(UserRecord user, CommSettingsRequest request, CancellationToken ct);
     Task<CommSettingsData> MuteAsync(UserRecord user, string? subjectType, Guid subjectId, bool muted, CancellationToken ct);
     Task<CoverData> AddCoverAsync(UserRecord user, CoverRequest request, CancellationToken ct);

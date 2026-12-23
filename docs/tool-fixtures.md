@@ -224,3 +224,38 @@ Starting values, untuned: a weight starts at 1 and lies from -100 to 100; the fi
 | Units not checked lately | 7 days, read 20 Mar, 101 checked 18 Mar, 102 on 1 Mar, 103 never: 2 listed |
 
 Starting values, untuned (`WorkToolParameters`): a unit is stale after 90 days, a place quiet after 30; the horizon is 90 days; knock-on looks 14 days on; 6 busiest weeks; a long sentence is over 20 words; 3 messages quoted.
+
+## TE8 part 1: the Me pages (`MeToolTests.cs`, `packReadiness.test.ts`)
+
+| Tool | Hand-worked case |
+|---|---|
+| Agenda timer | 70 minutes, two agenda items and one open topic: 23 each, 1 spare from 1:09 |
+| Carried topics | Carried 1, 2 and 0: 2 listed, the twice-carried first |
+| When would I hear | Email as it happens, quiet 22:00 to 07:00, hour 22: held until quiet hours end |
+| Compare two snapshots | Earlier A 89%, B; later A 91%, C: 1 changed, 1 added, 1 gone |
+| Decisions with no or late action | One with no action, one with an action due 10 Mar read 20 Mar: 1 and 1, late first |
+| Ratio of sums checker | 9 of 10 and 10 of 90: 19% as a ratio of sums, 50.56% as an average |
+| Gap to best | Available beds 12 and 4: gaps 8 and 0 (lower is better); a measure with one value has no best |
+| Can I send this? | Current, stale with 2 uncertified, and unavailable: 2 of 3 flagged |
+
+Starting values, untuned (`MeToolParameters`): a meeting is 60 minutes; "When would I hear" starts at 22:00 UTC; a share ends soon within 30 days; "What changed since" looks back 7 days.
+
+## TE8 part 2: access, governance, responsibilities and reports (`MeToolTests.cs`)
+
+| Tool | Hand-worked case |
+|---|---|
+| Reviews per week to finish | Never, 100 days and 10 days ago on a 90-day cycle, one you may not review, one never: 3 due, 2 a week over 2 weeks |
+| Freshness headroom | Limit 24: ages 30, 20 and 2 are 6 hours overdue, 4 left and 22 left; 1 within a quarter |
+| If someone is away | Leads two duties, one with no backup: 2 and 1 |
+
+Starting values, untuned (`MeToolParameters`): an access review is spread over 4 weeks; a delegation ends soon within 14 days, a download within 3; the certification runway is 90 days; 20 reports are read.
+
+## TE8 part 3: Mycroft and Winston setup (`MeToolTests.cs`)
+
+| Tool | Hand-worked case |
+|---|---|
+| Threshold what-if | 105 and 130 over 100, 70 and 40 under 80: moved -10% drops none; +20% keeps 3; -50% drops 1 |
+| Low-acceptance proposals | 2 confirmed and 6 dismissed is listed; 2 dismissed alone is too few: 1 |
+| Time saved at a typed rate | 11 confirmations at 10 minutes is 1.8 hours |
+
+Starting values, untuned (`MeToolParameters`): 500 events cleared an hour; 200 findings read for the noisy rules and 30 for the threshold what-if; 5 minutes saved per confirmation; 5 resolved proposals before a kind is listed.

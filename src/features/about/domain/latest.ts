@@ -9,7 +9,7 @@ import type { Beat } from './sections'
 /* ---------- Overview ---------- */
 
 export const PROOF: readonly Stat[] = [
-  { value: '305', label: 'tools beside the page' },
+  { value: '335', label: 'tools beside the page' },
   { value: '42', label: 'working reviews' },
   { value: '60', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
@@ -124,7 +124,7 @@ export const TOOL_POINTS: readonly Point[] = [
   { icon: 'lock', title: 'Cannot change anything', text: 'Calculating tools read only what your role may read, and a test keeps them unable to write.' },
 ]
 
-export const EVERYDAY_TOOLS: readonly string[] = ['Calculator', 'Term clock', 'Show the working', 'Can I quote this?', 'Copy a briefing', 'Notes here', 'Row brief', 'Row history', 'List summary', 'Ticked rows', 'Chase list', 'Sort my day', 'Draft a message', 'Changed since I last looked', 'Question for the owner', 'Show the method', 'Arrangement in words', 'Does it tie out', 'Small-group reading', 'Pivot reading', 'Meeting one-pager']
+export const EVERYDAY_TOOLS: readonly string[] = ['Calculator', 'Term clock', 'Show the working', 'Can I quote this?', 'Copy a briefing', 'Notes here', 'Row brief', 'Row history', 'List summary', 'Ticked rows', 'Chase list', 'Sort my day', 'Draft a message', 'Changed since I last looked', 'Question for the owner', 'Show the method', 'Arrangement in words', 'Does it tie out', 'Small-group reading', 'Pivot reading', 'Meeting one-pager', 'Can I send this?']
 
 /** A shelf names its tools; once it is long, the rest are counted in `more`. Named and counted together are the whole catalogue (gates/about.test.ts). */
 export const TOOL_SHELVES: readonly { title: string; tools: readonly string[]; more?: number }[] = [
@@ -143,6 +143,7 @@ export const TOOL_SHELVES: readonly { title: string; tools: readonly string[]; m
   { title: 'Operations, commercial, resident, legal and data desks', tools: ['SLA recovery rate', 'Move work to the median vendor', 'Triage order', 'Preventive catch-up', 'Replacement plan under a yearly cap', 'Daily target by stage', 'Split open units across vendors', 'At-risk call list', 'Vendor quality sheet', 'Review queue age and pace', 'Spend concentration', 'Days saved by one faster step', 'Whole-plan revenue mix', 'Concession burn and cap date', 'Spend for N leases by channel', 'Chase list for your calls', 'Next month\'s buckets at recent roll rates', 'Acknowledgements to chase', 'Send date from due days', 'Agreement brief', 'Delivery needed per commitment', 'DPI and unfunded trend', 'Owner load by month', 'Freshness and certification blockers', 'Recovery order by screens affected'] },
   { title: 'Engine pages and findings', tools: ['Threshold finder', 'Trigger check', 'Range from the miss record', 'Seeded against simulated', 'Cost of chosen levers', 'Quarter summary', 'Found but not acted on', 'Distance from threshold', 'Days open and history'] },
   { title: 'The Work tab', tools: ['Clear my queue', 'Plan my week', 'What my absence would leave open', 'Will these finish', 'Open load by due week', 'Overdue chase', 'Did it work yet', 'What slips if the date moves', 'Status update draft', 'Case ageing by stage', 'Stake at risk', 'Days in each stage', 'Case summary', 'Exposure ranking', 'Repeat finder', 'Nobody owns these', 'Days waiting and exposure', 'Similar before and what worked', 'Will it finish', 'Slow steps against last time', 'Back-plan from a start date', 'Finish forecast', 'Late property chase', 'Variance facts per slot', 'What is missing', "Did last period's plan show up", 'Weighted options', 'Votes in and days left', 'Calibration for this kind', 'Minute draft', 'Confirmation gap', 'Notice lead time', 'Unanswered questions', 'Report clock and overdue tasks', 'Incident handover summary', 'Unfilled roles', 'Who is not yet covered', 'Plain reading check', 'Arrivals left against cover', 'Carry over', 'Shift brief', 'Units not checked lately', 'Repeat findings', 'Place brief', 'Quiet places', 'Thread to action', 'Crunch weeks', 'Working days to each date', 'Knock-on to action', 'Reply clock', 'Weight per receiver', 'Review due', 'Duties with no note', 'Oldest and soonest needed'] },
+  { title: 'The Me pages', tools: ['Agenda timer', 'Carried topics', 'Pre-read', 'When would I hear', 'Delivery failures by cause', 'Shares expiring or waiting', 'Compare two snapshots', 'What changed since', 'Weekly note draft', 'Decisions with no or late action', 'Ratio of sums checker', 'Gap to best', 'Reviews per week to finish', 'Delegations expiring', 'Certification runway', 'Freshness headroom', 'Coverage gaps and concentration', 'If someone is away', 'Next runs and expiring downloads', 'Recipient problems', 'Backlog and hours to clear', 'Delivery failure triage', 'Noisy rules', 'Threshold what-if', 'Changed from default', 'Simulator watch list', 'Shift digest', 'Time saved at a typed rate', 'Low-acceptance proposals'] },
 ]
 
 /** The pictures on pages (docs/visual-pages-plan.md). Only what the kit does: see shared/visual. */

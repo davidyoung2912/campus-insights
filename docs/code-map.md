@@ -648,3 +648,13 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 Part 4 (7 tools, catalogue version 18): `Metrics/WorkToolCalculators.Decisions.cs`; read-only views `ICommentaryReader` and `IDecisionReader`; page keys `work-commentary`, `work-decisions`, `work-decision`. The empty stores for every Work tool in the API tests are `EmptyWorkStores.cs` (`EmptyStore`, a proxy).
 
 Parts 5 and 6 (24 tools, catalogue version 19): `Services/Tools/WorkPlaceTools.cs`, `Metrics/WorkToolCalculators.Site.cs` and `.Places.cs`; read-only views `IAnnouncementReader`, `IIncidentReader`, `IResidentNoticeReader`, `IDayReader`, `IFieldCheckReader`, `IPlaceReader`, `IThreadReader`, `IHorizonReader`, `IPublicationReader`, `IHandoverReader`, `IKnowledgeReader`, `IApprovalReader`. Page keys `work-announcements|announcement`, `work-incidents|incident`, `work-notices`, `work-day`, `work-field`, `work-places|place|place-thread`, `work-ahead`, `work-shared-outside`, `work-handovers`, `work-answers`, `approvals`. `placeKey` and `threadId` in an address are tool subjects.
+
+## Tool expansion TE8 part 1 (Me pages)
+
+12 server tools: `Domain/Tools/MeToolSpecs.cs` (catalogue version 20), `Services/Tools/MeDeskTools.cs`, `Metrics/MeToolCalculators.cs` (`MeToolParameters`, untuned); tests `MeToolTests.cs`, which also holds the empty Slack readers `ApiFactory` registers. Page tool `pack-freshness`: `packReadiness` in `features/studio/logic/studioModel.ts`, reported by `PacksScreen` with `useReportReading`.
+
+## Tool expansion TE8 parts 2 and 3 (governance, Mycroft, Winston setup)
+
+- Specs: parts 2 and 3 of `Domain/Tools/MeToolSpecs.cs`. Cases: `Services/Tools/MeDeskTools.cs`. Calculators: `Metrics/MeToolCalculators.Admin.cs` (access, governance, responsibilities, reports) and `MeToolCalculators.Mycroft.cs`; limits in `MeToolParameters`.
+- Read-only views the tool service takes (each registered in `Program.cs` and in the allowlist in `ToolTests.cs`): `IAccessReviewReader`, `IGovernanceReader`, `IDutyOverviewReader`, `IReportReader`, `IReportRecipientReader`, `IMycroftHealthReader`, `IMycroftConsoleReader`, `IMycroftRuleListReader`, `IMycroftSettingsReader`, `IMycroftActivityReader`, `ISimulatorReader`.
+- **What does this dataset touch?** also shows on Governance. Row count before export was cut (no read for it).

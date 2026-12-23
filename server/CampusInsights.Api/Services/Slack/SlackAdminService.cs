@@ -7,9 +7,13 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services.Slack;
 
-public interface ISlackAdminService
+public interface ISlackHealthReader
 {
     Task<SlackHealthData> HealthAsync(CancellationToken ct);
+}
+
+public interface ISlackAdminService : ISlackHealthReader
+{
     Task<SlackHealthData> SetSwitchAsync(UserRecord user, SlackSwitchRequest body, CancellationToken ct);
     Task<SlackHealthData> SetBindingAsync(UserRecord user, Guid bindingId, SlackBindingRequest body, CancellationToken ct);
     Task<SlackHealthData> SetPolicyAsync(UserRecord user, string eventCode, SlackPolicyRequest body, CancellationToken ct);

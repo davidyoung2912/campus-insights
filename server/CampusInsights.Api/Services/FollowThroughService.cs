@@ -6,7 +6,13 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IFollowThroughService
+public interface ISnapshotReader
+{
+    Task<SnapshotListData> SnapshotsAsync(UserRecord user, CancellationToken ct);
+    Task<SnapshotDetailData> SnapshotAsync(UserRecord user, Guid snapshotId, CancellationToken ct);
+}
+
+public interface IFollowThroughService : ISnapshotReader
 {
     Task<FollowThroughData> GetAsync(UserRecord user, Guid actionId, CancellationToken ct);
     Task<FollowThroughData> SetMeasureAsync(UserRecord user, Guid actionId, MeasureRequest request, CancellationToken ct);
@@ -17,8 +23,6 @@ public interface IFollowThroughService
     Task<FollowThroughData> SetTeamAsync(UserRecord user, Guid actionId, TeamRequest request, CancellationToken ct);
     Task<FollowThroughData> ClaimAsync(UserRecord user, Guid actionId, CancellationToken ct);
     Task<TeamQueueData> QueueAsync(UserRecord user, CancellationToken ct);
-    Task<SnapshotListData> SnapshotsAsync(UserRecord user, CancellationToken ct);
-    Task<SnapshotDetailData> SnapshotAsync(UserRecord user, Guid snapshotId, CancellationToken ct);
     Task<SnapshotDetailData> FreezeAsync(UserRecord user, SnapshotCreateRequest request, CancellationToken ct);
     Task<SnapshotListData> DecideSnapshotAsync(UserRecord user, Guid snapshotId, bool approve, CancellationToken ct);
 }

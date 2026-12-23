@@ -22,7 +22,7 @@ export const TOOL_VIEWS: Readonly<Record<string, LazyExoticComponent<ComponentTy
   quote: lazy(() => import('./QuoteTool')),
   brief: lazy(() => import('./BriefTool')),
   notes: lazy(() => import('./NotesTool')),
-  ...Object.fromEntries(['ds-method', 'ds-arrangement', 'ds-tie-out', 'ds-small-groups', 'ds-pivot'].map((code) => [code, readingTool])),
+  ...Object.fromEntries(['ds-method', 'ds-arrangement', 'ds-tie-out', 'ds-small-groups', 'ds-pivot', 'pack-freshness'].map((code) => [code, readingTool])),
   ...Object.fromEntries(['row-brief', 'row-history', 'list-summary', 'ticked-rows', 'chase-list', 'sort-day', 'draft-message', 'changed-since', 'question-owner', 'one-pager'].map((code) => [code, rowTools])),
 }
 

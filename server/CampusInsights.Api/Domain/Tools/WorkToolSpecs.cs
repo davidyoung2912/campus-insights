@@ -26,7 +26,7 @@ internal static class WorkToolSpecs
         T("absence-gap", "What my absence would leave open", "What falls due or waits while you are away, and whether cover is set.",
             [PermissionCodes.PortfolioRead],
             ["PROPERTY_MANAGER", "REGIONAL_MANAGER", "COO", "EXECUTIVE", "LEASING_MANAGER", "ASSET_MANAGER", "ANALYST", "FINANCE", "FACILITIES"],
-            ["work:inbox"],
+            ["work:inbox", "notices"],
             [Day("from", "First day away", "Starts today."), Day("to", "Last day away", "Starts six days on.")]),
         T("actions-finish", "Will these finish", "Open actions against the rate they were completed at over the last four weeks.",
             [PermissionCodes.PortfolioRead],

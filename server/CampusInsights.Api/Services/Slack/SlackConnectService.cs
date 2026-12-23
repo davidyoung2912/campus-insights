@@ -5,9 +5,13 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services.Slack;
 
-public interface ISlackConnectService
+public interface ISlackShareListReader
 {
     Task<SlackExternalData> ListAsync(UserRecord user, IReadOnlySet<string> have, CancellationToken ct);
+}
+
+public interface ISlackConnectService : ISlackShareListReader
+{
     Task<SlackExternalData> ProposeAsync(UserRecord user, IReadOnlySet<string> have, SlackExternalRequest request, CancellationToken ct);
     Task<SlackExternalData> ApproveAsync(UserRecord user, IReadOnlySet<string> have, Guid shareId, CancellationToken ct);
     Task<SlackExternalData> RevokeAsync(UserRecord user, IReadOnlySet<string> have, Guid shareId, CancellationToken ct);

@@ -5,10 +5,14 @@ using CampusInsights.Api.Mycroft;
 
 namespace CampusInsights.Api.Services;
 
-public interface IMycroftActivityService
+public interface IMycroftActivityReader
+{
+    Task<MycroftActivitySummary> SummaryAsync(CancellationToken ct);
+}
+
+public interface IMycroftActivityService : IMycroftActivityReader
 {
     Task<MycroftActivityList> ActivityAsync(string? kind, int? windowHours, int limit, CancellationToken ct);
-    Task<MycroftActivitySummary> SummaryAsync(CancellationToken ct);
 }
 
 /// <summary>"What Mycroft has done" for the data administrator (M4): a filtered timeline and the overview's numbers. Reads only.</summary>

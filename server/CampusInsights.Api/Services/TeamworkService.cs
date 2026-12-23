@@ -10,7 +10,13 @@ using Dapper;
 
 namespace CampusInsights.Api.Services;
 
-public interface ITeamworkService
+public interface ITeamworkReader
+{
+    Task<SinceData> SinceAsync(UserRecord user, DateTime? sinceUtc, CancellationToken ct);
+    Task<DecisionListData> DecisionsAsync(UserRecord user, Guid? propertyId, CancellationToken ct);
+}
+
+public interface ITeamworkService : ITeamworkReader
 {
     Task<NoteThreadData> ThreadAsync(UserRecord user, Guid annotationId, CancellationToken ct);
     Task<NoteThreadData> ReplyAsync(UserRecord user, Guid annotationId, NoteReplyRequest request, CancellationToken ct);
@@ -22,14 +28,12 @@ public interface ITeamworkService
     Task<CollectionListData> AddItemAsync(UserRecord user, Guid collectionId, CollectionItemRequest request, CancellationToken ct);
     Task<CollectionListData> RemoveItemAsync(UserRecord user, Guid collectionId, Guid itemId, CancellationToken ct);
     Task<CollectionListData> RemoveCollectionAsync(UserRecord user, Guid collectionId, CancellationToken ct);
-    Task<DecisionListData> DecisionsAsync(UserRecord user, Guid? propertyId, CancellationToken ct);
     Task<DecisionListData> DecideAsync(UserRecord user, RecordDecisionRequest request, CancellationToken ct);
     Task<string> MinutesAsync(UserRecord user, Guid packId, DateOnly? date, CancellationToken ct);
     Task<FollowListData> FollowsAsync(UserRecord user, CancellationToken ct);
     Task<FollowListData> FollowAsync(UserRecord user, FollowRequest request, CancellationToken ct);
     Task<FollowListData> UnfollowAsync(UserRecord user, Guid followId, CancellationToken ct);
     Task<int> RunFollowsAsync(CancellationToken ct);
-    Task<SinceData> SinceAsync(UserRecord user, DateTime? sinceUtc, CancellationToken ct);
 }
 
 /// <summary>Working together (R8). Access is applied by the store in SQL; this checks the words and turns store refusals into 404 or 422.</summary>

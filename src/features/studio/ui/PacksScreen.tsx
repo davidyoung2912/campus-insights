@@ -10,7 +10,8 @@ import { Printer } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { WidgetBoard } from '../../../shared/widgets/ui/WidgetBoard'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { PACK_LAYOUTS } from '../logic/studioModel'
+import { useReportReading } from '../../../shared/tools/useReportReading'
+import { PACK_LAYOUTS, packReadiness } from '../logic/studioModel'
 
 /** A pack is its dashboards under your own access, with your commentary, laid out for the printer. "Save as PDF" in the print dialog makes the file. */
 export default function PacksScreen() {
@@ -29,6 +30,16 @@ export default function PacksScreen() {
       enabled: !needsProperty || !!propertyId,
     })),
   })
+  const loaded = pages.some((p) => p.data) && !pages.some((p) => p.isLoading)
+  useReportReading('pack-freshness', loaded ? packReadiness(layout.dashboards.map((d, i) => {
+    const page = pages[i]?.data
+    return page
+      ? {
+          title: page.data.title, dataStatus: page.meta.dataStatus, asOfUtc: page.meta.asOfUtc, warnings: page.meta.warnings,
+          uncertified: [...page.data.kpis, ...page.data.widgets.flatMap((w) => w.kpis ?? [])].filter((k) => k.metric.certificationStatus !== 'CERTIFIED').length,
+        }
+      : { title: `The ${d} page` }
+  })) : null)
   return (
     <>
       <PageHeader title="Printable packs" subtext="Board, investor, partner, lender and property layouts" icon={Printer} back />

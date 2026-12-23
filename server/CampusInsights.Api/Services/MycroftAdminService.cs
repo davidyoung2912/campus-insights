@@ -9,9 +9,13 @@ using Microsoft.Extensions.Options;
 
 namespace CampusInsights.Api.Services;
 
-public interface IMycroftAdminService
+public interface IMycroftHealthReader
 {
     Task<MycroftOverview> OverviewAsync(CancellationToken ct);
+}
+
+public interface IMycroftAdminService : IMycroftHealthReader
+{
     Task<MycroftSourceList> SourcesAsync(CancellationToken ct);
     Task<MycroftEventList> EventsAsync(string? sourceCode, string? categoryCode, int limit, CancellationToken ct);
     Task<MycroftQuarantineList> QuarantineAsync(int limit, CancellationToken ct);

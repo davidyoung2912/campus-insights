@@ -400,7 +400,11 @@ public class ToolCalculatorTests
             typeof(IAutomationReader), typeof(IPredictionReader), typeof(ISeasonReader), typeof(IValueRecordReader),
             typeof(IInboxReader), typeof(IOutcomeReader), typeof(ICycleReader), typeof(IRollOutReader), typeof(ICommentaryReader), typeof(IDecisionReader),
             typeof(IAnnouncementReader), typeof(IIncidentReader), typeof(IResidentNoticeReader), typeof(IDayReader), typeof(IFieldCheckReader), typeof(IPlaceReader), typeof(IThreadReader),
-            typeof(IHorizonReader), typeof(IPublicationReader), typeof(IHandoverReader), typeof(IKnowledgeReader), typeof(IApprovalReader), typeof(IClock) };
+            typeof(IHorizonReader), typeof(IPublicationReader), typeof(IHandoverReader), typeof(IKnowledgeReader), typeof(IApprovalReader),
+            typeof(IMeetingPackReader), typeof(IMeetingReader), typeof(CampusInsights.Api.Services.Slack.ISlackHealthReader), typeof(CampusInsights.Api.Services.Slack.ISlackShareListReader),
+            typeof(ISnapshotReader), typeof(ITeamworkReader),
+            typeof(IAccessReviewReader), typeof(IGovernanceReader), typeof(IDutyOverviewReader), typeof(CampusInsights.Api.Data.IReportReader), typeof(IReportRecipientReader),
+            typeof(IMycroftHealthReader), typeof(IMycroftConsoleReader), typeof(IMycroftRuleListReader), typeof(IMycroftSettingsReader), typeof(IMycroftActivityReader), typeof(ISimulatorReader), typeof(IClock) };
         var used = typeof(ToolService).GetConstructors().Single().GetParameters().Select(p => p.ParameterType);
         Assert.Empty(used.Except(allowed));
     }
@@ -430,11 +434,11 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     /// <summary>The permissions the test accounts hold (FakeStores).</summary>
     private static readonly Dictionary<string, string[]> Held = new()
     {
-        ["demo.analyst"] = ["FINANCE.READ", "FORECAST.MANAGE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "SCREENING.READ", "ACCOMMODATION.READ", "CONDUCT.READ", "PLAN.WORK", "RISK.READ", "CONTROLS.READ", "MYCROFT.READ", "SEASON.PLAY", "AUTOMATION.MANAGE"],
+        ["demo.analyst"] = ["FINANCE.READ", "FORECAST.MANAGE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "SCREENING.READ", "ACCOMMODATION.READ", "CONDUCT.READ", "PLAN.WORK", "RISK.READ", "CONTROLS.READ", "MYCROFT.READ", "SEASON.PLAY", "AUTOMATION.MANAGE", "REPORTS.EXPORT"],
         ["demo.cfo"] = ["COLLECTIONS.WORK", "FINANCE.READ", "PORTFOLIO.READ"],
-        ["demo.development"] = ["DEALS.READ", "FINANCE.READ", "OPERATIONS.READ", "PORTFOLIO.READ"],
-        ["demo.investor"] = ["INVESTOR.READ"],
-        ["demo.dataadmin"] = ["ADMIN.DATA"],
+        ["demo.development"] = ["DEALS.READ", "FINANCE.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
+        ["demo.investor"] = ["INVESTOR.READ", "REPORTS.EXPORT"],
+        ["demo.dataadmin"] = ["ADMIN.ACCESS", "ADMIN.DATA"],
         ["demo.legal"] = ["INVESTOR.READ", "LEGAL.READ", "PARTNER.READ"],
         ["demo.commsread"] = ["PORTFOLIO.READ", "RESIDENTCOMMS.READ"],
     };

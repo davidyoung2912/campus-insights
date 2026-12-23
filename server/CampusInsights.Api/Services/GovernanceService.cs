@@ -4,18 +4,22 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IGovernanceService
+public interface IGovernanceReader
+{
+    Task<DataGovernanceData> DataGovernanceAsync(CancellationToken ct);
+    Task<CertificationCalendarData> CalendarAsync(CancellationToken ct);
+}
+
+public interface IGovernanceService : IGovernanceReader
 {
     Task<ServiceNoticeListData> ActiveNoticesAsync(CancellationToken ct);
     Task<ServiceNoticeListData> AllNoticesAsync(CancellationToken ct);
     Task<ServiceNoticeData> CreateNoticeAsync(UserRecord user, ServiceNoticeCreateRequest request, CancellationToken ct);
     Task<ServiceNoticeData> ResolveNoticeAsync(UserRecord user, Guid noticeId, CancellationToken ct);
 
-    Task<DataGovernanceData> DataGovernanceAsync(CancellationToken ct);
     Task<DataGovernanceData> UpdateClassAsync(UserRecord user, string classCode, FreshnessClassUpdateRequest request, CancellationToken ct);
     Task<DataGovernanceData> UpdateDatasetAsync(UserRecord user, string datasetCode, DatasetGovernanceUpdateRequest request, CancellationToken ct);
 
-    Task<CertificationCalendarData> CalendarAsync(CancellationToken ct);
     Task<CertificationCalendarData> UpdateMetricAsync(UserRecord user, string metricCode, MetricGovernanceUpdateRequest request, CancellationToken ct);
     Task<CertificationCalendarData> ReviewAsync(UserRecord user, string metricCode, CancellationToken ct);
 

@@ -15,14 +15,18 @@ public interface IFindingReader
     Task<MycroftFindingDetail> DetailAsync(UserRecord user, IReadOnlySet<string> permissions, Guid id, CancellationToken ct);
 }
 
-public interface IMycroftFindingService : IFindingReader
+public interface IMycroftRuleListReader
+{
+    Task<MycroftAdminFindingList> AdminFindingsAsync(string scope, string? severity, string? ruleCode, int limit, CancellationToken ct);
+    Task<MycroftRuleList> RulesAsync(CancellationToken ct);
+}
+
+public interface IMycroftFindingService : IFindingReader, IMycroftRuleListReader
 {
     /// <summary>The marks a chart for this metric draws: findings of the linked monitor this person already hears about (Phase 27 C4).</summary>
     Task<MycroftChartMarkers> ChartMarkersAsync(UserRecord user, IReadOnlySet<string> permissions, string metricCode, Guid? propertyId, CancellationToken ct);
     Task<MycroftEvidenceList> EvidenceAsync(UserRecord user, IReadOnlySet<string> permissions, Guid id, CancellationToken ct);
     Task<MycroftAcknowledgement> AcknowledgeAsync(UserRecord user, IReadOnlySet<string> permissions, Guid id, Guid correlationId, CancellationToken ct);
-    Task<MycroftAdminFindingList> AdminFindingsAsync(string scope, string? severity, string? ruleCode, int limit, CancellationToken ct);
-    Task<MycroftRuleList> RulesAsync(CancellationToken ct);
     Task<MycroftFindingChange> CommentAsync(UserRecord user, IReadOnlySet<string> permissions, Guid id, string? text, Guid correlationId, CancellationToken ct);
     Task<MycroftFindingChange> AssignAsync(UserRecord user, IReadOnlySet<string> permissions, Guid id, Guid? assigneeId, string? note, Guid correlationId, CancellationToken ct);
     /// <summary>What happened to this person's findings since <paramref name="after"/>. With no cursor the list is empty and the cursor is "from now".</summary>

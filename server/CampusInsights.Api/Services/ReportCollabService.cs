@@ -5,17 +5,25 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IReportCollabService
+public interface IMeetingPackReader
+{
+    Task<MeetingPackListData> PacksAsync(UserRecord user, CancellationToken ct);
+}
+
+public interface IReportRecipientReader
 {
     Task<RecipientListData> RecipientsAsync(UserRecord user, bool isAdmin, Guid reportId, CancellationToken ct);
+    Task<DeliveryListData> DeliveriesAsync(UserRecord user, Guid reportId, CancellationToken ct);
+}
+
+public interface IReportCollabService : IMeetingPackReader, IReportRecipientReader
+{
     Task<RecipientListData> PendingAsync(UserRecord user, CancellationToken ct);
     Task<PersonListData> CandidatesAsync(UserRecord user, CancellationToken ct);
     Task<RecipientListData> AddRecipientAsync(UserRecord user, Guid reportId, RecipientAddRequest request, CancellationToken ct);
     Task<RecipientListData> ApproveRecipientAsync(UserRecord user, Guid recipientId, CancellationToken ct);
     Task RemoveRecipientAsync(UserRecord user, bool isAdmin, Guid recipientId, CancellationToken ct);
-    Task<DeliveryListData> DeliveriesAsync(UserRecord user, Guid reportId, CancellationToken ct);
 
-    Task<MeetingPackListData> PacksAsync(UserRecord user, CancellationToken ct);
     Task<MeetingPackListData> CreatePackAsync(UserRecord user, MeetingPackRequest request, CancellationToken ct);
     Task<MeetingPackListData> UpdatePackAsync(UserRecord user, Guid packId, MeetingPackRequest request, CancellationToken ct);
     Task<MeetingPackListData> RecordHeldAsync(UserRecord user, Guid packId, MeetingHeldRequest request, CancellationToken ct);

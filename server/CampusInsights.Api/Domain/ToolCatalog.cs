@@ -39,7 +39,7 @@ public sealed record ToolSpec(string Code, string Title, string Summary, IReadOn
 /// </summary>
 public static class ToolCatalog
 {
-    public const int Version = 19;
+    public const int Version = 22;
 
     /// <summary>What each deadline source needs, the same as its own page.</summary>
     public static readonly IReadOnlyList<string> PartnershipSource = [PermissionCodes.PartnerRead];
@@ -203,7 +203,7 @@ public static class ToolCatalog
         T("blast", "What does this dataset touch?", "The screens that read a dataset, starting with one that is not current.",
             [PermissionCodes.AdminData],
             ["DATA_ADMIN"],
-            ["data-health"],
+            ["data-health", "governance"],
             [], choices: ["dataset"]),
 
         T("rate-check", "Rate change check", "A proposed rent against comparables, signing so far and a year of rent.",
@@ -396,6 +396,7 @@ public static class ToolCatalog
         .. OfficeToolSpecs.All,
         .. EngineToolSpecs.All,
         .. WorkToolSpecs.All,
+        .. MeToolSpecs.All,
     ];
 
     public static ToolSpec? Find(string? code) => All.FirstOrDefault(t => string.Equals(t.Code, code, StringComparison.Ordinal));

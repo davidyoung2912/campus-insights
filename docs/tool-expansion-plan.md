@@ -16,13 +16,35 @@
 | TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | **built** (25 tools) |
 | TE6 | Insights: engines, DataScope, records, findings | 2 | ~15 | **built** (14 tools), waiting on `dotnet build` and `dotnet test` |
 | TE7 | Work (stop after part 3) | 6 | ~55 | **built** (54 tools), waiting on `dotnet build` and `dotnet test` |
-| TE8 | Me, governance, Mycroft, Winston admin | 3 | ~32 | not started |
+| TE8 | Me, governance, Mycroft, Winston admin | 3 | ~32 | all 3 parts **built** (30 tools), waiting on `dotnet build` and `dotnet test` |
 | TA6 | Campus Crew | 3 | ~34 | not started |
 | TA7 | Campus Connect | 2 | ~20 | not started |
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE7 is complete. Once the user's `dotnet build` and `dotnet test` pass, start TE8 part 1 (Me).
+**Resume here:** TE8 is built. It waits on `dotnet build` and `dotnet test` in `server/`; no script changed. After that, take the next phase in the status table.
+
+**TE8 part 3, what shipped differently:**
+- 9 tools (`Metrics/MeToolCalculators.Mycroft.cs`), all for the data administrator. **Threshold what-if** reads the findings already recorded (30 newest of one monitor) and says it is not a backtest.
+- **Noisy rules** reads the newest 200 findings at most. **Delivery failure triage** reads the failures listed (25 at most); replay stays on the delivery page.
+- Six more read-only views: `IMycroftHealthReader`, `IMycroftConsoleReader`, `IMycroftRuleListReader`, `IMycroftSettingsReader`, `IMycroftActivityReader`, `ISimulatorReader`.
+
+**TE8 part 2, what shipped differently:**
+- 8 tools on the server (`Metrics/MeToolCalculators.Admin.cs`), and **What does this dataset touch?** is now on Governance too.
+- Cut: **Row count before export** (‡): no read gives the count without running the export (backlog). **List summary** counts the rows on screen.
+- **Reviews per week** counts grants you may review that are never reviewed or older than the review cycle.
+- **Coverage gaps and concentration** lists people by name with a count of duties; it ranks nobody.
+- **Recipient problems** and **Next runs** read your own reports only (20 at most).
+- Five more read-only views: `IAccessReviewReader`, `IGovernanceReader`, `IDutyOverviewReader`, `IReportReader`, `IReportRecipientReader`.
+
+**TE8 part 1, what shipped differently:**
+- 13 tools: 12 run on the server (`Domain/Tools/MeToolSpecs.cs`, `Services/Tools/MeDeskTools.cs`, `Metrics/MeToolCalculators.cs`, tests `MeToolTests.cs`); **Can I send this?** is a page tool over the Packs page.
+- **Me** covers meetings, notices and cover, Slack, snapshots, team, weekly, following, decisions, glossary, compare and packs. Access, governance, responsibilities and reports are part 2.
+- Cut: **Deadlines inside an absence**, the same answer as **What my absence would leave open**, which is now on Notices and cover too.
+- **Delivery failures by cause** needs `ADMIN.ACCESS`, as the channel health page does.
+- **Gap to best** leaves rent out (neither direction is better); you choose the properties, as in Compare properties.
+- **Ratio of sums checker** takes up to three typed pairs.
+- Six more read-only views: `IMeetingPackReader`, `IMeetingReader`, `ISlackHealthReader`, `ISlackShareListReader`, `ISnapshotReader`, `ITeamworkReader`; `IInboxReader` gained the notice settings.
 
 **TE7 parts 5 and 6, what shipped differently:**
 - 24 tools, all run on the server: `Services/Tools/WorkPlaceTools.cs`, `Metrics/WorkToolCalculators.{Site,Places}.cs`. The entries marked as page tools are server tools returning text.

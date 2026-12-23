@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { AlarmClock, ArrowLeftRight, BadgeCheck, Building2, Coins, Radar, DoorOpen, HardHat, ListChecks, MapPin, Truck, Wrench, Calculator, CalendarDays, ClipboardCheck, Copy, FileText, FlaskConical, Gauge, Landmark, Layers, PencilRuler, PiggyBank, ShieldCheck, Sigma, StickyNote, TrendingUp, Users, Scale, CalendarClock, CalendarCheck, ArchiveRestore, Handshake, Lightbulb, ChartColumn, RefreshCw, UserPlus, Inbox, CalendarRange, Siren, type LucideIcon } from '../ui/icons'
+import { AlarmClock, ArrowLeftRight, BadgeCheck, Building2, Coins, Radar, DoorOpen, HardHat, ListChecks, MapPin, Truck, Wrench, Calculator, CalendarDays, ClipboardCheck, Copy, FileText, FlaskConical, Gauge, Landmark, Layers, PencilRuler, PiggyBank, ShieldCheck, Sigma, StickyNote, TrendingUp, Users, Scale, CalendarClock, CalendarCheck, ArchiveRestore, Handshake, Lightbulb, ChartColumn, RefreshCw, UserPlus, Inbox, CalendarRange, Siren, CircleAlert, Database, Megaphone, SlidersHorizontal, History, Eye, BellOff, type LucideIcon } from '../ui/icons'
 
 const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dates: CalendarDays, working: Sigma, quote: BadgeCheck, brief: Copy, notes: StickyNote,
   'row-brief': FileText, 'row-history': ArchiveRestore, 'list-summary': Sigma, 'ticked-rows': ListChecks, 'chase-list': AlarmClock, 'sort-day': CalendarCheck, 'draft-message': StickyNote, 'changed-since': RefreshCw, 'question-owner': Inbox, 'one-pager': Layers, 'open-items': ListChecks, 'who-to-ask': Users, 'record-clock': AlarmClock, 'record-brief': FileText,
@@ -35,7 +35,11 @@ const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dat
   'announcement-gap': Users, 'announcement-lead': CalendarClock, 'announcement-questions': Inbox, 'incident-clock': AlarmClock, 'incident-handover': FileText, 'incident-roles': UserPlus, 'notice-coverage': Building2, 'notice-plain': ListChecks,
   'day-arrivals': CalendarCheck, 'day-carry': ArchiveRestore, 'day-brief': FileText, 'field-stale': AlarmClock, 'field-repeats': RefreshCw,
   'place-brief': FileText, 'place-quiet': CalendarDays, 'thread-action': StickyNote, 'ahead-crunch': ChartColumn, 'ahead-workdays': CalendarRange, 'ahead-knockon': ArrowLeftRight,
-  'share-reply-clock': AlarmClock, 'handover-weight': Users, 'answers-review': CalendarCheck, 'answers-gaps': ListChecks, 'approvals-order': ListChecks }
+  'share-reply-clock': AlarmClock, 'handover-weight': Users, 'answers-review': CalendarCheck, 'answers-gaps': ListChecks, 'approvals-order': ListChecks,
+  'meeting-timer': AlarmClock, 'meeting-carried': RefreshCw, 'meeting-preread': FileText, 'cover-hear': AlarmClock, 'slack-failures': RefreshCw, 'slack-shares': CalendarClock, 'snapshot-compare': ArrowLeftRight,
+  'since-changes': RefreshCw, 'weekly-note': StickyNote, 'decision-follow': ListChecks, 'ratio-sums': Sigma, 'compare-gap': Scale, 'pack-freshness': BadgeCheck,
+  'access-reviews': ClipboardCheck, 'access-delegations': CalendarClock, 'cert-runway': CalendarRange, 'fresh-headroom': AlarmClock, 'duty-gaps': Users, 'duty-away': UserPlus, 'report-next': CalendarCheck, 'report-recipients': Inbox,
+  'myc-backlog': Database, 'myc-failures': CircleAlert, 'myc-noisy': Megaphone, 'myc-threshold': SlidersHorizontal, 'myc-changed': History, 'myc-watch': Eye, 'myc-digest': Copy, 'winston-time': AlarmClock, 'winston-low': BellOff }
 
 /** The picture beside a tool's name. Decorative: the name says what it is. */
 export const ToolIcon = ({ code }: { code: string }) => createElement(TOOL_ICONS[code] ?? PencilRuler, { 'aria-hidden': true })

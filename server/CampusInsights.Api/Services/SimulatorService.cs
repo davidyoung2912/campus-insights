@@ -10,9 +10,13 @@ using Microsoft.Extensions.Options;
 
 namespace CampusInsights.Api.Services;
 
-public interface ISimulatorService
+public interface ISimulatorReader
 {
     Task<SimulatorOverview> OverviewAsync(CancellationToken ct);
+}
+
+public interface ISimulatorService : ISimulatorReader
+{
     Task<SimulatorRunData> RunAsync(UserRecord user, SimulatorRunRequest request, Guid correlationId, CancellationToken ct);
     Task<SimulatorRunData> RecoverAsync(UserRecord user, Guid runId, Guid correlationId, CancellationToken ct);
 }

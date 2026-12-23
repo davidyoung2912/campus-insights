@@ -65,6 +65,7 @@ export const PAGE_TOOLS: readonly Tool[] = [
   reading('ds-tie-out', 'Does it tie out', 'Whether the totals match the dashboard, as a note.'),
   reading('ds-small-groups', 'Small-group reading', 'Why a figure is hidden, without saying what it holds.'),
   reading('ds-pivot', 'Pivot reading', 'Largest and smallest rows, and their share of the total.'),
+  { code: 'pack-freshness', title: 'Can I send this?', summary: 'Stale data, warnings and uncertified figures in every section of the pack.', reading: true, kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },
   { code: 'one-pager', title: 'Meeting one-pager', summary: 'Collect figures from several pages into one text.', kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },
 ]
 

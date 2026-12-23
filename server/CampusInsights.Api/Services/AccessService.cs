@@ -4,15 +4,19 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IAccessAdminService
+public interface IAccessReviewReader
+{
+    Task<DelegationListData> ListAsync(UserRecord user, bool isAdmin, CancellationToken ct);
+    Task<AccessReviewData> ReviewListAsync(UserRecord user, CancellationToken ct);
+}
+
+public interface IAccessAdminService : IAccessReviewReader
 {
     Task<DelegationData> RequestAsync(UserRecord user, DelegationCreateRequest request, CancellationToken ct);
-    Task<DelegationListData> ListAsync(UserRecord user, bool isAdmin, CancellationToken ct);
     Task<DelegationData> DecideAsync(UserRecord user, Guid id, bool approve, DelegationDecisionRequest? request, CancellationToken ct);
     Task<DelegationData> CancelAsync(UserRecord user, Guid id, CancellationToken ct);
     Task<DelegationData> RevokeAsync(UserRecord user, bool isAdmin, Guid id, CancellationToken ct);
     Task<PersonListData> PeopleAsync(UserRecord user, CancellationToken ct);
-    Task<AccessReviewData> ReviewListAsync(UserRecord user, CancellationToken ct);
     Task<AccessReviewData> ReviewAsync(UserRecord user, AccessReviewRequest request, CancellationToken ct);
     Task<AccessDomainListData> DomainsAsync(CancellationToken ct);
 }
