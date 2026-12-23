@@ -26,8 +26,6 @@ const collaborationViews = sitePagesOf(() => import('./CollaborationViews'))
 const AppCollaborationPage = collaborationViews('AppCollaborationPage')
 const entrataPages = sitePagesOf(() => import('./EntrataPages'))
 const Entrata = entrataPages('Entrata')
-const ecosystemPages = sitePagesOf(() => import('./EcosystemPages'))
-const Ecosystem = ecosystemPages('Ecosystem')
 const featurePages = sitePagesOf(() => import('./FeaturePages'))
 const Product = featurePages('Product')
 const Teamwork = featurePages('Teamwork')
@@ -51,7 +49,7 @@ const ChartGallery = lazy(() => import('./ChartGallery'))
 const Charts = ({ page }: { page: SitePage }) => <Suspense fallback={<p className="mk-wrap mk-band" role="status">Loading charts</p>}><ChartGallery page={page} /></Suspense>
 
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
-  ...Object.fromEntries(TOPICS.map((t) => [t.path, TopicPage])), walkthroughs: Walkthroughs, '': Overview, 'campus-one': ({ page }) => <SuiteRolePage id="insights" page={page} />, story: Story, product: Product, value: Value, tools: Tools, mycroft: Mycroft, charts: Charts, together: Teamwork, next: NextHub, ecosystem: Ecosystem, roles: Roles, architecture: Architecture, intelligence: Intelligence, datascope: ({ page }) => <AppDataScopePage id="insights" page={page} />, collaboration: ({ page }) => <AppCollaborationPage id="insights" page={page} />, entrata: Entrata, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo, 'north-star': ({ page }) => <VisionAppPage id="insights" page={page} />,
+  ...Object.fromEntries(TOPICS.map((t) => [t.path, TopicPage])), walkthroughs: Walkthroughs, '': Overview, 'campus-one': ({ page }) => <SuiteRolePage id="insights" page={page} />, story: Story, product: Product, value: Value, tools: Tools, mycroft: Mycroft, charts: Charts, together: Teamwork, next: NextHub, roles: Roles, architecture: Architecture, intelligence: Intelligence, datascope: ({ page }) => <AppDataScopePage id="insights" page={page} />, collaboration: ({ page }) => <AppCollaborationPage id="insights" page={page} />, entrata: Entrata, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo, 'north-star': ({ page }) => <VisionAppPage id="insights" page={page} />,
 }
 
 /**
@@ -68,6 +66,8 @@ export default function AboutSite() {
       <Route path="next/:slug" element={<SiteLayout page={pageFor('next') ?? SITE_PAGES[0]!} hideNext><ConceptPage /></SiteLayout>} />
       {/* Operations was merged into Product; old links still land. */}
       <Route path="operations" element={<Navigate to="/about/product" replace />} />
+      {/* Ecosystem moved to Campus One. */}
+      <Route path="ecosystem" element={<Navigate to="/one/ecosystem" replace />} />
       <Route path="*" element={<SiteLayout page={pageFor('') ?? SITE_PAGES[0]!}><NotFound /></SiteLayout>} />
     </Routes>
   )

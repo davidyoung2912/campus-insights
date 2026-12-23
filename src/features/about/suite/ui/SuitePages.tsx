@@ -15,6 +15,7 @@ import whatsNext from '../../../../assets/logos/whats-next-logo.webp'
 import {
   PLATFORM_RULES, SIX_FACES, SUITE_APPS, SUITE_FIGURES, SUITE_FUTURE, SUITE_LEDE, SUITE_NAME, SUITE_NEW, SUITE_NEXT, SUITE_NEXT_ROUND, SUITE_ONE_RECORD, SUITE_PILLARS, SUITE_PROMISES, SUITE_STORY, type SuiteApp,
 } from '../domain/content'
+import { stillAhead } from '../domain/stillAhead'
 import { DataScopePromo } from '../../../../shared/datascope/DataScopePromo'
 import { SUITE_COLLAB_PRINCIPLES } from '../domain/collaboration'
 
@@ -48,7 +49,7 @@ function AppCard({ app }: { app: SuiteApp }) {
 export function SuiteOverview({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="wave" kicker={SUITE_NAME} art={<Badge src={oneLogo} />}>
+      <Hero page={page} pose="wave" art={<Badge src={oneLogo} />}>
         <p className="mk-hero__body">{SUITE_NAME} brings the whole of student housing onto one platform. The team runs the portfolio, prospects find a place, residents live in it, families stand behind it, crews keep it ready and partners see it clearly. {SUITE_LEDE}</p>
         <div className="row">
           <LinkButton icon={Layers} to="/one/apps" className="mk-hero__btn">Meet the apps</LinkButton>
@@ -104,7 +105,7 @@ export function SuiteOverview({ page }: { page: SitePage }) {
 export function SuiteApps({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="presenting" kicker={SUITE_NAME} art={<Badge src={HERO_LOGOS.product} />} />
+      <Hero page={page} pose="presenting" art={<Badge src={HERO_LOGOS.product} />} />
       <Tabs page label="Apps by who uses them" tabs={bySection(SUITE_APPS, (a) => a.id).map((g) => ({ label: g.title, icon: SECTION_ICONS[g.id] ?? Users, content: (
         <>
             {g.items.map((a, i) => {
@@ -115,10 +116,12 @@ export function SuiteApps({ page }: { page: SitePage }) {
                   <p className="mk-lead">{a.role}</p>
                   <h3 className="mk-h3">What it does today</h3>
                   <Checklist items={a.today} />
-                  {a.next.length > 0 && <><h3 className="mk-h3">Still ahead</h3><Checklist items={a.next} /></>}
+                  <h3 className="mk-h3">Still ahead</h3>
+                  <ul className="mk-grid mk-grid--3">{stillAhead(a.id).map((s) => <li key={s.title} className="mk-tile"><h4>{s.title}</h4><Checklist items={s.items} /></li>)}</ul>
                   <p className="mk-quote">{p.closing}</p>
                   <div className="row">
                     <LinkButton icon={Compass} to={p.aboutPath} variant="secondary">About {p.shortName}</LinkButton>
+                    <LinkButton icon={Rocket} to={p.aboutPath + '/next'} variant="secondary">{p.shortName} What’s Next</LinkButton>
                     <LinkButton icon={LogIn} to={p.signInPath}>Sign in to {p.shortName}</LinkButton>
                   </div>
                 </Band>
@@ -133,7 +136,7 @@ export function SuiteApps({ page }: { page: SitePage }) {
 export function SuitePlatform({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker={SUITE_NAME} art={<Badge src={HERO_LOGOS.architecture} />}>
+      <Hero page={page} pose="idea" art={<Badge src={HERO_LOGOS.architecture} />}>
         <div className="row"><LinkButton icon={Layers} to="/one/architecture" className="mk-hero__btn">The full architecture</LinkButton></div>
       </Hero>
       <Band id="plat-rules" title="How many audiences share one platform" lead="The apps share data and rules, not access. What keeps them apart is enforced by the database and the API, and tested both ways.">
@@ -170,7 +173,7 @@ export function SuitePlatform({ page }: { page: SitePage }) {
 export function SuiteNext({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="presenting" kicker={SUITE_NAME} art={<Badge src={whatsNext} />} />
+      <Hero page={page} pose="presenting" art={<Badge src={whatsNext} />} />
       <VisionLadder here="next" links={{ today: '/one', vision: '/one/north-star' }} />
       <NextView name="Suite" planned={[...SUITE_NEXT, ...SUITE_NEXT_ROUND]} plannedLead="What the suite still has to deliver, each labelled for how much exists today." future={SUITE_FUTURE} futureLead="Directions the suite could take, each keeping the promises above." />
     </>

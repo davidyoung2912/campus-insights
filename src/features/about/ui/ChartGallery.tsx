@@ -125,7 +125,7 @@ export default function ChartGallery({ page }: { page: SitePage }) {
   )
   return (
     <>
-      <Hero page={page} pose="graphs" kicker="Charts" logo={HERO_LOGOS.charts}>
+      <Hero page={page} pose="graphs" logo={HERO_LOGOS.charts}>
         <div className="row"><LinkButton icon={LogIn} to="/sign-in" className="mk-hero__btn">See them on live pages</LinkButton></div>
       </Hero>
       <SubPages label="Chart sections" overview={overview}

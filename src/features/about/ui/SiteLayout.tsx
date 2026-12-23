@@ -8,6 +8,8 @@ import { nextPage } from '../domain/path'
 import { INSIGHTS_SITE, sitePath, type SiteConfig } from '../domain/siteConfig'
 import { ArrowRight, LogIn, Compass, type LucideIcon } from '../../../shared/ui/icons'
 import { SiteNav } from './SiteNav'
+import { titleCase } from '../../../shared/ui/titleCase'
+import { HeroContext } from './heroContext'
 import { SITE_ICONS } from './siteIcons'
 import { VISION_PATH } from '../suite/domain/vision'
 
@@ -54,7 +56,7 @@ export function SiteLayout({ page, children, site = INSIGHTS_SITE, icons = SITE_
       </header>
       <SiteNav site={site} icons={icons} navRef={nav} />
       <main id="main" ref={main} tabIndex={-1} className="mk-main">
-        {children}
+        <HeroContext value={`${APP} - ${titleCase(page.label)}`}>{children}</HeroContext>
         {next && (
           <nav className="mk-next" aria-label="Next page">
             <div className="mk-wrap mk-next__row">

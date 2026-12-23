@@ -11,7 +11,7 @@ import { HERO_LOGOS } from './heroLogos'
 export function Ecosystem({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="presenting" kicker="The Campus apps" logo={HERO_LOGOS.product}>
+      <Hero page={page} pose="presenting" logo={HERO_LOGOS.product}>
         <div className="row"><LinkButton icon={LogIn} to="/" className="mk-hero__btn">Choose an app</LinkButton></div>
       </Hero>
       <Band id="eco-apps" title="One platform, many apps" lead="Each audience gets its own address, its own install and its own navigation, over shared design and shared safeguards.">

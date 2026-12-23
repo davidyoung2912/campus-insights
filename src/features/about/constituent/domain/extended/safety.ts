@@ -29,19 +29,19 @@ export const SAFETY_ABOUT: ExtendedAbout = {
     ],
   },
   pages: [
-    { path: 'prepare', label: 'Prepare', title: 'Ready before it happens', summary: 'Guidance, plans, rosters and drills.', kicker: 'Prepare', pose: 'checklist', bands: [
+    { path: 'prepare', label: 'Prepare', title: 'Ready before it happens', summary: 'Guidance, plans, rosters and drills.', pose: 'checklist', bands: [
       tiles('ready', 'Readiness', 'The proposed first wave.', [v('Current guidance', 'Each page has an owner and a review date.'), v('Versioned plans', 'A named approver for every plan.'), v('Response rosters', 'Primary and fallback contacts with verification dates.'), v('Drills', 'Participants, findings and corrective actions.')]),
       list('extra', 'Our additions', 'Cheap ideas with real effect.', ['Guidance that opens offline and on a weak signal.', 'A short orientation inside Campus Living at move-in.', 'A readiness score only as a checklist of facts, never a rating of people.'], 'warm'),
     ] },
-    { path: 'report', label: 'Report', title: 'Speaking up should be easy', summary: 'Guided intake with a reference and a safe contact preference.', kicker: 'Report', pose: 'wave', bands: [
+    { path: 'report', label: 'Report', title: 'Speaking up should be easy', summary: 'Guided intake with a reference and a safe contact preference.', pose: 'wave', bands: [
       table('types', 'Five kinds, different paths', 'Routing follows approved rules, confirmed by a person.', 'Report kinds', ['Kind', 'What happens'], [['Emergency', 'You are told to call 911 first. The app is not dispatch.'], ['Urgent', 'Escalation with fallback contacts.'], ['Routine concern', 'Queued with an owner.'], ['Maintenance hazard', 'A task for facilities or a crew.'], ['Feedback', 'Recorded and reviewed.']]),
       list('care', 'Care for reporters', 'What a good intake does.', ['Says what is and is not confidential.', 'Asks how it is safe to contact you.', 'Gives a reference and what to expect.', 'Never leaves details in a lock-screen preview.'], 'warm'),
     ] },
-    { path: 'respond', label: 'Respond', title: 'Clear ownership, verified words', summary: 'Triage, messages, cases and evidence.', kicker: 'Respond', pose: 'thinking', bands: [
+    { path: 'respond', label: 'Respond', title: 'Clear ownership, verified words', summary: 'Triage, messages, cases and evidence.', pose: 'thinking', bands: [
       steps('flow', 'From report to closure', 'Every step is on the timeline.', [['Triage', 'Category, severity, property and owner.'], ['Coordinate', 'Assign, escalate or hold, with a reason.'], ['Communicate', 'Approved messages with facts, instructions, unknowns and next update.'], ['Remedy', 'Least-privilege tasks, independently verified.'], ['Close', 'A reason, a disposition and any required review.']]),
       tiles('cases', 'Records that hold up', 'Proposed.', [v('Restricted notes', 'Observation kept apart from opinion.'), v('Evidence history', 'Who added it, when and who opened it.'), v('Redacted partner summaries', 'Coordination without over-disclosure.'), v('Retention and legal hold', 'Applied by policy.')], 'warm'),
     ] },
-    { path: 'prevent', label: 'Prevent and learn', title: 'The point is fewer repeats', summary: 'Trends, after-action reviews and readiness measures.', kicker: 'Prevent and learn', pose: 'idea', bands: [
+    { path: 'prevent', label: 'Prevent and learn', title: 'The point is fewer repeats', summary: 'Trends, after-action reviews and readiness measures.', pose: 'idea', bands: [
       tiles('learn', 'Learning', 'Proposed.', [v('Recurring hazards', 'Seen as privacy-controlled aggregates with coverage and confidence stated.'), v('After-action reviews', 'Lessons with owners and dates.'), v('Readiness measures', 'Small groups suppressed.'), later('Scenario training', 'Simulated drills.')]),
       list('measure', 'How we would know it works', 'Speed and follow-through, without more exposure.', ['Report to acknowledgement and acknowledgement to triage.', 'Plan review currency and drill completion.', 'Corrective action closure and repeat hazard rate.', 'Reporter confidence, without any rise in privacy exposure.'], 'warm'),
     ] },

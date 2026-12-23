@@ -24,7 +24,7 @@ export function NextPlanPage({ id, page, statusPath }: { id: NextProduct; page: 
   const n = buildCounts(plan)
   return (
     <>
-      <Hero page={page} pose="idea" kicker="What's Next" logo={HERO_LOGOS.next}>
+      <Hero page={page} pose="idea" logo={HERO_LOGOS.next}>
         <p className="mk-hero__body">{plan.summary}</p>
       </Hero>
       {isVisionApp(id) && <VisionLadder here="next" links={{ today: PRODUCTS[id].aboutPath, vision: PRODUCTS[id].aboutPath + '/' + VISION_PATH }} />}

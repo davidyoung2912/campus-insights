@@ -26,7 +26,7 @@ export function Overview({ id, page }: { id: AppId; page: SitePage }) {
   const o = OVERVIEWS[id]
   return (
     <>
-      <Hero page={page} pose="wave" kicker={product.name} logo={HERO_LOGOS[id]}>
+      <Hero page={page} pose="wave" logo={HERO_LOGOS[id]}>
         <p className="mk-hero__body">{o.intro} {product.slogan}</p>
         <div className="row">
           <LinkButton icon={LogIn} to={product.signInPath} className="mk-hero__btn">{id === 'leasing' ? 'Open the preview' : 'Try the preview'}</LinkButton>
@@ -63,7 +63,7 @@ export function Architecture({ id, page }: { id: AppId; page: SitePage }) {
   const product = PRODUCTS[id]
   return (
     <>
-      <Hero page={page} pose="checklist" kicker="Architecture" />
+      <Hero page={page} pose="checklist" />
       <Band id="platform" title="One platform, many apps" lead={isExtension(id) ? `${product.name} is proposed. Today it shares only the design system and the app frame; the three parts below are how it would be built.` : `${product.name} shares its API, database and design system with the other Campus apps, and keeps its own address, install and audience.`}>
         <ul className="mk-grid">
           <li className="mk-tile"><h3>One API</h3><p>A C# REST API under /api/v1. Every read and write goes through it, and each route checks the permission and the scope of the person asking.</p></li>
@@ -82,7 +82,7 @@ export function Architecture({ id, page }: { id: AppId; page: SitePage }) {
 export function Trust({ id, page }: { id: AppId; page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="thumbs-up" kicker="Trust" />
+      <Hero page={page} pose="thumbs-up" />
       <Band id="rely" title={isExtension(id) ? 'What you should be able to rely on' : 'What you can rely on'}><Checklist items={TECHNICAL[id].trust} /></Band>
       <Band id="gaps" tone="warm" title="Honest gaps" lead="A gap is stated, not hidden."><p>{standalone}</p></Band>
     </>
@@ -92,7 +92,7 @@ export function Trust({ id, page }: { id: AppId; page: SitePage }) {
 export function Security({ id, page }: { id: AppId; page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="checklist" kicker="Security" />
+      <Hero page={page} pose="checklist" />
       <Band id="server" title="The server decides"><p>{TECHNICAL[id].audienceNote} Hiding a button is never the control: every request is checked again on the server.</p>{isExtension(id) && <p><strong>Not built yet.</strong> Choosing a persona only changes what is drawn on this device. It is not a security control, and the pages hold no data to protect.</p>}</Band>
       <Band id="limits" tone="warm" title="What it will not do"><Checklist items={OVERVIEWS[id].limits} /></Band>
       <Band id="session" title="Sessions and secrets"><p>{isExtension(id) ? 'When accounts arrive: ' : ''}Sign-in uses a short-lived access token held only in memory and a refresh cookie the browser cannot read. Keys and connection strings are never in the source.</p></Band>
@@ -105,7 +105,7 @@ export function Status({ id, page }: { id: AppId; page: SitePage }) {
   const of = (s: Item['status']) => items.filter((i) => i.status === s)
   return (
     <>
-      <Hero page={page} pose="checklist" kicker="Status" />
+      <Hero page={page} pose="checklist" />
       {of('Working').length > 0
         ? <Band id="working" title="What works today"><Items items={of('Working')} /></Band>
         : <Band id="working" title="What works today"><p>Nothing yet. The personas, the sign-in, the introductions and the page layout can be walked through; no page does anything.</p></Band>}

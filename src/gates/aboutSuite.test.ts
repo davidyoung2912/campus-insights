@@ -7,6 +7,9 @@ import { JOURNEYS, JOURNEYS_NOTE } from '../features/about/suite/domain/journeys
 import { AUTOMATE, BENCH, LIVE_FORMS, LOOK_DEEPER, PLAN_AND_DECIDE, REVIEW_AREAS } from '../features/about/suite/domain/work'
 import { SITE_PAGES } from '../features/about/domain/content'
 import { SUITE_APPS, SUITE_FUTURE, SUITE_NEXT, SUITE_NAME, SUITE_PAGES, SUITE_SITE, SUITE_STORY } from '../features/about/suite/domain/content'
+import { stillAhead } from '../features/about/suite/domain/stillAhead'
+import { NEXT_PLANS } from '../features/about/constituent/domain/next'
+import { CONCEPTS } from '../features/about/domain/next'
 import { LAUNCHER_CARDS } from '../features/launcher/domain/launcher'
 import { LIVING_SITE_PAGES } from '../features/about/living/domain/content'
 import { constituentPages } from '../features/about/constituent/domain/content'
@@ -18,9 +21,17 @@ describe('the Campus One About site', () => {
     expect(SUITE_APPS.map((a) => a.id)).toEqual(LAUNCHER_CARDS.map((c) => c.id))
     expect([...CHOOSE_ORDER].sort()).toEqual([...PRODUCT_IDS].sort())
   })
-  it('has Overview, Intelligence, DataScope, Collaboration, two middle pages, What’s Next and the North Star, then the other Campus Insights technical pages unchanged', () => {
+  it('shows under Still ahead every unbuilt item of each app’s What’s Next, and no built one', () => {
+    for (const { id } of SUITE_APPS) {
+      const listed = stillAhead(id).flatMap((g) => g.items)
+      const plan = id === 'insights' ? CONCEPTS.flatMap((c) => c.capabilities) : NEXT_PLANS[id].horizons.flatMap((h) => h.items)
+      expect(listed.length, id).toBeGreaterThan(0)
+      expect(listed, id).toEqual(plan.filter((i) => i.status !== 'Built').map((i) => `${i.title} (${i.status})`))
+    }
+  })
+  it('has Overview, Intelligence, DataScope, Collaboration, two middle pages, The Apps, One Platform, Ecosystem, What’s Next and the North Star, then the other Campus Insights technical pages unchanged', () => {
     const own = SUITE_PAGES.filter((p) => !p.group)
-    expect(own.map((p) => p.label)).toEqual(['Overview', 'Intelligence', 'DataScope', 'Collaboration', 'Reviews', 'Events', 'The Apps', 'One Platform', "What's Next", 'North Star'])
+    expect(own.map((p) => p.label)).toEqual(['Overview', 'Intelligence', 'DataScope', 'Collaboration', 'Reviews', 'Events', 'The Apps', 'One Platform', 'Ecosystem', "What's Next", 'North Star'])
     const tech = SUITE_PAGES.filter((p) => p.group === 'technical')
     expect(tech.map((p) => p.path)).toEqual(SITE_PAGES.filter((p) => p.group === 'technical').map((p) => p.path))
     for (const p of [...own, ...tech]) expect(p.href).toBeUndefined() // drawn inside the Campus One frame at /one/<path>, so /about is untouched

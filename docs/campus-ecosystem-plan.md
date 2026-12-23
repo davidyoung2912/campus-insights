@@ -110,7 +110,7 @@ Two things to confirm, because the words and the proposal pull slightly apart (d
 ### What was built in CE3
 
 - First-visit introduction at `/<app>/welcome` for a chosen profile (`ConstituentWelcome`, `ConstituentIntroGate`, seen flags per app and profile in `shared/welcome/constituentIntro.ts`, device storage, cleared by Reset Demonstration). Leasing's default visitor is never interrupted.
-- About "Ecosystem" page at `/about/ecosystem` (between Roles and What's Next): `domain/ecosystem.ts`, `ui/EcosystemPages.tsx`, `ecosystem.test.ts`. Each app carries a Build label (the four are Partly built: placeholder pages only).
+- About "Ecosystem" page at `/one/ecosystem` (moved from `/about/ecosystem` to Campus One, after One Platform): `domain/ecosystem.ts`, `ui/EcosystemPages.tsx`, `ecosystem.test.ts`. Each app carries a Build label (the four are Partly built: placeholder pages only).
 - Art swap check: the ecosystem gate now requires a product's `placeholderArt` flag to be true exactly while it uses Campus Living's marks, so replacing art without clearing the flag (or the reverse) fails the test. To swap: edit the product's entry in `productLogos.ts`, its `public/<id>.webmanifest` icons, then clear `placeholderArt` in `product.ts`.
 - Install check: the gate already verifies each manifest's name, scope, id, start URL and icon files.
 - `docs/ecosystem-coverage.md`: every proposal capability against its phase, and the Appendix C list per app (none ticked yet).

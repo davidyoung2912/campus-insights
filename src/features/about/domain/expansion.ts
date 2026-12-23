@@ -33,7 +33,6 @@ export interface Topic {
   label: string
   title: string
   summary: string
-  kicker: string
   intro: string
   glance: readonly Point[]
   areas: readonly Area[]
@@ -50,7 +49,7 @@ function review(code: string, rest: { who: string; scene: string; more: readonly
 }
 
 const WORK: Topic = {
-  path: 'work-middle', label: 'Leasing Work', title: 'The work in the middle of the business', kicker: 'From first inquiry to the keys',
+  path: 'work-middle', label: 'Leasing Work', title: 'The work in the middle of the business',
   summary: 'Seven places where leasing work is done, not only counted: leads, renewals, screening, changes, rooms, move days and summer.',
   intro: 'A dashboard can say a term is behind. These pages are where someone follows up the lead, makes the renewal offer, finds the bed and runs the arrival day.',
   glance: [
@@ -71,7 +70,7 @@ const WORK: Topic = {
 }
 
 const MONEY: Topic = {
-  path: 'money', label: 'Money', title: 'Money and protection', kicker: 'Earned, billed, held and at risk',
+  path: 'money', label: 'Money', title: 'Money and protection',
   summary: 'One ranked list of findings with money on them, then the pages that collect it: billing, deposits, payments, add-ons and fees.',
   intro: 'Revenue can be earned and never billed. A deposit can be held past its deadline. A fee can be missing from a listing. These pages find them, one line at a time, and keep the approval with a second person.',
   glance: [
@@ -91,7 +90,7 @@ const MONEY: Topic = {
 }
 
 const COSTS: Topic = {
-  path: 'costs', label: 'Costs & Compliance', title: 'Costs, capital and compliance', kicker: 'The large bills and the dates that cannot slip',
+  path: 'costs', label: 'Costs & Compliance', title: 'Costs, capital and compliance',
   summary: 'Property tax, cash, deals, management agreements, energy, licences, emergencies, controls, supplies and new-building openings.',
   intro: 'Insurance and tax stay heavy, rules change and a new building has to open on its date. These pages keep each date, amount and piece of evidence where the person who answers for it can act.',
   glance: [
@@ -115,7 +114,7 @@ const COSTS: Topic = {
 }
 
 const RESIDENTS: Topic = {
-  path: 'residents', label: 'Residents & Buildings', title: 'Residents, buildings and how the company works', kicker: 'The resident’s year, and head office beside the sites',
+  path: 'residents', label: 'Residents & Buildings', title: 'Residents, buildings and how the company works',
   summary: 'Requests, condition, programmes, reputation, conduct, accommodations, networks, doors, shared services and the campus calendar.',
   intro: 'These pages sit between the resident, the building and head office. Restricted subjects stay restricted: counts above one property, no names in conduct and no suggestions on accommodations.',
   glance: [
@@ -141,7 +140,7 @@ const RESIDENTS: Topic = {
 const area = (a: Area): Area => a
 
 const RECORDS: Topic = {
-  path: 'records', label: 'Records & Why', title: 'One record, the whole story', kicker: 'Record pages, why NOI moved and benchmarks',
+  path: 'records', label: 'Records & Why', title: 'One record, the whole story',
   summary: 'A page for a building, unit, lease or vendor, a tree that shows where NOI moved, and benchmarks across every property.',
   intro: 'Start from a figure or a name and follow it: what is held about one record, what is open on it, and where a budget difference sits.',
   glance: [
@@ -166,7 +165,7 @@ const RECORDS: Topic = {
 }
 
 const PLANNERS: Topic = {
-  path: 'planners', label: 'Planners & Field', title: 'Planners that propose, checks on the ground', kicker: 'A person edits and accepts',
+  path: 'planners', label: 'Planners & Field', title: 'Planners that propose, checks on the ground',
   summary: 'Six planners draft a schedule or a choice, field mode records condition on a phone, and every exception suggests a plan.',
   intro: 'A planner is not an autopilot. It states its goal and limits, lists what it could not satisfy, lets you untick lines and saves only what you accept.',
   glance: [
@@ -191,7 +190,7 @@ const PLANNERS: Topic = {
 }
 
 const WORTH: Topic = {
-  path: 'worth', label: 'Time & Worth', title: 'Where time goes, and what it was worth', kicker: 'Process and value, honestly',
+  path: 'worth', label: 'Time & Worth', title: 'Where time goes, and what it was worth',
   summary: 'Days by step and team, where work waits and comes back, and a record of what each finding came to in measured, estimated or not known.',
   intro: 'Two questions a reporting tool rarely answers: where does our time go, and did finding these things matter?',
   glance: [
@@ -213,7 +212,7 @@ const WORTH: Topic = {
 }
 
 const REHEARSE: Topic = {
-  path: 'rehearse', label: 'Rehearse & Predict', title: 'Rehearse, decide, predict and automate', kicker: 'Try it before it counts',
+  path: 'rehearse', label: 'Rehearse & Predict', title: 'Rehearse, decide, predict and automate',
   summary: 'A simulated season that answers your choices, a decision lab, predictions that show their record and automations that only draft.',
   intro: 'The demonstration world can now answer you. Play weeks of a season, put figures on a decision, read predictions with their track record and let a rule draft the next step.',
   glance: [

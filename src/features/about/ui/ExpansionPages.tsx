@@ -69,7 +69,7 @@ export function TopicCards({ except }: { except?: string }) {
 function TopicView({ topic, page }: { topic: Topic; page: SitePage }) {
   return (
     <SampleWorkspace>
-      <Hero page={page} pose={TOPIC_POSES[topic.path] ?? 'presenting'} kicker={topic.kicker}>
+      <Hero page={page} pose={TOPIC_POSES[topic.path] ?? 'presenting'}>
         <p className="mk-hero__body">{topic.intro}</p>
       </Hero>
       <Band id="glance" title="At a glance" lead="Jump to any part."><PointGrid points={topic.glance} />
@@ -94,7 +94,7 @@ export function TopicPage({ page }: { page: SitePage }) {
 export function Walkthroughs({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="searching" kicker="Walkthroughs">
+      <Hero page={page} pose="searching">
         <p className="mk-hero__body">Each story crosses several of the new pages. Sign in as the account named at each step and follow along. The portfolio and every figure are made up.</p>
       </Hero>
       <Band id="pick" title="Pick a story">

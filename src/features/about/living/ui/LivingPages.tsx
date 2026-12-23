@@ -43,7 +43,7 @@ function Items({ items }: { items: readonly Item[] }) {
 export function Overview({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="wave" kicker={living.name} art={<Badge2 src={HERO_LOGOS.livingOverview} />}>
+      <Hero page={page} pose="wave" art={<Badge2 src={HERO_LOGOS.livingOverview} />}>
         <p className="mk-hero__body">Campus Living is the resident side of this demonstration: one place to see what is due, what is waiting and what to do next, following where you are in your lease. {living.slogan}</p>
         <div className="row">
           <LinkButton icon={Compass} to="/living/about/try" className="mk-hero__btn">Meet the residents</LinkButton>
@@ -78,7 +78,7 @@ const statusOf = (route: string): Availability => (route === '/living/updates' |
 export function Journey({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="wave" kicker="Your journey" art={<Badge2 src={HERO_LOGOS.livingJourney} />} />
+      <Hero page={page} pose="wave" art={<Badge2 src={HERO_LOGOS.livingJourney} />} />
       <Band id="phases" title="Six phases" lead={`The server decides which phase you are in and so which tabs you see. ${PHASE_ITEMS}`}>
         <Tabs
           label="Lease phases"
@@ -107,7 +107,7 @@ export function Journey({ page }: { page: SitePage }) {
 export function Fix({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Fix it fast" art={<Badge2 src={HERO_LOGOS.livingFix} />} />
+      <Hero page={page} pose="idea" art={<Badge2 src={HERO_LOGOS.livingFix} />} />
       <Band id="fix" title="Three steps" lead="These work in the demonstration, on synthetic data. A demonstration button stands in for the property team."><Items items={FIX_STEPS} /></Band>
     </>
   )
@@ -116,7 +116,7 @@ export function Fix({ page }: { page: SitePage }) {
 export function Loop({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Always in the loop" art={<Badge2 src={HERO_LOGOS.livingLoop} />} />
+      <Hero page={page} pose="idea" art={<Badge2 src={HERO_LOGOS.livingLoop} />} />
       <Band id="kinds" title="Five kinds of update" lead="All of this works today in the Updates inbox. The ones that need you come first.">
         <SiteTable caption="The five kinds of update" head={['Kind', 'What it is']} rows={TOUCHPOINT_KINDS.map((k) => [k.kind, k.text])} />
       </Band>
@@ -134,7 +134,7 @@ export function Loop({ page }: { page: SitePage }) {
 export function Ask({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Ask the office" />
+      <Hero page={page} pose="idea" />
       <Band id="steps" title="Four steps" lead="It works today on the Me page, on fictional data.">
         <ol className="mk-grid">{ASK_STEPS.map((s, n) => <li key={s.title} className="mk-tile"><p className="mk-tag">Step {n + 1}</p><h3>{s.title}</h3><p>{s.text}</p></li>)}</ol>
       </Band>
@@ -156,7 +156,7 @@ export function Ask({ page }: { page: SitePage }) {
 export function Access({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="thumbs-up" kicker="Access and lockouts" />
+      <Hero page={page} pose="thumbs-up" />
       <Band id="asks" title="What you can ask or report" lead="From Ask the office on Me. Each says whether it works or is still planned."><Items items={ACCESS_ASKS} /></Band>
       <Band id="privacy" tone="warm" title="Handled with care" lead="These are the records where care matters most."><Checklist items={ACCESS_PRIVACY} /></Band>
       <Band id="faq" title="Questions"><FaqList items={ACCESS_FAQ} /></Band>
@@ -167,7 +167,7 @@ export function Access({ page }: { page: SitePage }) {
 export function Community({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Community" art={<Badge2 src={HERO_LOGOS.livingCommunity} />} />
+      <Hero page={page} pose="idea" art={<Badge2 src={HERO_LOGOS.livingCommunity} />} />
       <Band id="community" title="What you can do" lead="Each part says whether it works or is still planned."><Items items={COMMUNITY_ITEMS} /></Band>
     </>
   )
@@ -176,7 +176,7 @@ export function Community({ page }: { page: SitePage }) {
 export function Renew({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="thinking" kicker="Renew and move out" art={<Badge2 src={HERO_LOGOS.livingRenew} />} />
+      <Hero page={page} pose="thinking" art={<Badge2 src={HERO_LOGOS.livingRenew} />} />
       <Band id="renew" title="Two decisions, made calmly" lead="Renewal and move-out are each a phase of their own. Both work in the demonstration, on fictional data."><Items items={RENEW_ITEMS} /></Band>
     </>
   )
@@ -185,7 +185,7 @@ export function Renew({ page }: { page: SitePage }) {
 export function Guarantors({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Parents and guarantors" art={<Badge2 src={HERO_LOGOS.livingGuarantors} />} />
+      <Hero page={page} pose="idea" art={<Badge2 src={HERO_LOGOS.livingGuarantors} />} />
       <Band id="guarantors" title="A plan, not a feature" lead="There is no guarantor account today. This is what is planned, and the rule behind it: a guarantor sees what the guarantee needs and nothing more."><Items items={GUARANTOR_ITEMS} /></Band>
     </>
   )
@@ -199,7 +199,7 @@ export function Try({ page }: { page: SitePage }) {
   const session = useSession()
   return (
     <>
-      <Hero page={page} pose="wave" kicker="Try it" art={<Badge2 src={HERO_LOGOS.livingTry} />} />
+      <Hero page={page} pose="wave" art={<Badge2 src={HERO_LOGOS.livingTry} />} />
       <Band id="residents" title="Six fictional residents" lead="Each is at a different point of the lease, so each sees different tabs. Choosing one takes you to the sign-in page with that resident marked; you still press the button.">
         {session && <p className="muted">You are signed in. Sign out first to try another resident.</p>}
         <ul className="mk-grid">
@@ -232,7 +232,7 @@ export function Try({ page }: { page: SitePage }) {
 export function Architecture({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="checklist" kicker="Architecture" />
+      <Hero page={page} pose="checklist" />
       <Band id="platform" title="One platform, eleven apps" lead={`${living.name} shares its API, database and design system with the other Campus apps, and keeps its own address, install and audience.`}>
         <ul className="mk-grid">
           <li className="mk-tile"><h3>One API</h3><p>A C# REST API under /api/v1. Every read and write goes through it, and each route checks the permission and the scope of the person asking.</p></li>
@@ -251,7 +251,7 @@ export function Architecture({ page }: { page: SitePage }) {
 export function Trust({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="thumbs-up" kicker="Trust" />
+      <Hero page={page} pose="thumbs-up" />
       <Band id="rely" title="What you can rely on">
         <Checklist items={[
           'A page that is not built is marked Preview or Planned and says so when opened.',
@@ -268,7 +268,7 @@ export function Trust({ page }: { page: SitePage }) {
 export function Privacy({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="thumbs-up" kicker="Privacy" art={<Badge2 src={HERO_LOGOS.livingPrivacy} />} />
+      <Hero page={page} pose="thumbs-up" art={<Badge2 src={HERO_LOGOS.livingPrivacy} />} />
       <Band id="privacy" title="What is kept, and who sees it" lead="Each of these is how the demonstration works today, except where it says planned.">
         <ul className="mk-grid">{PRIVACY_POINTS.map((p) => <li key={p.title} className="mk-tile"><h3>{p.title}</h3><p>{p.text}</p></li>)}</ul>
       </Band>
@@ -280,7 +280,7 @@ export function Status({ page }: { page: SitePage }) {
   const c = CATALOGUE_COUNTS
   return (
     <>
-      <Hero page={page} pose="checklist" kicker="Status" art={<Badge2 src={HERO_LOGOS.livingStatus} />} />
+      <Hero page={page} pose="checklist" art={<Badge2 src={HERO_LOGOS.livingStatus} />} />
       <Band id="counts" title="The map" lead={`The navigation has ${c.phases} phases, ${c.tabs} tabs and ${c.pages} pages. ${c.live} of those pages work, ${c.previews} are previews and ${c.pages - c.live - c.previews} are planned.`}>
         <p className="muted">Pages that are planned are in the app's navigation so the whole shape is visible, and each says so when opened.</p>
       </Band>

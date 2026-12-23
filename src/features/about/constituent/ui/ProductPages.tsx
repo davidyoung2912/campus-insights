@@ -38,7 +38,7 @@ export function ProductPage({ id, page }: { id: AppId; page: SitePage }) {
   if (!data) return null
   return (
     <>
-      <Hero page={page} pose={data.pose} kicker={data.kicker} logo={PRODUCT_LOGOS[id][data.path]} />
+      <Hero page={page} pose={data.pose} logo={PRODUCT_LOGOS[id][data.path]} />
       {data.bands.map((b) => <BandView key={b.id} b={b} />)}
       <Band id="more" title="Keep reading">
         <p>See <Link to={`${PRODUCTS[id].aboutPath}/status`}>Status</Link> for everything that works and everything that does not, and <Link to={`${PRODUCTS[id].aboutPath}/next`}>What's Next</Link> for what comes after.</p>
@@ -54,7 +54,7 @@ export function Try({ id, page }: { id: AppId; page: SitePage }) {
   const people = TRY_PEOPLE[id]
   return (
     <>
-      <Hero page={page} pose="wave" kicker="Try it" logo={HERO_LOGOS.demo} />
+      <Hero page={page} pose="wave" logo={HERO_LOGOS.demo} />
       <Band id="people" title={`Meet ${people.length === 1 ? 'the demonstration person' : 'the demonstration people'}`} lead="Each is fictional and sees something different. The sign-in page signs in with one tap, so nothing is entered by hand.">
         {session && <p className="muted">You are signed in. Sign out first to try another person.</p>}
         <ul className="mk-grid">

@@ -90,7 +90,7 @@ export function Entrata({ page }: { page: SitePage }) {
   )
   return (
     <>
-      <Hero page={page} pose="thumbs-up" kicker="Entrata" logo={HERO_LOGOS.entrata}><SignIn /></Hero>
+      <Hero page={page} pose="thumbs-up" logo={HERO_LOGOS.entrata}><SignIn /></Hero>
       <SubPages label="Entrata sections" overview={<Overview />} details={details} next={next} />
     </>
   )

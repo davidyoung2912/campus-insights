@@ -27,7 +27,6 @@ export interface ProductPageData {
   label: string
   title: string
   summary: string
-  kicker: string
   pose: ProductPose
   bands: readonly Band[]
 }
@@ -39,7 +38,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
   ...EXTENDED_PRODUCT_PAGES,
   family: [
     {
-      path: 'relationships', label: 'Your relationship', title: 'You see what your relationship covers', summary: 'A guarantor, an authorized payer and an emergency contact each get a different, smaller view.', kicker: 'Your relationship', pose: 'wave',
+      path: 'relationships', label: 'Your relationship', title: 'You see what your relationship covers', summary: 'A guarantor, an authorized payer and an emergency contact each get a different, smaller view.', pose: 'wave',
       bands: [
         { id: 'three', title: 'Three relationships', lead: 'Each is a person with a reason to be involved. What the app shows follows the reason, and the server decides it.',
           table: { caption: 'What each relationship reaches', head: ['Relationship', 'Reaches', 'Never reaches'], rows: [
@@ -64,7 +63,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'tasks', label: 'Tasks and documents', title: 'What is asked of you, by when', summary: 'A task centre for a guarantor: what to sign, what proof to send and where each one stands.', kicker: 'Tasks and documents', pose: 'checklist',
+      path: 'tasks', label: 'Tasks and documents', title: 'What is asked of you, by when', summary: 'A task centre for a guarantor: what to sign, what proof to send and where each one stands.', pose: 'checklist',
       bands: [
         { id: 'works', title: 'What works today', lead: 'Documents are a status and a reference code. No document content is kept in the demonstration.',
           items: [
@@ -88,7 +87,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'money', label: 'Charges and paying', title: 'Only the charges that are yours', summary: 'See what your relationship covers and pay through a hosted page that never asks for a card or bank detail here.', kicker: 'Charges and paying', pose: 'thumbs-up',
+      path: 'money', label: 'Charges and paying', title: 'Only the charges that are yours', summary: 'See what your relationship covers and pay through a hosted page that never asks for a card or bank detail here.', pose: 'thumbs-up',
       bands: [
         { id: 'works', title: 'What works today',
           items: [
@@ -108,7 +107,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'movein', label: 'Move-in and notices', title: 'Arrival day, and what the building needs you to know', summary: 'A move-in checklist, arrival details and property notices, with emergencies kept apart from everything else.', kicker: 'Move-in and notices', pose: 'idea',
+      path: 'movein', label: 'Move-in and notices', title: 'Arrival day, and what the building needs you to know', summary: 'A move-in checklist, arrival details and property notices, with emergencies kept apart from everything else.', pose: 'idea',
       bands: [
         { id: 'works', title: 'What works today',
           items: [
@@ -130,7 +129,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
 
   crew: [
     {
-      path: 'queue', label: 'The work queue', title: 'Work offered, accepted and assigned', summary: 'Offers that expire, a plain answer and a fixed-topic question, all inside the company\'s own view.', kicker: 'The work queue', pose: 'checklist',
+      path: 'queue', label: 'The work queue', title: 'Work offered, accepted and assigned', summary: 'Offers that expire, a plain answer and a fixed-topic question, all inside the company\'s own view.', pose: 'checklist',
       bands: [
         { id: 'works', title: 'What works today',
           items: [
@@ -152,7 +151,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'field', label: 'In the field', title: 'The visit, from arrival to hand-over', summary: 'Arrive, tick the checklist, record materials and labour, add sample evidence and complete.', kicker: 'In the field', pose: 'thumbs-up',
+      path: 'field', label: 'In the field', title: 'The visit, from arrival to hand-over', summary: 'Arrive, tick the checklist, record materials and labour, add sample evidence and complete.', pose: 'thumbs-up',
       bands: [
         { id: 'steps', title: 'One visit', steps: [
           { title: 'Arrive', text: 'Record arrival. Only the assigned person can, only on an accepted job.' },
@@ -175,7 +174,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'unit', label: 'Unit records and checks', title: 'Say what you found in the unit', summary: 'Record a treatment, a replacement, a used part or a door repair, and run a pest, water or unit check, without a single photo or name.', kicker: 'Unit records and checks', pose: 'thumbs-up',
+      path: 'unit', label: 'Unit records and checks', title: 'Say what you found in the unit', summary: 'Record a treatment, a replacement, a used part or a door repair, and run a pest, water or unit check, without a single photo or name.', pose: 'thumbs-up',
       bands: [
         { id: 'record', title: 'Record on unit', lead: 'On an accepted job that names a unit, the work queue has a Record on unit button. Add a note of up to 200 characters, leaving out names, emails and phone numbers.',
           table: { caption: 'What you can record and where the office sees it', head: ['What happened', 'Where the office sees it'], rows: [
@@ -203,7 +202,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'review', label: 'Review and turn crews', title: 'The property checks the work', summary: 'Accept, send back or reject with a reason, and plan turn crews by floor and phase.', kicker: 'Review and turn crews', pose: 'checklist',
+      path: 'review', label: 'Review and turn crews', title: 'The property checks the work', summary: 'Accept, send back or reject with a reason, and plan turn crews by floor and phase.', pose: 'checklist',
       bands: [
         { id: 'review', title: 'Review', lead: 'These are the property team\'s screens, shown here so a vendor knows what to expect.',
           items: [
@@ -224,7 +223,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'scorecards', label: 'Scorecards', title: 'The company\'s own work, measured', summary: 'Seven measures of a company\'s work, shown to the company and to the property, with no worker named.', kicker: 'Scorecards', pose: 'idea',
+      path: 'scorecards', label: 'Scorecards', title: 'The company\'s own work, measured', summary: 'Seven measures of a company\'s work, shown to the company and to the property, with no worker named.', pose: 'idea',
       bands: [
         { id: 'measures', title: 'What is measured', lead: 'Seven measures, each a ratio of sums over the last 90 days, so a small job never counts as much as a big one. A measure with nothing behind it says so and is never zero.',
           items: [
@@ -248,7 +247,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
 
   leasing: [
     {
-      path: 'browse', label: 'Browse and compare', title: 'What is open, and how sure we are', summary: 'Public pages for each property with rate-card rent and open beds, each with the date it was checked.', kicker: 'Browse and compare', pose: 'idea',
+      path: 'browse', label: 'Browse and compare', title: 'What is open, and how sure we are', summary: 'Public pages for each property with rate-card rent and open beds, each with the date it was checked.', pose: 'idea',
       bands: [
         { id: 'works', title: 'What works today', lead: 'Open to anyone, with no account.',
           items: [
@@ -270,7 +269,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'tours', label: 'Tours', title: 'See it with a person', summary: 'Book a staffed tour at a time that is free, then find, move or cancel it with your reference.', kicker: 'Tours', pose: 'wave',
+      path: 'tours', label: 'Tours', title: 'See it with a person', summary: 'Book a staffed tour at a time that is free, then find, move or cancel it with your reference.', pose: 'wave',
       bands: [
         { id: 'steps', title: 'Booking', steps: [
           { title: 'Choose a time', text: 'Times for the next two weeks, starting tomorrow, from the property\'s weekly windows less the tours already booked.' },
@@ -287,7 +286,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'ask', label: 'Questions and a person', title: 'Answers you can trust, and a person when you want one', summary: 'Approved answers to common questions, and a hand-off to a human who follows up.', kicker: 'Questions and a person', pose: 'thinking',
+      path: 'ask', label: 'Questions and a person', title: 'Answers you can trust, and a person when you want one', summary: 'Approved answers to common questions, and a hand-off to a human who follows up.', pose: 'thinking',
       bands: [
         { id: 'answers', title: 'Approved answers', lead: 'Fourteen fixed answers under one wording version. None may use a promising word, so no answer can promise a price, discount or lease term.',
           items: [w('Ask', 'Choose or search the approved answers about floor plans, amenities, policies and tours.')] },
@@ -302,7 +301,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'apply', label: 'Save and apply', title: 'From looking to a lease, without losing your place', summary: 'Verify, save up to five places and hand off to the application, which is simulated.', kicker: 'Save and apply', pose: 'checklist',
+      path: 'apply', label: 'Save and apply', title: 'From looking to a lease, without losing your place', summary: 'Verify, save up to five places and hand off to the application, which is simulated.', pose: 'checklist',
       bands: [
         { id: 'steps', title: 'The path', steps: [
           { title: 'Verify', text: 'Confirm an email or phone with a code. In the demonstration the code is shown on screen and only a hash is kept.' },
@@ -319,7 +318,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'group', label: 'Group and summer stays', title: 'Need several beds? Ask once', summary: 'A short enquiry for a summer, intern or group stay, from an organisation that needs more than one bed.', kicker: 'Group and summer stays', pose: 'wave',
+      path: 'group', label: 'Group and summer stays', title: 'Need several beds? Ask once', summary: 'A short enquiry for a summer, intern or group stay, from an organisation that needs more than one bed.', pose: 'wave',
       bands: [
         { id: 'steps', title: 'How to ask', lead: 'It works for a verified prospect or an applicant, on the Me page.', steps: [
           { title: 'Verify first', text: 'Sign in as a verified prospect or an applicant and open Me.' },
@@ -339,7 +338,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'team', label: 'For the leasing team', title: 'Why leads are lost, and openings that run late', summary: 'Two additions for staff: record why a lead did not go ahead, and see signed beds in units that will not be ready in time.', kicker: 'For the leasing team', pose: 'thinking',
+      path: 'team', label: 'For the leasing team', title: 'Why leads are lost, and openings that run late', summary: 'Two additions for staff: record why a lead did not go ahead, and see signed beds in units that will not be ready in time.', pose: 'thinking',
       bands: [
         { id: 'lost', title: 'Lost reasons', lead: 'For a leasing consultant: on the Follow up tab, the next step page of a lead has a Did not go ahead? card.',
           table: { caption: 'The six reasons', head: ['Reason', 'Use it when'], rows: [
@@ -364,7 +363,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
 
   connect: [
     {
-      path: 'agreements', label: 'Agreements and access', title: 'What an agreement lets you see', summary: 'Access follows the agreement: which properties, which features and which people.', kicker: 'Agreements and access', pose: 'wave',
+      path: 'agreements', label: 'Agreements and access', title: 'What an agreement lets you see', summary: 'Access follows the agreement: which properties, which features and which people.', pose: 'wave',
       bands: [
         { id: 'works', title: 'What works today',
           items: [
@@ -382,7 +381,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'measures', label: 'Scorecard and reports', title: 'Measures both sides agreed', summary: 'Four agreed bed-count measures with their definitions, and reporting packages approved before you see them.', kicker: 'Scorecard and reports', pose: 'idea',
+      path: 'measures', label: 'Scorecard and reports', title: 'Measures both sides agreed', summary: 'Four agreed bed-count measures with their definitions, and reporting packages approved before you see them.', pose: 'idea',
       bands: [
         { id: 'works', title: 'What works today',
           items: [
@@ -398,7 +397,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'obligations', label: 'Obligations and evidence', title: 'A commitment is complete only with its proof', summary: 'What each side owes, by when, and the evidence that closes it.', kicker: 'Obligations and evidence', pose: 'checklist',
+      path: 'obligations', label: 'Obligations and evidence', title: 'A commitment is complete only with its proof', summary: 'What each side owes, by when, and the evidence that closes it.', pose: 'checklist',
       bands: [
         { id: 'works', title: 'What works today',
           items: [
@@ -414,7 +413,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
       ],
     },
     {
-      path: 'room', label: 'Evidence room and notices', title: 'A shared place for what was agreed', summary: 'Approved packages and accepted evidence, short plain comments, resource links and relayed notices.', kicker: 'Evidence room and notices', pose: 'thumbs-up',
+      path: 'room', label: 'Evidence room and notices', title: 'A shared place for what was agreed', summary: 'Approved packages and accepted evidence, short plain comments, resource links and relayed notices.', pose: 'thumbs-up',
       bands: [
         { id: 'room', title: 'Evidence room',
           items: [

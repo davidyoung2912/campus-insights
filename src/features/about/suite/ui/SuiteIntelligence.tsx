@@ -82,7 +82,7 @@ function Apps() {
 export function SuiteIntelligence({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Campus One · Intelligence" logo={HERO_LOGOS.intelligence} />
+      <Hero page={page} pose="idea" logo={HERO_LOGOS.intelligence} />
       <Tabs page label="Intelligence sections" tabs={[
         { label: 'Why', icon: Compass, content: <Why /> },
         { label: 'Principles', icon: ShieldCheck, content: <Principles /> },

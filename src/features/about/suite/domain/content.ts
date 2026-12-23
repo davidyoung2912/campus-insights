@@ -39,6 +39,7 @@ export const SUITE_PAGES: readonly SitePage[] = [
   { path: 'together', label: 'Events', title: 'One event, many apps', summary: 'Follow an arrival, a fee, a treatment, a building opening and more as each crosses from one app to the next.' },
   { path: 'apps', label: 'The Apps', title: 'An app for each person in the story', summary: 'Eleven apps, six working and five proposed: who each is for, what it does today and what comes next.' },
   { path: 'platform', label: 'One Platform', title: 'Many experiences, one foundation', summary: 'Shared data, shared definitions and shared rules, with a hard wall between audiences, so each app can be simple and all of them can be trusted.' },
+  { path: 'ecosystem', label: 'Ecosystem', title: 'One platform, a home for everyone involved', summary: 'Eleven apps for our team, residents and families, and partners: six working and five proposed, each labelled for what is built today.' },
   { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea for the suite is labelled Built, Partly built or Proposed against what the demonstration does today.' },
   visionPage,
   ...TECHNICAL,
@@ -88,46 +89,40 @@ export const SUITE_ONE_RECORD: readonly { title: string; text: string }[] = [
   { title: 'Leasing learns', text: 'Mandatory fees show on public listings, lost-lead reasons add up and late openings reach the leasing manager.' },
 ]
 
-export interface SuiteApp { id: ProductId; role: string; headline: string; today: readonly string[]; next: readonly string[] }
+export interface SuiteApp { id: ProductId; role: string; headline: string; today: readonly string[] }
 
-/** What each app does today (built, per the project notes) and what is still ahead, in the order the choose-your-app page shows them. */
+/** What each app does today (built, per the project notes; what is still ahead comes from `stillAhead.ts`), in the order the choose-your-app page shows them. */
 const APPS: Readonly<Record<ProductId, Omit<SuiteApp, 'id'>>> = {
   ...EXTENDED_SUITE,
   insights: {
     role: 'The team: corporate, regional and property staff, finance, asset, development, partners, investors and legal.',
     headline: 'Sixteen role workspaces over one fictional portfolio, with a watcher and an assistant.',
     today: ['A home for each role, built for the decisions that role makes', 'Leasing, occupancy, renewals, pricing, collections, finance, facilities, development, partnerships and risk, each figure with its definition', 'Reviews that run the work: leads, renewals, deposits, payments, tax, cash, openings, fees, access and many more, with history, evidence and a second person for money', 'An opportunity board, benchmarks, record pages, why NOI moved, where time goes and a value record', 'Planners that propose, a season to rehearse in, predictions that show their record and automations that only draft', 'Exceptions that become owned actions, approvals, meetings, reports and forecasts', 'Mycroft watches the data and finds problems while they are small, and Winston explains, guides and prepares the next step'],
-    next: ['A connection to a customer’s own system of record (Proposed)'],
   },
   leasing: {
     role: 'Prospects, applicants and touring families, and the property team that answers them.',
     headline: 'Browse, tour, apply: with the date every number was checked.',
     today: ['Published properties with amenities, availability and rent, each with the date it was checked; an unknown count is never shown as zero', 'Approved answers to common questions, and a hand-off of a question to a person', 'Staffed tours that can be moved or cancelled by reference', 'A verified prospect saves places and hands off to the application; a lease report issues a Campus Living invitation', 'For the property team, a funnel from lead to tour to application, a recorded reason when a lead does not go ahead and a card for openings running late', 'Mandatory monthly fees on each public listing, and a form for group or summer stays'],
-    next: ['Self-guided tours (Planned)', 'Roommate exploration (Planned)'],
   },
   living: {
     role: 'Residents, from the weeks before arrival to the day they hand back the keys.',
     headline: 'One app that follows you through your lease.',
     today: ['A journey of six lease phases; the server decides which tabs you see', 'Notices and things to confirm, where silence is never taken as agreement', 'Move-in readiness, a booked arrival and an inspection', 'Repairs you can follow, parcels, guest passes, amenity booking and a balance in plain words', 'A household: roommate introductions, an agreement, a chore rota, a packing list and a bill split', 'Events, a moderated board and clubs at your own property', 'Ask the office: confirm arrival, ask to cancel, change room, roommate preferences, add-ons, an accommodation, a lockout or a lost fob, and see whether it is handled'],
-    next: ['Renewal and move-out beyond their first preview page'],
   },
   family: {
     role: 'Guarantors, authorised payers and emergency contacts.',
     headline: 'Peace of mind, with only what your relationship allows.',
     today: ['An invitation by link, then a task centre for documents and a simulated signing hand-off', 'Charges and a simulated payment hand-off that records a reference and never an amount or a card', 'Move-in logistics and building notices, with choices over how to be told', 'An emergency contact sees emergency notices only, and emergencies cannot be turned off'],
-    next: ['Review of proof a family member submits (not built)'],
   },
   crew: {
     role: 'Vendors, contractors and turn crews, and the property team that reviews their work.',
     headline: 'A queue, a checklist, evidence and a clean hand-over.',
     today: ['A company, its roster and its compliance documents, with state worked out from the dates', 'A work queue: accept, decline with a reason, assign a worker, ask a question', 'Work on site: arrival, checklist, hours and materials, sample pictures and exceptions', 'The property team’s review: accept, send back for rework or reject, with a fixed reason', 'Turn crews working a floor in one phase, and seven performance measures watched by Mycroft', 'Record on a unit (treatment, replacement, part used, door repair) and short pest, water and unit checks on the job'],
-    next: ['Invoices and door credentials come later (Proposed)'],
   },
   connect: {
     role: 'University and partnership representatives, and the property team that reports to them.',
     headline: 'Aligned on the numbers, at the level an agreement allows.',
     today: ['Agreements that say what each partner role may view, comment on or submit', 'A property summary in which a count under five beds is never shown', 'An agreed scorecard and approved reporting packages that a second person signed off', 'Obligations with evidence recorded as a title and a reference code, never a link or a file', 'An evidence room with short comments that staff answer once, and an audit of who opened it'],
-    next: ['Partner performance linked to project and asset results (Partly built)'],
   },
 }
 

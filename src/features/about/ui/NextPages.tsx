@@ -76,7 +76,7 @@ export function NextHub({ page }: { page: SitePage }) {
   const h = NEXT_HUB
   return (
     <>
-      <Hero page={page} pose="presenting" kicker="Campus Insights" art={<img src={whatsNext} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />} />
+      <Hero page={page} pose="presenting" art={<img src={whatsNext} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />} />
       <VisionLadder here="next" links={{ today: '/about', vision: '/about/north-star' }} />
       <Band id="nx-intro" title="Six ideas, one connected cycle" lead={h.intro}>
         <BuildKey />
@@ -238,7 +238,8 @@ export function ConceptPage() {
   const next = nextConcept(c.slug)
   return (
     <>
-      <Hero page={page} pose="presenting" kicker={`What's Next · ${c.wave}`} art={<img src={LOGOS[c.logo]} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />}>
+      <Hero page={page} pose="presenting" art={<img src={LOGOS[c.logo]} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />}>
+        <p className="mk-hero__body"><strong>{c.wave}</strong></p>
         <p className="mk-hero__body">{c.value}</p>
         <CountChips concept={c} />
       </Hero>

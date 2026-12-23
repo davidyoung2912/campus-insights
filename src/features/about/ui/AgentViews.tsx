@@ -99,7 +99,7 @@ export function AppIntelligencePage({ id, page }: { id: ProductId; page: SitePag
   const plan = APP_PLANS[id]
   return (
     <>
-      <Hero page={page} pose="idea" kicker={app + ' · Intelligence'} logo={HERO_LOGOS.intelligence}>
+      <Hero page={page} pose="idea" logo={HERO_LOGOS.intelligence}>
         <p className="mk-hero__lead">A proposal.</p>
         <p className="mk-hero__link"><Link to="/one/intelligence">See how intelligence works across Campus One</Link></p>
       </Hero>

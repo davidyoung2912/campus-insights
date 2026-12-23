@@ -53,7 +53,7 @@ function Slacked() {
 export function SuiteCollaboration({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="presenting" kicker="Campus One · Collaboration" logo={HERO_LOGOS.collaboration} />
+      <Hero page={page} pose="presenting" logo={HERO_LOGOS.collaboration} />
       <Tabs page label="Collaboration sections" tabs={[
         { label: 'Overview', icon: Handshake, content: <Overview /> },
         { label: 'How It Works', icon: BookOpen, content: <><Band id="sc-key" title="What the suite does so people can work together" lead="Each card says how far it has got."><BuildKey /></Band>{SUITE_COLLAB_THEMES.map((t, i) => <ThemeBand key={t.id} t={t} tone={i % 2 ? 'warm' : undefined} />)}</> },

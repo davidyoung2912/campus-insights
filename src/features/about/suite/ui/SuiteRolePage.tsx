@@ -7,7 +7,6 @@ import type { SitePage } from '../../domain/content'
 import { Band, Checklist, Hero, StepList } from '../../ui/Blocks'
 import oneLogo from '../../../../assets/logos/campus-one-logo.webp'
 import { SUITE_ROLES } from '../domain/role'
-import { SUITE_NAME } from '../domain/content'
 
 /** The "Campus One" page of an app's About site: the part that app plays in the suite, what it gives, what it draws on and who it works with. */
 export function SuiteRolePage({ id, page }: { id: ProductId; page: SitePage }) {
@@ -15,7 +14,7 @@ export function SuiteRolePage({ id, page }: { id: ProductId; page: SitePage }) {
   const app = PRODUCTS[id]
   return (
     <>
-      <Hero page={page} pose="presenting" kicker={SUITE_NAME + ' · ' + app.name} art={<img src={oneLogo} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />}>
+      <Hero page={page} pose="presenting" art={<img src={oneLogo} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />}>
         <p className="mk-hero__body">{role.detail}</p>
         <div className="row"><LinkButton icon={Layers} to="/one" className="mk-hero__btn">The whole suite</LinkButton></div>
       </Hero>

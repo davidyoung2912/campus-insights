@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useContext, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BadgeCheck, Bot, ChartColumn, ClipboardCheck, Database, FlaskConical, Gauge, HardHat, KeyRound, Landmark, Layers, Lock, Megaphone, ShieldCheck, Smartphone, Users, Workflow, Wrench, type LucideIcon } from '../../../shared/ui/icons'
 import { PRODUCTS } from '../../../shared/product/product'
@@ -9,6 +9,7 @@ import { Mascot } from '../../../shared/ui/Mascot'
 import type { MascotPose } from '../../../shared/ui/mascotPoses'
 import type { Capability, IconName, Point, SitePage } from '../domain/content'
 import type { Spotlight } from '../domain/latest'
+import { HeroContext } from './heroContext'
 
 const ICONS: Readonly<Record<IconName, LucideIcon>> = {
   chart: ChartColumn, finance: Landmark, facilities: Wrench, marketing: Megaphone, asset: HardHat, actions: ClipboardCheck, forecast: FlaskConical, reports: Layers, data: Database,
@@ -27,7 +28,9 @@ function Pose({ pose, size, className }: { pose: MascotPose; size: number; class
     : <Companion pose={COMPANION_FOR_MASCOT[pose] ?? 'hello'} size={size} className={className} />
 }
 
-export function Hero({ page, pose, kicker, children, art, logo }: { page: SitePage; pose: MascotPose; kicker: string; children?: ReactNode; /** A round badge (assets/logos) shown as it is, instead of the owl. */ logo?: string; /** Replaces the companion, as the badges do on the Campus Living site. */ art?: ReactNode }) {
+export function Hero({ page, pose, children, art, logo }: { page: SitePage; pose: MascotPose; children?: ReactNode; /** A round badge (assets/logos) shown as it is, instead of the owl. */ logo?: string; /** Replaces the companion, as the badges do on the Campus Living site. */ art?: ReactNode }) {
+  // The app and the menu button's own name, so the two cannot drift apart.
+  const kicker = useContext(HeroContext)
   return (
     <section className="mk-hero" aria-labelledby="mk-title">
       <div className="mk-wrap mk-hero__grid">

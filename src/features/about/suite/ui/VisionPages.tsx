@@ -7,9 +7,8 @@ import type { SitePage } from '../../domain/content'
 import { Band, Checklist, Chips, Hero, SiteTable, StepList } from '../../ui/Blocks'
 import { Tabs } from '../../ui/Tabs'
 import { bySection } from '../../domain/appGroups'
-import { SUITE_NAME } from '../domain/content'
 import {
-  VISION_AMBITION, VISION_APPS, VISION_BETS, VISION_FURTHER, VISION_HORIZONS, VISION_LOOP, VISION_NETWORK, VISION_NOTICE, VISION_PATH, VISION_PREMISE, VISION_STORIES, VISION_TRUST, VISION_UNCOVERED, isVisionApp,
+  VISION_AMBITION, VISION_APPS, VISION_BETS, VISION_FURTHER, VISION_HORIZONS, VISION_LOOP, VISION_NETWORK, VISION_PATH, VISION_PREMISE, VISION_STORIES, VISION_TRUST, VISION_UNCOVERED, isVisionApp,
   type VisionAppId,
 } from '../domain/vision'
 import { VisionLadder } from './VisionLadder'
@@ -20,7 +19,7 @@ const art = <img src={northStarLogo} alt="" width={240} height={240} className="
 export function VisionPage({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker={SUITE_NAME + ' · Vision, not built'} art={art}>
+      <Hero page={page} pose="idea" art={art}>
         <p className="mk-hero__body">{VISION_PREMISE}</p>
       </Hero>
       <Tabs page label="North Star sections" tabs={[
@@ -96,7 +95,7 @@ export function VisionAppPage({ id, page }: { id: VisionAppId; page: SitePage })
   const vision = VISION_APPS[id]
   return (
     <>
-      <Hero page={page} pose="idea" kicker={VISION_NOTICE} art={art}>
+      <Hero page={page} pose="idea" art={art}>
         <p className="mk-hero__body">{vision.part}</p>
         <div className="row"><LinkButton icon={Star} to={'/one/' + VISION_PATH} className="mk-hero__btn">The whole North Star</LinkButton></div>
       </Hero>

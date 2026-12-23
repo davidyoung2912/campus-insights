@@ -31,7 +31,7 @@ import { readInterest } from '../domain/interactive'
 export function Overview({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="presenting" kicker="Campus Insights" logo={HERO_LOGOS.overview}>
+      <Hero page={page} pose="presenting" logo={HERO_LOGOS.overview}>
         <p className="mk-hero__body">
           See how a student-housing portfolio is leasing, filling and performing. Then price it, chase it, fix it and approve it in the same place, with tools and Winston beside you and every figure traceable.
         </p>
@@ -147,7 +147,7 @@ export function Roles({ page }: { page: SitePage }) {
   const byName = new Map(DEMO_ACCOUNTS.map((a) => [a.username, a]))
   return (
     <>
-      <Hero page={page} pose="wave" kicker="Roles" logo={HERO_LOGOS.roles} />
+      <Hero page={page} pose="wave" logo={HERO_LOGOS.roles} />
       <Band id="who" title="Different roles, same truth" lead="A workspace is a configuration: a home, a set of widgets, tabs, default filters and permitted actions. A new role is a catalogue entry, not a new product. What anyone sees follows their grants, and the server enforces it.">
         <Tabs label="Role groups" tabs={ROLE_GROUPS.map((g) => ({ label: g.title, icon: Users, content: (
           <div className="mk-group">
@@ -185,7 +185,7 @@ export function Roles({ page }: { page: SitePage }) {
 export function Trust({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="reading" kicker="Trust" logo={HERO_LOGOS.trust} />
+      <Hero page={page} pose="reading" logo={HERO_LOGOS.trust} />
       <Band id="numbers" title="Why the numbers hold up" lead="The fastest way to lose a leadership team is two dashboards that disagree. These rules make that structurally hard.">
         <Tabs label="Why the numbers hold up" tabs={[
           { label: 'Principles', icon: BadgeCheck, content: (
@@ -317,7 +317,7 @@ function WinstonOverview() {
 export function Assistant({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Winston" logo={HERO_LOGOS.assistant} />
+      <Hero page={page} pose="idea" logo={HERO_LOGOS.assistant} />
       <SubPages label="Winston sections" overview={<WinstonOverview />}
         details={<DetailsView name="Winston" blocks={WINSTON_DETAILS} intro="A full account of what Winston does, how he is kept safe and how far the plan takes him. Where a part is not finished it is labelled in What’s Next." />}
         next={<NextView name="Winston" planned={WINSTON_NEXT} plannedLead="What the Winston plan still has to deliver." future={WINSTON_FUTURE} futureLead="Where Winston could go once the plan is done." />} />
@@ -328,7 +328,7 @@ export function Assistant({ page }: { page: SitePage }) {
 export function Security({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="security" kicker="Security and access" logo={HERO_LOGOS.security} />
+      <Hero page={page} pose="security" logo={HERO_LOGOS.security} />
       <Band id="sec" title="Built so the safe path is the only path" lead="Security here is mostly structure: decisions the server makes, and guard tests that fail the build if the structure is broken.">
         <PointGrid points={SECURITY_POINTS} />
       </Band>
@@ -411,7 +411,7 @@ export function Demo({ page }: { page: SitePage }) {
   const track = readInterest(deviceStore())?.track
   return (
     <>
-      <Hero page={page} pose="thumbs-up" kicker="Try it" logo={HERO_LOGOS.demo}>
+      <Hero page={page} pose="thumbs-up" logo={HERO_LOGOS.demo}>
         <div className="row"><LinkButton icon={LogIn} to="/sign-in" className="mk-hero__btn">Sign in to the demo</LinkButton></div>
       </Hero>
       <Band id="tour" title={`${TOUR.length + MORE_TOUR.length} stops`} lead="Each account is a fictional persona. Pick one on the sign-in page and follow the step. Start with the first set, about five minutes, then follow what interests you.">
@@ -443,7 +443,7 @@ export function Demo({ page }: { page: SitePage }) {
 export function Status({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="checklist" kicker="Status" logo={HERO_LOGOS.status} />
+      <Hero page={page} pose="checklist" logo={HERO_LOGOS.status} />
       <Band id="coverage" title="Requirement by requirement" lead="Every requirement in the master specification is accounted for: built, partly built, or a recorded decision with its reason. None is silently missing.">
         <ul className="mk-coverage">
           {COVERAGE.map((c) => <li key={c.label}><strong>{c.value}</strong><span>{c.label}</span><p>{c.text}</p></li>)}

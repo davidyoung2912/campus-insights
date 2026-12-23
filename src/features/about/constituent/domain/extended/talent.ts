@@ -29,19 +29,19 @@ export const TALENT_ABOUT: ExtendedAbout = {
     ],
   },
   pages: [
-    { path: 'onboarding', label: 'Join and onboard', title: 'Ready on day one', summary: 'Roles, preboarding and a path with owners.', kicker: 'Join and onboard', pose: 'wave', bands: [
+    { path: 'onboarding', label: 'Join and onboard', title: 'Ready on day one', summary: 'Roles, preboarding and a path with owners.', pose: 'wave', bands: [
       steps('path', 'From offer to independent', 'Proposed steps for every new hire.', [['Offer accepted', 'A checklist appears with owners and dates.'], ['Readiness', 'Equipment, access, manager and training are tracked.'], ['First weeks', 'Learning, shadowing and practice.'], ['Verified', 'A manager confirms the skills a role needs.']]),
       tiles('candidate', 'Candidates and new starters', 'Proposed.', [v('Approved role descriptions', 'What the job is, where it is and what it needs.'), v('Honest status', 'Shown only when the recruiting source says it.'), later('Question answering', 'Approved onboarding answers, with personal matters routed to HR.')], 'warm'),
     ] },
-    { path: 'learning', label: 'Learning and readiness', title: 'Finishing a course is not the same as being ready', summary: 'Role learning, approved knowledge and verified competency.', kicker: 'Learning and readiness', pose: 'idea', bands: [
+    { path: 'learning', label: 'Learning and readiness', title: 'Finishing a course is not the same as being ready', summary: 'Role learning, approved knowledge and verified competency.', pose: 'idea', bands: [
       tiles('learn', 'Learning that fits the job', 'Proposed.', [v('Assigned by role and property', 'With effective dates and versions.'), v('Currency and expiry', 'Certifications do not lapse unnoticed.'), v('Season checklists', 'Leasing season, turns and move-in.'), later('Short lessons and scenarios', 'Microlearning for frontline procedures.')]),
       list('competency', 'Verifying ability', 'A rubric, a person and evidence.', ['A manager records what they observed against a defined rubric.', 'Readiness lists what is still unmet before duties can be assigned.', 'Learners and trainers can flag content that is unclear or out of date.'], 'warm'),
     ] },
-    { path: 'workforce', label: 'Coverage and development', title: 'See the gap before the shift', summary: 'Coverage, seasonal pressure, development and mobility.', kicker: 'Coverage and development', pose: 'checklist', bands: [
+    { path: 'workforce', label: 'Coverage and development', title: 'See the gap before the shift', summary: 'Coverage, seasonal pressure, development and mobility.', pose: 'checklist', bands: [
       tiles('coverage', 'Planning', 'Proposed.', [v('Required against available', 'From authoritative sources, routed to a manager with options.'), v('Seasonal assumptions', 'Leasing, turns and move-in peaks.'), v('Goals and coaching', 'Agreed, reviewed and visible only to those who should see them.'), later('Workload forecasting', 'A forecast of pressure, never a decision about a person.')]),
       list('measure', 'How we would know it works', 'Baselines first.', ['Time to productivity and onboarding done by target date.', 'Training completion and expiry, and uncovered shifts.', 'Internal fill rate and aggregate retention.', 'Manager hours spent on onboarding administration.'], 'warm'),
     ] },
-    { path: 'privacy', label: 'People first', title: 'What we would never build', summary: 'The employment safeguards that come before any feature.', kicker: 'People first', pose: 'thinking', bands: [
+    { path: 'privacy', label: 'People first', title: 'What we would never build', summary: 'The employment safeguards that come before any feature.', pose: 'thinking', bands: [
       table('lines', 'Where a person decides', 'Software may prepare. People decide.', 'Human control', ['Task', 'Software may', 'A person'], [['Onboarding', 'Guide milestones and spot blockers', 'Manager or HR verifies readiness'], ['Questions', 'Answer from approved policy', 'HR handles sensitive matters'], ['Staffing', 'Highlight pressure', 'Manager decides staffing'], ['Development', 'Help draft a plan', 'Employee and manager agree it']]),
       list('guard', 'Safeguards we would add', 'Our suggestions on top of the requirements.', ['Every screen about a person says who can see it, and the person can see the list.', 'Minimum group size on every aggregate, checked in the database, not only in the screen.', 'A named owner and a review date for every measure about people.', 'An easy way to dispute a record.'], 'warm'),
     ] },

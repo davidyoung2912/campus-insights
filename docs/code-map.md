@@ -588,3 +588,15 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 
 - Server: `Domain/Tools/LivingToolSpecs.cs` (entries; `Pages` are the last word of a Living address), `Services/Tools/LivingToolService.cs` (reads through the resident's page services), `Metrics/LivingToolCalculators{,.Arrive,.Daily,.Leave}.cs` (pure), route `/living/tools` in `AppToolEndpoints.cs`, tests `LivingToolTests.cs`, fixtures `docs/tool-fixtures.md`. A new resident tool is an entry, a case in the service and a calculator.
 - Client: `features/tools/ui/LivingNext.tsx` and `logic/livingLinks.ts` (result to page), `features/living/domain/toolRows.ts` (rows reported). Gate: `src/gates/appTools.test.ts`.
+
+## Tool expansion TA2 (Campus Living team and roommates)
+
+- Lists: `Domain/Tools/TeamToolSpecs.cs` (`Household`, `Team`); runner `Services/Tools/TeamToolService.cs`; calculators `Metrics/TeamToolCalculators.{Household,Desk,Assistant,Manager}.cs`.
+- Routes (unchanged): `/living/household-member/tools`, `/living/team/tools`. A team tool carries its role's permission, checked on list and run.
+- Client: `features/tools/logic/teamLinks.ts`, `ui/TeamNext.tsx`, `features/constituent/domain/householdRows.ts`. Gate `gates/appTools.test.ts`; tests `TeamToolTests.cs`; fixtures in `tool-fixtures.md`.
+
+## About page headers
+
+- The first line of every About header box is `<app> - <menu button>`, built by `SiteLayout` and `ui/heroContext.ts`; `Hero` takes no kicker.
+- The Ecosystem page is on the Campus One site (`/one/ecosystem`, after One Platform); `/about/ecosystem` redirects there.
+- "Still ahead" on `/one/apps` is derived from each app's What's Next data (`about/suite/domain/stillAhead.ts`, unbuilt items only); change the plan, not the Apps page. Gate in `gates/aboutSuite.test.ts`.

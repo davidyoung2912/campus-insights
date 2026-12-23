@@ -266,7 +266,7 @@ export function Architecture({ page }: { page: SitePage }) {
   ]
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Architecture" logo={HERO_LOGOS.architecture} />
+      <Hero page={page} pose="idea" logo={HERO_LOGOS.architecture} />
       <Tabs page label="Architecture sections" tabs={tabs} />
     </>
   )

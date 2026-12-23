@@ -10,7 +10,6 @@ import { Band, Checklist, Hero } from '../../ui/Blocks'
 import { Tabs } from '../../ui/Tabs'
 import { SampleWorkspace } from '../../ui/SampleWorkspace'
 import { HERO_LOGOS } from '../../ui/heroLogos'
-import { SUITE_NAME } from '../domain/content'
 import { AUTOMATE, BENCH, LIVE_FORMS, REVIEW_AREAS, LOOK_DEEPER, PLAN_AND_DECIDE, type Feature } from '../domain/work'
 
 const AREAS = REVIEW_AREAS.map((a) => ({ title: a.title, reviews: a.codes.flatMap((code) => REVIEW_CARDS.filter((c) => c.code === code)) }))
@@ -81,7 +80,7 @@ const TABS: readonly { label: string; icon: LucideIcon; content: React.ReactNode
 export function SuiteWork({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker={SUITE_NAME} art={<img src={HERO_LOGOS.reviews} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />}>
+      <Hero page={page} pose="idea" art={<img src={HERO_LOGOS.reviews} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />}>
         <p className="mk-hero__body">Campus Insights used to be where the team read the numbers. It is now where much of the work is run: {REVIEW_CARDS.length} reviews, planners that propose, a season to rehearse in and a record of what findings came to.</p>
         <div className="row">
           <LinkButton icon={Layers} to="/one/together" className="mk-hero__btn">See it cross the apps</LinkButton>

@@ -29,19 +29,19 @@ export const MARKETPLACE_ABOUT: ExtendedAbout = {
     ],
   },
   pages: [
-    { path: 'catalog', label: 'Discover and book', title: 'Useful services, honestly described', summary: 'A curated catalog with clear terms.', kicker: 'Discover and book', pose: 'idea', bands: [
+    { path: 'catalog', label: 'Discover and book', title: 'Useful services, honestly described', summary: 'A curated catalog with clear terms.', pose: 'idea', bands: [
       tiles('find', 'Finding something', 'Proposed.', [v('Approved listings', 'Active, paused, expired, rejected or withdrawn, so stale offers disappear.'), v('Targeting', 'By property, place, date and eligibility.'), v('Disclosure', 'Price, fees, cancellation terms and any Campus One relationship.'), later('Personal suggestions', 'From preferences you choose, with a switch to turn them off.')]),
       list('ideas', 'Where we would start', 'A narrow pilot: two or three categories at a few properties.', ['Moving and storage around move-in and move-out, when the need is real.', 'Cleaning and laundry, where quality is easy to measure.', 'Local offers from community partners, with no personal data passed on.'], 'warm'),
     ] },
-    { path: 'orders', label: 'Orders and payment', title: 'Know what happens next', summary: 'Bookings, redemptions, payments and refunds.', kicker: 'Orders and payment', pose: 'checklist', bands: [
+    { path: 'orders', label: 'Orders and payment', title: 'Know what happens next', summary: 'Bookings, redemptions, payments and refunds.', pose: 'checklist', bands: [
       steps('life', 'The life of an order', 'Whatever the model: purchase, booking, request, redemption or referral.', [['Request', 'A unique reference, price terms and time.'], ['Confirmed', 'The provider accepts and the next step is stated.'], ['Fulfilled', 'Completed with evidence or your confirmation.'], ['Closed', 'Feedback, or a case if something was wrong.']]),
       list('money', 'Money rules', 'The requirements, in plain words.', ['An approved payment provider handles cards.', 'Payment, refund, dispute and settlement states reconcile against that provider.', 'Refunds need authority, a reason and approval where configured.', 'Commission and payouts follow versioned terms and are reconciled first.'], 'warm'),
     ] },
-    { path: 'providers', label: 'For providers', title: 'A controlled channel with fair expectations', summary: 'Onboarding, listings, fulfilment and settlement for merchants.', kicker: 'For providers', pose: 'wave', bands: [
+    { path: 'providers', label: 'For providers', title: 'A controlled channel with fair expectations', summary: 'Onboarding, listings, fulfilment and settlement for merchants.', pose: 'wave', bands: [
       tiles('onboard', 'Getting listed', 'Proposed.', [v('Verified provider', 'Legal identity, contacts, coverage and settlement details.'), v('Credentials that expire', 'Insurance and licences tracked and reviewed.'), v('Scoped access', 'Own listings and assigned orders only.'), v('Suspension', 'New sales stop at once; records stay.')]),
       table('roles', 'Who does what', 'A starting point to agree with owners.', 'Marketplace roles', ['Role', 'Owns'], [['Provider owner', 'Listings, credentials, settlement view'], ['Fulfilment worker', 'Assigned orders only'], ['Partner manager', 'Admission, terms and quality'], ['Support specialist', 'Orders, refunds and complaints'], ['Finance analyst', 'Commission, reconciliation, economics'], ['Community partner', 'Offers and aggregate results']], 'warm'),
     ] },
-    { path: 'support', label: 'Support and quality', title: 'Problems are expected, so they are tracked', summary: 'Cases, repeat failures and measures that decide who stays.', kicker: 'Support and quality', pose: 'thumbs-up', bands: [
+    { path: 'support', label: 'Support and quality', title: 'Problems are expected, so they are tracked', summary: 'Cases, repeat failures and measures that decide who stays.', pose: 'thumbs-up', bands: [
       tiles('cases', 'When it goes wrong', 'Proposed.', [v('A tracked case', 'One owner, only the relevant context.'), v('Outcomes recorded', 'Category, resolution, refund or credit and your response.'), v('Repeat detection', 'Recurring failures reach the partner manager.'), later('Loyalty and bundles', 'Only when the economics hold up.')]),
       list('measure', 'How we would know it works', 'Including the costs, not only the sales.', ['Active and repeat users, and listing-to-order conversion.', 'On-time fulfilment, cancellation, refund and complaint rates.', 'Support contacts per order and resident satisfaction.', 'Net contribution after support and operating costs.'], 'warm'),
     ] },

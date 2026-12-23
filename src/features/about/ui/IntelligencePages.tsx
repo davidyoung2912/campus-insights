@@ -87,7 +87,7 @@ export function BuiltNext() {
 export function Intelligence({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Intelligence" logo={HERO_LOGOS.intelligence}><SignIn /></Hero>
+      <Hero page={page} pose="idea" logo={HERO_LOGOS.intelligence}><SignIn /></Hero>
       <Tabs page label="Intelligence sections" tabs={[
         { label: 'Overview', icon: Compass, content: <BuiltOverview /> },
         { label: 'The agents', icon: Users, content: <><Band id="in-tailored" title="Shaped for Campus Insights" lead={INSIGHTS_PLAN.lead}>{INSIGHTS_PLAN.why.map((p) => <p key={p} className="mk-prose">{p}</p>)}<Cards items={INSIGHTS_PLAN.tailored} /></Band><Band id="in-moments" tone="warm" title="Before and after" lead="Illustrations of the difference it is meant to make, not measured results."><SiteTable caption="The same moment without and with the specialists" head={['The moment', 'Without', 'With']} rows={INSIGHTS_PLAN.moments.map((m) => [m.title, m.before, m.after])} /></Band><AgentRoster app="Campus Insights" plan={INSIGHTS_PLAN} /></> },

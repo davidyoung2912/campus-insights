@@ -104,7 +104,7 @@ export function Mycroft({ page }: { page: SitePage }) {
   )
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Mycroft" logo={HERO_LOGOS.mycroft}><SignIn /></Hero>
+      <Hero page={page} pose="idea" logo={HERO_LOGOS.mycroft}><SignIn /></Hero>
       <SubPages label="Mycroft sections" overview={overview} details={details} next={next} />
     </>
   )

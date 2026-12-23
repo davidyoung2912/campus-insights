@@ -64,7 +64,7 @@ export function AppDataScopePage({ id, page }: { id: ScopeAppId; page: SitePage 
   const built = !isExtension(id)
   return (
     <>
-      <Hero page={page} pose="idea" kicker={app + ' · DataScope'} logo={HERO_LOGOS.datascope}>
+      <Hero page={page} pose="idea" logo={HERO_LOGOS.datascope}>
         <p className="mk-hero__lead">{built ? 'See the figure. Then take it apart.' : 'Proposed: DataScope is not built for this app. This is what it could be.'}</p>
         <p className="mk-hero__link"><Link to="/one/datascope">See DataScope across the whole suite</Link></p>
       </Hero>

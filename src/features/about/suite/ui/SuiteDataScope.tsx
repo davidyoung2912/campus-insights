@@ -57,7 +57,7 @@ function AcrossApps() {
 export function SuiteDataScope({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Campus One · DataScope" logo={HERO_LOGOS.datascope}>
+      <Hero page={page} pose="idea" logo={HERO_LOGOS.datascope}>
         <p className="mk-hero__lead">See the figure. Then take it apart.</p>
       </Hero>
       <ScopeStats stats={SUITE_SCOPE_STATS} />
