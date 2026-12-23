@@ -3,7 +3,6 @@ using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
-using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 

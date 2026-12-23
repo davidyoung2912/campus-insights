@@ -6,7 +6,7 @@ namespace CampusInsights.Api.Metrics;
 
 /// <summary>What the board reads. A source is null when the person may not read the review it belongs to, so it is absent rather than zero.</summary>
 public sealed record OpportunityFacts(
-    AssuranceFacts? Assurance = null, PaymentFacts? Payments = null, NetworkFacts? Network = null, SupplyChainFacts? SupplyChain = null, UtilitiesFacts? Utilities = null,
+    AssuranceFacts? Assurance = null, PaymentFacts? Payments = null, NetworkFacts? Network = null, SupplyChainFacts? SupplyChain = null, UtilityFacts? Utilities = null,
     IReadOnlyList<UnfilledBedsRow>? Beds = null, ChangeFacts? Changes = null, AddOnFacts? AddOns = null, TaxFacts? Tax = null, DepositFacts? Deposits = null, EnergyFacts? Energy = null)
 {
     /// <summary>The records of each source review, by review code: what has already been raised.</summary>

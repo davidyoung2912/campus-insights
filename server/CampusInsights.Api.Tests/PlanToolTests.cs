@@ -10,7 +10,7 @@ public class PlanToolTests
     public void Selling_now_against_one_year_held()
     {
         // NOI 100 at a 10% cap rate, no selling cost, one year, no growth, discounted at 25%.
-        var capRate = new MetricValue(0.10m, 100m, 1000m);
+        var capRate = new MetricValue("IMPLIED_CAP_RATE", 0.10m, 100m, 1000m);
         var result = ToolCalculators.HoldSell("USD", capRate, new Dictionary<string, decimal> { ["sellCostPercent"] = 0m, ["years"] = 1m, ["growthPercent"] = 0m, ["discountPercent"] = 25m });
 
         Assert.Equal([1000m, 80m, 800m, 880m, -120m], result.Facts.Select(f => f.Value));
