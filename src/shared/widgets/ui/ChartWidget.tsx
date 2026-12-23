@@ -35,6 +35,8 @@ import { useHighlight } from './useHighlight'
 import type { ChartWidgetData } from '../../api/types'
 import { toSeries } from '../logic/adapt'
 import { formSummary, formTable, isForm, type FormTable } from '../logic/forms'
+import { formInsights } from '../logic/formInsights'
+import { asBuilding, isPictureForm } from '../logic/pictureForms'
 import { bandIndex, nearestIndex, pinNext, readoutAt, reconcileHidden, soloSeries, stepIndex, toggleSeries, toViewX } from '../logic/chartInteraction'
 import { TableWrap } from '../../ui/TableWrap'
 
@@ -112,21 +114,23 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
   const kind = view && options.includes(view) ? view : source
   const unit = series[0]?.unit ?? 'COUNT'
   const visible = series.filter((s) => !hidden.has(s.id))
-  // The special forms have no Show Me: its rules read plain values.
-  const insights = isForm(kind) ? [] : chartInsights(kind, visible)
+  // The special forms have their own rules, in words only; the picture forms bring their own Show me.
+  const insights = !isForm(kind) ? chartInsights(kind, visible) : isPictureForm(kind) ? [] : formInsights(kind, series)
+  // A stack plan or room board viewed as a building is read through the building's own mapping.
+  const drawn = kind === 'BUILDING' && !isPictureForm(source) ? asBuilding(series) : series
   // A Show Me step belongs to the chart as drawn: changing the view, range or visible series clears it.
   const ctx = `${JSON.stringify(viewFilters)}|${kind}|${range?.from ?? ''}-${range?.to ?? ''}|${[...hidden].sort().join(',')}`
   const [step, setStep] = useState<{ ctx: string; i: number } | null>(null)
   const spot = step && step.ctx === ctx && step.i < insights.length ? step.i : null
   const marks: readonly Mark[] = spot === null ? [] : insights[spot].marks
   const panel = (fallback?: string) => (
-    <InsightPanel insights={insights} spot={spot} fallback={fallback} detail={spot === null ? null : <InsightDetail insight={insights[spot]} series={visible} title={chart.title} metricCode={chart.metricCode} inDialog={expanded} />}
+    <InsightPanel insights={insights} spot={spot} fallback={fallback} detail={spot === null || isForm(kind) ? null : <InsightDetail insight={insights[spot]} series={visible} title={chart.title} metricCode={chart.metricCode} inDialog={expanded} />}
       onShow={() => setStep({ ctx, i: 0 })} onNext={() => setStep({ ctx, i: spot === null ? 0 : (spot + 1) % insights.length })} onClear={() => setStep(null)} />
   )
   const empty = !series.some((s) => s.points.some((p) => typeof p.y === 'number'))
   const Heading = `h${headingLevel}` as 'h2' | 'h3'
-  const summary = `${isForm(kind) ? formSummary(kind, chart.title, series) : textAlternative(kind, chart.title, series)} ${filtered.notes.join(' ')}`
-  const table = isForm(kind) ? formTable(kind, series) : undefined
+  const summary = `${isForm(kind) ? formSummary(kind, chart.title, drawn) : textAlternative(kind, chart.title, series)} ${filtered.notes.join(' ')}`
+  const table = isForm(kind) ? formTable(kind, drawn) : undefined
   const drill = drillTargets(series)
   const { filters, selection, setSelection } = useWorkspace()
   const focus = (route: string) => {
@@ -181,7 +185,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
             </ul>
           )}
           {series.length > 1 && PLOT_KINDS.includes(kind) && <p className="muted chart__tip">Shift-click a name to show only that series; click it again to bring the rest back.</p>}
-          {isForm(kind) ? <Suspense fallback={<ChartFallback />}><FormChart kind={kind} series={series} title={chart.title} asOfUtc={asOfUtc} id={chartKey} /></Suspense>
+          {isForm(kind) ? <Suspense fallback={<ChartFallback />}><FormChart kind={kind} series={drawn} title={chart.title} asOfUtc={asOfUtc} id={chartKey} /></Suspense>
             : kind === 'FUNNEL' ? <Funnel series={series[0]} unit={unit} marks={marks} />
             : kind === 'HBAR' ? <HBars series={series[0]} unit={unit} marks={marks} />
             : kind === 'DONUT' ? <Donut series={series[0]} unit={unit} marks={marks} />

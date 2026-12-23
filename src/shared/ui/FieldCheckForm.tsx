@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { checklistRing } from '../../domain/pictures'
+import { Picture } from '../visual/ui/Picture'
 import type { CrewConditionCheckRequest, FieldKindData } from '../api/types'
 import { Button } from './Button'
 import { SelectField } from './Field'
@@ -17,6 +19,7 @@ export function FieldCheckForm({ kinds, busy, disabled, onSave }: { kinds: Field
   return (
     <>
       <SelectField label="Kind of check" value={kind.code} options={kinds.map((k) => ({ value: k.code, label: k.label }))} onChange={(v) => { setKindCode(v); setAnswers({}) }} />
+      <Picture id="field-checklist" data={checklistRing(kind.items, (code) => answer(code) !== NOT_CHECKED)} />
       {kind.items.map((item) => (
         <fieldset key={item.code} className="field-check">
           <legend>{item.label}</legend>

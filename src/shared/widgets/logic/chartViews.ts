@@ -1,4 +1,5 @@
 /** Alternative views of one chart's data: which kinds suit it, and the geometry for the kinds that are not on the x/y plot. Pure. */
+import { MAX_BLOCKS } from '../../visual/logic/iso'
 import { categories, valueAt, type ChartKind, type ChartSeriesInput } from './chart'
 import { isNumber } from './format'
 import { hasBulletData } from './bullet'
@@ -32,6 +33,8 @@ export function compatibleKinds(source: ChartKind, series: readonly ChartSeriesI
   const additive = live.every((s) => isAdditive(s.unit))
   const many = live.length > 1
   if (source === 'SCATTER') return ['SCATTER']
+  // A stack plan or room board is also a building of blocks, offered only while every block can be drawn.
+  if ((source === 'STACK' || source === 'ROOMBOARD') && live.reduce((n, s) => n + s.points.length, 0) <= MAX_BLOCKS) return [source, 'BUILDING']
   // These read their points in their own way (bands, ends, states), so no other view is true of them. A Pareto is plain values, so it can also be bars.
   if (isForm(source) && source !== 'PARETO') return [source]
   const out: ChartKind[] = [source]

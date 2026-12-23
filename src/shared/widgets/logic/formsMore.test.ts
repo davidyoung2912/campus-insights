@@ -23,7 +23,7 @@ describe('the second set of chart forms', () => {
       for (const row of table.rows) expect(row.length, s.kind).toBe(table.head.length)
       expect(formSummary(s.kind, s.title, s.series), s.kind).toContain(s.title)
       expect(formSummary(s.kind, s.title, [])).toBe(`${s.title}. No values to show.`)
-      expect(compatibleKinds(s.kind, s.series)).toEqual([s.kind])
+      expect(compatibleKinds(s.kind, s.series)).toEqual(s.kind === 'ROOMBOARD' ? [s.kind, 'BUILDING'] : [s.kind])
       const html = renderToStaticMarkup(createElement(FormChartMore, { kind: s.kind, series: s.series }))
       expect(html.length, s.kind).toBeGreaterThan(100)
       expect(html, s.kind).not.toMatch(/NaN|undefined|Infinity/)

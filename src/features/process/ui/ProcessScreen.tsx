@@ -10,6 +10,9 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { processMap } from '../logic/pictures'
 import { days, stepRows, STEP_COLUMNS } from '../logic/processTime'
 
 /** Where the company's time goes (industry expansion V6d): each path by step and team, where it waits and how often it comes back. Never by person. */
@@ -35,6 +38,7 @@ export default function ProcessScreen() {
 
 function Process({ process }: { process: ProcessView }) {
   const change = process.change
+  const onAsk = useAskAboutMark('Where Time Goes')
   return (
     <Card>
       <h2>{process.title}</h2>
@@ -48,6 +52,7 @@ function Process({ process }: { process: ProcessView }) {
           {change.description}, from {formatDate(change.changeDate)}. Before: {days(change.beforeMedianDays)} ({change.beforeCases} cases). Since: {days(change.afterMedianDays)} ({change.afterCases} cases).
         </p>
       )}
+      <Picture id={`process-${process.process}`} data={processMap(process)} onAsk={onAsk} />
       <ManagedTable tableId={`process-${process.process}`} title={`${process.title} by step`} headingLevel={3} columns={STEP_COLUMNS} rows={stepRows(process)} guideOnly />
     </Card>
   )

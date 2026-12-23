@@ -14,6 +14,9 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { TableWrap } from '../../../shared/ui/TableWrap'
 import { formatDate, formatValue, formatVariance } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { propertyBars, weekTrack } from '../logic/pictures'
 
 const FOLLOW_UP = ['Slow', 'Standard', 'Fast']
 /** The seasons about work to get through; the rest are about signings. */
@@ -29,6 +32,7 @@ export default function SeasonScreen() {
   const data = season.data?.data
   const run = data?.run ?? null
   const held = !!run && run.state !== 'RESET'
+  const onAsk = useAskAboutMark('Season')
 
   return (
     <>
@@ -40,6 +44,8 @@ export default function SeasonScreen() {
         {change.isPending && <p role="status">Working</p>}
         {data && !held && <Start data={data} busy={change.isPending} onStart={(body) => change.mutate(() => startSeason(body))} />}
         {data && run && held && <Held data={data} run={run} busy={change.isPending} act={change.mutate} />}
+        {run && held && <Picture id="season-weeks" data={weekTrack(run)} onAsk={onAsk} />}
+        {run && <Picture id="season-properties" data={propertyBars(run, WORK_SEASONS.has(run.seasonCode))} onAsk={onAsk} />}
         {run && <Results run={run} />}
       </div>
     </>

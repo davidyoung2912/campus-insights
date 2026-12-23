@@ -20,7 +20,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VI3 | Insights: operations | None | Built (not yet looked at) |
 | VI4 | Insights: Work and coordination | None | Built (not yet looked at) |
 | VI5 | Insights: oversight functions and personal pages | None | Built (not yet looked at) |
-| VI6 | Insights: industry-expansion pages | None | Proposed |
+| VI6 | Insights: industry-expansion pages | None | Built (not yet looked at) |
 | VI7 | Insights: Mycroft, Winston and studio | None | Proposed |
 | VP2 | Living resident, first half | None | Proposed |
 | VP3 | Living resident, second half | None | Proposed |
@@ -622,6 +622,34 @@ Changes from the plan:
 | Automations | Flow map | Trigger, condition, draft, tell; dry-run count. Fire history (VP13) |
 | Resident communications | Terrain, Bars | Phase by status; acknowledgements; age of open items |
 | Field mode lists | Ring | Checks done of total |
+
+#### VI6 as built (22 December 2026)
+
+| Page | Picture | Mapping |
+| --- | --- | --- |
+| Reviews hub | Tiles, one per review by area | `reviews/logic/pictures.ts` |
+| Review pages | Building as a second view of stack plans and room boards; Show me on the special chart forms | `shared/widgets/logic/pictureForms.ts` (`asBuilding`), `formInsights.ts` |
+| Review row panel | River of each record's history | `reviews/logic/pictures.ts` |
+| Records | Flow map of linked records; river of dated moments | `records/logic/pictures.ts` |
+| Process time | Flow map of each path's steps | `process/logic/pictures.ts` |
+| Predictions | Gauges of typical miss against limit | `predictions/logic/pictures.ts` |
+| Season | Week steps with decisions; bars by property against the seeded path or work opened | `season/logic/pictures.ts` |
+| Automations | Flow map of when, draft, tell; one for the dry run | `automations/logic/pictures.ts` |
+| Resident communications | Terrain of open items by property and phase; bars of days open | `residentcomms/logic/pictures.ts` |
+| Field checklists | Ring of items answered (Field checks and Crew) | `domain/pictures.ts` |
+
+Tests: `src/gates/expansionPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- Show me on the special forms is words only: they have no spotlight. It names problem and watch items, or the highest and lowest where that reads honestly; survival, box plot, rank, bubble and the like stay quiet.
+- The building view is offered only while a stack plan or room board has no more than `MAX_BLOCKS` entries.
+- Season has no river, stairs or skyline: weeks carry no dates, and property names are too long for tower labels.
+- Automations have no condition field, so the map is when, draft, tell.
+- Resident communications pictures have no Ask Winston: their labels carry unit codes.
+- `HISTORY_DRAWN`, `MOMENTS_DRAWN`, `LINKS_DRAWN`, `LABEL_LENGTH`, `AUTOMATIONS_DRAWN`, `PHASE_CELLS` and `OPEN_BARS` are untuned starting values.
+
+**Resume here (after VI6):** VI7 next.
 
 ### VI7 Mycroft, Winston and studio
 

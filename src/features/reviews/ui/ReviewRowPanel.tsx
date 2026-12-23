@@ -19,6 +19,8 @@ import { cellText, type ColumnInput } from '../../../shared/widgets/logic/table'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { rowDraft } from '../logic/rowDraft'
+import { historyRiver } from '../logic/pictures'
+import { Picture } from '../../../shared/visual/ui/Picture'
 import { ReviewActionButtons } from './ReviewActionButtons'
 
 interface Props {
@@ -108,6 +110,7 @@ function Record({ reviewCode, record, queryKey }: { reviewCode: string; record: 
           onAdd={(title, referenceCode, done) => change.mutate(() => addReviewEvidence(reviewCode, record.recordId, { title, referenceCode }), { onSuccess: done })} />
       )}
       <h4>History</h4>
+      <Picture id="review-history" data={historyRiver(record)} />
       <ul>{record.history.map((h, i) => <li key={i}>{h.label} by {h.byName} on {formatDate(h.date)}{h.note ? `: ${h.note}` : ''}</li>)}</ul>
       <ThreadPanel subjectType="REVIEW" subjectId={record.recordId} />
     </section>

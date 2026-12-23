@@ -24,3 +24,11 @@ export function jobRail(jobs: readonly ExportJob[], statusWord: (code: string) =
     })),
   }
 }
+
+/** A phone checklist as a ring: one part for each item, filled when it has an answer. */
+export function checklistRing(items: readonly { code: string; label: string }[], answered: (code: string) => boolean): PictureData {
+  return {
+    kind: 'ring', title: 'Items answered',
+    marks: items.map((i) => ({ id: i.code, label: i.label, state: answered(i.code) ? 'done' : 'later', stateText: answered(i.code) ? 'Answered' : 'Not checked' })),
+  }
+}

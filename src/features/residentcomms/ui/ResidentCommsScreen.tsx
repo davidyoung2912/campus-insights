@@ -15,6 +15,8 @@ import { PageLoading } from '../../../shared/ui/Skeleton'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { openAgeBars, phaseTerrain } from '../logic/pictures'
 import { answerText, AUDIENCES, broadcastLine, kindLabel, needsCode, phaseLabel, PHASES, rateText, resultText, sendIssue, statusLabel, templateOptions, type SendForm } from '../logic/commsModel'
 
 /**
@@ -52,7 +54,9 @@ export default function ResidentCommsScreen() {
           <>
             {d.canSend && <div className="work-actions"><Button icon={Send} onClick={() => { setNotice(null); setSending(true) }}>Send to residents</Button></div>}
             <Headlines d={d} />
+            <Picture id="comms-phase" data={phaseTerrain(d.byPhase)} />
             <ByPhase lines={d.byPhase} />
+            <Picture id="comms-open" data={openAgeBars(d.oldestOpen)} />
             <OldestOpen d={d} busy={withdraw.isPending} onWithdraw={(id) => withdraw.mutate(id)} />
             <Sends d={d} busy={decide.isPending} onDecide={(id, decision) => decide.mutate({ id, decision })} />
           </>

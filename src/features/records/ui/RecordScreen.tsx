@@ -13,6 +13,9 @@ import { Layers } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { linkMap, momentRiver } from '../logic/pictures'
 import { isRecordId, isRecordKind, recordColumns, recordRows, recordText, type RecordKind } from '../logic/record'
 
 /** One record and what the domains hold about it (industry expansion V6a). What a person may not read is not sent, so it is not shown. */
@@ -39,6 +42,7 @@ function Record({ kind, id }: { kind: RecordKind; id: string }) {
 }
 
 function Body({ data }: { data: RecordData }) {
+  const onAsk = useAskAboutMark('Record')
   return (
     <>
       <div className="work-actions">
@@ -55,6 +59,9 @@ function Body({ data }: { data: RecordData }) {
         </dl>
         {data.links.length > 0 && <p className="item__meta">{data.links.map((l) => <Link key={l.route} to={safeRoute(l.route) ?? '/'}>{l.label}</Link>)}</p>}
       </Card>
+
+      <Picture id="record-links" data={linkMap(data)} onAsk={onAsk} />
+      <Picture id="record-moments" data={momentRiver(data)} onAsk={onAsk} />
 
       {data.openItems.length > 0 && (
         <Card>

@@ -68,6 +68,16 @@ function toMark(form: Form, s: ChartSeriesInput, p: ChartPointInput, ids: Readon
   }
 }
 
+/**
+ * A stack plan or room board as the Building look: one block for each bed or room, a row for each floor. The unit and any words move into the block's name, so the
+ * form does not read a unit as a building of its own.
+ */
+export const asBuilding = (series: readonly ChartSeriesInput[]): ChartSeriesInput[] =>
+  series.map((s) => ({
+    ...s,
+    points: s.points.map((p) => ({ x: p.x, y: p.y, label: [...new Set([String(p.x), p.label, p.group === s.name ? undefined : p.group].filter(Boolean))].join(', ') })),
+  }))
+
 /** The picture for a form. `asOfUtc` is the dashboard's own as-of time, the only source of "today". */
 export function pictureFor(kind: PictureFormKind, title: string, series: readonly ChartSeriesInput[], asOfUtc?: string): PictureData {
   const form = FORMS[kind]

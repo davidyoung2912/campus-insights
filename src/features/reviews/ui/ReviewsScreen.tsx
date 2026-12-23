@@ -13,12 +13,16 @@ import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { reviewGroups } from '../logic/reviewAreas'
 import { reviewIcon } from '../logic/reviewIcons'
+import { reviewTiles } from '../logic/pictures'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
 
 /** The reviews this person can open. */
 export default function ReviewsScreen() {
   const { owner } = useWorkspace()
   const query = useQuery({ queryKey: queryKeys.analytics(owner, 'reviews'), queryFn: ({ signal }) => listReviews(signal) })
   const [find, setFind] = useState('')
+  const onAsk = useAskAboutMark('Reviews')
   const groups = reviewGroups(query.data?.data ?? [], find)
   return (
     <>
@@ -29,6 +33,7 @@ export default function ReviewsScreen() {
         {query.isSuccess && query.data.data.length === 0 && <Card><p>No review is open to your role.</p></Card>}
         {query.isSuccess && query.data.data.length > 0 && <Field label="Find a review" type="search" value={find} onChange={(e) => setFind(e.target.value)} />}
         {query.isSuccess && query.data.data.length > 0 && groups.length === 0 && <Card><p>No review matches those words.</p></Card>}
+        <Picture id="review-tiles" data={reviewTiles(groups)} onAsk={onAsk} headline />
         {groups.map((group) => (
           <section key={group.title} className="page" aria-label={group.title}>
             <h2>{group.title}</h2>

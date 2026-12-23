@@ -12,6 +12,9 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { Check, FlaskConical, Power, PowerOff, Save, Workflow, X } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { automationMap, dryRunMap } from '../logic/pictures'
 
 /** The automation builder (industry expansion V7d): when something happens, draft an action and tell a role. A second person switches it on; a person uses each draft. */
 export default function AutomationsScreen() {
@@ -21,6 +24,7 @@ export default function AutomationsScreen() {
   const query = useQuery({ queryKey: queryKeys.work(owner, 'automations'), queryFn: ({ signal }) => getAutomations(signal) })
   const change = useMutation({ mutationFn: (work: () => Promise<unknown>) => work(), onSettled: () => client.invalidateQueries({ queryKey: queryKeys.work(owner) }) })
   const data = query.data?.data
+  const onAsk = useAskAboutMark('Automations')
   return (
     <>
       <PageHeader title="Automations" subtext="When this happens, draft that and tell them" back icon={Workflow} />
@@ -45,6 +49,7 @@ export default function AutomationsScreen() {
             </ul>
           </Card>
         )}
+        {data && <Picture id="automation-map" data={automationMap(data.items)} onAsk={onAsk} />}
         {data && (
           <Card>
             <h2>Automations</h2>
@@ -104,6 +109,7 @@ function Compose({ data }: { data: AutomationList }) {
           <Button icon={Save} type="submit" disabled={!ready || save.isPending}>Save</Button>
         </div>
       </form>
+      {result && <Picture id="automation-dry-run" data={dryRunMap(result, data.triggers.find((t) => `${t.kind}:${t.code}` === trigger)?.label ?? 'When', actionTitle, data.roles.find((r) => r.code === role)?.label ?? 'Tell')} />}
       {result && (
         <div role="status">
           <p>In the last {result.days} days it would have fired {result.times} times across {result.properties} properties.</p>

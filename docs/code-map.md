@@ -445,3 +445,7 @@ Plan: `visual-pages-plan.md` (VI4 as built). Front end only.
 Plan: `visual-pages-plan.md` (VI5 as built). Front end only.
 
 - Mappings: `logic/pictures` in `development`, `partnerships`, `investor`, `legal`, `governance`, `access`, `responsibility`, `slack`, `meetings`, `teamwork`, `reports`; `work/logic/noticePictures`; `domain/pictures` (`tableRows` for dashboard table widgets, `jobRail`). Fixtures in `gates/insightPictures.test.ts`.
+
+## Visual pages VI6 (industry-expansion pages)
+
+Plan: `visual-pages-plan.md` (VI6 as built). Front end only. Each feature's mapping is in its `logic/pictures.ts` (reviews, records, process, predictions, season, automations, residentcomms); the checklist ring is `domain/pictures.ts`, drawn by `shared/ui/FieldCheckForm.tsx`. `ChartWidget`: Show me for the special forms is `shared/widgets/logic/formInsights.ts`; `STACK` and `ROOMBOARD` also offer `BUILDING` (`asBuilding` in `pictureForms.ts`). Tests: `src/gates/expansionPictures.test.ts`.
