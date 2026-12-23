@@ -23,6 +23,8 @@ public static class ThreadSubjects
     public const string RoomThread = "ROOM_THREAD";
     /// <summary>The conversation on an incident (C6, INC-01).</summary>
     public const string Incident = "INCIDENT";
+    /// <summary>A shared or published DataScope analysis or story (DS8). A personal one has no conversation.</summary>
+    public const string Analysis = "ANALYSIS";
 
     /// <summary>Records that someone outside the staff also writes about (C2d). Staff threads on them stay internal; what the other side wrote is shown beside it.</summary>
     public const string ResidentRequest = "RESIDENT_REQUEST";
@@ -42,7 +44,7 @@ public static class ThreadSubjects
     public const string Deal = "DEAL";
     public const int MaxMark = 200;
 
-    public static readonly IReadOnlyList<string> All = [Exception, Finding, Action, Note, Review, Property, Project, ResidentRequest, CrewJob, ConnectPackage, LeasingLead, LeasingTour, Chart, Case, RoomThread, Incident, Building, Unit, Lease, Vendor, Equipment, Campus, Deal];
+    public static readonly IReadOnlyList<string> All = [Exception, Finding, Action, Note, Review, Property, Project, ResidentRequest, CrewJob, ConnectPackage, LeasingLead, LeasingTour, Chart, Case, RoomThread, Incident, Building, Unit, Lease, Vendor, Equipment, Campus, Deal, Analysis];
 
     /// <summary>The staff who hold the internal thread on each kind of record: each staff domain sees its own and no other.</summary>
     public static string DomainOf(string subjectType) => subjectType switch

@@ -17,7 +17,7 @@ const MAX_NOTE = 200
 
 const STATUS: Readonly<Record<string, string>> = { SENT: 'Posted', PENDING: 'Waiting to post', FAILED: 'Not posted', UNCONFIRMED: 'No answer from Slack' }
 
-type SubjectType = 'EXCEPTION' | 'FINDING' | 'ACTION' | 'CASE'
+type SubjectType = 'EXCEPTION' | 'FINDING' | 'ACTION' | 'CASE' | 'ANALYSIS'
 
 /** Where a record has appeared in Slack, and Share to Slack for it (SLK-050, 051). Draws nothing where Slack is off or the account is not staff. */
 export function ShareToSlack({ subjectType, subjectId }: { subjectType: SubjectType; subjectId: string }) {

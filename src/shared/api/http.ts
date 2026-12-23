@@ -39,6 +39,8 @@ export interface Http {
   delete<T>(path: string, o?: RequestOptions): Promise<T>
   /** A file (a CSV export): same token, refresh and error handling as the JSON calls. */
   getBlob(path: string, o?: RequestOptions): Promise<Blob>
+  /** A file the server builds from a document sent to it. */
+  postBlob(path: string, body: unknown, o?: RequestOptions): Promise<Blob>
 }
 
 /** The correlation header the API sets on every response (also in the problem body). */
@@ -118,5 +120,6 @@ export function createHttp(opts: HttpOptions): Http {
     patch: (path, body, o) => request('PATCH', path, { ...o, body }),
     delete: (path, o) => request('DELETE', path, o),
     getBlob: (path, o) => request('GET', path, { ...o, asBlob: true }),
+    postBlob: (path, body, o) => request('POST', path, { ...o, body, asBlob: true }),
   }
 }

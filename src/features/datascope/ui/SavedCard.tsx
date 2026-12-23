@@ -1,0 +1,62 @@
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { getDataScopeAnalysis } from '../../../shared/api/dataScopeEndpoints'
+import { queryKeys } from '../../../shared/api/queryKeys'
+import type { DataScopeLimits } from '../../../shared/api/types'
+import { ShareDialog } from '../../../shared/share/ShareButton'
+import { ShareToSlack } from '../../../shared/slack/ShareToSlack'
+import { ThreadToggle } from '../../../shared/threads/ui/ThreadPanel'
+import { Banner } from '../../../shared/ui/Banner'
+import { Button } from '../../../shared/ui/Button'
+import { Card } from '../../../shared/ui/Card'
+import { CalendarPlus, Presentation, SquarePen, Send, Trash2 } from '../../../shared/ui/icons'
+import { PresentationMode } from '../../../shared/widgets/ui/PresentationMode'
+import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { savedRoute, VISIBILITY_LABELS } from '../logic/saved'
+import type { Dataset } from '../logic/types'
+import { AddToMeetingDialog } from './AddToMeetingDialog'
+import { SaveDialog } from './SaveDialog'
+import { StorySlide } from './StorySlide'
+import { useSaved } from './useSaved'
+
+type Open = 'edit' | 'send' | 'meeting' | 'present' | 'remove' | null
+
+/** What was opened from a saved link, with what can be done with it. */
+export function SavedCard({ id, datasets, limits, removed }: { id: string; datasets: Dataset[]; limits: DataScopeLimits; removed: () => void }) {
+  const { owner } = useWorkspace()
+  const query = useQuery({ queryKey: queryKeys.team(owner, 'datascope-opened', id), queryFn: ({ signal }) => getDataScopeAnalysis(id, signal), retry: false })
+  const { remove } = useSaved()
+  const [open, setOpen] = useState<Open>(null)
+  const saved = query.data?.data
+  if (!saved) return null
+  const story = saved.kind === 'STORY'
+  const others = saved.visibility !== 'PERSONAL'
+  const close = () => setOpen(null)
+  return (
+    <Card labelledBy="ds-saved">
+      <h2 id="ds-saved">{story ? 'Story' : 'Saved'}: {saved.name}</h2>
+      <p className="muted">{saved.mine ? `Yours. ${VISIBILITY_LABELS[saved.visibility]}.` : `Saved by ${saved.ownerName}.`} You see it with your own access.</p>
+      <div className="work-actions">
+        {story && <Button icon={Presentation} onClick={() => setOpen('present')}>Present the story</Button>}
+        {others && <Button icon={Send} variant="secondary" onClick={() => setOpen('send')}>Send to a colleague</Button>}
+        <Button icon={CalendarPlus} variant="secondary" onClick={() => setOpen('meeting')}>Add to a meeting</Button>
+        {saved.mine && <Button icon={SquarePen} variant="secondary" onClick={() => setOpen('edit')}>Name and sharing</Button>}
+        {saved.mine && <Button icon={Trash2} variant="secondary" onClick={() => setOpen(open === 'remove' ? null : 'remove')} aria-expanded={open === 'remove'}>Remove</Button>}
+      </div>
+      {open === 'remove' && (
+        <div className="work-actions">
+          <Button icon={Trash2} disabled={remove.isPending} onClick={() => remove.mutate(id, { onSuccess: removed })}>Yes, remove it</Button>
+        </div>
+      )}
+      {remove.isError && <Banner kind="danger" title="It was not removed" />}
+      {others && <ThreadToggle subjectType="ANALYSIS" subjectId={id} label="Discuss" />}
+      {others && <ShareToSlack subjectType="ANALYSIS" subjectId={id} />}
+      {open === 'edit' && <SaveDialog existing={saved} address="" suggested="" saved={() => {}} onClose={close} />}
+      {open === 'send' && <ShareDialog route={savedRoute(id)} onClose={close} />}
+      {open === 'meeting' && <AddToMeetingDialog saved={saved} onClose={close} />}
+      {open === 'present' && (
+        <PresentationMode onClose={close} slides={saved.steps.map((s, i) => ({ key: `${i}`, title: `${saved.name}, step ${i + 1}`, node: <StorySlide address={s.address} caption={s.caption} datasets={datasets} limits={limits} /> }))} />
+      )}
+    </Card>
+  )
+}

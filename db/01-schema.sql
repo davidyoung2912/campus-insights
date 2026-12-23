@@ -3131,6 +3131,15 @@ IF OBJECT_ID(N'app.SavedViewShare',N'U') IS NULL CREATE TABLE app.SavedViewShare
  CONSTRAINT FK_SavedViewShare_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT CK_SavedViewShare_Who CHECK(AppUserKey IS NOT NULL OR RoleCode IS NOT NULL));
 /* DataScope DS6d: a person's own saved sets of properties. A set holds properties only, never people, and gives no access: it is read through the reader's own scope. */
+IF OBJECT_ID(N'app.Analysis',N'U') IS NULL CREATE TABLE app.Analysis(
+ AnalysisKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OwnerUserKey BIGINT NOT NULL, AnalysisName NVARCHAR(120) NOT NULL,
+ KindCode NVARCHAR(8) NOT NULL, VisibilityCode NVARCHAR(8) NOT NULL, DatasetCode NVARCHAR(20) NULL, AddressText NVARCHAR(2000) NULL, StepsJson NVARCHAR(MAX) NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_Analysis_PublicId UNIQUE(PublicId), CONSTRAINT FK_Analysis_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Analysis_Kind CHECK(KindCode IN(N'ANALYSIS',N'STORY')), CONSTRAINT CK_Analysis_Visibility CHECK(VisibilityCode IN(N'PERSONAL',N'SHARED',N'STARTER')),
+ CONSTRAINT CK_Analysis_Content CHECK((KindCode=N'ANALYSIS' AND AddressText IS NOT NULL AND StepsJson IS NULL) OR (KindCode=N'STORY' AND StepsJson IS NOT NULL AND AddressText IS NULL)),
+ CONSTRAINT CK_Analysis_Json CHECK(StepsJson IS NULL OR ISJSON(StepsJson)=1));
+/* DataScope DS8: a saved analysis or story. It keeps the screen's address (codes and member keys), never a figure, and gives no access. */
 IF OBJECT_ID(N'app.AnalysisSet',N'U') IS NULL CREATE TABLE app.AnalysisSet(
  AnalysisSetKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OwnerUserKey BIGINT NOT NULL, SetName NVARCHAR(80) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
  CONSTRAINT UQ_AnalysisSet_PublicId UNIQUE(PublicId), CONSTRAINT UQ_AnalysisSet_Name UNIQUE(OwnerUserKey,SetName), CONSTRAINT FK_AnalysisSet_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey));
@@ -4543,6 +4552,7 @@ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactUtilityOverage_Build
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactCampaignEvent_Property' AND object_id=OBJECT_ID(N'dw.FactCampaignEvent')) CREATE INDEX IX_FactCampaignEvent_Property ON dw.FactCampaignEvent(PropertyKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AnnotationReply_Annotation' AND object_id=OBJECT_ID(N'app.AnnotationReply')) CREATE INDEX IX_AnnotationReply_Annotation ON app.AnnotationReply(AnnotationKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_SavedViewShare_SavedView' AND object_id=OBJECT_ID(N'app.SavedViewShare')) CREATE INDEX IX_SavedViewShare_SavedView ON app.SavedViewShare(SavedViewKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Analysis_Owner' AND object_id=OBJECT_ID(N'app.Analysis')) CREATE INDEX IX_Analysis_Owner ON app.Analysis(OwnerUserKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ViewCollectionItem_Collection' AND object_id=OBJECT_ID(N'app.ViewCollectionItem')) CREATE INDEX IX_ViewCollectionItem_Collection ON app.ViewCollectionItem(CollectionKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Decision_Property' AND object_id=OBJECT_ID(N'app.Decision')) CREATE INDEX IX_Decision_Property ON app.Decision(PropertyKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Decision_MeetingPack' AND object_id=OBJECT_ID(N'app.Decision')) CREATE INDEX IX_Decision_MeetingPack ON app.Decision(MeetingPackKey);

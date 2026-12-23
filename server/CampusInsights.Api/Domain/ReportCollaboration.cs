@@ -18,6 +18,13 @@ public static class ReportCollaboration
         "/", "/performance", "/finance", "/asset", "/facilities", "/marketing", "/procurement", "/development", "/partnerships", "/investor", "/legal", "/analysis", "/work", "/me/reports",
     ];
 
+    /// <summary>One of the listed views, or a saved DataScope analysis by its id, which opens under each reader's own access.</summary>
+    public static bool IsAgendaRoute(string route) =>
+        AgendaRoutes.Contains(route, StringComparer.Ordinal)
+        || (route.StartsWith(AnalysisRoute, StringComparison.Ordinal) && Guid.TryParseExact(route[AnalysisRoute.Length..], "D", out _));
+
+    private const string AnalysisRoute = "/datascope/a/";
+
     public static bool IsCadence(string? code) => code is not null && Cadences.Contains(code, StringComparer.Ordinal);
 
     /// <summary>The meeting after <paramref name="from"/>: a week, a month or three months on. A month-end date clamps to the shorter month.</summary>
@@ -58,7 +65,7 @@ public static class ReportCollaboration
                 var it = items[i];
                 var it_title = it.Title?.Trim() ?? "";
                 if (it_title.Length == 0 || it_title.Length > MaxTitleLength) { e["items"] = $"Item {i + 1} needs a title of 1 to {MaxTitleLength} characters."; break; }
-                if (it.ViewRoute is { } r && !AgendaRoutes.Contains(r, StringComparer.Ordinal)) { e["items"] = $"Item {i + 1} opens a view that is not available."; break; }
+                if (it.ViewRoute is { } r && !IsAgendaRoute(r)) { e["items"] = $"Item {i + 1} opens a view that is not available."; break; }
                 if (it.ViewRoute is null && !it.HasReport) { e["items"] = $"Item {i + 1} needs a view or a report to open."; break; }
             }
         return e;

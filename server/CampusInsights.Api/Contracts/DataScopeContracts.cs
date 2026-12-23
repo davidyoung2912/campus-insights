@@ -39,6 +39,14 @@ public sealed record DataScopeSetMember(Guid PropertyId, string Name);
 public sealed record DataScopeSetData(Guid SetId, string Name, IReadOnlyList<DataScopeSetMember> Properties);
 public sealed record DataScopeSetsData(IReadOnlyList<DataScopeSetData> Sets);
 
+/// <summary>One step of a story: an analysis's address and what to say about it.</summary>
+public sealed record DataScopeStoryStep(string Address, string Caption);
+public sealed record DataScopeSaveRequest(string? Name, string? Kind, string? Visibility, string? Address, DataScopeStoryStep[]? Steps);
+/// <summary>A saved analysis (its address) or story (its steps). Never a figure.</summary>
+public sealed record DataScopeSaved(Guid AnalysisId, string Name, string Kind, string Visibility, string? Address, IReadOnlyList<DataScopeStoryStep> Steps, string OwnerName, bool Mine, DateTime UpdatedAtUtc);
+public sealed record DataScopeSavedListData(IReadOnlyList<DataScopeSaved> Analyses, bool CanPublish);
+public sealed record DataScopeExportRequest(Domain.DataScope.AnalysisSpec? Spec, string? Format);
+
 public static class DataScopeMapper
 {
     public static DataScopeSetsData Map(IReadOnlyList<AnalysisSetRow> rows) => new(rows.GroupBy(r => r.SetId)

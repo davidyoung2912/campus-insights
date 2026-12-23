@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { getDataScopeDatasets, queryDataScope, tieOutDataScope } from '../../../shared/api/dataScopeEndpoints'
 import { queryKeys, type KeyOwner } from '../../../shared/api/queryKeys'
-import type { DataScopeAnalysisSpec, DataScopeLimits, DataScopeResult } from '../../../shared/api/types'
+import type { DataScopeAnalysisSpec, DataScopeLimits } from '../../../shared/api/types'
 import { useWide } from '../../../shared/hooks/useWide'
 import { saveProblem } from '../../../shared/property/saveProblem'
 import { Banner } from '../../../shared/ui/Banner'
@@ -11,15 +11,15 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { SelectField } from '../../../shared/ui/Field'
-import { ChartColumn, Check, CircleHelp, Compass, Grid3x3, History, Lightbulb, RotateCcw, ShieldCheck, SlidersHorizontal, X } from '../../../shared/ui/icons'
+import { ChartColumn, Check, CircleHelp, Compass, Download, FolderOpen, Grid3x3, History, Lightbulb, Presentation, RotateCcw, Save, ShieldCheck, SlidersHorizontal, X } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
-import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
+import { PresentationMode } from '../../../shared/widgets/ui/PresentationMode'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { METHOD_LABELS, methodsFor, type MethodCode } from '../logic/method'
 import { fromSpec } from '../logic/ask'
-import { describeAnalysis, rememberNames, toChart } from '../logic/result'
+import { describeAnalysis, rememberNames } from '../logic/result'
 import { carry, COMPARE_LABELS, compareChoices, LENS_LABELS, lensChoices, readAnalysis, setShown, shownValue, toSpec, writeAnalysis, type Analysis, type ViewKind } from '../logic/spec'
 import { currentStep, emptyTrail, stepLabel, visit, type Step, type Trail } from '../logic/trail'
 import type { Dataset } from '../logic/types'
@@ -35,6 +35,14 @@ import { SetPicker } from './SetPicker'
 import { Shelf } from './Shelf'
 import { StarterDialog } from './StarterDialog'
 import { TimeMachine } from './TimeMachine'
+import { keptAddress } from '../logic/saved'
+import { ExportDialog } from './ExportDialog'
+import { ResultChart } from './ResultChart'
+import { SaveDialog } from './SaveDialog'
+import { SavedCard } from './SavedCard'
+import { SavedDialog } from './SavedDialog'
+import { StoryDialog } from './StoryDialog'
+import { StorySlide } from './StorySlide'
 import '../../../styles/datascope.css'
 
 const MethodView = lazy(() => import('./MethodView'))
@@ -63,6 +71,7 @@ export default function DataScopeScreen() {
 }
 
 type Open = { kind: 'explain' } | { kind: 'starters' } | { kind: 'trail' } | { kind: 'xray'; picked: PickedCell }
+  | { kind: 'save' } | { kind: 'saved' } | { kind: 'story' } | { kind: 'export' } | { kind: 'present' }
 
 function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset; datasets: Dataset[]; limits: DataScopeLimits; registryVersion: string; today?: string }) {
   const { owner } = useWorkspace()
@@ -70,6 +79,10 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
   const [params, setParams] = useSearchParams()
   const a = readAnalysis(params, d, limits)
   const change = (next: Analysis, replace = false) => setParams(writeAnalysis(next), { replace })
+  // What was just saved, or opened from a saved link. Changing the analysis leaves it behind.
+  const savedId = params.get('saved')
+  const showSaved = (id: string) => setParams((was) => { const next = new URLSearchParams(was.size > 0 ? was : writeAnalysis(a)); next.set('saved', id); return next }, { replace: true })
+  const forget = () => setParams((was) => { const next = new URLSearchParams(was); next.delete('saved'); return next }, { replace: true })
   const spec = toSpec(a)
   const key = JSON.stringify(spec)
   // The previous answer stays on screen while the next one is fetched.
@@ -130,6 +143,7 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
       {wide && <aside className="ds__shelf" aria-label="Fields and figures">{shelf}</aside>}
       <div className="ds__main">
         <AskBar current={spec} apply={applySpec} />
+        {savedId && <SavedCard key={savedId} id={savedId} datasets={datasets} limits={limits} removed={forget} />}
         <Card labelledBy="ds-q">
           {datasets.length > 1 && <SelectField label="Dataset" value={d.code} options={datasets.map((x) => ({ value: x.code, label: x.label }))} onChange={pick} />}
           {carried && <p className="muted" role="status">{carried}</p>}
@@ -154,6 +168,10 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
             <Button icon={Lightbulb} onClick={() => setOpen({ kind: 'explain' })}>Explain this number</Button>
             <Button icon={CircleHelp} variant="secondary" onClick={() => setOpen({ kind: 'starters' })}>Questions</Button>
             <Button icon={History} variant="secondary" onClick={() => setOpen({ kind: 'trail' })}>Trail ({trail.steps.length})</Button>
+            <Button icon={Save} variant="secondary" onClick={() => setOpen({ kind: 'save' })}>Save</Button>
+            <Button icon={FolderOpen} variant="secondary" onClick={() => setOpen({ kind: 'saved' })}>Saved</Button>
+            <Button icon={Presentation} variant="secondary" onClick={() => setOpen({ kind: 'present' })}>Present</Button>
+            {!a.method && <Button icon={Download} variant="secondary" onClick={() => setOpen({ kind: 'export' })}>Export</Button>}
             {!wide && <Button icon={SlidersHorizontal} onClick={() => setSheet(true)}>Change view</Button>}
             {!a.method && ([['table', 'Table', Grid3x3], ['chart', 'Chart', ChartColumn]] as const).map(([view, label, Icon]) => (
               <button key={view} type="button" className="chip" aria-pressed={a.view === view} onClick={() => change({ ...a, view: view as ViewKind }, true)}>
@@ -181,7 +199,12 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
       </div>
       {open?.kind === 'explain' && <ExplainPanel key={`${a.dataset}:${a.measures[0]}:${a.compare ?? ''}`} d={d} a={a} limits={limits} change={change} onClose={() => setOpen(null)} />}
       {open?.kind === 'starters' && <StarterDialog datasets={datasets} onClose={() => setOpen(null)} open={(starter, to) => { setCarried(''); setParams(to); setOpen(starter.explain ? { kind: 'explain' } : null) }} />}
-      {open?.kind === 'trail' && <TrailPanel trail={trail} go={(to) => setParams(to)} beside={(step) => { setBesideStep(step); setOpen(null) }} onClose={() => setOpen(null)} />}
+      {open?.kind === 'trail' && <TrailPanel trail={trail} go={(to) => setParams(to)} beside={(step) => { setBesideStep(step); setOpen(null) }} story={() => setOpen({ kind: 'story' })} onClose={() => setOpen(null)} />}
+      {open?.kind === 'save' && <SaveDialog address={keptAddress(address)} suggested={describeAnalysis(d, a.rows, a.columns, a.measures)} saved={showSaved} onClose={() => setOpen(null)} />}
+      {open?.kind === 'saved' && <SavedDialog onClose={() => setOpen(null)} open={(to) => { setCarried(''); setOpen(null); setParams(to) }} />}
+      {open?.kind === 'story' && <StoryDialog trail={trail} saved={showSaved} onClose={() => setOpen(null)} />}
+      {open?.kind === 'export' && <ExportDialog spec={spec} onClose={() => setOpen(null)} />}
+      {open?.kind === 'present' && <PresentationMode onClose={() => setOpen(null)} slides={[{ key: address, title: a.method ? `${d.label}: ${METHOD_LABELS[a.method].toLowerCase()}` : describeAnalysis(d, a.rows, a.columns, a.measures), node: <StorySlide address={address} datasets={datasets} limits={limits} /> }]} />}
       {open?.kind === 'xray' && result && <XrayPanel d={d} a={a} result={result} picked={open.picked} names={names} registryVersion={registryVersion} tie={tie} onRecords={() => { setRecords({ key, picked: open.picked }); setOpen(null) }} onClose={() => setOpen(null)} />}
       {sheet && !wide && (
         <Dialog title="Change view" subtext="Rows, columns, figures, filters and period." icon={SlidersHorizontal} onClose={() => setSheet(false)}>
@@ -219,18 +242,5 @@ function Beside({ step, datasets, limits, names, change, go, onClose }: {
       {query.isPending && <Skeleton height="10rem" />}
       {result && <Pivot key={result.rowFields.join()} d={d} a={a} limits={limits} result={result} change={change} startClosed={!wide} />}
     </Card>
-  )
-}
-
-function ResultChart({ d, result }: { d: Dataset; result: DataScopeResult }) {
-  const [measure, setMeasure] = useState('')
-  const index = Math.max(0, result.measures.findIndex((m) => m.code === measure))
-  const chart = toChart(result, d, index)
-  return (
-    <>
-      {result.measures.length > 1 && <SelectField label="Figure in the chart" value={result.measures[index]!.code} options={result.measures.map((m) => ({ value: m.code, label: m.label }))} onChange={setMeasure} />}
-      {chart ? <ChartWidget chart={chart} chartId="datascope" headingLevel={3} /> : <p>There is nothing to chart. Add a field to rows or columns.</p>}
-      {result.rowFields.length > 1 && <p className="muted">The chart shows the first row field. Step into a row in the table to chart what is under it.</p>}
-    </>
   )
 }

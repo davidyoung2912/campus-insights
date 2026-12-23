@@ -47,6 +47,57 @@ public class DataScopeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task A_saved_analysis_is_private_until_shared_and_sharing_gives_no_access()
+    {
+        const string url = "/api/v1/datascope/analyses";
+        var analyst = await As("demo.analyst");
+        var marketing = await As("demo.marketing");
+        object Save(string visibility) => new { name = "Cost by vendor", visibility, address = "d=WORK&m=ORDERS%2CDAYS&r=VENDOR" };
+
+        var saved = (await Json(await analyst.PostAsJsonAsync(url, Save("PERSONAL")))).GetProperty("data");
+        var id = saved.GetProperty("analysisId").GetGuid();
+        Assert.True(saved.GetProperty("mine").GetBoolean());
+        Assert.Equal(HttpStatusCode.NotFound, (await marketing.GetAsync($"{url}/{id}")).StatusCode);
+
+        // Shared: it opens only for someone who could run it themselves, and only its owner changes it.
+        Assert.Equal(HttpStatusCode.OK, (await analyst.PutAsJsonAsync($"{url}/{id}", Save("SHARED"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await marketing.GetAsync($"{url}/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await (await As("demo.facilities")).GetAsync($"{url}/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await marketing.DeleteAsync($"{url}/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await marketing.PostAsJsonAsync(url, Save("PERSONAL"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await analyst.DeleteAsync($"{url}/{id}")).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("d=WORK&m=ORDERS&asof=2026-11-01")]
+    [InlineData("d=WORK&m=ORDERS&f=CATEGORY~%3Cb%3E")]
+    [InlineData("d=NOPE&m=ORDERS")]
+    [InlineData("d=WORK")]
+    public async Task Only_an_analysis_address_is_kept(string address) =>
+        Assert.Equal(HttpStatusCode.BadRequest, (await (await As("demo.analyst")).PostAsJsonAsync("/api/v1/datascope/analyses", new { name = "x", address })).StatusCode);
+
+    [Fact]
+    public async Task A_story_keeps_captioned_steps_and_a_starter_needs_the_publish_permission()
+    {
+        const string url = "/api/v1/datascope/analyses";
+        var story = new { name = "Three steps", kind = "STORY", visibility = "PERSONAL", steps = new[] { new { address = "d=WORK&m=ORDERS", caption = "Where it starts" } } };
+        var saved = (await Json(await (await As("demo.analyst")).PostAsJsonAsync(url, story))).GetProperty("data");
+        Assert.Equal("Where it starts", saved.GetProperty("steps")[0].GetProperty("caption").GetString());
+        var starter = new { name = "Start here", visibility = "STARTER", address = "d=WORK&m=ORDERS" };
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As("demo.facilities")).PostAsJsonAsync(url, starter)).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_export_is_the_exporters_own_result()
+    {
+        var response = await (await As("demo.analyst")).PostAsJsonAsync("/api/v1/datascope/export", new { spec = Spec(), format = "CSV" });
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var text = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Alder House", text);
+        Assert.Contains("Grand total", text);
+    }
+
+    [Fact]
     public async Task Each_account_sees_its_own_scope_with_subtotals_and_ratios()
     {
         var all = (await Json(await (await As("demo.analyst")).PostAsJsonAsync(Query, Spec(["CATEGORY"])))).GetProperty("data");

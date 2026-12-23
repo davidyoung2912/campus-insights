@@ -105,6 +105,35 @@ public static class DataScopeEndpoints
             Results.Ok(Envelope.Of(http, clock, DataScopeMapper.Map(await svc.DeleteAsync(await current.LoadAsync(ct), setId, ct))))
         ).RequirePermission(PermissionCodes.DataScopeUse).WithName("deleteDataScopeSet").WithTags(tag);
 
+        v1.MapGet("/datascope/analyses", async (HttpContext http, ICurrentUser current, IAnalysisService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.ListAsync(await current.LoadAsync(ct), ct)))
+        ).RequirePermission(PermissionCodes.DataScopeUse).WithName("listDataScopeAnalyses").WithTags(tag);
+
+        v1.MapGet("/datascope/analyses/{analysisId:guid}", async (Guid analysisId, HttpContext http, ICurrentUser current, IAnalysisService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.GetAsync(await current.LoadAsync(ct), analysisId, ct)))
+        ).RequirePermission(PermissionCodes.DataScopeUse).WithName("getDataScopeAnalysis").WithTags(tag);
+
+        v1.MapPost("/datascope/analyses", async (DataScopeSaveRequest body, HttpContext http, ICurrentUser current, IAnalysisService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.AddAsync(await current.LoadAsync(ct), body, ct)))
+        ).RequirePermission(PermissionCodes.DataScopeUse).WithName("saveDataScopeAnalysis").WithTags(tag);
+
+        v1.MapPut("/datascope/analyses/{analysisId:guid}", async (Guid analysisId, DataScopeSaveRequest body, HttpContext http, ICurrentUser current, IAnalysisService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.UpdateAsync(await current.LoadAsync(ct), analysisId, body, ct)))
+        ).RequirePermission(PermissionCodes.DataScopeUse).WithName("updateDataScopeAnalysis").WithTags(tag);
+
+        v1.MapDelete("/datascope/analyses/{analysisId:guid}", async (Guid analysisId, ICurrentUser current, IAnalysisService svc, CancellationToken ct) =>
+        {
+            await svc.DeleteAsync(await current.LoadAsync(ct), analysisId, ct);
+            return Results.NoContent();
+        }).RequirePermission(PermissionCodes.DataScopeUse).WithName("deleteDataScopeAnalysis").WithTags(tag);
+
+        v1.MapPost("/datascope/export", async (DataScopeExportRequest body, HttpContext http, ICurrentUser current, IDataScopeExportService svc, CancellationToken ct) =>
+        {
+            var file = await svc.ExportAsync(await current.LoadAsync(ct), body, ct);
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.File(file.Bytes, file.ContentType, file.FileName);
+        }).RequirePermission(PermissionCodes.DataScopeUse).WithName("exportDataScope").WithTags(tag);
+
         return v1;
     }
 

@@ -75,6 +75,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeCommChangeStore CommChanges { get; } = new();
     public FakeDataScopeStore DataScope { get; } = new();
     public FakeAnalysisSetStore AnalysisSets { get; } = new();
+    public FakeAnalysisStore Analyses { get; } = new();
 
     public ApiFactory()
     {
@@ -174,6 +175,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IDataScopeStore>(DataScope);
             services.RemoveAll<IAnalysisSetStore>();
             services.AddSingleton<IAnalysisSetStore>(AnalysisSets);
+            services.RemoveAll<IAnalysisStore>();
+            services.AddSingleton<IAnalysisStore>(Analyses);
             services.RemoveAll<IAuditLog>();
             services.RemoveAll<IDbConnectionFactory>();
             services.RemoveAll<IIdentityStore>();

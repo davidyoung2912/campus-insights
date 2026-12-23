@@ -2171,7 +2171,7 @@ No new route. Responses gained these fields.
 | Automations | `history` (the latest 60 drafts in any state) |
 | Marketing dashboard | widget `campaign-river`, type `RIVER` (up to 40 campaigns) |
 
-## DataScope (DS0 to DS7)
+## DataScope (DS0 to DS8)
 
 Self-service exploration (`datascope-plan.md`, ADR-020). `DATASCOPE.USE` opens it and each dataset also needs its own permission. The screen is `/datascope`.
 
@@ -2183,6 +2183,8 @@ Self-service exploration (`datascope-plan.md`, ADR-020). `DATASCOPE.USE` opens i
 | `POST /datascope/method` | As for a query | `{spec, method, measure, field, by, peers, against}`; COMPARE, BRIDGE, CONTRIBUTION, FUNNEL, TREND, PACE, DISTRIBUTION (days figures of work and turns: histogram, box plot of members with at least 5 rows) or RELATIONSHIP (`measure` up, `against` across, up to 60 points, a correlation only from 5) or COHORT (FUNNEL: share reaching TOURED, APPLIED or LEASED within 1 to 6 months of 30 days, by inquiry MONTH or QUARTER, blank until the whole cohort has had that long; RENEWALS: the campaigns side by side) over the spec's filters, period and comparison. Figures, charts, a table and notes. Bridge steps 8, chart items 30, peer group of at least 3 (all untuned). Audited |
 | `POST /datascope/drillthrough` | As for a query; money columns need FINANCE.READ where the figures do | `{spec, measure, cell}`; `cell` holds one value per field of the figure. Returns the rows behind it (at most 200, with the total), each with a record page where the caller may open one. Audited |
 | `GET`, `POST /datascope/sets`, `DELETE /datascope/sets/{setId}` | DATASCOPE.USE | Saved property sets of the caller: `{name, propertyIds}`, 2 to 100 properties in their scope, at most 20 sets (untuned). Holds no people and gives no access; applied as an ordinary property filter. Save and delete are audited |
+| `GET`, `POST /datascope/analyses`; `GET`, `PUT`, `DELETE /datascope/analyses/{analysisId}` | DATASCOPE.USE; a starter also DATASCOPE.PUBLISH | Saved analyses (the screen's address) and stories (1 to 12 captioned addresses), at most 50 per person (untuned). PERSONAL, SHARED (opens by link) or STARTER (also listed). Never a figure; opening runs under the reader's own access, and is refused where they could not run it |
+| `POST /datascope/export` | As for a query, and REPORTS.EXPORT | `{spec, format}`; CSV, XLSX or PDF of the pivot as the exporter sees it. Audited |
 | `POST /datascope/draft` | DATASCOPE.USE; the model path also AI.USE | `{question, current}`; reads words into a spec and runs no analysis. Grammar without a key, otherwise one `draft_analysis` tool call with the grammar as fallback. Returns the spec, what was understood, unused words and other readings. At most 500 characters; the text is not stored |
 | `POST /datascope/look` | As for a query | A spec; returns up to 3 cards (GAP, CHANGE, RUN) on its first figure by property, each with the spec that opens it. Thresholds untuned. Audited |
 | `POST /datascope/tieout` | As for a query | The same totals worked out as the Finance, Leasing or Facilities page does them: `MATCH`, `DIFFERENT` or `NOT_COMPARABLE` with the reason |

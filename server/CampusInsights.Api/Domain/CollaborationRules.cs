@@ -22,7 +22,7 @@ public static class CollaborationRules
 
     private static readonly string[] SharePrefixes =
         ["/", "/performance", "/finance", "/facilities", "/procurement", "/marketing", "/asset", "/development", "/partnerships", "/investor", "/legal", "/analysis",
-         "/work", "/pricing", "/collections", "/turns", "/maintenance", "/kpi", "/reviews"];
+         "/work", "/pricing", "/collections", "/turns", "/maintenance", "/kpi", "/reviews", "/datascope"];
 
     /// <summary>A share is an in-app path from a fixed list of areas: never a host, a query string that could carry data, or a traversal.</summary>
     public static bool IsShareRoute(string? route)

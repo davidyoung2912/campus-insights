@@ -9,7 +9,8 @@ export const VIEWS = [
 ] as const
 
 export const cadenceText = (code: string): string => CADENCES.find((c) => c.value === code)?.label ?? code
-export const viewText = (route: string | null | undefined): string => VIEWS.find((v) => v.value === route)?.label ?? ''
+export const viewText = (route: string | null | undefined): string =>
+  route?.startsWith('/datascope/a/') ? 'DataScope analysis' : VIEWS.find((v) => v.value === route)?.label ?? ''
 
 /** A real calendar date as `YYYY-MM-DD`. */
 export function isIsoDate(text: string): boolean {

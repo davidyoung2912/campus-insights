@@ -156,6 +156,7 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         ThreadSubjects.Vendor => "SELECT v.VendorKey AS RecordKey, v.VendorName AS Title FROM dw.DimVendor v WHERE v.PublicId = @id",
         ThreadSubjects.Equipment => "SELECT e.EquipmentKey AS RecordKey, e.PropertyKey, e.EquipmentCode AS Title FROM dw.DimEquipment e WHERE e.PublicId = @id",
         ThreadSubjects.Campus => "SELECT c.CampusKey AS RecordKey, c.CampusName AS Title FROM dw.DimCampus c WHERE c.PublicId = @id",
+        ThreadSubjects.Analysis => "SELECT a.AnalysisKey AS RecordKey, a.AnalysisName AS Title, a.OwnerUserKey AS OwnerKey FROM app.Analysis a WHERE a.PublicId = @id AND a.VisibilityCode <> N'PERSONAL'",
         ThreadSubjects.Deal => "SELECT d.DealKey AS RecordKey, d.AnchorPropertyKey AS PropertyKey, d.DealName AS Title FROM dw.FactDeal d WHERE d.PublicId = @id",
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
@@ -174,6 +175,7 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         ThreadSubjects.Lease => Auth.PermissionCodes.LeasingRead,
         ThreadSubjects.Vendor or ThreadSubjects.Equipment => Auth.PermissionCodes.OperationsRead,
         ThreadSubjects.Deal => Auth.PermissionCodes.DealsRead,
+        ThreadSubjects.Analysis => Auth.PermissionCodes.DataScopeUse,
         _ => Auth.PermissionCodes.PortfolioRead,
     };
 
@@ -189,6 +191,7 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         ThreadSubjects.RoomThread => $"/work/places/threads/{s.Id:D}",
         ThreadSubjects.Incident => $"/work/incidents/{s.Id:D}",
         ThreadSubjects.ResidentRequest => "/living/team/desk",
+        ThreadSubjects.Analysis => $"/datascope/a/{s.Id:D}",
         ThreadSubjects.CrewJob => "/crew-review",
         ThreadSubjects.ConnectPackage => "/partnerships",
         ThreadSubjects.LeasingLead or ThreadSubjects.LeasingTour => "/leasing/team/desk",

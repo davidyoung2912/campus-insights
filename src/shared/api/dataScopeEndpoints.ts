@@ -1,6 +1,6 @@
 /** Typed calls for DataScope (docs/datascope-plan.md). The query is a POST because the spec is a document; it changes nothing. */
 import { http } from '../auth/instance'
-import type { DataScopeAnalysisSpec, DataScopeCatalog, DataScopeDrillRequest, DataScopeExplain, DataScopeExplainRequest, DataScopeMethod, DataScopeMethodRequest, DataScopeRecords, DataScopeResult, DataScopeTie, Envelope, DataScopeSetRequest, DataScopeSets, DataScopeAskRequest, DataScopeDraft, DataScopeLook } from './types'
+import type { DataScopeAnalysisSpec, DataScopeCatalog, DataScopeDrillRequest, DataScopeExplain, DataScopeExplainRequest, DataScopeMethod, DataScopeMethodRequest, DataScopeRecords, DataScopeResult, DataScopeTie, Envelope, DataScopeSetRequest, DataScopeSets, DataScopeAskRequest, DataScopeDraft, DataScopeLook, DataScopeSaved, DataScopeSavedList, DataScopeSaveRequest, DataScopeExportRequest } from './types'
 
 export const getDataScopeDatasets = (signal?: AbortSignal) => http.get<Envelope<DataScopeCatalog>>('/datascope/datasets', { signal })
 export const queryDataScope = (spec: DataScopeAnalysisSpec, signal?: AbortSignal) => http.post<Envelope<DataScopeResult>>('/datascope/query', spec, { signal })
@@ -13,3 +13,11 @@ export const tieOutDataScope = (spec: DataScopeAnalysisSpec, signal?: AbortSigna
 export const getDataScopeSets = (signal?: AbortSignal) => http.get<Envelope<DataScopeSets>>('/datascope/sets', { signal })
 export const saveDataScopeSet = (request: DataScopeSetRequest) => http.post<Envelope<DataScopeSets>>('/datascope/sets', request)
 export const deleteDataScopeSet = (setId: string) => http.delete<Envelope<DataScopeSets>>(`/datascope/sets/${encodeURIComponent(setId)}`)
+
+const analysis = (id: string) => `/datascope/analyses/${encodeURIComponent(id)}`
+export const listDataScopeAnalyses = (signal?: AbortSignal) => http.get<Envelope<DataScopeSavedList>>('/datascope/analyses', { signal })
+export const getDataScopeAnalysis = (id: string, signal?: AbortSignal) => http.get<Envelope<DataScopeSaved>>(analysis(id), { signal })
+export const saveDataScopeAnalysis = (request: DataScopeSaveRequest) => http.post<Envelope<DataScopeSaved>>('/datascope/analyses', request)
+export const updateDataScopeAnalysis = (id: string, request: DataScopeSaveRequest) => http.put<Envelope<DataScopeSaved>>(analysis(id), request)
+export const deleteDataScopeAnalysis = (id: string) => http.delete<void>(analysis(id))
+export const exportDataScope = (request: DataScopeExportRequest) => http.postBlob('/datascope/export', request)

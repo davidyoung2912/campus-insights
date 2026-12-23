@@ -594,6 +594,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Each change is a step in your browser history, so Back undoes it. Start over returns to the first question.',
     'The answer covers only the properties your access allows, and says how many that is.',
   ],
+  '/datascope/a/:analysisId': [
+    'A saved link opens the arrangement, not the figures, so you see it with your own access.',
+    'A story is a few captioned steps. Present the story shows them one at a time.',
+    'Sharing an analysis gives nobody access to data they could not already read.',
+    'Changing the analysis leaves the saved one as it was. Save again to keep your version.',
+    'Only the person who saved it can rename it, change who opens it or remove it.',
+    'An agenda or a Slack card holds a link to it, never its figures.',
+  ],
   '/alerts': [
     'The bell at the top opens this page from anywhere. Its number counts unread notifications.',
     'Winston’s briefing lists what needs you, with the rule that raised each item.',

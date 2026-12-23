@@ -63,3 +63,7 @@
 .ds-xray dd { margin: 0; }
 .ds-checks { border: 0; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
 .ds-checks label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+
+/* DS8: a step being presented. */
+.ds-slide { display: grid; gap: var(--space-3, 0.75rem); align-content: start; }
+.ds-slide__caption { font-size: 1.25rem; font-weight: 600; margin: 0; }

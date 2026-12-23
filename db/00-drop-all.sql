@@ -470,6 +470,7 @@ DROP TABLE IF EXISTS app.ViewCollectionItem;
 DROP TABLE IF EXISTS app.ViewCollection;
 DROP TABLE IF EXISTS app.AnalysisSetProperty;
 DROP TABLE IF EXISTS app.AnalysisSet;
+DROP TABLE IF EXISTS app.Analysis;
 DROP TABLE IF EXISTS app.SavedViewShare;
 DROP TABLE IF EXISTS app.AnnotationResolution;
 DROP TABLE IF EXISTS app.AnnotationReply;

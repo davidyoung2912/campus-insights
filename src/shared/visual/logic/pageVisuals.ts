@@ -389,6 +389,7 @@ export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageV
     'work/day': show('VI4', 'daytheatre'),
     'work/field': show('VI4', 'calendar tiles ring'),
     'work/ahead': show('VI4', 'terrain rail'),
+    'datascope/a/:analysisId': none('VI4', 'opens the saved analysis on the DataScope screen'),
     'work/places': none('VI4', 'the list carries only conversation counts'),
     'work/places/:kind/:placeKey': show('VI4', 'rail'),
     'work/places/threads/:threadId': none('VI4', 'threads stay plain'),

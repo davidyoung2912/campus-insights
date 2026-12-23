@@ -60,6 +60,7 @@ export const TIP_ROUTES: readonly string[] = [
   '/reviews/:reviewCode',
   '/analysis',
   '/datascope',
+  '/datascope/a/:analysisId',
   '/kpi/:metricCode',
   '/search',
   '/alerts',

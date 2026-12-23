@@ -1,0 +1,68 @@
+using System.Text.RegularExpressions;
+
+namespace CampusInsights.Api.Domain.DataScope;
+
+public static class SavedKinds
+{
+    public const string Analysis = "ANALYSIS";
+    public const string Story = "STORY";
+}
+
+/// <summary>Personal is the owner's alone. Shared opens for anyone with DataScope who has the link. A starter is also listed for everyone.</summary>
+public static class SavedVisibility
+{
+    public const string Personal = "PERSONAL";
+    public const string Shared = "SHARED";
+    public const string Starter = "STARTER";
+    public static readonly IReadOnlySet<string> All = new HashSet<string>([Personal, Shared, Starter], StringComparer.Ordinal);
+}
+
+/// <summary>Starting values, untuned.</summary>
+public static class SavedLimits
+{
+    public const int MaxSaved = 50;
+    public const int MaxSteps = 12;
+    public const int MaxName = 120;
+    public const int MaxAddress = 2000;
+    public const int MaxCaption = 200;
+}
+
+/// <summary>
+/// A saved analysis is the screen's address: registry codes and member keys, never a figure (docs/datascope-plan.md 3.6). It is checked here so that nothing but
+/// such an address is kept; opening it runs the ordinary queries under the reader's own access.
+/// </summary>
+public static partial class SavedRules
+{
+    /// <summary>The keys the screen writes, as <c>writeAnalysis</c> does. The as-of date is not kept: a saved analysis reads the demonstration's current date.</summary>
+    private static readonly HashSet<string> Keys = new(["d", "m", "r", "c", "f", "b", "from", "to", "s", "cmp", "lens", "v", "x", "xm", "xf", "xb", "xp", "xa"], StringComparer.Ordinal);
+
+    // A member key is an id, a code or a period. Anything that could be markup or a control character is refused; the value only ever goes back to the screen.
+    [GeneratedRegex(@"^[^<>\p{C}]*$")] private static partial Regex Value();
+
+    /// <summary>The dataset and figures an address names, or null where it is not an address of an analysis.</summary>
+    public static (DatasetDef Dataset, IReadOnlyList<MeasureDef> Measures)? Read(string? address)
+    {
+        if (string.IsNullOrEmpty(address) || address.Length > SavedLimits.MaxAddress) return null;
+        var pairs = new List<(string Key, string Value)>();
+        foreach (var part in address.Split('&'))
+        {
+            var mark = part.IndexOf('=');
+            if (mark <= 0) return null;
+            var key = part[..mark];
+            // URLSearchParams writes a space as +, and escapes the separators inside a value.
+            var value = Uri.UnescapeDataString(part[(mark + 1)..].Replace('+', ' '));
+            if (!Keys.Contains(key) || !Value().IsMatch(value)) return null;
+            pairs.Add((key, value));
+        }
+        var code = pairs.FirstOrDefault(p => p.Key == "d").Value;
+        var dataset = DataScopeRegistry.Datasets.FirstOrDefault(d => d.Code == code);
+        if (dataset is null) return null;
+        var measures = new List<MeasureDef>();
+        foreach (var m in (pairs.FirstOrDefault(p => p.Key == "m").Value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (dataset.Measure(m) is not { } found) return null;
+            measures.Add(found);
+        }
+        return measures.Count == 0 ? null : (dataset, measures);
+    }
+}

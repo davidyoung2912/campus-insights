@@ -16,6 +16,7 @@ public static class SlackShareRules
         [ThreadSubjects.Finding] = ("a finding", "/findings/"),
         [ThreadSubjects.Action] = ("an action", "/work/actions/"),
         [ThreadSubjects.Case] = ("a case", "/work/cases/"),
+        [ThreadSubjects.Analysis] = ("an analysis", "/datascope/a/"),
     };
 
     public static bool CanShare(string? subjectType) => subjectType is not null && Records.ContainsKey(subjectType);

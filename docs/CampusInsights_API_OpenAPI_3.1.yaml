@@ -32362,6 +32362,201 @@ paths:
         '429': *id009
         '500': *id001
         '503': *id002
+  /api/v1/datascope/analyses:
+    get:
+      summary: List saved analyses and stories
+      operationId: listDataScopeAnalyses
+      tags:
+      - DataScope
+      description: "The caller's own and every starter they could run."
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - DATASCOPE.USE
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataScopeSavedListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: Save an analysis or a story
+      operationId: saveDataScopeAnalysis
+      tags:
+      - DataScope
+      description: "Keeps the screen's address (codes and member keys), never a figure. Publishing a starter also needs DATASCOPE.PUBLISH; at most 50 per person."
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - DATASCOPE.USE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataScopeSaveRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataScopeSavedEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/datascope/analyses/{analysisId}:
+    get:
+      summary: Open a saved analysis or story
+      operationId: getDataScopeAnalysis
+      tags:
+      - DataScope
+      description: "The caller's own, or a shared or starter one whose dataset and figures they may read. Sharing gives no access to data."
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - DATASCOPE.USE
+      parameters:
+      - name: analysisId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataScopeSavedEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    put:
+      summary: Change a saved analysis or story
+      operationId: updateDataScopeAnalysis
+      tags:
+      - DataScope
+      description: "Owner only."
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - DATASCOPE.USE
+      parameters:
+      - name: analysisId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataScopeSaveRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataScopeSavedEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    delete:
+      summary: Remove a saved analysis or story
+      operationId: deleteDataScopeAnalysis
+      tags:
+      - DataScope
+      description: "Owner only."
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - DATASCOPE.USE
+      parameters:
+      - name: analysisId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Removed.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/datascope/export:
+    post:
+      summary: Export a pivot
+      operationId: exportDataScope
+      tags:
+      - DataScope
+      description: "The analysis run again for the exporter, with their permissions, scope and small-group hiding. CSV, XLSX or PDF. Also needs REPORTS.EXPORT."
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - DATASCOPE.USE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataScopeExportRequest'
+      responses:
+        '200':
+          description: The file.
+          content:
+            text/csv:
+              schema:
+                type: string
+                format: binary
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
   /api/v1/datascope/sets:
     get:
       summary: List saved property sets
@@ -64016,6 +64211,13 @@ components:
     DataScopeResultData: {"type":"object","properties":{"dataset":{"type":"string"},"registryVersion":{"type":"string"},"asOfDate":{"type":"string","format":"date"},"fromDate":{"type":"string","format":"date"},"toDate":{"type":"string","format":"date"},"basis":{"type":"string"},"rowFields":{"type":"array","items":{"type":"string"}},"columnFields":{"type":"array","items":{"type":"string"}},"measures":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeMeasureData"}},"currencyCode":{"type":"string","nullable":true},"propertiesInScope":{"type":"integer"},"columns":{"type":"array","items":{"$ref":"#/components/schemas/ResultColumn"}},"rows":{"type":"array","items":{"$ref":"#/components/schemas/ResultRow"}},"columnTotals":{"type":"array","items":{"type":"array","items":{"$ref":"#/components/schemas/Cell"}}},"grandTotal":{"type":"array","items":{"$ref":"#/components/schemas/Cell"}},"rowsTruncated":{"type":"boolean"},"columnsTruncated":{"type":"boolean"},"compare":{"type":"string","nullable":true},"compareFromDate":{"type":"string","format":"date","nullable":true},"compareToDate":{"type":"string","format":"date","nullable":true},"compareNote":{"type":"string","nullable":true},"lens":{"type":"string","nullable":true}},"required":["dataset","registryVersion","asOfDate","fromDate","toDate","basis","rowFields","columnFields","measures","propertiesInScope","columns","rows","columnTotals","grandTotal","rowsTruncated","columnsTruncated"]}
     DataScopeResultEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DataScopeResultData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     AnalysisSetRequest: {"type":"object","properties":{"name":{"type":"string"},"propertyIds":{"type":"array","items":{"type":"string","format":"uuid"}}},"required":["name","propertyIds"]}
+    DataScopeStoryStep: {"type":"object","properties":{"address":{"type":"string"},"caption":{"type":"string"}},"required":["address","caption"]}
+    DataScopeSaveRequest: {"type":"object","properties":{"name":{"type":"string","nullable":true},"kind":{"type":"string","nullable":true,"enum":["ANALYSIS","STORY",null]},"visibility":{"type":"string","nullable":true,"enum":["PERSONAL","SHARED","STARTER",null]},"address":{"type":"string","nullable":true},"steps":{"type":"array","nullable":true,"items":{"$ref":"#/components/schemas/DataScopeStoryStep"}}},"required":[]}
+    DataScopeSaved: {"type":"object","properties":{"analysisId":{"type":"string","format":"uuid"},"name":{"type":"string"},"kind":{"type":"string","enum":["ANALYSIS","STORY"]},"visibility":{"type":"string","enum":["PERSONAL","SHARED","STARTER"]},"address":{"type":"string","nullable":true},"steps":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeStoryStep"}},"ownerName":{"type":"string"},"mine":{"type":"boolean"},"updatedAtUtc":{"type":"string","format":"date-time"}},"required":["analysisId","name","kind","visibility","steps","ownerName","mine","updatedAtUtc"]}
+    DataScopeSavedListData: {"type":"object","properties":{"analyses":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeSaved"}},"canPublish":{"type":"boolean"}},"required":["analyses","canPublish"]}
+    DataScopeExportRequest: {"type":"object","properties":{"spec":{"$ref":"#/components/schemas/AnalysisSpec"},"format":{"type":"string","nullable":true,"enum":["CSV","XLSX","PDF",null]}},"required":["spec"]}
+    DataScopeSavedEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DataScopeSaved"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    DataScopeSavedListEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DataScopeSavedListData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     DataScopeSetMember: {"type":"object","properties":{"propertyId":{"type":"string","format":"uuid"},"name":{"type":"string"}},"required":["propertyId","name"]}
     DataScopeSetData: {"type":"object","properties":{"setId":{"type":"string","format":"uuid"},"name":{"type":"string"},"properties":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeSetMember"}}},"required":["setId","name","properties"]}
     DataScopeSetsData: {"type":"object","properties":{"sets":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeSetData"}}},"required":["sets"]}

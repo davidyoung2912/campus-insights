@@ -448,6 +448,9 @@ services.AddSingleton<IAnalysisDrafter, ClaudeAnalysisDrafter>();
 services.AddScoped<IDataScopeAskService, DataScopeAskService>();
 services.AddScoped<IAnalysisSetStore, DapperAnalysisSetStore>();
 services.AddScoped<IAnalysisSetService, AnalysisSetService>();
+services.AddScoped<IAnalysisStore, DapperAnalysisStore>();
+services.AddScoped<IAnalysisService, AnalysisService>();
+services.AddScoped<IDataScopeExportService, DataScopeExportService>();
 services.AddScoped<IWorkspaceService, WorkspaceService>();
 
 services.AddExceptionHandler<ApiExceptionHandler>();

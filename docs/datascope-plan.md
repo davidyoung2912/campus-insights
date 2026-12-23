@@ -4,7 +4,33 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS7 (ask in words, Where to look) is built; the web checks pass. It awaits your `dotnet` run (the DS7 run list below), and DS6 still awaits your SQL run. Next is **DS8** (keep and tell). DS2 still awaits your review; the reads added in DS2 and DS4 to DS7, and the saved-set writes, have had no separate security review.
+**Resume here (23 December 2026):** DS8 (keep and tell) is built; the web checks pass. It awaits your SQL and `dotnet` run (the DS8 run list below), which also covers DS6 and DS7 if they are not yet run. Next is **DS9** (create action from a result; "Watch this"). DS2 still awaits your review; the reads added in DS2 and DS4 to DS8, and the saved-set and saved-analysis writes, have had no separate security review.
+
+**DS8 in four parts** (started 23 December 2026; stop after DS8d):
+
+| Part | Build | You run | Status |
+| --- | --- | --- | --- |
+| DS8a | `app.Analysis`: save, open, share, publish as a starter, `/datascope/a/{publicId}` | `dotnet`, SQL | Built |
+| DS8b | Stories from chosen Trail steps, and Presentation mode | `dotnet` | Built |
+| DS8c | Export through the server, and add to a meeting pack | `dotnet` | Built |
+| DS8d | Discuss in a thread, share to Slack as a card with no figures; docs | `dotnet` | Built |
+
+**DS8 as built.** One new table, `app.Analysis`.
+
+| Item | As built |
+| --- | --- |
+| What is saved | The screen's address (codes and member keys), not the spec object, so the view and method settings are kept too; never the as-of date or a figure. At most 2,000 characters |
+| Who can open it | Only me, anyone with the link, or a starter (listed for everyone, needs `DATASCOPE.PUBLISH`). No list of named people, so no share table. Opening someone else's is refused unless the reader could run it |
+| Stories | 1 to 12 chosen Trail steps with captions, kept in the same table; played in Presentation mode, each step run as the presenter. Present also shows the current analysis full screen |
+| Export | `POST /datascope/export` (CSV, Excel, PDF) for the pivot, with scope and suppression applied again; its own endpoint, not an `ExportCatalog` source, because an analysis is a document. Methods are not exported |
+| Meeting pack | A saved analysis is added as an agenda link; the server's agenda list now also allows `/datascope/a/{id}` |
+| Thread | New subject `ANALYSIS` for shared and starter items, for anyone with `DATASCOPE.USE`. People can type figures into a message, as on any thread |
+| Slack | The existing card with a reference and Open, no figures; it goes to triage and duty channels only, as it has no property |
+| Property sets | Stay personal: applying one writes its properties into the filter, so a shared analysis needs no shared set |
+
+No change to `03-roles.sql`: `ci_api` already reads and writes the `app` schema. At most 50 saved per person (untuned). Not tried against SQL Server, a running API or a browser, and the .NET code has not been compiled.
+
+**DS8 run list** (also covers DS6 and DS7): `db/01-schema.sql`; `db/seed/126-datascope-stories.sql`, `127-datascope-access.sql` and `128-datascope-detail.sql` (each if not yet run); `db/02-verify.sql`; then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. A reset with `db/reset-db.ps1` does the SQL steps in order.
 
 **DS7 as built.** No SQL change.
 
@@ -82,7 +108,7 @@ Under a method there is no Ties out, X-ray or records. Five more starter questio
 | DS5 | Methods: compare, trend and pace, bridge, contribution, funnel | `dotnet` | Built; web checks pass; awaiting your `dotnet` run |
 | DS6 | Methods: cohort, distribution, relationship and sets | `dotnet`, SQL | Built; web checks pass; awaiting your SQL and `dotnet` run |
 | DS7 | Ask in words, and Where to look | `dotnet` | Built; web checks pass; awaiting your `dotnet` run |
-| DS8 | Keep and tell: save, share, story, present, export | `dotnet`, SQL | Proposed |
+| DS8 | Keep and tell: save, share, story, present, export | `dotnet`, SQL | Built, awaiting your run |
 | DS9 | From finding to follow-up: actions and watches | `dotnet`, SQL | Proposed |
 | DS10 | Leasing team and Living team | `dotnet`, SQL | Proposed |
 | DS11 | Crew, Connect, and preview pages in the proposed apps | `dotnet`, SQL | Proposed |
