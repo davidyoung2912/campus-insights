@@ -56,6 +56,15 @@ function topLevelIndex(text, re) {
   return -1
 }
 
+// SQL Server declares one table variable per DECLARE: "DECLARE @a TABLE(..), @b TABLE(..)" does not compile, and every later use then fails too.
+const scripts = ['db', 'db/seed'].flatMap((dir) => readdirSync(new URL(`../${dir}`, import.meta.url)).filter((f) => f.endsWith('.sql')).map((f) => `${dir}/${f}`))
+for (const path of scripts) {
+  for (const st of stripComments(read(path)).split(';')) {
+    const at = st.search(/\bDECLARE\s+@/i)
+    if (at >= 0 && splitTop(st.slice(at)).slice(1).some((p) => /^\s*@\w+\s+(AS\s+)?TABLE\b/i.test(p))) errors.push(`${path}: a DECLARE holds a second table variable; give each its own DECLARE`)
+  }
+}
+
 let statements = 0
 for (const st of seed.split(';')) {
   if (!/\b(SELECT|INSERT)\b/i.test(st)) continue

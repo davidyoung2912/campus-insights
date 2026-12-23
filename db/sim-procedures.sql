@@ -115,7 +115,8 @@ BEGIN
   IF @DateKey IS NULL THROW 51105, N'The date dimension does not cover that day.', 1;
 
   /* Work that arrives this week. */
-  DECLARE @newWork TABLE(RowKey BIGINT), @newTurns TABLE(RowKey BIGINT);
+  DECLARE @newWork TABLE(RowKey BIGINT);
+  DECLARE @newTurns TABLE(RowKey BIGINT);
   INSERT dw.FactWorkOrder(WorkOrderCode,PropertyKey,OpenedDateKey,CategoryCode,PriorityCode,StatusCode,EstimatedCost,Summary)
   OUTPUT inserted.WorkOrderKey INTO @newWork
   SELECT CONCAT(N'SIM-',@RunKey,N'-',@WeekNo,N'-',d.PropertyCode,N'-W',n.n),d.PropertyKey,@DateKey,CHOOSE(n.n%3+1,N'GENERAL',N'PLUMBING',N'ELECTRICAL'),
@@ -132,7 +133,8 @@ BEGIN
   SELECT @RunKey,N'FactUnitTurn',RowKey,N'I',NULL,@WeekNo FROM @newTurns;
 
   /* The oldest of the season's own work is cleared first, up to what the hours and crews can do. */
-  DECLARE @cleared TABLE(PropertyKey BIGINT, Cost DECIMAL(19,4)), @ready TABLE(PropertyKey BIGINT, Cost DECIMAL(19,4));
+  DECLARE @cleared TABLE(PropertyKey BIGINT, Cost DECIMAL(19,4));
+  DECLARE @ready TABLE(PropertyKey BIGINT, Cost DECIMAL(19,4));
   WITH q AS(SELECT w.WorkOrderKey,ROW_NUMBER() OVER(PARTITION BY w.PropertyKey ORDER BY w.WorkOrderKey) AS n,d.WorkCapacity AS cap
     FROM app.SimChange c JOIN dw.FactWorkOrder w ON w.WorkOrderKey=c.RowKey JOIN @d d ON d.PropertyKey=w.PropertyKey
     WHERE c.SimRunKey=@RunKey AND c.TableName=N'FactWorkOrder' AND w.StatusCode=N'OPEN')
@@ -196,8 +198,14 @@ BEGIN
   INSERT @Sp SELECT PropertyKey FROM app.SimRunProperty WHERE SimRunKey=@RunKey;
   DECLARE @Wm TABLE(TableName NVARCHAR(60) PRIMARY KEY, LastKey BIGINT NOT NULL);
   INSERT @Wm SELECT TableName,LastKey FROM app.SimWatermark WHERE SimRunKey=@RunKey;
-  DECLARE @A TABLE(K BIGINT PRIMARY KEY, Id UNIQUEIDENTIFIER), @R TABLE(K BIGINT PRIMARY KEY, Id UNIQUEIDENTIFIER), @Q TABLE(K BIGINT PRIMARY KEY, Id UNIQUEIDENTIFIER),
-    @D TABLE(K BIGINT PRIMARY KEY), @T TABLE(K BIGINT PRIMARY KEY), @M TABLE(K BIGINT PRIMARY KEY), @E TABLE(K BIGINT PRIMARY KEY), @N TABLE(K BIGINT PRIMARY KEY);
+  DECLARE @A TABLE(K BIGINT PRIMARY KEY, Id UNIQUEIDENTIFIER);
+  DECLARE @R TABLE(K BIGINT PRIMARY KEY, Id UNIQUEIDENTIFIER);
+  DECLARE @Q TABLE(K BIGINT PRIMARY KEY, Id UNIQUEIDENTIFIER);
+  DECLARE @D TABLE(K BIGINT PRIMARY KEY);
+  DECLARE @T TABLE(K BIGINT PRIMARY KEY);
+  DECLARE @M TABLE(K BIGINT PRIMARY KEY);
+  DECLARE @E TABLE(K BIGINT PRIMARY KEY);
+  DECLARE @N TABLE(K BIGINT PRIMARY KEY);
   INSERT @A SELECT a.ActionItemKey,a.PublicId FROM app.ActionItem a JOIN @Sp s ON s.PropertyKey=a.PropertyKey JOIN @Wm w ON w.TableName=N'ActionItem' AND a.ActionItemKey>w.LastKey;
   INSERT @R SELECT r.ReviewRecordKey,r.PublicId FROM app.ReviewRecord r JOIN @Sp s ON s.PropertyKey=r.PropertyKey JOIN @Wm w ON w.TableName=N'ReviewRecord' AND r.ReviewRecordKey>w.LastKey;
   INSERT @Q SELECT q.DecisionRequestKey,q.PublicId FROM app.DecisionRequest q JOIN @Sp s ON s.PropertyKey=q.PropertyKey JOIN @Wm w ON w.TableName=N'DecisionRequest' AND q.DecisionRequestKey>w.LastKey;
@@ -252,7 +260,8 @@ BEGIN
   DELETE x FROM app.AutomationDraft x JOIN @Sp s ON s.PropertyKey=x.PropertyKey JOIN @Wm w ON w.TableName=N'AutomationDraft' AND x.AutomationDraftKey>w.LastKey;
 
   /* The season's own work orders and turns go, with anything people attached to those work orders. */
-  DECLARE @Wo TABLE(K BIGINT PRIMARY KEY), @Job TABLE(K BIGINT PRIMARY KEY);
+  DECLARE @Wo TABLE(K BIGINT PRIMARY KEY);
+  DECLARE @Job TABLE(K BIGINT PRIMARY KEY);
   INSERT @Wo SELECT RowKey FROM app.SimChange WHERE SimRunKey=@RunKey AND TableName=N'FactWorkOrder' AND ChangeCode=N'I';
   INSERT @Job SELECT j.CrewJobKey FROM app.CrewJob j JOIN @Wo w ON w.K=j.WorkOrderKey;
   DELETE x FROM app.PublicationNote x JOIN app.Publication p ON p.PublicationKey=x.PublicationKey JOIN @Job j ON j.K=p.CrewJobKey;
