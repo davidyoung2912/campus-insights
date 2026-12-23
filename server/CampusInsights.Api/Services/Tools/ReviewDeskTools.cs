@@ -22,6 +22,22 @@ public sealed partial class ToolService
         "stay-overlap" => DeskAsync(userKey, scope, async r => ToolCalculators.StayOverlap((await reviews.ShortStaysAsync(r, ct)).Stays, r.AsOf, await NamesAsync(r, ct)), ct),
         "slowest-check" => DeskAsync(userKey, scope, async r => ToolCalculators.SlowestCheck((await reviews.ScreeningAsync(r, ct)).Checks, r.AsOf), ct),
         "document-request" => DeskAsync(userKey, scope, async r => ToolCalculators.DocumentRequest((await reviews.ScreeningAsync(r, ct)).Checks, await NamesAsync(r, ct), choices), ct),
+        "empty-week" => DeskAsync(userKey, scope, async r => ToolCalculators.EmptyWeek((await reviews.ChangesAsync(r, ct)).Leases, await NamesAsync(r, ct), choices), ct),
+        "no-show-window" => DeskAsync(userKey, scope, async r => ToolCalculators.NoShowWindow((await reviews.ChangesAsync(r, ct)).Leases, r.AsOf), ct),
+        "waiver-cost" => DeskAsync(userKey, scope, async r => ToolCalculators.WaiverCost((await reviews.ChangesAsync(r, ct)).Leases, await NamesAsync(r, ct), inputs, choices), ct),
+        "rent-gap" => DeskAsync(userKey, scope, async r => ToolCalculators.RentGap((await reviews.MarketAsync(r, ct)).Rents, await NamesAsync(r, ct)), ct),
+        "supply-deliveries" => DeskAsync(userKey, scope, async r => ToolCalculators.SupplyDeliveries((await reviews.MarketAsync(r, ct)).Supply, r.AsOf), ct),
+        "supply-share" => DeskAsync(userKey, scope, async r =>
+        {
+            var market = await reviews.MarketAsync(r, ct);
+            return ToolCalculators.SupplyShare(market.Supply, market.Enrolment, r.AsOf);
+        }, ct),
+        "campaign-cost" => DeskAsync(userKey, scope, async r => ToolCalculators.CampaignCost((await reviews.ExperienceAsync(r, ct)).Campaigns), ct),
+        "event-leads" => DeskAsync(userKey, scope, async r => ToolCalculators.EventLeads((await reviews.ExperienceAsync(r, ct)).Events), ct),
+        "moveout-rent" => DeskAsync(userKey, scope, async r => ToolCalculators.MoveOutRent((await reviews.ExperienceAsync(r, ct)).MoveOuts, (await reviews.MarketAsync(r, ct)).Rents, inputs), ct),
+        "stars-needed" => DeskAsync(userKey, scope, async r => ToolCalculators.StarsNeeded((await reviews.ReputationAsync(r, ct)).Reviews, inputs), ct),
+        "reply-workload" => DeskAsync(userKey, scope, async r => ToolCalculators.ReplyWorkload((await reviews.ReputationAsync(r, ct)).Reviews, r.AsOf, inputs), ct),
+        "response-skeleton" => DeskAsync(userKey, scope, async r => ToolCalculators.ResponseSkeleton((await reviews.ReputationAsync(r, ct)).Reviews, await NamesAsync(r, ct), choices), ct),
         _ => null,
     };
 

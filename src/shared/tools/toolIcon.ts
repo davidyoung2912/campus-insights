@@ -13,7 +13,7 @@ const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dat
   'deposit-clock': AlarmClock, 'cash-outlook': Landmark, 'addon-price': Truck, 'summer-block': CalendarRange, 'move-staffing': CalendarClock,
   'appeal-value': Scale, 'cash-stress': PiggyBank, 'deal-price': Landmark, 'fee-at-risk': Coins, 'storm-loss': ShieldCheck, 'energy-penalty': Lightbulb, 'licence-runway': CalendarCheck, 'replace-budget': ArchiveRestore, 'opening-slip': AlarmClock, 'hold-sell': Scale, 'penalty-exposure': Siren, 'reorder-point': ArchiveRestore, 'monthly-cost': Coins,
   'where-first': MapPin, 'review-queue': Inbox, 'reply-cover': AlarmClock, 'lost-reasons': ChartColumn, 'signed-per-100': Users, 'offer-breakeven': Scale, 'offer-ladder': CalendarClock,
-  'acceptance-needed': Gauge, 'stay-quote': FileText, 'stay-overlap': CalendarRange, 'slowest-check': AlarmClock, 'document-request': StickyNote }
+  'acceptance-needed': Gauge, 'stay-quote': FileText, 'stay-overlap': CalendarRange, 'slowest-check': AlarmClock, 'document-request': StickyNote, 'empty-week': Coins, 'no-show-window': CalendarCheck, 'waiver-cost': Coins, 'rent-gap': Scale, 'supply-deliveries': HardHat, 'supply-share': Users, 'campaign-cost': Coins, 'event-leads': Users, 'moveout-rent': DoorOpen, 'stars-needed': Gauge, 'reply-workload': Inbox, 'response-skeleton': StickyNote }
 
 /** The picture beside a tool's name. Decorative: the name says what it is. */
 export const ToolIcon = ({ code }: { code: string }) => createElement(TOOL_ICONS[code] ?? PencilRuler, { 'aria-hidden': true })

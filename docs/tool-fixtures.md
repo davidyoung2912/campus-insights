@@ -28,6 +28,9 @@ Starting values, untuned (`ReviewToolParameters`): cover 9:00 to 17:00, renewal 
 | Acceptance needed | 10 expiring beds, 4 accepted, target 60%, 4 open: 2 needed, 50% |
 | Turn overlap | 10 beds leaving 4 August: 30 bed nights |
 | Slowest check, Document request wording | No finished check has no average; the draft names the open check |
+| Cost of an empty week, Waiver cost | 1,300 a month: 300 a week; 2 months waived is 2,600 |
+| Projects against enrolment, Deliveries by distance | 500 beds on 10,000 (the latest year) is 5%, all near |
+| Stars needed, Reply workload | Three 3-star reviews need three of 5 to reach 4; 3 at 5 a day is 1 day |
 
 ## TA1: Campus Living resident tools (`LivingToolTests.cs`)
 

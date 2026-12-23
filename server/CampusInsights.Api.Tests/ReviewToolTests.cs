@@ -92,4 +92,30 @@ public class ReviewToolTests
         Assert.Null(Fact(ToolCalculators.SlowestCheck(checks, AsOf), "slowest"));
         Assert.Contains("income", ToolCalculators.DocumentRequest(checks, Name, NoChoice).Draft);
     }
+
+    [Fact]
+    public void An_unlet_bed_costs_a_year_of_rent_over_fifty_two_weeks()
+    {
+        var leases = new[] { new SignedLeaseRow { LeaseCode = "L", Beds = 1, MonthlyRent = 1300m, ChangeTypeCode = "NO_SHOW" } };
+        Assert.Equal(300m, Fact(ToolCalculators.EmptyWeek(leases, Name, NoChoice), "week"));
+        Assert.Equal(2600m, Fact(ToolCalculators.WaiverCost(leases, Name, new Dictionary<string, decimal> { ["months"] = 2m }, NoChoice), "cost"));
+    }
+
+    [Fact]
+    public void New_beds_are_a_share_of_the_latest_enrolment()
+    {
+        var supply = new[] { new SupplyRow { CampusName = "C", Beds = 500, DeliveryYear = 2027, StageCode = "PLANNED", DistanceKm = 1m } };
+        var enrolment = new[] { new EnrolmentRow { CampusName = "C", FallYear = 2025, Enrolment = 10000 }, new EnrolmentRow { CampusName = "C", FallYear = 2024, Enrolment = 100 } };
+        Assert.Equal(0.05m, Fact(ToolCalculators.SupplyShare(supply, enrolment, AsOf), "highest"));
+        Assert.Equal(500m, Fact(ToolCalculators.SupplyDeliveries(supply, AsOf), "near"));
+    }
+
+    [Fact]
+    public void Five_star_reviews_needed_round_up()
+    {
+        // Three reviews of 3 stars: (4 x 3 - 9) / 1 = 3.
+        var reviews = Enumerable.Range(0, 3).Select(i => new PublicReviewRow { ReviewCode = $"R{i}", Stars = 3, PostedDate = AsOf, ThemeCode = "NOISE" }).ToList();
+        Assert.Equal(3m, Fact(ToolCalculators.StarsNeeded(reviews, None), "needed"));
+        Assert.Equal(1m, Fact(ToolCalculators.ReplyWorkload(reviews, AsOf, None), "days"));
+    }
 }
