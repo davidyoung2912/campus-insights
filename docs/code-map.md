@@ -517,3 +517,7 @@ Plan: `bundle-size-plan.md`. Constituent pages load on demand through `shared/ui
 ## Bundle size BS3 (About sites)
 
 Plan: `bundle-size-plan.md`. About site pages load on demand (`about/ui/sitePagesOf.tsx`); gate `gates/aboutSplit.test.ts`. `npm run bundle:check` lists every chunk over budget.
+
+## Choose-app sections
+
+Each section heading on the choose-app page (`features/launcher`) collapses and expands its cards. All start open; the closed ones are kept per device (`domain/collapsedSections.ts`, key `ci.launcher.collapsed`), because the page is shown signed out, so `/me/preferences` is not available.
