@@ -198,6 +198,11 @@ public static class DataScopeRegistry
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["Prospects"] = "COUNT_BIG(*)", ["Toured"] = "SUM(x.IsToured)", ["Applied"] = "SUM(x.IsApplied)", ["Leased"] = "SUM(x.IsLeased)",
+            // The furthest stage each prospect has reached, for the funnel method: the four add to the prospects.
+            ["AtLease"] = "SUM(x.IsLeased)",
+            ["AtApply"] = "SUM(CASE WHEN x.IsLeased = 0 AND x.IsApplied = 1 THEN 1 ELSE 0 END)",
+            ["AtTour"] = "SUM(CASE WHEN x.IsLeased = 0 AND x.IsApplied = 0 AND x.IsToured = 1 THEN 1 ELSE 0 END)",
+            ["AtInquiry"] = "SUM(CASE WHEN x.IsLeased = 0 AND x.IsApplied = 0 AND x.IsToured = 0 THEN 1 ELSE 0 END)",
         },
         [
             new("PROSPECTS", "Prospects", Count, "HIGHER", "Prospects", null, MetricRegistry.UniqueProspects, "Prospects whose first inquiry is in the period", ["leads", "inquiries"]),

@@ -3,6 +3,7 @@
  * value. The server checks the spec again; the limits here only stop the screen offering what the server would refuse.
  */
 import type { DataScopeAnalysisSpec, DataScopeLimits } from '../../../shared/api/types'
+import { methodsFor, type MethodCode } from './method'
 import type { Dataset } from './types'
 
 export type Zone = 'rows' | 'columns'
@@ -23,6 +24,14 @@ export interface Analysis {
   /** What the figures are set against. One comparison or one lens at a time. */
   compare?: string
   lens?: string
+  /** A method in place of the pivot, with its own figure (`of`), field, split and peer group. */
+  method?: MethodCode
+  of?: string
+  field?: string
+  by?: string
+  peers?: string
+  /** The date the figures are read at; today when absent. */
+  asOf?: string
   view: ViewKind
 }
 
@@ -49,7 +58,9 @@ export function lensChoices(d: Dataset, a: Analysis): string[] {
 
 /** Drops a comparison or lens the analysis can no longer carry, such as a running total once time is taken out. */
 export function tidy(d: Dataset, a: Analysis): Analysis {
-  const compare = a.compare && compareChoices(d, a).includes(a.compare) ? a.compare : undefined
+  // A method reads none of the rows or columns, so they cannot rule its comparison out.
+  const offered = a.method ? d.compares : compareChoices(d, a)
+  const compare = a.compare && offered.includes(a.compare) ? a.compare : undefined
   const lens = !compare && a.lens && lensChoices(d, a).includes(a.lens) ? a.lens : undefined
   return { ...a, compare, lens }
 }
@@ -123,6 +134,12 @@ export function readAnalysis(params: URLSearchParams, d: Dataset, limits: DataSc
     sort: measure && measures.includes(measure) ? { measure, direction: direction === 'ASC' ? 'ASC' : 'DESC' } : undefined,
     compare: params.get('cmp') ?? undefined,
     lens: params.get('lens') ?? undefined,
+    method: methodsFor(d).find((m) => m === params.get('x')),
+    of: params.get('xm') ?? undefined,
+    field: params.get('xf') ?? undefined,
+    by: params.get('xb') ?? undefined,
+    peers: params.get('xp') ?? undefined,
+    asOf: date('asof'),
     view: params.get('v') === 'chart' ? 'chart' : 'table',
   })
 }
@@ -141,6 +158,14 @@ export function writeAnalysis(a: Analysis): URLSearchParams {
   if (a.compare) p.set('cmp', a.compare)
   if (a.lens) p.set('lens', a.lens)
   if (a.view === 'chart') p.set('v', 'chart')
+  if (a.method) {
+    p.set('x', a.method)
+    if (a.of) p.set('xm', a.of)
+    if (a.field) p.set('xf', a.field)
+    if (a.by) p.set('xb', a.by)
+    if (a.peers) p.set('xp', a.peers)
+  }
+  if (a.asOf) p.set('asof', a.asOf)
   // Written even when empty, so "no rows" is kept and not read back as the default.
   return p
 }
@@ -158,6 +183,7 @@ export function toSpec(a: Analysis): DataScopeAnalysisSpec {
     sort: a.sort,
     compare: a.compare,
     lens: a.lens,
+    asOfDate: a.asOf,
   }
 }
 

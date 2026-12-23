@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { getDataScopeDatasets, queryDataScope, tieOutDataScope } from '../../../shared/api/dataScopeEndpoints'
@@ -17,6 +17,7 @@ import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { METHOD_LABELS, methodsFor, type MethodCode } from '../logic/method'
 import { describeAnalysis, rememberNames, toChart } from '../logic/result'
 import { carry, COMPARE_LABELS, compareChoices, LENS_LABELS, lensChoices, readAnalysis, setShown, shownValue, toSpec, writeAnalysis, type Analysis, type ViewKind } from '../logic/spec'
 import { currentStep, emptyTrail, stepLabel, visit, type Step, type Trail } from '../logic/trail'
@@ -29,7 +30,10 @@ import { TrailPanel } from './TrailPanel'
 import { XrayPanel } from './XrayPanel'
 import { Shelf } from './Shelf'
 import { StarterDialog } from './StarterDialog'
+import { TimeMachine } from './TimeMachine'
 import '../../../styles/datascope.css'
+
+const MethodView = lazy(() => import('./MethodView'))
 
 /** The trail of each signed-in person, kept while the app is open. Codes and keys only. */
 const trails = new Map<KeyOwner, Trail>()
@@ -48,7 +52,7 @@ export default function DataScopeScreen() {
         {catalogue.isPending && <Skeleton height="12rem" />}
         {catalogue.isError && <Banner kind="danger" title="DataScope could not be opened"><p>{saveProblem(catalogue.error)}</p></Banner>}
         {data && !d && <Card><p>Your role has no dataset to explore yet.</p></Card>}
-        {data && d && <Workbench d={d} datasets={data.datasets} limits={data.limits} registryVersion={data.registryVersion} />}
+        {data && d && <Workbench d={d} datasets={data.datasets} limits={data.limits} registryVersion={data.registryVersion} today={catalogue.data?.meta?.asOfUtc?.slice(0, 10)} />}
       </div>
     </>
   )
@@ -56,7 +60,7 @@ export default function DataScopeScreen() {
 
 type Open = { kind: 'explain' } | { kind: 'starters' } | { kind: 'trail' } | { kind: 'xray'; picked: PickedCell }
 
-function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datasets: Dataset[]; limits: DataScopeLimits; registryVersion: string }) {
+function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset; datasets: Dataset[]; limits: DataScopeLimits; registryVersion: string; today?: string }) {
   const { owner } = useWorkspace()
   const wide = useWide()
   const [params, setParams] = useSearchParams()
@@ -65,8 +69,8 @@ function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datas
   const spec = toSpec(a)
   const key = JSON.stringify(spec)
   // The previous answer stays on screen while the next one is fetched.
-  const query = useQuery({ queryKey: queryKeys.team(owner, 'datascope', key), queryFn: ({ signal }) => queryDataScope(spec, signal), placeholderData: keepPreviousData })
-  const result = query.data?.data
+  const query = useQuery({ queryKey: queryKeys.team(owner, 'datascope', key), queryFn: ({ signal }) => queryDataScope(spec, signal), placeholderData: keepPreviousData, enabled: !a.method })
+  const result = a.method ? undefined : query.data?.data
   const [sheet, setSheet] = useState(false)
   const [filtering, setFiltering] = useState<string | null>(null)
   const [open, setOpen] = useState<Open | null>(null)
@@ -79,7 +83,8 @@ function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datas
   if (result) rememberNames(names, result)
 
   const [trail, setTrail] = useState<Trail>(() => trails.get(owner) ?? emptyTrail)
-  const address = writeAnalysis(a).toString()
+  // Moving the as-of date is looking, not a new step.
+  const address = writeAnalysis({ ...a, asOf: undefined }).toString()
   if (currentStep(trail)?.address !== address) {
     setTrail(visit(trail, address, (from) => {
       const fromParams = from && new URLSearchParams(from.address)
@@ -89,9 +94,10 @@ function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datas
   }
   useEffect(() => { trails.set(owner, trail) }, [owner, trail])
 
-  const tieQuery = useQuery({ queryKey: queryKeys.team(owner, 'datascope-tie', key), queryFn: ({ signal }) => tieOutDataScope(spec, signal), retry: false, placeholderData: keepPreviousData })
+  const tieQuery = useQuery({ queryKey: queryKeys.team(owner, 'datascope-tie', key), queryFn: ({ signal }) => tieOutDataScope(spec, signal), retry: false, placeholderData: keepPreviousData, enabled: !a.method })
   // A badge from the last answer is never shown against this one.
-  const tie = tieQuery.isPlaceholderData ? undefined : tieQuery.data?.data
+  const tie = a.method || tieQuery.isPlaceholderData ? undefined : tieQuery.data?.data
+  const overTime = a.method === 'TREND' || a.method === 'PACE' || (!a.method && d.snapshot)
 
   const besideAddress = trail.steps.find((s) => s.id === besideStep)
   const shown = [
@@ -115,7 +121,11 @@ function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datas
         <Card labelledBy="ds-q">
           {datasets.length > 1 && <SelectField label="Dataset" value={d.code} options={datasets.map((x) => ({ value: x.code, label: x.label }))} onChange={pick} />}
           {carried && <p className="muted" role="status">{carried}</p>}
-          <h2 id="ds-q">{describeAnalysis(d, a.rows, a.columns, a.measures)}</h2>
+          <h2 id="ds-q">{a.method ? `${d.label}: ${METHOD_LABELS[a.method].toLowerCase()}` : describeAnalysis(d, a.rows, a.columns, a.measures)}</h2>
+          <SelectField label="Method" value={a.method ?? ''} emptyLabel="Pivot: rows and columns" options={methodsFor(d).map((m) => ({ value: m, label: METHOD_LABELS[m] }))}
+            onChange={(m) => change({ ...a, method: (m || undefined) as MethodCode | undefined, of: undefined, field: undefined, by: undefined, peers: undefined, lens: undefined })} />
+          {a.method && <p className="muted">A method reads the filters and the period. Rows and columns belong to the pivot.</p>}
+          {overTime && today && <TimeMachine today={today} value={a.asOf} busy={query.isFetching} onChange={(asOf) => change({ ...a, asOf, from: undefined, to: undefined }, true)} />}
           <p className="muted" role="status">
             {query.isFetching ? 'Working it out.' : result ? `${formatDate(result.fromDate)} to ${formatDate(result.toDate)}, as of ${formatDate(result.asOfDate)}. ${result.propertiesInScope} ${result.propertiesInScope === 1 ? 'property' : 'properties'} in your access. Illustrative data.` : ''}
           </p>
@@ -125,13 +135,13 @@ function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datas
               <ShieldCheck aria-hidden="true" focusable="false" className="btn__icon" />{tie.status === 'MATCH' ? `Ties out with ${tie.source}` : `Differs from ${tie.source}: open a figure to see`}
             </p>
           )}
-          <SelectField label="Set against or show as" value={shownValue(a)} emptyLabel="Plain figures" options={shown} onChange={(v) => change(setShown(a, v))} />
+          {!a.method && <SelectField label="Set against or show as" value={shownValue(a)} emptyLabel="Plain figures" options={shown} onChange={(v) => change(setShown(a, v))} />}
           <div className="work-actions">
             <Button icon={Lightbulb} onClick={() => setOpen({ kind: 'explain' })}>Explain this number</Button>
             <Button icon={CircleHelp} variant="secondary" onClick={() => setOpen({ kind: 'starters' })}>Questions</Button>
             <Button icon={History} variant="secondary" onClick={() => setOpen({ kind: 'trail' })}>Trail ({trail.steps.length})</Button>
             {!wide && <Button icon={SlidersHorizontal} onClick={() => setSheet(true)}>Change view</Button>}
-            {([['table', 'Table', Grid3x3], ['chart', 'Chart', ChartColumn]] as const).map(([view, label, Icon]) => (
+            {!a.method && ([['table', 'Table', Grid3x3], ['chart', 'Chart', ChartColumn]] as const).map(([view, label, Icon]) => (
               <button key={view} type="button" className="chip" aria-pressed={a.view === view} onClick={() => change({ ...a, view: view as ViewKind }, true)}>
                 <Icon aria-hidden="true" focusable="false" className="btn__icon" />{label}
               </button>
@@ -139,8 +149,9 @@ function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datas
             <Button icon={RotateCcw} variant="secondary" disabled={[...params.keys()].length === 0} onClick={() => setParams({})}>Start over</Button>
           </div>
         </Card>
-        {query.isError && <Banner kind="danger" title="The analysis could not be run"><p>{saveProblem(query.error)}</p></Banner>}
-        {query.isPending && <Skeleton height="16rem" />}
+        {!a.method && query.isError && <Banner kind="danger" title="The analysis could not be run"><p>{saveProblem(query.error)}</p></Banner>}
+        {a.method && <Suspense fallback={<Skeleton height="16rem" />}><MethodView d={d} a={a} method={a.method} change={change} /></Suspense>}
+        {!a.method && query.isPending && <Skeleton height="16rem" />}
         {result && !query.isError && (
           <div className="ds-result" aria-busy={query.isFetching}>
             <Card>

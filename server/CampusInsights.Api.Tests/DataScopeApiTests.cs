@@ -124,4 +124,31 @@ public class DataScopeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
         Assert.Equal(before, factory.DataScope.Queries.Count);
     }
+
+    [Fact]
+    public async Task A_method_runs_in_the_callers_scope_and_permissions()
+    {
+        const string Method = "/api/v1/datascope/method";
+        var spec = new { dataset = "WORK", measures = new[] { "ORDERS" }, period = new { from = "2026-11-01", to = "2026-11-30" }, asOfDate = "2026-12-01" };
+
+        var made = (await Json(await (await As("demo.analyst")).PostAsJsonAsync(Method, new { spec, method = "CONTRIBUTION", measure = "ORDERS" }))).GetProperty("data");
+        Assert.Equal(["HVAC", "PLUMBING"], made.GetProperty("rows").EnumerateArray().Select(r => r.GetProperty("label").GetString()));
+
+        var facilities = await As("demo.facilities");
+        var one = (await Json(await facilities.PostAsJsonAsync(Method, new { spec, method = "COMPARE", measure = "ORDERS" }))).GetProperty("data");
+        Assert.Equal("Alder House", Assert.Single(one.GetProperty("rows").EnumerateArray()).GetProperty("label").GetString());
+
+        var before = factory.DataScope.Queries.Count;
+        Assert.Equal(HttpStatusCode.Forbidden, (await facilities.PostAsJsonAsync(Method, new { spec = new { dataset = "RESULTS" }, method = "COMPARE", measure = "EXPENSE" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await facilities.PostAsJsonAsync(Method, new { spec, method = "GUESS", measure = "ORDERS" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await facilities.PostAsJsonAsync(Method, new { spec, method = "CONTRIBUTION", measure = "DAYS" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await facilities.PostAsJsonAsync(Method, new { spec, method = "COMPARE", measure = "ORDERS", field = "MONTH" })).StatusCode);
+        Assert.Equal(before, factory.DataScope.Queries.Count);
+
+        // The funnel and the pace are leasing methods; marketing may run them and facilities may not.
+        Assert.Equal(HttpStatusCode.BadRequest, (await facilities.PostAsJsonAsync(Method, new { spec, method = "FUNNEL" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await facilities.PostAsJsonAsync(Method, new { spec = new { dataset = "FUNNEL" }, method = "PACE", measure = "PROSPECTS" })).StatusCode);
+        var pace = (await Json(await (await As("demo.marketing")).PostAsJsonAsync(Method, new { spec = new { dataset = "FUNNEL" }, method = "PACE", measure = "PROSPECTS" }))).GetProperty("data");
+        Assert.Equal("PACE", pace.GetProperty("method").GetString());
+    }
 }

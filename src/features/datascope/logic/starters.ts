@@ -2,6 +2,7 @@
  * Ready analyses, asked as questions (docs/datascope-plan.md, DS3). Registry codes only: the figures are whatever the server answers for this person. A starter
  * whose dataset or figures the person may not see is not offered.
  */
+import type { MethodCode } from './method'
 import { tidy, writeAnalysis, type Analysis } from './spec'
 import type { Dataset } from './types'
 
@@ -17,10 +18,18 @@ export interface Starter {
   basis?: string
   /** The answer is "Explain this number", opened on the first figure. */
   explain?: boolean
+  method?: MethodCode
+  field?: string
+  peers?: string
 }
 
 export const STARTERS: readonly Starter[] = [
   { id: 'expense-why', question: 'Why did operating expense differ from budget?', dataset: 'RESULTS', rows: ['PROPERTY'], measures: ['EXPENSE'], compare: 'BUDGET', explain: true },
+  { id: 'noi-bridge', question: 'What moved NOI against budget?', dataset: 'RESULTS', rows: ['PROPERTY'], measures: ['NOI'], compare: 'BUDGET', method: 'BRIDGE', field: 'CATEGORY' },
+  { id: 'expense-makeup', question: 'What makes up operating expense?', dataset: 'RESULTS', rows: ['CATEGORY'], measures: ['EXPENSE'], method: 'CONTRIBUTION', field: 'CATEGORY' },
+  { id: 'turn-peers', question: 'Which properties turn units slower than others of their type?', dataset: 'TURNS', rows: ['PROPERTY'], measures: ['DAYS'], method: 'COMPARE', field: 'PROPERTY', peers: 'TYPE' },
+  { id: 'pace', question: 'Is leasing on pace against last year and target?', dataset: 'FUNNEL', rows: ['SOURCE'], measures: ['PROSPECTS'], method: 'PACE' },
+  { id: 'drop-off', question: 'Where do prospects drop away?', dataset: 'FUNNEL', rows: ['SOURCE'], measures: ['PROSPECTS'], method: 'FUNNEL', field: 'SOURCE' },
   { id: 'expense-accounts', question: 'Which accounts are furthest from budget?', dataset: 'RESULTS', rows: ['CATEGORY', 'ACCOUNT'], measures: ['EXPENSE'], compare: 'BUDGET' },
   { id: 'noi-year', question: 'How has NOI moved against the year before?', dataset: 'RESULTS', rows: ['REGION', 'PROPERTY'], measures: ['NOI'], compare: 'PRIOR_YEAR' },
   { id: 'vendor-trade', question: 'Which vendor is slow, and on which trade?', dataset: 'WORK', rows: ['VENDOR'], columns: ['CATEGORY'], measures: ['DAYS'], basis: 'COMPLETED' },
@@ -45,7 +54,7 @@ export function starterAnalysis(s: Starter, datasets: readonly Dataset[]): { d: 
   const measures = s.measures.filter((c) => d.measures.some((m) => m.code === c))
   const fields = [...s.rows, ...(s.columns ?? [])]
   if (measures.length === 0 || !fields.every((c) => d.dimensions.some((x) => x.code === c))) return null
-  const a = tidy(d, { dataset: d.code, rows: s.rows, columns: s.columns ?? [], measures, filters: [], basis: s.basis, compare: s.compare, view: 'table' })
+  const a = tidy(d, { dataset: d.code, rows: s.rows, columns: s.columns ?? [], measures, filters: [], basis: s.basis, compare: s.compare, method: s.method, field: s.field, peers: s.peers, view: 'table' })
   return { d, a }
 }
 

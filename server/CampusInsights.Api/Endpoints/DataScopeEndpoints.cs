@@ -49,6 +49,17 @@ public static class DataScopeEndpoints
             return Results.Ok(Envelope.Of(http, clock, data, run.Total.Compare is null ? DataStatuses.Unavailable : DataStatuses.Illustrative, AsOf(s)));
         }).RequirePermission(PermissionCodes.DataScopeUse).WithName("explainDataScope").WithTags(tag);
 
+        v1.MapPost("/datascope/method", async (MethodRequest body, HttpContext http, ICurrentUser current, IDataScopeService svc, IClock clock, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var run = await svc.MethodAsync(user, body, ct);
+            var s = run.Spec;
+            var o = run.Output;
+            var data = new DataScopeMethodData(s.Dataset.Code, run.Method, s.AsOfDate, s.From, s.To, run.CurrencyCode, s.ComparesPeriods ? s.Dataset.CompareNote : null,
+                o.Title, o.Figures, o.Charts, o.RowHeading, o.Columns, o.Rows, o.Notes);
+            return Results.Ok(Envelope.Of(http, clock, data, run.HasData ? DataStatuses.Illustrative : DataStatuses.Unavailable, AsOf(s)));
+        }).RequirePermission(PermissionCodes.DataScopeUse).WithName("runDataScopeMethod").WithTags(tag);
+
         v1.MapPost("/datascope/drillthrough", async (DrillRequest body, HttpContext http, ICurrentUser current, IDataScopeService svc, IClock clock, CancellationToken ct) =>
         {
             var user = await current.LoadAsync(ct);

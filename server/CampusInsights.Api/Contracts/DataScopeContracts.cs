@@ -8,7 +8,7 @@ namespace CampusInsights.Api.Contracts;
 public sealed record DataScopeDimensionData(string Code, string Label, string Group, string Kind, string? Parent, IReadOnlyList<string> Synonyms);
 public sealed record DataScopeMeasureData(string Code, string Label, string Unit, string Better, bool AddsUp, string? MetricCode, string Formula, bool Comparable);
 public sealed record DataScopeDatasetData(string Code, string Label, string Description, string DefaultBasis, IReadOnlyList<string> Bases,
-    IReadOnlyList<DataScopeDimensionData> Dimensions, IReadOnlyList<DataScopeMeasureData> Measures, bool MonthGrain, IReadOnlyList<string> Compares, IReadOnlyList<string> Lenses);
+    IReadOnlyList<DataScopeDimensionData> Dimensions, IReadOnlyList<DataScopeMeasureData> Measures, bool MonthGrain, IReadOnlyList<string> Compares, IReadOnlyList<string> Lenses, bool Snapshot);
 public sealed record DataScopeLimitsData(int MaxRowDimensions, int MaxColumnDimensions, int MaxMeasures, int MaxRows, int MaxColumns);
 public sealed record DataScopeCatalogData(string RegistryVersion, IReadOnlyList<DataScopeDatasetData> Datasets, DataScopeLimitsData Limits);
 
@@ -21,6 +21,11 @@ public sealed record DataScopeResultData(string Dataset, string RegistryVersion,
 public sealed record DataScopeExplainData(string Dataset, string RegistryVersion, DateOnly AsOfDate, DateOnly FromDate, DateOnly ToDate, string Compare,
     DateOnly? CompareFromDate, DateOnly? CompareToDate, string? CompareNote, DataScopeMeasureData Measure, string? CurrencyCode, Cell Total, IReadOnlyList<ExplainCut> Cuts, int CutsTried);
 public sealed record DataScopeTieData(string Status, string? Source, string? Reason, IReadOnlyList<TieItem> Items, string? CurrencyCode);
+
+/// <summary>One method's answer: headline figures, charts, a table and notes.</summary>
+public sealed record DataScopeMethodData(string Dataset, string Method, DateOnly AsOfDate, DateOnly FromDate, DateOnly ToDate, string? CurrencyCode, string? CompareNote,
+    string Title, IReadOnlyList<MethodFigure> Figures, IReadOnlyList<ChartWidget> Charts, string RowHeading, IReadOnlyList<MethodColumn> Columns, IReadOnlyList<MethodRow> Rows,
+    IReadOnlyList<string> Notes);
 
 /// <summary>The rows behind one figure: the first <c>Rows.Count</c> of <c>Total</c>.</summary>
 public sealed record DataScopeRecordsData(string Dataset, string Measure, DateOnly AsOfDate, DateOnly FromDate, DateOnly ToDate,
@@ -44,5 +49,5 @@ public static class DataScopeMapper
 
     public static DataScopeDatasetData Map(DatasetDef d) => new(d.Code, d.Label, d.Description, d.DefaultBasis, d.DateColumns.Keys.ToList(),
         d.Dimensions.Select(x => new DataScopeDimensionData(x.Code, x.Label, x.Group, x.Kind.ToString().ToUpperInvariant(), x.Parent, x.Synonyms)).ToList(),
-        d.Measures.Select(Map).ToList(), d.MonthGrain, d.Compares, d.Lenses);
+        d.Measures.Select(Map).ToList(), d.MonthGrain, d.Compares, d.Lenses, d.Snapshot);
 }

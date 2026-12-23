@@ -2,6 +2,7 @@
  * The trail: every arrangement visited, as a tree. Going to one already there (Back, or a click) rewinds to it; a new change from an earlier step starts a
  * branch and keeps the old one. An address holds codes and member keys only, so a step holds no data.
  */
+import { METHOD_LABELS } from './method'
 import { memberName } from './result'
 import { COMPARE_LABELS, LENS_LABELS, type Analysis } from './spec'
 import type { Dataset } from './types'
@@ -50,6 +51,8 @@ export function stepLabel(d: Dataset, before: Analysis | undefined, after: Analy
   if (!before) return `Started with ${d.label.toLowerCase()}`
   if (before.dataset !== after.dataset) return `Moved to ${d.label.toLowerCase()}`
   const field = (code: string) => d.dimensions.find((x) => x.code === code)?.label ?? code
+  if (before.method !== after.method) return after.method ? METHOD_LABELS[after.method] : 'Back to the pivot'
+  if (before.of !== after.of || before.field !== after.field || before.by !== after.by || before.peers !== after.peers) return 'Changed the method settings'
   const added = after.filters.find((f) => before.filters.find((x) => x.dimension === f.dimension)?.values.join() !== f.values.join())
   if (added) return added.values.length === 1 ? `Narrowed to ${memberName(names, added.dimension, added.values[0]!)}` : `Filtered ${field(added.dimension)} to ${added.values.length}`
   const cleared = before.filters.find((f) => !after.filters.some((x) => x.dimension === f.dimension))

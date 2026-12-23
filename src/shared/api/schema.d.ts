@@ -18963,6 +18963,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datascope/method": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run an analysis method
+         * @description One method over the spec's filters, period and comparison (its rows, columns and lens are not read): COMPARE (members against the median of their peers), BRIDGE (needs a compare; steps by one field with any residual shown), CONTRIBUTION (shares of an additive total, optionally split by a second field), FUNNEL (unique prospects by furthest stage), TREND (periods beside the year before) or PACE (leasing pace against target and the year before). Returns headline figures, charts, a table and notes. Same permissions as a query. Audited with the spec, never the results.
+         */
+        post: operations["runDataScopeMethod"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datascope/drillthrough": {
         parameters: {
             query?: never;
@@ -34858,6 +34878,7 @@ export interface components {
             measures: components["schemas"]["DataScopeMeasureData"][];
             monthGrain: boolean;
             compares: string[];
+            snapshot?: boolean;
             lenses: string[];
         };
         DataScopeLimitsData: {
@@ -35048,6 +35069,54 @@ export interface components {
             columns: components["schemas"]["RecordColumn"][];
             rows: components["schemas"]["RecordRow"][];
             total: number;
+        };
+        MethodRequest: {
+            spec: components["schemas"]["AnalysisSpec"];
+            /** @enum {string} */
+            method: "COMPARE" | "BRIDGE" | "CONTRIBUTION" | "FUNNEL" | "TREND" | "PACE";
+            measure?: string | null;
+            field?: string | null;
+            by?: string | null;
+            peers?: string | null;
+        };
+        MethodFigure: {
+            label: string;
+            value?: number | null;
+            unit: string;
+            signed: boolean;
+        };
+        MethodColumn: {
+            label: string;
+            unit: string;
+            signed: boolean;
+        };
+        MethodRow: {
+            label: string;
+            values: (number | null)[];
+            note?: string | null;
+        };
+        DataScopeMethodData: {
+            dataset: string;
+            method: string;
+            /** Format: date */
+            asOfDate: string;
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            currencyCode?: string | null;
+            compareNote?: string | null;
+            title: string;
+            figures: components["schemas"]["MethodFigure"][];
+            charts: components["schemas"]["ChartWidget"][];
+            rowHeading: string;
+            columns: components["schemas"]["MethodColumn"][];
+            rows: components["schemas"]["MethodRow"][];
+            notes: string[];
+        };
+        DataScopeMethodEnvelope: {
+            data: components["schemas"]["DataScopeMethodData"];
+            meta: components["schemas"]["ResponseMeta"];
         };
         DataScopeRecordsEnvelope: {
             data: components["schemas"]["DataScopeRecordsData"];
@@ -143901,6 +143970,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataScopeTieEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    runDataScopeMethod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MethodRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScopeMethodEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

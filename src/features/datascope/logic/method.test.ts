@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+import { asOfSteps, methodRequest, methodSettings, methodsFor } from './method'
+import { defaultAnalysis, readAnalysis, writeAnalysis } from './spec'
+import type { Dataset } from './types'
+
+const dim = (code: string, kind = 'CODE') => ({ code, label: code, group: 'WHAT', kind, synonyms: [] })
+const measure = (code: string, over: Partial<Dataset['measures'][number]> = {}) => ({ code, label: code, unit: 'COUNT', better: 'NONE', addsUp: true, formula: code, comparable: true, ...over })
+const results: Dataset = {
+  code: 'RESULTS', label: 'Operating results', description: '', defaultBasis: 'MONTH', bases: ['MONTH'],
+  dimensions: [dim('PROPERTY', 'ID'), dim('CATEGORY'), dim('MONTH', 'TIME')], measures: [measure('EXPENSE'), measure('MARGIN', { addsUp: false })],
+  monthGrain: true, compares: ['BUDGET', 'PRIOR_YEAR'], lenses: [],
+}
+const limits = { maxRowDimensions: 3, maxColumnDimensions: 2, maxMeasures: 8, maxRows: 500, maxColumns: 24 }
+const start = defaultAnalysis(results)
+
+describe('methods', () => {
+  it('offers the funnel and the pace only where they read true', () => {
+    expect(methodsFor(results)).toEqual(['COMPARE', 'TREND', 'BRIDGE', 'CONTRIBUTION'])
+    expect(methodsFor({ ...results, code: 'FUNNEL', compares: [] })).toEqual(['COMPARE', 'TREND', 'PACE', 'CONTRIBUTION', 'FUNNEL'])
+  })
+  it('starts a bridge against budget by category, and keeps a rate out of contributions', () => {
+    expect(methodSettings(results, start, 'BRIDGE')).toMatchObject({ field: 'CATEGORY', compare: 'BUDGET' })
+    expect(methodSettings(results, { ...start, of: 'MARGIN' }, 'CONTRIBUTION').measure).toBe('EXPENSE')
+  })
+  it('asks with the filters and period, not the pivot arrangement', () => {
+    const r = methodRequest(results, { ...start, rows: ['PROPERTY'], asOf: '2026-09-30', compare: 'PRIOR_YEAR' }, 'COMPARE')
+    expect(r.spec).toMatchObject({ rows: [], columns: [], measures: ['EXPENSE'], asOfDate: '2026-09-30' })
+    expect(r.spec.compare).toBeUndefined()
+    expect(r.field).toBe('PROPERTY')
+  })
+  it('keeps the method and its settings in the address', () => {
+    const a = { ...start, method: 'COMPARE' as const, of: 'MARGIN', field: 'PROPERTY', peers: 'TYPE', asOf: '2026-09-30' }
+    expect(readAnalysis(writeAnalysis(a), results, limits)).toEqual(a)
+    expect(readAnalysis(new URLSearchParams('m=EXPENSE&x=FUNNEL'), results, limits).method).toBeUndefined()
+  })
+  it('steps the time machine over month ends up to today', () => {
+    expect(asOfSteps('2026-03-15', 3)).toEqual(['2025-12-31', '2026-01-31', '2026-02-28', '2026-03-15'])
+  })
+})

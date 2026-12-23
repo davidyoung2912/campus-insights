@@ -4,7 +4,33 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS4 (a, b and c) is built and awaits one SQL and `dotnet` run (below), which also covers DS2's SQL and the renewals desk fix. DS4 is the stopping point; next is **DS5** (methods). DS2 still awaits your review; neither its new reads nor DS4's (drill-through included) have had a separate security review.
+**Resume here (23 December 2026):** DS5 is built; the web checks pass. It awaits one `dotnet` run (below), and DS4's SQL run first if not yet done. DS5 is the stopping point; next is **DS6** (cohort, distribution, relationship, sets). DS2 still awaits your review; the reads added in DS2, DS4 and DS5 have had no separate security review.
+
+**DS5 in three parts** (started 23 December 2026; stop after DS5c; DS4's run list still stands):
+
+| Part | Build | You run | Status |
+| --- | --- | --- | --- |
+| DS5a | `POST /datascope/method`: compare and peers, bridge, contribution and Pareto | `dotnet` | Built |
+| DS5b | Funnel and flow, trend, leasing pace | `dotnet` | Built |
+| DS5c | Screen: method picker and views, time machine, web tests, docs | None | Built |
+
+A method takes the analysis's filters, period and comparison, and the server returns charts, a table and notes, so the client computes nothing. No SQL changes. Code: `Domain/DataScope/Methods.cs`.
+
+**DS5 as built.** One method at a time in place of the pivot, chosen on the screen and kept in the address. No SQL change.
+
+| Method | As built |
+| --- | --- |
+| Compare with peers | Each member against the median of the group (itself included), optionally of the same property type; fewer than 3 has no median. Dumbbell; no radar or compare tray |
+| Bridge | From budget, forecast or an earlier period, by one field: 8 largest steps, "others", and "Not in any step" for any residual |
+| What makes it up | Pareto with shares and running share, and Marimekko when split by a second field. No shares if any part is negative. Time cannot be the field |
+| Funnel and flow | Each prospect once, at the furthest stage reached; "Toured or further" is therefore not the pivot's "Toured". Funnel and flow charts |
+| Trend | By month, quarter or year beside the year before |
+| Leasing pace | The leasing page's curve against target and the year before, fall term only; place filters only |
+| Time machine | Slider over the last 12 month ends with Play (paused; 2 s a step, untuned), for occupancy, receivables, trend and pace |
+
+Under a method there is no Ties out, X-ray or records. Five more starter questions.
+
+**DS5 run list:** `dotnet build server/CampusInsights.sln`, `dotnet test server/CampusInsights.sln`. Not tried against SQL Server, a running API or a browser.
 
 ## Status
 
@@ -16,7 +42,7 @@ Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0
 | DS2 | Signature moves: Explain this number, Trail, X-ray, Ties out. **Stops for your review** | `dotnet`, SQL | Built; web checks pass; awaiting your SQL and `dotnet` run |
 | DS3 | Dig in from anywhere, and the starter gallery | None | Built; web checks pass |
 | DS4 | Datasets for the Insights showcase | `dotnet`, SQL | Built; web checks pass; awaiting your SQL and `dotnet` run |
-| DS5 | Methods: compare, trend and pace, bridge, contribution, funnel | `dotnet` | Proposed |
+| DS5 | Methods: compare, trend and pace, bridge, contribution, funnel | `dotnet` | Built; web checks pass; awaiting your `dotnet` run |
 | DS6 | Methods: cohort, distribution, relationship and sets | `dotnet`, SQL | Proposed |
 | DS7 | Ask in words, and Where to look | `dotnet` | Proposed |
 | DS8 | Keep and tell: save, share, story, present, export | `dotnet`, SQL | Proposed |

@@ -2,6 +2,7 @@ using CampusInsights.Api.Auth;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Domain.DataScope;
+using CampusInsights.Api.Endpoints;
 using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
@@ -15,6 +16,8 @@ public sealed record ExplainRun(ValidSpec Spec, Cell Total, string? CurrencyCode
 /// <summary>The records behind one figure: the analysis, the figure and the members of the cell it sits in (one value per field; none for the total).</summary>
 public sealed record DrillRequest(AnalysisSpec? Spec, string? Measure, SpecFilter[]? Cell);
 public sealed record DrillRun(ValidSpec Spec, IReadOnlyList<RecordColumnDef> Columns, IReadOnlyList<SourceRow> Rows, int Total, string? LinkKind);
+
+public sealed record MethodRun(ValidSpec Spec, string Method, string? CurrencyCode, MethodOutput Output, bool HasData);
 
 public static class TieStatuses
 {
@@ -35,12 +38,14 @@ public interface IDataScopeService
     Task<ExplainRun> ExplainAsync(UserRecord user, ExplainRequest request, CancellationToken ct);
     /// <summary>The rows behind one figure, with the record page each opens where the caller may open it.</summary>
     Task<DrillRun> DrillAsync(UserRecord user, DrillRequest request, CancellationToken ct);
+    /// <summary>Compare, bridge or contribution over the filters and period of a spec.</summary>
+    Task<MethodRun> MethodAsync(UserRecord user, MethodRequest request, CancellationToken ct);
     /// <summary>Works the same totals out the way the figure's own page does and says whether they agree.</summary>
     Task<TieRun> TieOutAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct);
 }
 
 public sealed class DataScopeService(IDataScopeStore store, IFinanceStore finance, ILeasingStore leasing, IFacilitiesStore facilities,
-    IAccessService access, IAuditLog audit, IClock clock) : IDataScopeService
+    ILeasingService leasingCurves, IAccessService access, IAuditLog audit, IClock clock) : IDataScopeService
 {
     public async Task<IReadOnlyList<DatasetDef>> DatasetsAsync(CancellationToken ct)
     {
@@ -130,6 +135,98 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         var opens = RecordKinds.Find(records.LinkKind)!.Permissions.All(have.Contains);
         await audit.WriteAsync(user.ExternalSubject, "DATASCOPE_DRILL", "DATASCOPE_DATASET", null, AuditOutcome.Success, new { spec = plain }, ct);
         return new(valid, columns, read.Rows, (int)Math.Min(read.Total, int.MaxValue), opens ? records.LinkKind : null);
+    }
+
+    public async Task<MethodRun> MethodAsync(UserRecord user, MethodRequest request, CancellationToken ct)
+    {
+        if (request.Spec is not { } spec) throw ApiException.Invalid("Give the analysis to use.");
+        var method = request.Method ?? "";
+        if (!MethodCodes.All.Contains(method)) throw ApiException.Invalid("Unknown method.");
+        var plain = spec with
+        {
+            Method = null, Rows = null, Columns = null, Measures = [request.Measure ?? ""], Sort = null, Top = null, Lens = null,
+            Compare = method == MethodCodes.Bridge ? spec.Compare : null,
+        };
+        var valid = await CheckAsync(plain, ct);
+        var measure = valid.Measures[0];
+        var dataset = valid.Dataset;
+        Task Audit(string? on) => audit.WriteAsync(user.ExternalSubject, "DATASCOPE_METHOD", "DATASCOPE_DATASET", null, AuditOutcome.Success,
+            new { spec = plain, method, field = on, request.By, request.Peers }, ct);
+
+        if (method == MethodCodes.Pace)
+        {
+            var pace = await PaceAsync(user, valid, ct);
+            await Audit(null);
+            return new(valid, method, null, pace, pace.Rows.Count > 0);
+        }
+        if (method == MethodCodes.Trend)
+        {
+            var period = dataset.Dimension(request.Field ?? "MONTH");
+            if (period?.Kind != DimensionKind.Time) throw ApiException.Invalid("A trend runs over a time field.");
+            var compared = measure.Comparable && dataset.Compares.Contains(DataScopeLens.PriorYear);
+            var run = await RunAsync(user, SpecValidator.Validate(plain with { Rows = [period.Code], Compare = compared ? DataScopeLens.PriorYear : null }, clock.Today), ct);
+            await Audit(period.Code);
+            return new(valid, method, run.CurrencyCode, DataScopeMethods.Trend(measure, period, run.Rows, compared, dataset.CompareNote), run.HasData);
+        }
+        if (method == MethodCodes.Funnel)
+        {
+            if (dataset.Code != DataScopeRegistry.Funnel.Code) throw ApiException.Invalid("The funnel reads the leasing funnel dataset.");
+            var by = dataset.Dimension(request.Field ?? "SOURCE");
+            if (by is null || by.Kind == DimensionKind.Time) throw ApiException.Invalid("Choose a field that is not time.");
+            var staged = SpecValidator.Validate(plain with { Rows = [by.Code] }, clock.Today) with { Measures = DataScopeMethods.FunnelStages, SortMeasure = DataScopeMethods.FunnelStages[^1] };
+            var run = await RunAsync(user, staged, ct);
+            await Audit(by.Code);
+            return new(valid, method, null, DataScopeMethods.Funnel(by, run.Rows, run.GrandTotal), run.HasData);
+        }
+
+        var field = dataset.Dimension(request.Field ?? (method != MethodCodes.Compare && dataset.Dimension("CATEGORY") is not null ? "CATEGORY" : "PROPERTY"))
+            ?? throw ApiException.Invalid("Unknown field.");
+        // Time periods are not peers, and positions at different times do not add up to anything.
+        if (field.Kind == DimensionKind.Time && (method != MethodCodes.Contribution || dataset.Snapshot)) throw ApiException.Invalid("Choose a field that is not time.");
+
+        MethodOutput output;
+        ShapedResult result;
+        if (method == MethodCodes.Compare)
+        {
+            var byType = request.Peers == MethodCodes.PeersByType;
+            if (byType && field.Code != "PROPERTY") throw ApiException.Invalid("Only properties can be compared within their type.");
+            result = await RunAsync(user, SpecValidator.Validate(plain with { Rows = byType ? ["PROPERTY_TYPE", field.Code] : [field.Code] }, clock.Today), ct);
+            output = DataScopeMethods.Compare(measure, field, result.Rows, byType);
+        }
+        else if (method == MethodCodes.Bridge)
+        {
+            if (valid.Compare is null) throw ApiException.Invalid("Choose what the bridge starts from.");
+            result = await RunAsync(user, SpecValidator.Validate(plain with { Rows = [field.Code] }, clock.Today), ct);
+            var against = valid.Compare switch
+            {
+                DataScopeLens.Budget => "Budget", DataScopeLens.Forecast => "Forecast", DataScopeLens.PriorYear => "Year before", _ => "Period before",
+            };
+            output = DataScopeMethods.Bridge(measure, field, result.Rows, result.GrandTotal[0], against);
+        }
+        else
+        {
+            if (!measure.AddsUp) throw ApiException.Invalid("A rate is not made up of parts. Choose a count or an amount.");
+            var by = request.By is null ? null : dataset.Dimension(request.By) ?? throw ApiException.Invalid("Unknown field.");
+            if (by is not null && (by.Code == field.Code || (dataset.Snapshot && by.Kind == DimensionKind.Time))) throw ApiException.Invalid("Choose another field to split by.");
+            result = await RunAsync(user, SpecValidator.Validate(plain with { Rows = [field.Code], Columns = by is null ? null : [by.Code] }, clock.Today), ct);
+            output = DataScopeMethods.Contribution(measure, field, by, result);
+        }
+        await Audit(field.Code);
+        return new(valid, method, result.CurrencyCode, output, result.HasData);
+    }
+
+    /// <summary>The leasing page's own pace curve, for the fall term of the year the as-of date is leasing for.</summary>
+    private async Task<MethodOutput> PaceAsync(UserRecord user, ValidSpec valid, CancellationToken ct)
+    {
+        if (valid.Dataset.Code != DataScopeRegistry.Funnel.Code && valid.Dataset.Code != DataScopeRegistry.Leases.Code)
+            throw ApiException.Invalid("Pace reads leasing data.");
+        if (valid.Filters.Any(f => !PlaceFields.Contains(f.Dimension.Code) || f.Ids.Count != 1 || f.IncludeUnassigned))
+            throw ApiException.Invalid("Pace filters by one region, market, campus or property only. Clear the other filters.");
+        const string term = AnalyticsEndpoints.DefaultTermType;
+        var year = await leasingCurves.ResolveYearAsync(null, term, valid.AsOfDate, ct) ?? throw ApiException.NotFound();
+        Guid? Only(string field) => valid.Filters.FirstOrDefault(f => f.Dimension.Code == field)?.Ids[0];
+        var result = await leasingCurves.PaceAsync(user.Id, valid.AsOfDate, year, term, new OccupancyFilter(Only("REGION"), Only("MARKET"), Only("CAMPUS"), Only("PROPERTY")), ct);
+        return DataScopeMethods.Pace(result.Points, result.Snapshots ?? [], year.AcademicYearCode, term);
     }
 
     private static readonly string[] PlaceFields = ["REGION", "MARKET", "CAMPUS", "PROPERTY"];

@@ -9,5 +9,5 @@ export const explainSpec = (a: Analysis, compare: string) => ({ ...toSpec(a), ro
 export function stepInFrom(a: Analysis, dimension: string, key: string, measure: string, compare: string, next: string | undefined, limits: DataScopeLimits): Analysis {
   const narrowed = setFilter(a, dimension, [key])
   const rows = (next ? [next] : narrowed.rows.filter((c) => c !== dimension)).slice(0, limits.maxRowDimensions)
-  return { ...narrowed, rows, columns: narrowed.columns.filter((c) => c !== dimension && !rows.includes(c)), measures: [measure], compare, lens: undefined, sort: undefined }
+  return { ...narrowed, rows, columns: narrowed.columns.filter((c) => c !== dimension && !rows.includes(c)), measures: [measure], compare, lens: undefined, sort: undefined, method: undefined }
 }

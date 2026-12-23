@@ -24,7 +24,7 @@ public static class Explainer
 {
     public static ExplainCut? Cut(MeasureDef measure, DimensionDef dimension, IReadOnlyList<ResultRow> rows)
     {
-        var members = measure.AddsUp ? Amounts(rows) : Ratios(rows);
+        var members = Members(measure, rows);
         // One member says nothing about where a change is.
         if (members is null || members.Count < 2) return null;
         var total = members.Sum(m => m.Change);
@@ -43,6 +43,9 @@ public static class Explainer
                 measure.AddsUp ? null : rest.Sum(m => m.Mix ?? 0), measure.AddsUp ? null : rest.Sum(m => m.Rate ?? 0), true));
         return new(dimension.Code, dimension.Label, score, shown, measure.AddsUp ? null : members.Sum(m => m.Mix ?? 0), measure.AddsUp ? null : members.Sum(m => m.Rate ?? 0));
     }
+
+    /// <summary>Each row's own part of a change. Null for a ratio with nothing to weigh by.</summary>
+    public static IReadOnlyList<ExplainMember>? Members(MeasureDef measure, IReadOnlyList<ResultRow> rows) => measure.AddsUp ? Amounts(rows) : Ratios(rows);
 
     public static IReadOnlyList<ExplainCut> Rank(IEnumerable<ExplainCut?> cuts) =>
         cuts.Where(c => c is not null).Select(c => c!).Where(c => c.Score >= ExplainLimits.Spread)
