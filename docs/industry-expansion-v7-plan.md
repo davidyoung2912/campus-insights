@@ -4,13 +4,13 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 7.2, 7.8, 7.9). This fi
 
 | Part | Contents | Database | Status |
 |---|---|---|---|
-| V7a | Season core with one season type (lease-up crunch): journal, procedures, reset, date kept with the run, screen, banner, debrief | `app.Sim*`, `db/sim-procedures.sql`, `db/sim-reset.sql`, permissions | built; awaiting your database step and `dotnet` run |
-| V7b | Decision lab: figures on each option, projected against actual by kind | columns and one table | built; awaiting your database step and `dotnet` run |
-| V7c | Predictions with a backtest, withheld when poor | none | built; awaiting your `dotnet` run |
-| V7d | Automation builder: when, draft, tell; dry run; second person | `ops.Automation`, `app.AutomationDraft` | built; awaiting your database step and `dotnet` run |
-| V7e | Winston: plan my day, review with me, show differently, rehearse | none | built; awaiting your `dotnet` run |
-| V7f | Reset removes work done in a season; marks on outputs | procedures | built; awaiting your database step and `dotnet` run |
-| V7g | The other four seasons | procedures | built; awaiting your database step and `dotnet` run |
+| V7a | Season core with one season type (lease-up crunch): journal, procedures, reset, date kept with the run, screen, banner, debrief | `app.Sim*`, `db/sim-procedures.sql`, `db/sim-reset.sql`, permissions | built; builds and runs |
+| V7b | Decision lab: figures on each option, projected against actual by kind | columns and one table | built; builds and runs |
+| V7c | Predictions with a backtest, withheld when poor | none | built; builds and runs |
+| V7d | Automation builder: when, draft, tell; dry run; second person | `ops.Automation`, `app.AutomationDraft` | built; builds and runs |
+| V7e | Winston: plan my day, review with me, show differently, rehearse | none | built; builds and runs |
+| V7f | Reset removes work done in a season; marks on outputs | procedures | built; builds and runs |
+| V7g | The other four seasons | procedures | built; builds and runs |
 
 Stop after V7f for the database step, one `dotnet` run and the measurement (journal size, reset time). V7g follows it (parent plan 7.2).
 
