@@ -5,9 +5,14 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IPropertyStructureService
+/// <summary>Reading a property's structure, for callers that must not be able to change it.</summary>
+public interface IPropertyStructureReader
 {
     Task<PropertyStructureData> StructureAsync(UserRecord user, IReadOnlySet<string> permissions, Guid propertyId, DateOnly? asOf, CancellationToken ct);
+}
+
+public interface IPropertyStructureService : IPropertyStructureReader
+{
     Task<PropertyStructureData> RecordLifecycleAsync(UserRecord user, IReadOnlySet<string> permissions, Guid propertyId, LifecycleChangeRequest request, CancellationToken ct);
     Task<PropertyStructureData> ProposeTargetAsync(UserRecord user, IReadOnlySet<string> permissions, Guid propertyId, TargetProposalRequest request, CancellationToken ct);
     Task<PropertyStructureData> DecideTargetAsync(UserRecord user, IReadOnlySet<string> permissions, Guid propertyId, Guid targetId, bool approve, TargetDecisionRequest? request, CancellationToken ct);

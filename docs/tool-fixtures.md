@@ -142,3 +142,22 @@ Untuned: `ToolCalculators.LsgListLimit` (12) and the 12 months used when none ar
 | Lead call brief | A lead with a masked address | No address in the text |
 
 Untuned: `ToolCalculators.LtListLimit` (15), `LtWeekDays` (7), `LtStopMinutes` (4), `LtWalkMinutes` (10), `LtDefaultTarget` (20), and the response bands (a day, three days).
+
+## TE4: the desks' own pages (`InsightToolTests.cs`)
+
+| Tool | Hand-worked case |
+|---|---|
+| Open work by property | A has an overdue action raised 10 days ago and an exception 3 days ago; B one action. 2 actions; A reads 1, 1, 1, 10 |
+| What would move it | 80 of 100 against 90%: top alone +10; bottom alone 80 / 0.9 - 100 = -11.1 |
+| Trend check | 5, 9, 4, (none), 6, 7: two steps up, highest 9, lowest 4 |
+| Beds to reach the average | Average 170 / 200 = 85%; A at 80.5 of 100 needs 4.5, rounded up to 5 |
+| Renewal target | 50% of 33 eligible is 16.5, so 17; 10 signed leaves 7, with 4 undecided |
+| Funnel stage leak | 60 of 200 prospects apply across two properties (30%); here 20 of 100, so 10 short |
+| Run-rate year end | Ten months of 10 to 100: 550 to date, average of the last three 90, two months left: 730 |
+| Account what-if | Repairs 200 up 10% with NOI 1,000: 980 |
+| Recover a share of the gap | NOI -60 with Repairs -80 and Utilities +20; half of the adverse 80 is 40, leaving -20 |
+| Payback on an improvement | 300 over 100 a year is 3 years; 100 at a 5% cap rate is 2,000 |
+| Underwriting variance with a change | NOI 100 against 105 is -5; NOI up 10% gives +5 |
+| What changed between two dates | Leased 80% then, 90% now: +10 points |
+
+Starting values, untuned (`InsightToolParameters`): 20 rows a table; 12 trend points; 90 days ahead for expiring records; 3 months in the run rate; 25% of a gap recovered; within 2 points counts as close to the watchlist; 4 scenarios side by side; 30 days back for the dates tool.

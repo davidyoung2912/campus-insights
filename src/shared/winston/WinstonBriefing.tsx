@@ -1,5 +1,7 @@
 import { useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { LISTS } from '../tools/listColumns'
+import { useReportRows } from '../tools/useReportRows'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Mascot } from '../ui/Mascot'
@@ -25,11 +27,14 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
   const listId = useId()
   const [all, setAll] = useState(false)
   const [digestDay, setDigestDay] = useState<string | null>(() => parseDigestDay(deviceStore()?.getItem(DIGEST_KEY) ?? null))
-  if (!enabled || query.isError) return null
   // Waits for the saved choices too, so a snoozed item does not flash up and vanish.
-  if (query.isPending || loading) return null
-  const today = query.data.data.asOf
-  const { shown, hidden } = split(query.data.data.items, prefs, today)
+  const ready = enabled && !query.isError && !query.isPending && !loading && query.data !== undefined
+  const today = ready ? query.data.data.asOf : ''
+  const { shown, hidden } = split(ready ? query.data.data.items : [], prefs, today)
+  // On Alerts the drawer's list tools work on what is flagged (sort my day, a list summary).
+  useReportRows(LISTS.alerts[0], LISTS.alerts[1],
+    inbox ? shown.map((i) => ({ title: itemText(i), severity: severityLabel(i.severity), rule: i.rule })) : [])
+  if (!ready) return null
   // Items arrive most severe first, so the ones kept back on Home are the least urgent.
   const listed = inbox || all ? shown : shown.slice(0, HOME_BRIEFING_ITEMS)
   const canAct = (user?.permissions ?? []).includes('ACTIONS.WRITE')

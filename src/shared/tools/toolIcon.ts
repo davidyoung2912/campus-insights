@@ -20,7 +20,11 @@ const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dat
   'utility-bridge': ChartColumn, 'overage-split': Users, 'tariff-trial': Lightbulb, 'energy-payback': Lightbulb, 'intensity-cut': Gauge, 'repeat-units': RefreshCw, 'treatment-days': CalendarRange, 'replace-order': ArchiveRestore,
   'service-credit': Coins, 'uptime-recovery': AlarmClock, 'network-notice': StickyNote, 'key-charges': Coins, 'patrol-short': ShieldCheck, 'door-ageing': DoorOpen,
   'vacancy-coverage': UserPlus, 'load-after-hire': Users, 'payroll-effect': Coins, 'mitigation-score': ShieldCheck, 'claims-premium': Scale, 'relocation-room': DoorOpen, 'drill-calendar': CalendarCheck, 'training-floor': Users, 'sign-off-ready': BadgeCheck,
-  'central-effect': ArrowLeftRight, 'queue-rebalance': Scale, 'target-hit-rate': Gauge, 'sample-size': ClipboardCheck, 'untested-plan': CalendarClock }
+  'central-effect': ArrowLeftRight, 'queue-rebalance': Scale, 'target-hit-rate': Gauge, 'sample-size': ClipboardCheck, 'untested-plan': CalendarClock,
+  'work-rollup': Inbox, 'kpi-gap': Gauge, 'kpi-move': ArrowLeftRight, 'kpi-trend': TrendingUp, 'beds-needed': Building2, 'renewal-target': Handshake,
+  'funnel-leak': Users, 'offline-cost': DoorOpen, 'plan-runway': CalendarRange, 'capacity-check': Building2, 'target-sanity': Gauge, 'record-expiry': CalendarClock,
+  'noi-run-rate': TrendingUp, 'month-brief': FileText, 'account-whatif': FlaskConical, 'per-bed': Scale, 'noi-branch': FileText, 'noi-recover': PiggyBank,
+  'watch-distance': Radar, 'improvement-payback': Coins, 'uw-change': Scale, 'schedule-slip': CalendarClock, 'baseline-band': ChartColumn, 'scenarios-side': Layers, 'asof-change': ArrowLeftRight }
 
 /** The picture beside a tool's name. Decorative: the name says what it is. */
 export const ToolIcon = ({ code }: { code: string }) => createElement(TOOL_ICONS[code] ?? PencilRuler, { 'aria-hidden': true })

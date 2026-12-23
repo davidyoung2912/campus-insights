@@ -41,12 +41,16 @@ public sealed class ScenarioService(IForecastService forecasts, IRenewalService 
 
 public sealed record ScenarioRow(Guid ScenarioId, string ScenarioName, string ParametersJson, DateTime CreatedAtUtc);
 
+/// <summary>Reading a person's saved scenarios, for callers that must not be able to change them.</summary>
+public interface IScenarioReader
+{
+    Task<IReadOnlyList<ScenarioRow>> ListAsync(long userKey, CancellationToken ct);
+}
+
 /// <summary>Saved scenarios, private to their owner. At most <see cref="MaxPerUser"/> each.</summary>
-public interface IScenarioStore
+public interface IScenarioStore : IScenarioReader
 {
     public const int MaxPerUser = 50;
-
-    Task<IReadOnlyList<ScenarioRow>> ListAsync(long userKey, CancellationToken ct);
 
     Task<ScenarioRow?> GetAsync(long userKey, Guid scenarioId, CancellationToken ct);
 

@@ -22,5 +22,6 @@ export const LISTS = {
   incidents: list('Incidents', title, col('reference', 'Reference'), col('type', 'Type'), col('severity', 'Severity', 'STATUS'), col('state', 'State', 'STATUS'), col('declaredAtUtc', 'Declared', 'DATE')),
   answers: list('Saved answers', title, property, col('ownerName', 'Owner'), col('reviewDate', 'Review by', 'DATE')),
   decisions: list('Decision register', title, col('detail', 'Why'), col('decidedDate', 'Decided', 'DATE')),
+  alerts: list('Alerts', title, col('severity', 'Severity', 'STATUS'), col('rule', 'Why')),
   following: list('Following', title, col('measureCode', 'Measure')),
 }

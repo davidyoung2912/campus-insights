@@ -35,6 +35,16 @@ public sealed class KpiService(ILeasingService leasing, IOccupancyService occupa
     private static readonly HashSet<string> Finance = new(StringComparer.Ordinal) { MetricRegistry.OperatingRevenue, MetricRegistry.OperatingExpenses, MetricRegistry.Noi, MetricRegistry.NoiMargin };
     private static readonly HashSet<string> Facilities = new(StringComparer.Ordinal) { MetricRegistry.OpenWorkOrders, MetricRegistry.WorkOrderBacklogAge, MetricRegistry.WorkOrderSlaCompliance, MetricRegistry.ReadyByDateRate };
 
+    /// <summary>The measures with a history or a property breakdown here that these permissions open.</summary>
+    public static IReadOnlyList<string> BrokenDown(IReadOnlySet<string> permissions)
+    {
+        var list = new List<string>();
+        if (permissions.Contains(PermissionCodes.PortfolioRead) && permissions.Contains(PermissionCodes.LeasingRead)) list.AddRange(Occupancy.Concat(Leasing));
+        if (permissions.Contains(PermissionCodes.FinanceRead)) list.AddRange(Finance);
+        if (permissions.Contains(PermissionCodes.OperationsRead)) list.AddRange(Facilities);
+        return list;
+    }
+
     public async Task<KpiResult> DetailAsync(long userKey, IReadOnlySet<string> permissions, MetricDefinitionEntry definition, KpiRequest r, CancellationToken ct)
     {
         var code = definition.Code;

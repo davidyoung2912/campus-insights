@@ -12,7 +12,7 @@
 | TA3 | Campus Family | 3 | 27 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA4 | Campus Leasing, visitor to lease | 2 | ~23 | **built** (23 tools), waiting on `dotnet build` and `dotnet test` |
 | TA5 | Campus Leasing, team | 3 | ~31 | **built** (31 tools), waiting on `dotnet build` and `dotnet test` |
-| TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | not started |
+| TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | **built** (25 tools), waiting on `dotnet build` and `dotnet test` |
 | TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | not started |
 | TE6 | Insights: engines, DataScope, records, findings | 2 | ~15 | not started |
 | TE7 | Work (stop after part 3) | 6 | ~55 | not started |
@@ -22,7 +22,18 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TA5 is built. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TE4 (Insights: home, performance, property, finance, asset, development).
+**Resume here:** TE4 is built and not yet committed. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TE5 (Insights: operations, commercial, residents, partners, legal, data).
+
+**TE4, what shipped differently:**
+- 25 tools, all run on the server: `Domain/Tools/InsightToolSpecs.cs`, `Services/Tools/InsightDeskTools.cs`, `Metrics/InsightToolCalculators{,.Property,.Asset}.cs`, tests `InsightToolTests.cs`. The entries marked as page tools are server tools returning tables or text.
+- Cut: **Dated items from my cards** (Deadline radar covers it), **Alert triage order** and **Copy day plan** (Alerts now reports its rows, so Sort my day and the list tools work there), **Send two results to Compare** (Compare properties is on the drawer), **Gate evidence checklist** (the same answer as Gate readiness).
+- **My exceptions and actions roll-up** became **Open work by property**: exceptions carry no owner key, so it counts your actions and the open exceptions you may see.
+- **What would move it** gives the change in the top or the bottom for a ratio; only the headline has both, so it is not per property.
+- **Account what-if** and **Per bed against portfolio** use the year to the last complete month; portfolio means the properties you see.
+- **Run-rate year end** averages recent months and takes no account of season.
+- **Explain this branch** works on a category, the level the tree can name without a path.
+- **What changed between two as-of dates** compares occupancy and leasing only.
+- The tool service needed read-only views of two stores: `IScenarioReader` and `IPropertyStructureReader`.
 
 **TA5, what shipped differently:**
 - 31 tools, all run on the server: `Domain/Tools/LeasingTeamToolSpecs.cs`, `Services/Tools/LeasingTeamToolService.cs`, `Metrics/LeasingTeamToolCalculators*.cs`, tests `LeasingTeamToolTests.cs`. The entries marked as page tools are server tools returning a list or editable text.
