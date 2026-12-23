@@ -2200,3 +2200,10 @@ NOI 100 at a 10% cap rate, no selling cost, one year held, no growth, 25% discou
 ## 118. Benchmark workbench (V5d)
 
 90/100 and 190/200 and 0/0: the whole is 0.9333, ranks are B first and A second, the property with nothing to divide by has no rank, and no rows give no value.
+
+## 119. Reorder point and total monthly cost (V5f)
+
+Both are calculators over a person's own figures; the defaults are starting values and untuned.
+
+- Reorder point: 1.5 a day, 10 days to arrive, 3 days of cushion: order at ceil(1.5 x 13) = **20**, of which cushion ceil(4.5) = **5**.
+- Total monthly cost: rent 800, monthly fees 50, one-off 600 over 12 months: beyond rent 50 + 50 = **100**, total **900**, share **11.11%**.

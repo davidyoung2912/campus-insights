@@ -28,6 +28,14 @@ public class WinstonBriefingTests
     }
 
     [Fact]
+    public void Board_deadlines_and_flagged_field_checks_are_said_once_each_and_only_when_there_are_some()
+    {
+        var items = WinstonBriefingRules.Build([], [], [], Today, false, new BriefingSignals(BoardAtRisk: 3, FieldChecksFlagged: 1));
+        Assert.Equal(new[] { "/reviews/opportunities", "/work/field" }, items.Select(i => i.Route).ToArray());
+        Assert.Empty(WinstonBriefingRules.Build([], [], [], Today, false, new BriefingSignals(BoardAtRisk: 0)));
+    }
+
+    [Fact]
     public void Critical_exceptions_come_before_high_and_carry_a_prefill_proposal_only_when_the_person_may_act()
     {
         var c = Exc("CRITICAL");

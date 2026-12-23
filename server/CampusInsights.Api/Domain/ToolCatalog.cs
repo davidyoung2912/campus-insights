@@ -28,7 +28,7 @@ public sealed record ToolSpec(string Code, string Title, string Summary, IReadOn
 /// </summary>
 public static class ToolCatalog
 {
-    public const int Version = 8;
+    public const int Version = 9;
 
     /// <summary>What each deadline source needs, the same as its own page.</summary>
     public static readonly IReadOnlyList<string> PartnershipSource = [PermissionCodes.PartnerRead];
@@ -359,6 +359,16 @@ public static class ToolCatalog
             ["LEGAL_RISK", "COO"],
             ["review-deposits", "review-energy", "review-licences"],
             [], anyOf: [DepositSource, EnergySource, LicenceSource]),
+        T("reorder-point", "Reorder point", "The stock level at which to order again.",
+            [PermissionCodes.OperationsRead],
+            ["FACILITIES", "PROCUREMENT", "PROPERTY_MANAGER"],
+            ["review-supplychain"],
+            [new("dailyUse", "Used a day", ToolInputKinds.Number, 0m, 1000m), new("leadDays", "Days an order takes", ToolInputKinds.Integer, 0m, 180m), new("safetyDays", "Days of cushion", ToolInputKinds.Integer, 0m, 90m)]),
+        T("monthly-cost", "Total monthly cost", "Rent with every mandatory fee counted.",
+            [PermissionCodes.PortfolioRead],
+            ["LEASING_MANAGER", "PROPERTY_MANAGER", "MARKETING"],
+            ["review-fees"],
+            [new("rent", "Rent a month", ToolInputKinds.Number, 0m, 10000m), new("monthlyFees", "Mandatory fees a month", ToolInputKinds.Number, 0m, 2000m), new("oneOffFees", "One-off fees", ToolInputKinds.Number, 0m, 5000m), new("months", "Lease months", ToolInputKinds.Integer, 1m, 24m)]),
         T("opening-slip", "Opening slip", "Beds and fallback cost if units slip further.",
             [PermissionCodes.PortfolioRead],
             ["DEVELOPMENT", "COO", "LEASING_MANAGER", "PROPERTY_MANAGER"],

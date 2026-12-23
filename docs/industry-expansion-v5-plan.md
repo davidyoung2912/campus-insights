@@ -9,7 +9,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.3 and 3.4). This file
 | V5c | Planners in the tool drawer | none | built, awaiting your `dotnet` run |
 | V5d | Benchmark workbench | none | built, awaiting your `dotnet` run |
 | V5e | Field mode: phone checklists with condition codes | additive | built, awaiting your `dotnet` run and database step |
-| V5f | Winston entries and briefing; the V4n deep pass (V4 reviews) | none | to do |
+| V5f | Winston entries and briefing; the V4n deep pass (V4 reviews) | none | built, awaiting your `dotnet` run |
 
 ## Summary
 
@@ -85,3 +85,4 @@ The parts above, back to back, one commit each. Stop after V5f for one `dotnet` 
 - V5b: the draft is offered on the exception's page ("Draft the suggested plan"); the steps are saved as the action's checklist. Watching a figure stays a written line, not an automatic re-measure.
 - V5a: the board is review `opportunities`, with Home widgets like the others. Utility overage already sent for billing shows as Raised rather than being removed.
 - V5e: a check is saved whole (there is no open or draft state). Move-in and move-out are recorded by staff only; a technician records pest, water and unit checks on the job they are at, for that job's unit. A small seed (`110-v5-field.sql`) shows three checks at E001. A flagged check can draft an action; nothing is raised on its own.
+- V5f: page entries for the 22 reviews that had none. Two briefing items: amounts at risk by a date (property, regional, finance, asset and COO roles only, because the board reads many reviews) and flagged field checks from the last 7 days (property, regional and facilities). The V4 deep pass is two calculators (Reorder point, Total monthly cost), twelve hand-offs (none for conduct or accommodations) and a demo script section. No new introductions were needed beyond the tool lists, and no new confirm-first proposal: the drafted action of V5b covers it.

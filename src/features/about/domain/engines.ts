@@ -324,6 +324,7 @@ export const WINSTON_BRIEFING: readonly string[] = [
   'Critical and high exceptions, overdue actions and actions due within three days.',
   'Approvals waiting for you, stale or failed data, and access that is expiring.',
   'Leasing pace and NOI behind plan, and Mycroft findings.',
+  'Amounts at risk by a date on the opportunity board, and recent field checks with something flagged.',
   'By role: obligations due, project milestones and gates, work orders, ownership vehicles and measures that are behind.',
   'At most five items. A quiet day says so honestly.',
   'Dismiss, snooze or mute a kind. A kind you decline three times in a row moves behind the others.',

@@ -17,6 +17,16 @@ public class PlanToolTests
     }
 
     [Fact]
+    public void Reorder_point_and_total_monthly_cost()
+    {
+        var order = ToolCalculators.ReorderPoint(new Dictionary<string, decimal> { ["dailyUse"] = 1.5m, ["leadDays"] = 10m, ["safetyDays"] = 3m });
+        Assert.Equal([20m, 5m], order.Facts.Select(f => f.Value));
+
+        var cost = ToolCalculators.MonthlyCost(new Dictionary<string, decimal> { ["rent"] = 800m, ["monthlyFees"] = 50m, ["oneOffFees"] = 600m, ["months"] = 12m });
+        Assert.Equal([900m, 100m, 0.1111m], cost.Facts.Select(f => f.Value));
+    }
+
+    [Fact]
     public void Exposure_shows_only_the_sources_it_was_given()
     {
         var deposits = new DepositFacts([new DepositReviewRow { HeldAmount = 400, DeadlineDate = new DateOnly(2026, 11, 9) }], [], []);

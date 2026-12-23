@@ -3,6 +3,7 @@ using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
+using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 
@@ -17,10 +18,14 @@ public interface IWinstonBriefingService
 /// </summary>
 public sealed class WinstonBriefingService(IActionService actions, IAccessService access, IReportStore reports, IDataOpsService dataOps, IAccessAdminService accessAdmin, ILeasingService leasing, IFinanceService finance,
     IHomeScorecardService scorecards, IPartnershipService partnerships, ILegalService legal, IDevelopmentService development, IDevelopmentGateStore gates, IFacilitiesService facilities, IInvestorService investor,
-    IClock clock, ILogger<WinstonBriefingService> log, IWinstonOutcomeStore? outcomes = null, IMycroftFindingService? mycroft = null) : IWinstonBriefingService
+    IClock clock, ILogger<WinstonBriefingService> log, IWinstonOutcomeStore? outcomes = null, IMycroftFindingService? mycroft = null,
+    IReviewService? reviews = null, IFieldCheckStore? fieldChecks = null) : IWinstonBriefingService
 {
     /// <summary>Work orders past target are said to the roles that run them, not to everyone who may read operations.</summary>
     private static readonly IReadOnlySet<string> WorkOrderRoles = new HashSet<string>(StringComparer.Ordinal) { "FACILITIES", "PROPERTY_MANAGER", "REGIONAL_MANAGER" };
+
+    /// <summary>The roles that meet a deposit deadline or an energy limit; the board reads many reviews, so it is not built for everyone's Home.</summary>
+    private static readonly IReadOnlySet<string> BoardRoles = new HashSet<string>(StringComparer.Ordinal) { "PROPERTY_MANAGER", "REGIONAL_MANAGER", "FINANCE", "ASSET_MANAGER", "COO" };
 
     /// <param name="roleCode">The role the person is working as, already checked to be one they hold. It picks the scorecard and the work-order item; permissions decide what is read.</param>
     public async Task<WinstonBriefingData> BriefAsync(UserRecord user, string? roleCode, DateOnly today, CancellationToken ct)
@@ -147,6 +152,23 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
             {
                 var (from, to) = facilities.ResolvePeriod(today, null, null);
                 s = s with { WorkOrdersOverdue = (await facilities.FacilitiesAsync(user.Id, today, from, to, new OccupancyFilter(), ct)).OverdueOpen };
+            });
+        if (reviews is not null && roleCode is not null && BoardRoles.Contains(roleCode) && permissions.Contains(PermissionCodes.PortfolioRead))
+            await SourceAsync("opportunity board", async () =>
+            {
+                var board = await reviews.GetAsync(user, OpportunityReviews.Code, null, ct);
+                s = s with { BoardAtRisk = board.Lists.FirstOrDefault(l => l.Key == "atrisk")?.TotalRows };
+            });
+        if (fieldChecks is not null && roleCode is not null && WorkOrderRoles.Contains(roleCode) && permissions.Contains(PermissionCodes.OperationsRead))
+            await SourceAsync("field checks", async () =>
+            {
+                var rows = await fieldChecks.RecentAsync(user.Id, clock.UtcNow, today, null, FieldCheckService.MaxRecent, ct);
+                var items = rows.Items.ToLookup(i => i.CheckId);
+                s = s with
+                {
+                    FieldChecksFlagged = rows.Checks.Count(c => c.BusinessDate > today.AddDays(-WinstonBriefingParameters.FieldCheckDays)
+                        && items[c.PublicId].Any(i => FieldCheckRules.IsFlagged(c.KindCode, i.ConditionCode))),
+                };
             });
         if (permissions.Contains(PermissionCodes.InvestorRead))
             await SourceAsync("vehicles", async () => s = s with { VehiclesWithoutSnapshot = (await investor.InvestorAsync(user.Id, today, ct)).Vehicles.Count(v => !v.Vehicle.HasPosition) });

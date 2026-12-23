@@ -44,6 +44,18 @@ public static class ReviewHandoffs
         new("condition", "UNIT_HOLD", "LEASING", "A unit is held from assignment"),
         new("condition", "FURNITURE_ORDER", "VENDOR", "Furniture needs ordering"),
         new("openings", "UNIT_ACCEPTED", "TURNS", "A new unit was accepted for move-in"),
+        new("fees", "LISTING_FIX", "LEASING", "A listing needs correcting"),
+        new("requests", "REQUEST_ESCALATION", "FRONT_DESK", "A resident request was escalated"),
+        new("requests", "REQUEST_WORK_ORDER", "MAINTENANCE", "A resident request needs a work order"),
+        new("programmes", "EVENT_PLAN", "COMMUNITY", "A community event was planned"),
+        new("reputation", "REVIEW_RESPONSE", "LEASING", "A public review needs a reply"),
+        new("network", "PROVIDER_TICKET", "UTILITIES", "An internet provider ticket was opened"),
+        new("access", "SITE_FAULT", "MAINTENANCE", "A door or camera fault was raised"),
+        new("access", "KEY_CHARGE", "COLLECTIONS", "A key replacement charge was asked for", Private: true),
+        new("controls", "CONTROL_FIX", "CLOSE", "A control fix is waiting for sign-off", Private: true),
+        new("supplychain", "TURN_ORDER", "TURNS", "Turn materials were asked for"),
+        new("campus", "EVENT_COVER", "SAFETY", "Cover is planned for a campus event"),
+        new("campus", "PROPERTY_BRIEF", "FRONT_DESK", "A campus briefing was sent to the property"),
     ];
 
     public static ReviewHandoff? Find(string review, string kind) => All.FirstOrDefault(h => h.Review == review && h.Kind == kind);

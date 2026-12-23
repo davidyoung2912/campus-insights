@@ -11,6 +11,13 @@ public static class PlanToolParameters
     public const decimal YearsHeld = 5m;
     public const decimal IncomeGrowthPercent = 2m;
     public const decimal DiscountPercent = 8m;
+    public const decimal DailyUse = 2m;
+    public const decimal LeadDays = 14m;
+    public const decimal SafetyDays = 7m;
+    public const decimal Rent = 850m;
+    public const decimal MonthlyFees = 45m;
+    public const decimal OneOffFees = 300m;
+    public const decimal LeaseMonths = 12m;
 }
 
 /// <summary>The planners added by V5. Arithmetic over figures the scoped readers returned; nothing is written and nothing is recommended.</summary>
@@ -88,5 +95,37 @@ public static partial class ToolCalculators
         return Desk("penalty-exposure", new Dictionary<string, decimal>(), [], [.. facts], [],
             "Only the lines your role may read. Deadlines and energy limits are synthetic, the penalty is an estimate, and none of this is legal advice.",
             "Each line is a separate exposure and they are not added together.");
+    }
+
+    /// <summary>The stock level at which to order again: what is used while the order travels, plus a cushion.</summary>
+    public static ToolResultData ReorderPoint(IReadOnlyDictionary<string, decimal> inputs)
+    {
+        var daily = Typed(inputs, "dailyUse") ?? PlanToolParameters.DailyUse;
+        var lead = Typed(inputs, "leadDays") ?? PlanToolParameters.LeadDays;
+        var safety = Typed(inputs, "safetyDays") ?? PlanToolParameters.SafetyDays;
+        var cushion = Math.Ceiling(daily * safety);
+        var point = Math.Ceiling(daily * (lead + safety));
+
+        return Desk("reorder-point", inputs, [Used("dailyUse", daily, inputs), Used("leadDays", lead, inputs), Used("safetyDays", safety, inputs)],
+            [Fact("point", "Order again at", "COUNT", point), Fact("cushion", "Of which a cushion", "COUNT", cushion)], [],
+            "Daily use times the days an order takes plus the days of cushion, rounded up. All three are your figures.",
+            $"Order again when {N0(point)} are left.");
+    }
+
+    /// <summary>What a resident pays each month once mandatory fees are counted, one-off fees spread over the lease.</summary>
+    public static ToolResultData MonthlyCost(IReadOnlyDictionary<string, decimal> inputs)
+    {
+        var rent = Typed(inputs, "rent") ?? PlanToolParameters.Rent;
+        var monthly = Typed(inputs, "monthlyFees") ?? PlanToolParameters.MonthlyFees;
+        var once = Typed(inputs, "oneOffFees") ?? PlanToolParameters.OneOffFees;
+        var months = Typed(inputs, "months") ?? PlanToolParameters.LeaseMonths;
+        var beyond = Math.Round(monthly + once / months, 2);
+        var total = rent + beyond;
+        decimal? share = total > 0 ? Math.Round(beyond / total, 4) : null;
+
+        return Desk("monthly-cost", inputs, [Used("rent", rent, inputs), Used("monthlyFees", monthly, inputs), Used("oneOffFees", once, inputs), Used("months", months, inputs)],
+            [Fact("total", "Total a month", "CURRENCY", total), Fact("beyond", "Beyond rent a month", "CURRENCY", beyond), Fact("share", "Share beyond rent", "PERCENT", share)], [],
+            "Rent, monthly mandatory fees and one-off fees spread over the lease months. Utilities billed by use are not counted.",
+            $"A resident pays about {Money(total, Usd)} a month, {Money(beyond, Usd)} of it beyond rent.");
     }
 }

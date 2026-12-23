@@ -84,6 +84,8 @@ public sealed class ToolService(IForecastStore paceHistory, IForecastService for
             "replace-budget" => DeskAsync(userKey, scope, async r => ToolCalculators.ReplaceBudget((await reviews.ConditionAsync(r, ct)).Units, r.AsOf, inputs), ct),
             "opening-slip" => DeskAsync(userKey, scope, async r => ToolCalculators.OpeningSlip(await reviews.OpeningsAsync(r, ct), inputs), ct),
             "hold-sell" => AssetAsync(userKey, scope, a => ToolCalculators.HoldSell(a.CurrencyCode, a.Result.CapRate, inputs), ct),
+            "reorder-point" => DeskAsync(userKey, scope, _ => Task.FromResult(ToolCalculators.ReorderPoint(inputs)), ct),
+            "monthly-cost" => DeskAsync(userKey, scope, _ => Task.FromResult(ToolCalculators.MonthlyCost(inputs)), ct),
             "penalty-exposure" => DeskAsync(userKey, scope, async r => ToolCalculators.PenaltyExposure(
                 ToolCatalog.DepositSource.All(permissions.Contains) ? await reviews.DepositsAsync(r, ct) : null,
                 ToolCatalog.EnergySource.All(permissions.Contains) ? await reviews.EnergyAsync(r, ct) : null,

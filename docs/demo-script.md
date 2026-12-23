@@ -151,3 +151,11 @@ Stop after the Trust step. Steps 4 to 10 (property manager queue, facilities, as
 - Finance: Property tax shows W-001 reassessed; open Tools and run Appeal value. Cash and hedges shows the floor and the cap expiring; run Cash stress.
 - Risk: Weather and continuity shows the S-003 storm; run Storm loss. Licences and training lists what has expired.
 - Hand-offs: start a licence renewal, then sign in as the person holding the safety duty and open the bell.
+
+## A week of small frictions (industry expansion V4 and V5)
+
+1. As the property manager, open **Me, then Reviews, then Resident requests**: what is waiting and how long a first reply takes. Escalate one; the front desk duty holder is told.
+2. Open **Stores, turn materials and warranties**, pick a part below its reorder level and open the **Reorder point** tool beside it.
+3. Open **Fees and price disclosure** and use **Total monthly cost** to show what a resident really pays a month.
+4. Open **Work, then Field checks**: a move-out with a damaged wall, and raise an action from it.
+5. Finish on the **Opportunity board**: what is owed once, missed each month, estimated and at risk, each with its basis and never added together.

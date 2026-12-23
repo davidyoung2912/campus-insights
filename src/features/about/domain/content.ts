@@ -29,7 +29,7 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'campus-one', label: 'Campus One', title: 'Campus Insights in Campus One', summary: 'The control room: where everything the other apps do becomes something a team can see, decide and act on.' },
   { path: 'story', label: 'Story', title: 'One problem, followed to the end', summary: 'A property falls behind. Watch it get noticed, understood, fixed and checked.' },
   { path: 'product', label: 'Products', title: 'See it, then do something about it', summary: 'Leasing, pricing, collections, finance, operations and risk: the figures, the work and the decisions in one place.' },
-  { path: 'tools', label: 'Tools', title: 'The right instrument, already filled in', summary: 'Thirty-six tools that work from the page you are on.' },
+  { path: 'tools', label: 'Tools', title: 'The right instrument, already filled in', summary: 'Forty tools that work from the page you are on.' },
   { path: 'mycroft', label: 'Mycroft', title: 'Mycroft never stops watching', summary: 'The always-on intelligence behind Winston: it watches the data, decides by rule, keeps the evidence and tells the right people.' },
   { path: 'charts', label: 'Charts', title: 'Every chart, live', summary: 'Forty-five honest views that point things out, are watched by Mycroft and explained by Winston.' },
   { path: 'assistant', label: 'Winston', title: 'Winston is on every page', summary: 'He explains, guides and prepares the next step. Answers use only what you can see, and nothing changes until you confirm.' },

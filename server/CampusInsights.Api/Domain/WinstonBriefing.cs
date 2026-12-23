@@ -25,6 +25,8 @@ public static class WinstonBriefingParameters
     public const decimal NoiShortfallHighRatio = 0.05m;
     /// <summary>Mycroft findings that get their own item: the most serious open ones addressed to the person, at HIGH or above and not yet picked up.</summary>
     public const int FindingItems = 2;
+    /// <summary>A field check this recent with something flagged is worth saying.</summary>
+    public const int FieldCheckDays = 7;
     public static readonly IReadOnlyList<string> FindingSeverities = ["CRITICAL", "HIGH"];
     public static readonly IReadOnlyList<string> FindingStates = ["ACTIVE", "REOPENED", "ESCALATED"];
 }
@@ -36,7 +38,8 @@ public static class WinstonBriefingParameters
 public sealed record BriefingSignals(int? ReportsAwaitingApproval = null, int? DelegationsAwaitingDecision = null, int? DatasetsNeedingAttention = null, string? WorstDatasetStatus = null, int? GrantsExpiringSoon = null, int? GrantsReviewOverdue = null,
     decimal? PaceDeltaPoints = null, int? PaceMatchedProperties = null, decimal? NoiVariance = null, decimal? NoiBudget = null, string? Currency = null, string? NoiThroughMonth = null,
     BehindSignal? Behind = null, int? PartnerOverdue = null, int? PartnerDueSoon = null, int? LegalOverdue = null, int? LegalDueSoon = null, int? MilestonesOverdue = null, int? GatesAwaitingDecision = null,
-    int? WorkOrdersOverdue = null, int? VehiclesWithoutSnapshot = null, IReadOnlyList<BriefingFinding>? Findings = null);
+    int? WorkOrdersOverdue = null, int? VehiclesWithoutSnapshot = null, IReadOnlyList<BriefingFinding>? Findings = null,
+    int? BoardAtRisk = null, int? FieldChecksFlagged = null);
 
 /// <summary>A live Mycroft finding addressed to the person (M5): its public id, severity code and its own title. Nothing else about it reaches the briefing.</summary>
 public sealed record BriefingFinding(Guid Id, string Severity, string Title, string? PropertyName);
@@ -126,6 +129,8 @@ public static class WinstonBriefingRules
         Count(items, s.MilestonesOverdue, "MILESTONES_OVERDUE", "HIGH", "One project milestone is overdue.", "project milestones are overdue.", "An open milestone on your projects past its forecast date.", "/development");
         Count(items, s.GatesAwaitingDecision, "GATES_WAITING", "MEDIUM", "One stage gate is waiting for your approval.", "stage gates are waiting for your approval.", "A pending gate on your projects that someone else requested.", "/development");
         Count(items, s.WorkOrdersOverdue, "WORK_ORDERS_OVERDUE", "MEDIUM", "One work order is past its target days.", "work orders are past their target days.", "An open work order older than the target days for its priority.", "/facilities#sect-facilities-backlog");
+        Count(items, s.BoardAtRisk, "BOARD_AT_RISK", "HIGH", "One amount on the opportunity board is at risk if a date is missed.", "amounts on the opportunity board are at risk if a date is missed.", "A deposit near or past its deadline, or an energy limit that carries a penalty.", "/reviews/opportunities");
+        Count(items, s.FieldChecksFlagged, "FIELD_CHECKS_FLAGGED", "MEDIUM", "One recent field check needs attention.", "recent field checks need attention.", $"A check from the last {WinstonBriefingParameters.FieldCheckDays} days with an item worn, damaged, missing or showing signs.", "/work/field");
         Count(items, s.VehiclesWithoutSnapshot, "VEHICLES_NO_SNAPSHOT", "MEDIUM", "One ownership vehicle has no reported position.", "ownership vehicles have no reported position.", "A vehicle in your scope with no snapshot on or before today.", "/investor");
         return items;
     }
