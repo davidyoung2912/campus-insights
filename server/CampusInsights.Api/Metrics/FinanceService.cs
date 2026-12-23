@@ -24,7 +24,7 @@ public sealed record FinanceResult(DateOnly AsOf, FinancePeriod Period, string C
     IReadOnlyList<PnlRow> Pnl, NoiBridge Bridge, IReadOnlyList<AccountRow> Accounts, IReadOnlyList<FinanceMonth> Months, IReadOnlyList<FinancePropertyResult> Properties,
     IReadOnlyList<PeriodStatusCount> PeriodStatuses, IReadOnlyList<string> UnmappedAccounts, int PropertiesInScope, int PropertiesWithData,
     MetricStatus Status, DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion, FinanceForecastMetrics Forecasting,
-    IReadOnlyList<FinancePropertyAccounts>? PropertyAccounts = null)
+    IReadOnlyList<FinancePropertyAccounts>? PropertyAccounts = null, NoiTreeNode? Tree = null)
 {
     public AnalyticsQuality Quality => new(Status, Freshness, Warnings);
 }
@@ -149,7 +149,8 @@ public sealed class FinanceService(IFinanceStore store, IReferenceStore referenc
             {
                 var own = actuals.Where(l => l.PropertyId == p.PropertyId).ToList();
                 return new FinancePropertyAccounts(p, FinanceCalculator.Accounts(own, [], []), own.Select(l => l.MonthStart).Distinct().Count());
-            }).ToList());
+            }).ToList(),
+            NoiTree.Build(actuals, budget));
     }
 
     public async Task<ReceivablesResult> ReceivablesAsync(long userKey, DateOnly asOf, OccupancyFilter filter, CancellationToken ct)

@@ -3,6 +3,7 @@ import { screen } from './screen'
 /** Every routed screen, loaded on demand. */
 export const Home = screen(() => import('../features/home/ui/HomeScreen'))
 export const Performance = screen(() => import('../features/performance/ui/PerformanceScreen'))
+export const NoiTreePage = screen(() => import('../features/finance/ui/NoiTreeScreen'))
 export const RecordPage = screen(() => import('../features/records/ui/RecordScreen'))
 export const Property = screen(() => import('../features/performance/ui/PropertyScreen'))
 export const Finance = screen(() => import('../features/finance/ui/FinanceScreen'))

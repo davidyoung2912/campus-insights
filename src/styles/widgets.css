@@ -846,3 +846,13 @@ a.pmap__tile:hover, .pmap__tile.is-hot, .pmap__tile.is-linked { border-color: va
 
 /* Replies under a card in the simulated Slack. */
 .slack-thread { list-style: none; margin: var(--space-2) 0 0 var(--space-3); padding-left: var(--space-3); border-left: 2px solid var(--border); }
+
+/* Why NOI moved (V6b): a nested list. A solid rule joins parts that add up; a dashed one marks what is only related. */
+.noi-tree, .noi-tree ul { list-style: none; margin: 0; padding: 0; }
+.noi-tree ul { margin-left: var(--space-2); padding-left: var(--space-3); border-left: 2px solid var(--border); }
+.noi-tree li { padding: var(--space-1) 0; }
+.noi-tree .noi-tree__row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); margin: 0; }
+.noi-tree summary { cursor: pointer; }
+.noi-tree__label { font-weight: 600; }
+.noi-tree__figure { font-variant-numeric: tabular-nums; }
+.noi-tree ul.noi-tree__related { border-left-style: dashed; }

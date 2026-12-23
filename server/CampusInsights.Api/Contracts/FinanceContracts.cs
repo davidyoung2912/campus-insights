@@ -31,6 +31,9 @@ public sealed record ProfitAndLossData(FinanceBasisData Basis, IReadOnlyList<Pnl
 public sealed record BridgeStepData(string Key, string Label, string Section, decimal Actual, decimal Budget, decimal NoiImpact, string Favorability);
 
 /// <summary>The NOI budget variance (FIN-007) split into the parts that add up to it. Unexplained is what the parts do not cover; it is 0 when the bridge reconciles.</summary>
+/// <summary>The NOI budget variance as a tree (V6b). The root is null when there is no actual or no budget.</summary>
+public sealed record NoiTreeData(FinanceBasisData Basis, Metrics.NoiTreeNode? Root, bool Reconciles, decimal Unexplained);
+
 public sealed record VarianceBridgeData(FinanceBasisData Basis, string MetricCode, string ComparisonBasis, decimal? StartingValue, decimal? EndingValue, decimal? Variance,
     IReadOnlyList<BridgeStepData> Steps, bool Reconciles, decimal Unexplained);
 

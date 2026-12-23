@@ -1989,6 +1989,10 @@ Residents and families never call these: an announcement for them is written to 
 
 `GET /records/{kind}/{recordId}` for `property`, `building`, `unit`, `lease`, `vendor`, `equipment`, `project`, `campus` and `deal`. Each returns header facts, related sections (the first rows and the total), a timeline, open items and links. The permission depends on the kind (`LEASING.READ` for a lease, `OPERATIONS.READ` for vendor and equipment, `DEALS.READ` for a deal, `FINANCE.READ` and `OPERATIONS.READ` for a project, otherwise `PORTFOLIO.READ`); a section needing more is absent. Search returns these kinds, and each takes a conversation through `/threads`. A lead keeps its page on the leasing desk.
 
+## Why NOI moved (industry expansion V6b)
+
+`GET /analytics/finance/noi-tree` (`FINANCE.READ`, the usual analytics filters): the budget-to-actual NOI difference as a tree of section, reporting category, property and account. Each node carries actual, budget, its effect on NOI, an owner role (a starting value, untuned) and related pages, which are never added into any figure. No tree when there is no actual or no budget.
+
 ## Early warning (collaboration C5)
 
 | Route | Permission | What it does |

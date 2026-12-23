@@ -27,6 +27,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Export a table from its menu. The export is produced on the server, so it never shows more than you can see here.',
     'Open the property structure to see its lifecycle, sites, targets and records.',
   ],
+  '/finance/why': [
+    'Start at net operating income and open one part at a time.',
+    'The largest effect on NOI is listed first at every level.',
+    'Parts joined by a solid line add up exactly to the part above them.',
+    'A dashed line marks something related but not proven. It is never added into a figure.',
+    'Each category names the role that owns it.',
+    'Use Ask at a property to put a question on that figure to a person.',
+  ],
   '/records/:kind/:recordId': [
     'This page gathers what is held about one record. Links in the lists open the records they name.',
     'Open now lists exceptions, actions and review records that are about this record.',

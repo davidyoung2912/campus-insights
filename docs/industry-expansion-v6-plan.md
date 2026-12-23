@@ -5,7 +5,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 7.3 to 7.7). This file 
 | Part | Contents | Database | Status |
 |---|---|---|---|
 | V6a | Record pages for ten kinds, search and conversation on them | public IDs on five tables, new thread subjects | built, awaiting your database step and `dotnet` run |
-| V6b | Why did it move: the NOI tree | none | not started |
+| V6b | Why did it move: the NOI tree | none | built, awaiting your `dotnet` run |
 | V6c | Planners that propose | plans and vendor quotes | not started |
 | V6d | Where the company's time goes | process steps and process changes, seeded | not started |
 | V6e | What the app was worth: value record | findings, seeded | not started |
@@ -104,3 +104,4 @@ V6a to V6f back to back, one commit each. Stop after V6f for the database step a
 ## Changed from the plan
 
 - V6a: a lead has no `/records` page; it stays on the leasing desk, and Insights gets no new way to read one. Review rows and chart marks do not link to records yet; search, the property page and the record pages do.
+- V6b: related measures are links without values. A node asks a figure question (on `FIN-007` at a property); it does not open a case, which has no link type for a part of a tree.

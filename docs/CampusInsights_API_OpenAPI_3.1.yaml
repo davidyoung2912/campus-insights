@@ -4197,6 +4197,39 @@ paths:
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
       - $ref: '#/components/parameters/comparison'
+  /api/v1/analytics/finance/noi-tree:
+    get:
+      summary: Why NOI differs from budget, as a tree down to accounts
+      operationId: getNoiTree
+      tags:
+      - Financial Analytics
+      description: Why NOI differs from budget, as a tree down to accounts
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NoiTreeDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      parameters:
+      - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_propertyId'
+      - $ref: '#/components/parameters/q_academicYearId'
+      - $ref: '#/components/parameters/q_academicTermId'
+      - $ref: '#/components/parameters/fromDate'
+      - $ref: '#/components/parameters/toDate'
+      - $ref: '#/components/parameters/asOfDate'
   /api/v1/analytics/finance/noi:
     get:
       summary: Get NOI analysis and basis
@@ -32348,6 +32381,10 @@ components:
         minimum: 1
         maximum: 6
   schemas:
+    NoiTreeDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/NoiTreeData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    NoiTreeData: {"type":"object","properties":{"basis":{"$ref":"#/components/schemas/FinanceBasisData"},"root":{"allOf":[{"$ref":"#/components/schemas/NoiTreeNode"}],"nullable":true},"reconciles":{"type":"boolean"},"unexplained":{"type":"number"}},"required":["basis","reconciles","unexplained"]}
+    NoiTreeNode: {"type":"object","properties":{"level":{"type":"string"},"label":{"type":"string"},"actual":{"type":"number"},"budget":{"type":"number"},"impact":{"type":"number"},"favorability":{"type":"string"},"ownerRole":{"type":"string","nullable":true},"propertyId":{"type":"string","format":"uuid","nullable":true},"children":{"type":"array","items":{"$ref":"#/components/schemas/NoiTreeNode"}},"related":{"type":"array","items":{"$ref":"#/components/schemas/NoiRelated"}}},"required":["level","label","actual","budget","impact","favorability","children","related"]}
+    NoiRelated: {"type":"object","properties":{"label":{"type":"string"},"route":{"type":"string"}},"required":["label","route"]}
     RecordDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/RecordData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     RecordData: {"type":"object","properties":{"kind":{"type":"string"},"kindLabel":{"type":"string"},"recordId":{"type":"string","format":"uuid"},"title":{"type":"string"},"subtitle":{"type":"string","nullable":true},"propertyId":{"type":"string","format":"uuid","nullable":true},"propertyName":{"type":"string","nullable":true},"threadSubjectType":{"type":"string"},"facts":{"type":"array","items":{"$ref":"#/components/schemas/RecordFact"}},"sections":{"type":"array","items":{"$ref":"#/components/schemas/RecordSection"}},"timeline":{"type":"array","items":{"$ref":"#/components/schemas/RecordMoment"}},"openItems":{"type":"array","items":{"$ref":"#/components/schemas/RecordOpenItem"}},"links":{"type":"array","items":{"$ref":"#/components/schemas/RecordLink"}}},"required":["kind","kindLabel","recordId","title","threadSubjectType","facts","sections","timeline","openItems","links"]}
     RecordValue: {"type":"object","properties":{"text":{"type":"string","nullable":true},"number":{"type":"number","nullable":true},"date":{"type":"string","format":"date","nullable":true}},"required":[]}

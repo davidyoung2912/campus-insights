@@ -362,3 +362,5 @@ V5f: Winston page entries for every review; briefing kinds `BOARD_AT_RISK` and `
 ## Industry expansion V6 (`docs/industry-expansion-v6-plan.md`)
 
 V6a record pages: `GET /records/{kind}/{recordId}` for nine kinds. `Domain/RecordCatalog.cs` (kinds, permissions, route), `Data/RecordQueries.cs` (one declarative SQL set per kind: header, facts, sections, timeline; the header applies property scope), `Data/RecordStore.cs` (open items), `Services/RecordService.cs`. `PublicId` added to `DimBuilding`, `DimUnit`, `FactLeaseAgreement`, `DimVendor`, `FactDeal`. Thread subjects BUILDING, UNIT, LEASE, VENDOR, EQUIPMENT, CAMPUS, DEAL; search returns the same kinds. Client: `features/records`, route `/records/:kind/:recordId`. Tests: `RecordTests`, `features/records/logic/record.test.ts`.
+
+V6b why NOI moved: `Metrics/NoiTree.cs` (pure; category owners and related links are constants), carried on `FinanceResult.Tree`, `GET /analytics/finance/noi-tree`. Client `/finance/why` (`features/finance/ui/NoiTreeScreen.tsx`, `logic/noiTree.ts`). Tests `NoiTreeTests`, `noiTree.test.ts`.

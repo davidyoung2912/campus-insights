@@ -2462,6 +2462,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/finance/noi-tree": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Why NOI differs from budget, as a tree down to accounts
+         * @description Why NOI differs from budget, as a tree down to accounts
+         */
+        get: operations["getNoiTree"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/finance/noi": {
         parameters: {
             query?: never;
@@ -18539,6 +18559,33 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        NoiTreeDataEnvelope: {
+            data: components["schemas"]["NoiTreeData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        NoiTreeData: {
+            basis: components["schemas"]["FinanceBasisData"];
+            root?: components["schemas"]["NoiTreeNode"] | null;
+            reconciles: boolean;
+            unexplained: number;
+        };
+        NoiTreeNode: {
+            level: string;
+            label: string;
+            actual: number;
+            budget: number;
+            impact: number;
+            favorability: string;
+            ownerRole?: string | null;
+            /** Format: uuid */
+            propertyId?: string | null;
+            children: components["schemas"]["NoiTreeNode"][];
+            related: components["schemas"]["NoiRelated"][];
+        };
+        NoiRelated: {
+            label: string;
+            route: string;
+        };
         RecordDataEnvelope: {
             data: components["schemas"]["RecordData"];
             meta: components["schemas"]["ResponseMeta"];
@@ -47698,6 +47745,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VarianceBridgeEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getNoiTree: {
+        parameters: {
+            query?: {
+                /** @description Optional requested filter; server validates against caller scope. */
+                regionId?: components["parameters"]["q_regionId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                propertyId?: components["parameters"]["q_propertyId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                academicYearId?: components["parameters"]["q_academicYearId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                academicTermId?: components["parameters"]["q_academicTermId"];
+                /** @description Inclusive start date, ISO-8601 calendar date. */
+                fromDate?: components["parameters"]["fromDate"];
+                /** @description Inclusive end date, ISO-8601 calendar date. */
+                toDate?: components["parameters"]["toDate"];
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoiTreeDataEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

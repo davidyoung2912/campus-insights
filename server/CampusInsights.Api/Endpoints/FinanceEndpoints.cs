@@ -53,6 +53,13 @@ public static class FinanceEndpoints
             return AnalyticsEndpoints.Respond(http, clock, data, r.Quality, b.Variance.HasValue, asOf, filter);
         }).RequirePermission(PermissionCodes.FinanceRead).WithName("getVarianceBridge").WithTags(tag);
 
+        v1.MapGet("/analytics/finance/noi-tree", async ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IFinanceService svc, IClock clock, CancellationToken ct) =>
+        {
+            var (asOf, filter, r) = await LoadAsync(q, current, svc, clock, ct);
+            var data = new NoiTreeData(FinanceMapper.Basis(r), r.Tree, r.Bridge.Reconciles, r.Bridge.Unexplained);
+            return AnalyticsEndpoints.Respond(http, clock, data, r.Quality, r.Tree is not null, asOf, filter);
+        }).RequirePermission(PermissionCodes.FinanceRead).WithName("getNoiTree").WithTags(tag);
+
         v1.MapGet("/analytics/finance/account-detail", async ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IFinanceService svc, IClock clock, CancellationToken ct) =>
         {
             var (asOf, filter, r) = await LoadAsync(q, current, svc, clock, ct);

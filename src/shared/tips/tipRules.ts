@@ -9,6 +9,7 @@ export const TIP_ROUTES: readonly string[] = [
   '/records/:kind/:recordId',
   '/finance',
   '/finance/properties/:propertyId',
+  '/finance/why',
   '/facilities',
   '/procurement',
   '/marketing',
