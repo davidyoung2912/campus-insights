@@ -5997,5 +5997,46 @@ IF OBJECT_ID(N'app.ValueFinding',N'U') IS NULL CREATE TABLE app.ValueFinding(
  CONSTRAINT FK_ValueFinding_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT CK_ValueFinding_Basis CHECK((BasisCode IN(N'MEASURED',N'ESTIMATED') AND ValueAmount IS NOT NULL) OR (BasisCode=N'UNKNOWN' AND ValueAmount IS NULL)));
 GO
+/* Industry expansion V7a: the living simulation. A run is one season; SimChange is its undo journal (the values each fact held before, or that a row was added); facts change only in the
+   procedures of db/sim-procedures.sql, which journal in the same transaction. ActiveSlot is 1 until the run is reset, so only one run can hold changes. */
+IF OBJECT_ID(N'app.SimRun',N'U') IS NULL CREATE TABLE app.SimRun(
+ SimRunKey BIGINT IDENTITY PRIMARY KEY, SeasonCode NVARCHAR(16) NOT NULL, RandomSeed INT NOT NULL,
+ StartDate DATE NOT NULL, SeasonDate DATE NOT NULL, WeekNo INT NOT NULL DEFAULT(0), TotalWeeks INT NOT NULL, ShockPercent DECIMAL(9,4) NOT NULL,
+ StateCode NVARCHAR(10) NOT NULL, ActiveSlot TINYINT NULL, StartedByUserKey BIGINT NOT NULL, StartedAtUtc DATETIME2(3) NOT NULL, EndedAtUtc DATETIME2(3) NULL, ResetAtUtc DATETIME2(3) NULL,
+ CheckResult NVARCHAR(4) NULL, JournalRows INT NULL, ResetMilliseconds INT NULL,
+ CONSTRAINT FK_SimRun_User FOREIGN KEY(StartedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_SimRun_State CHECK(StateCode IN(N'RUNNING',N'ENDED',N'RESET')),
+ CONSTRAINT CK_SimRun_Weeks CHECK(TotalWeeks BETWEEN 2 AND 12 AND WeekNo BETWEEN 0 AND TotalWeeks));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_SimRun_Active' AND object_id=OBJECT_ID(N'app.SimRun')) CREATE UNIQUE INDEX UX_SimRun_Active ON app.SimRun(ActiveSlot) WHERE ActiveSlot IS NOT NULL;
+GO
+IF OBJECT_ID(N'app.SimRunProperty',N'U') IS NULL CREATE TABLE app.SimRunProperty(
+ SimRunPropertyKey BIGINT IDENTITY PRIMARY KEY, SimRunKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL,
+ CONSTRAINT UQ_SimRunProperty UNIQUE(SimRunKey,PropertyKey),
+ CONSTRAINT FK_SimRunProperty_Run FOREIGN KEY(SimRunKey) REFERENCES app.SimRun(SimRunKey),
+ CONSTRAINT FK_SimRunProperty_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'app.SimBaseline',N'U') IS NULL CREATE TABLE app.SimBaseline(
+ SimBaselineKey BIGINT IDENTITY PRIMARY KEY, SimRunKey BIGINT NOT NULL, TableName NVARCHAR(60) NOT NULL, RowTotal BIGINT NOT NULL, ValueTotal DECIMAL(28,4) NOT NULL,
+ CONSTRAINT UQ_SimBaseline UNIQUE(SimRunKey,TableName),
+ CONSTRAINT FK_SimBaseline_Run FOREIGN KEY(SimRunKey) REFERENCES app.SimRun(SimRunKey));
+IF OBJECT_ID(N'app.SimChange',N'U') IS NULL CREATE TABLE app.SimChange(
+ SimChangeKey BIGINT IDENTITY PRIMARY KEY, SimRunKey BIGINT NOT NULL, TableName NVARCHAR(60) NOT NULL, RowKey BIGINT NOT NULL, ChangeCode NCHAR(1) NOT NULL, BeforeJson NVARCHAR(400) NULL, WeekNo INT NOT NULL,
+ CONSTRAINT UQ_SimChange UNIQUE(SimRunKey,TableName,RowKey),
+ CONSTRAINT FK_SimChange_Run FOREIGN KEY(SimRunKey) REFERENCES app.SimRun(SimRunKey),
+ CONSTRAINT CK_SimChange_Code CHECK((ChangeCode=N'U' AND BeforeJson IS NOT NULL) OR (ChangeCode=N'I' AND BeforeJson IS NULL)));
+IF OBJECT_ID(N'app.SimDecision',N'U') IS NULL CREATE TABLE app.SimDecision(
+ SimDecisionKey BIGINT IDENTITY PRIMARY KEY, SimRunKey BIGINT NOT NULL, WeekNo INT NOT NULL, PropertyKey BIGINT NOT NULL, LeverCode NVARCHAR(16) NOT NULL, LeverValue DECIMAL(19,4) NOT NULL,
+ AppUserKey BIGINT NOT NULL, DecidedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_SimDecision_Run FOREIGN KEY(SimRunKey) REFERENCES app.SimRun(SimRunKey),
+ CONSTRAINT FK_SimDecision_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_SimDecision_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_SimDecision_Lever CHECK(LeverCode IN(N'RENT',N'CONCESSION',N'FOLLOWUP',N'HOURS')));
+IF OBJECT_ID(N'app.SimWeek',N'U') IS NULL CREATE TABLE app.SimWeek(
+ SimWeekKey BIGINT IDENTITY PRIMARY KEY, SimRunKey BIGINT NOT NULL, WeekNo INT NOT NULL, WeekEnding DATE NOT NULL, PropertyKey BIGINT NOT NULL,
+ SeededLeases INT NOT NULL, SimulatedLeases INT NOT NULL, ConcessionCost DECIMAL(19,4) NOT NULL, LeasingCost DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_SimWeek UNIQUE(SimRunKey,WeekNo,PropertyKey),
+ CONSTRAINT FK_SimWeek_Run FOREIGN KEY(SimRunKey) REFERENCES app.SimRun(SimRunKey),
+ CONSTRAINT FK_SimWeek_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
 SET NOEXEC OFF;
 GO

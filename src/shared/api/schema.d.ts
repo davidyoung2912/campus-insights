@@ -18555,6 +18555,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/season/notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether a season is held, for the banner on every page */
+        get: operations["getSeasonNotice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/season": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The season held or last reset, the season kinds and the choices */
+        get: operations["getSeason"];
+        put?: never;
+        /** Start a season on the demonstration date */
+        post: operations["startSeason"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/season/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Record a choice for one property, from the coming week on */
+        put: operations["decideInSeason"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/season/advance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Play one week */
+        post: operations["advanceSeason"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/season/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop playing and keep the changes to look at */
+        post: operations["endSeason"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/season/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put the data back exactly and check it */
+        post: operations["resetSeason"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/planners": {
         parameters: {
             query?: never;
@@ -18696,6 +18799,89 @@ export interface components {
             needsProperty: boolean;
             canAccept: boolean;
             inputs: components["schemas"]["PlannerInputData"][];
+        };
+        SeasonKindData: {
+            code: string;
+            title: string;
+            description: string;
+            defaultWeeks: number;
+        };
+        SeasonLeverData: {
+            code: string;
+            label: string;
+            unit: string;
+            min: number;
+            max: number;
+            standard: number;
+        };
+        SeasonPropertyData: {
+            /** Format: uuid */
+            propertyId: string;
+            propertyName: string;
+            rentPercent: number;
+            concession: number;
+            followUp: number;
+            extraHours: number;
+            seededLeases: number;
+            simulatedLeases: number;
+            concessionCost: number;
+            leasingCost: number;
+            annualRentDifference: number;
+        };
+        SeasonDecisionData: {
+            weekNo: number;
+            propertyName: string;
+            leverCode: string;
+            value: number;
+            byName: string;
+        };
+        SeasonRunData: {
+            seasonCode: string;
+            title: string;
+            state: string;
+            /** Format: date */
+            startDate: string;
+            /** Format: date */
+            seasonDate: string;
+            weekNo: number;
+            totalWeeks: number;
+            checkResult?: string | null;
+            journalRows?: number | null;
+            resetMilliseconds?: number | null;
+            properties: components["schemas"]["SeasonPropertyData"][];
+            decisions: components["schemas"]["SeasonDecisionData"][];
+        };
+        SeasonData: {
+            run?: components["schemas"]["SeasonRunData"] | null;
+            kinds: components["schemas"]["SeasonKindData"][];
+            levers: components["schemas"]["SeasonLeverData"][];
+            canRun: boolean;
+        };
+        SeasonNoticeData: {
+            held: boolean;
+            title?: string | null;
+            weekNo?: number | null;
+            totalWeeks?: number | null;
+            ended: boolean;
+        };
+        SeasonStartRequest: {
+            seasonCode?: string | null;
+            weeks?: number | null;
+            propertyIds?: string[] | null;
+        };
+        SeasonDecisionRequest: {
+            /** Format: uuid */
+            propertyId: string;
+            leverCode?: string | null;
+            value: number;
+        };
+        SeasonDataEnvelope: {
+            data: components["schemas"]["SeasonData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        SeasonNoticeDataEnvelope: {
+            data: components["schemas"]["SeasonNoticeData"];
+            meta: components["schemas"]["ResponseMeta"];
         };
         SavedPlanData: {
             /** Format: uuid */
@@ -141722,6 +141908,350 @@ export interface operations {
             };
             /** @description Not found or out of scope */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSeasonNotice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonNoticeDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The season is not in a state for this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The season is not in a state for this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeasonStartRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The season is not in a state for this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    decideInSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeasonDecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The season is not in a state for this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    advanceSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The season is not in a state for this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    endSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The season is not in a state for this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resetSeason: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The season is not in a state for this */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

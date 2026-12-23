@@ -43,6 +43,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Before and after a change shows two figures with their case counts.',
     'Choose one property to see its own paths. The history is synthetic.',
   ],
+  '/season': [
+    'A choice holds until you change it, from the coming week on.',
+    'Every choice has a range, shown beside the box.',
+    'The comparison is with the seeded path, where demand did not fall and nothing was done.',
+    'A season changes figures everyone sees, so a banner stays up while it is held.',
+    'Reset puts every changed figure back and checks that it did.',
+    'These are the rules of a demonstration, not a forecast of any market.',
+  ],
   '/value': [
     'A finding is kept from the day the record first saw it.',
     'Measured means the source stopped showing it after someone acted.',

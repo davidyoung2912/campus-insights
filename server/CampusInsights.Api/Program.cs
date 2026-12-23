@@ -201,6 +201,9 @@ services.AddScoped<IMycroftConsoleStore, DapperMycroftConsoleStore>();
 services.AddScoped<IMycroftConsoleService, MycroftConsoleService>();
 // Mycroft (M4): the Simulator (four fixed procedures change demonstration facts) and the activity timeline.
 services.AddScoped<ISimulatorStore, DapperSimulatorStore>();
+services.AddScoped<ISeasonStore, DapperSeasonStore>();
+services.AddScoped<ISeasonService, SeasonService>();
+services.AddHostedService<SeasonDateRestore>();
 services.AddScoped<ISimulatorService, SimulatorService>();
 services.AddScoped<IRebaselineService, RebaselineService>();
 services.AddScoped<IMycroftActivityStore, DapperMycroftActivityStore>();
@@ -657,6 +660,7 @@ v1.MapMoveOutEndpoints();
 v1.MapResidentCommsEndpoints();
 v1.MapRecordEndpoints();
 v1.MapPlannerEndpoints();
+v1.MapSeasonEndpoints();
 v1.MapInsightEndpoints();
 
 // A start-up line written straight to the console rather than through the logger, so it always shows whatever the log level is (logging is Warning and above).

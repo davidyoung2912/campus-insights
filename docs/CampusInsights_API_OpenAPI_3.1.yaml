@@ -31908,6 +31908,91 @@ paths:
         '401': { description: Sign in is required }
         '403': { description: The kind needs a permission the caller does not hold }
         '404': { description: Not found or out of scope }
+  /season/notice:
+    get:
+      tags: [Season]
+      operationId: getSeasonNotice
+      summary: Whether a season is held, for the banner on every page
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/SeasonNoticeDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: The season is not in a state for this }
+  /season:
+    get:
+      tags: [Season]
+      operationId: getSeason
+      summary: The season held or last reset, the season kinds and the choices
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/SeasonDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: The season is not in a state for this }
+    post:
+      tags: [Season]
+      operationId: startSeason
+      summary: Start a season on the demonstration date
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SeasonStartRequest' } } } }
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/SeasonDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: The season is not in a state for this }
+  /season/decisions:
+    put:
+      tags: [Season]
+      operationId: decideInSeason
+      summary: Record a choice for one property, from the coming week on
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/SeasonDecisionRequest' } } } }
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/SeasonDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: The season is not in a state for this }
+  /season/advance:
+    post:
+      tags: [Season]
+      operationId: advanceSeason
+      summary: Play one week
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/SeasonDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: The season is not in a state for this }
+  /season/end:
+    post:
+      tags: [Season]
+      operationId: endSeason
+      summary: Stop playing and keep the changes to look at
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/SeasonDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: The season is not in a state for this }
+  /season/reset:
+    post:
+      tags: [Season]
+      operationId: resetSeason
+      summary: Put the data back exactly and check it
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/SeasonDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: The season is not in a state for this }
   /planners:
     get:
       tags: [Planners]
@@ -32462,6 +32547,17 @@ components:
     ValueRecordDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/ValueRecordData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     PlannerInputData: {"type":"object","properties":{"name":{"type":"string"},"label":{"type":"string"},"value":{"type":"integer"},"min":{"type":"integer"},"max":{"type":"integer"}},"required":["name","label","value","min","max"]}
     PlannerData: {"type":"object","properties":{"plannerCode":{"type":"string"},"title":{"type":"string"},"owner":{"type":"string"},"description":{"type":"string"},"needsProperty":{"type":"boolean"},"canAccept":{"type":"boolean"},"inputs":{"type":"array","items":{"$ref":"#/components/schemas/PlannerInputData"}}},"required":["plannerCode","title","owner","description","needsProperty","canAccept","inputs"]}
+    SeasonKindData: {"type":"object","properties":{"code":{"type":"string"},"title":{"type":"string"},"description":{"type":"string"},"defaultWeeks":{"type":"integer"}},"required":["code","title","description","defaultWeeks"]}
+    SeasonLeverData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"unit":{"type":"string"},"min":{"type":"number"},"max":{"type":"number"},"standard":{"type":"number"}},"required":["code","label","unit","min","max","standard"]}
+    SeasonPropertyData: {"type":"object","properties":{"propertyId":{"type":"string","format":"uuid"},"propertyName":{"type":"string"},"rentPercent":{"type":"number"},"concession":{"type":"number"},"followUp":{"type":"integer"},"extraHours":{"type":"number"},"seededLeases":{"type":"integer"},"simulatedLeases":{"type":"integer"},"concessionCost":{"type":"number"},"leasingCost":{"type":"number"},"annualRentDifference":{"type":"number"}},"required":["propertyId","propertyName","rentPercent","concession","followUp","extraHours","seededLeases","simulatedLeases","concessionCost","leasingCost","annualRentDifference"]}
+    SeasonDecisionData: {"type":"object","properties":{"weekNo":{"type":"integer"},"propertyName":{"type":"string"},"leverCode":{"type":"string"},"value":{"type":"number"},"byName":{"type":"string"}},"required":["weekNo","propertyName","leverCode","value","byName"]}
+    SeasonRunData: {"type":"object","properties":{"seasonCode":{"type":"string"},"title":{"type":"string"},"state":{"type":"string"},"startDate":{"type":"string","format":"date"},"seasonDate":{"type":"string","format":"date"},"weekNo":{"type":"integer"},"totalWeeks":{"type":"integer"},"checkResult":{"type":"string","nullable":true},"journalRows":{"type":"integer","nullable":true},"resetMilliseconds":{"type":"integer","nullable":true},"properties":{"type":"array","items":{"$ref":"#/components/schemas/SeasonPropertyData"}},"decisions":{"type":"array","items":{"$ref":"#/components/schemas/SeasonDecisionData"}}},"required":["seasonCode","title","state","startDate","seasonDate","weekNo","totalWeeks","properties","decisions"]}
+    SeasonData: {"type":"object","properties":{"run":{"allOf":[{"$ref":"#/components/schemas/SeasonRunData"}],"nullable":true},"kinds":{"type":"array","items":{"$ref":"#/components/schemas/SeasonKindData"}},"levers":{"type":"array","items":{"$ref":"#/components/schemas/SeasonLeverData"}},"canRun":{"type":"boolean"}},"required":["kinds","levers","canRun"]}
+    SeasonNoticeData: {"type":"object","properties":{"held":{"type":"boolean"},"title":{"type":"string","nullable":true},"weekNo":{"type":"integer","nullable":true},"totalWeeks":{"type":"integer","nullable":true},"ended":{"type":"boolean"}},"required":["held","ended"]}
+    SeasonStartRequest: {"type":"object","properties":{"seasonCode":{"type":"string","nullable":true},"weeks":{"type":"integer","nullable":true},"propertyIds":{"type":"array","items":{"type":"string","format":"uuid"},"nullable":true}},"required":[]}
+    SeasonDecisionRequest: {"type":"object","properties":{"propertyId":{"type":"string","format":"uuid"},"leverCode":{"type":"string","nullable":true},"value":{"type":"number"}},"required":["propertyId","value"]}
+    SeasonDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/SeasonData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    SeasonNoticeDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/SeasonNoticeData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     SavedPlanData: {"type":"object","properties":{"planId":{"type":"string","format":"uuid"},"plannerCode":{"type":"string"},"title":{"type":"string"},"propertyName":{"type":"string","nullable":true},"goal":{"type":"string"},"byName":{"type":"string"},"businessDate":{"type":"string","format":"date"},"lines":{"type":"integer"}},"required":["planId","plannerCode","title","goal","byName","businessDate","lines"]}
     PlannerList: {"type":"object","properties":{"planners":{"type":"array","items":{"$ref":"#/components/schemas/PlannerData"}},"recent":{"type":"array","items":{"$ref":"#/components/schemas/SavedPlanData"}}},"required":["planners","recent"]}
     PlanRequest: {"type":"object","properties":{"propertyId":{"type":"string","format":"uuid","nullable":true},"values":{"type":"object","additionalProperties":{"type":"string","nullable":true},"nullable":true}},"required":[]}

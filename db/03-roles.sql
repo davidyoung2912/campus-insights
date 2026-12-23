@@ -66,6 +66,11 @@ IF OBJECT_ID(N'mycroft.usp_Sim_SlipPace', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE
 IF OBJECT_ID(N'mycroft.usp_Sim_RecoverPace', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::mycroft.usp_Sim_RecoverPace TO ci_api');
 IF OBJECT_ID(N'mycroft.usp_Sim_ExpenseOverrun', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::mycroft.usp_Sim_ExpenseOverrun TO ci_api');
 IF OBJECT_ID(N'mycroft.usp_Sim_RecoverExpense', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::mycroft.usp_Sim_RecoverExpense TO ci_api');
+/* Living simulation (V7a): a season changes facts only through these procedures (db/sim-procedures.sql), which journal what they change; the API has no write of its own on them. */
+IF OBJECT_ID(N'app.usp_SimStartSeason', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::app.usp_SimStartSeason TO ci_api');
+IF OBJECT_ID(N'app.usp_SimAdvanceWeek', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::app.usp_SimAdvanceWeek TO ci_api');
+IF OBJECT_ID(N'app.usp_SimReset', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::app.usp_SimReset TO ci_api');
+IF OBJECT_ID(N'app.fnSimTerm', N'FN') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::app.fnSimTerm TO ci_api');
 /* ci_etl: no access to mycroft or cdcsim. A write by ci_etl to a captured table is still captured, because the capture triggers belong to the schema owner and run with the owner's rights. */
 GRANT SELECT ON SCHEMA::ref TO ci_etl;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::stg TO ci_etl;

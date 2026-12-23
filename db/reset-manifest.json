@@ -466,6 +466,14 @@
       "kind": "seed"
     },
     {
+      "file": "seed/123-v7-season.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "sim-procedures.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

@@ -17,6 +17,7 @@ const HAND_BUILT: readonly (readonly [string, number, string])[] = [
   ["src/features/forecast/ui/ScenarioSection.tsx", 1, "tier 0: the four-line scenario result"],
   ["src/features/finance/ui/CollectionsForecastCard.tsx", 1, "tier 0: a short month-by-month forecast grid (under 13 rows)"],
   ["src/features/collections/ui/CollectionsScreen.tsx", 1, "tier 0: the roll-rate heat grid, a fixed five-by-five matrix"],
+  ["src/features/season/ui/SeasonScreen.tsx", 1, "tier 0: the debrief, one row per property in the season (16 at most), all server figures"],
   ["src/features/access/ui/AccessScreen.tsx", 1, "tier 0: the four access domains, a fixed reference"],
   ["src/features/governance/ui/GovernanceScreen.tsx", 1, "tier 0: the few freshness classes, each with its own hours field"],
   ["src/features/assistant/ui/EvidenceTables.tsx", 1, "tier 0: the labelled evidence rows beside one Winston answer (four fixed columns, a handful of rows)"],

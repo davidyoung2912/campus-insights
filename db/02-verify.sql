@@ -262,5 +262,10 @@ FROM mycroft.SourceColumn sc JOIN mycroft.Source s ON s.SourceKey=sc.SourceKey
 LEFT JOIN sys.columns c ON c.object_id=OBJECT_ID(QUOTENAME(s.SchemaName)+N'.'+QUOTENAME(s.TableName)) AND c.name=sc.ColumnName
 LEFT JOIN sys.types ty ON ty.user_type_id=c.user_type_id
 WHERE c.column_id IS NULL OR ty.name IN(N'text',N'ntext',N'image',N'xml') OR (ty.name IN(N'nvarchar',N'varchar',N'nchar',N'char') AND (c.max_length=-1 OR (CASE WHEN ty.name IN(N'nvarchar',N'nchar') THEN c.max_length/2 ELSE c.max_length END)>100));
+/* Living simulation: every reset put the data back, and no simulated ledger line is left once no season is held. */
+SELECT N'SeasonResetFailed' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result FROM app.SimRun WHERE CheckResult=N'FAIL';
+SELECT N'SeasonRowsLeftBehind' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM dw.FactFinancialTransaction t WHERE t.TransactionCode LIKE N'SIM-[0-9]%-%-%' AND t.Description LIKE N'Simulated:%' AND NOT EXISTS(SELECT 1 FROM app.SimRun r WHERE r.ActiveSlot=1);
+GO
 SET NOEXEC OFF;
 GO

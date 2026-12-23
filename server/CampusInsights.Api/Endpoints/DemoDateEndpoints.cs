@@ -15,8 +15,10 @@ public static class DemoDateEndpoints
         v1.MapGet("/demo/date", (HttpContext http, DemoDate demo, IClock clock) => Results.Ok(Envelope.Of(http, clock, Read(demo, clock), DataStatuses.Illustrative)))
             .RequirePermission().WithName("getDemoDate").WithTags(tag);
 
-        v1.MapPut("/demo/date", async (DemoDateRequest body, HttpContext http, DemoDate demo, IClock clock, ICurrentUser current, IAuditLog audit, CancellationToken ct) =>
+        v1.MapPut("/demo/date", async (DemoDateRequest body, HttpContext http, DemoDate demo, IClock clock, ICurrentUser current, IAuditLog audit, ISeasonStore seasons, CancellationToken ct) =>
         {
+            // While a season is held its date is part of its data, so only the season moves it.
+            if (await seasons.LatestAsync(ct) is { StateCode: not "RESET" }) throw ApiException.Conflict("A season is held. Its date moves with it until it is reset.");
             if (body.Date is { } d && (d < DemoDate.Earliest || d > DemoDate.Latest))
                 throw ApiException.Invalid("Some values are not valid.", new Dictionary<string, string[]> { ["date"] = [$"Choose a date from {DemoDate.Earliest:yyyy-MM-dd} to {DemoDate.Latest:yyyy-MM-dd}."] });
             var user = await current.LoadAsync(ct);

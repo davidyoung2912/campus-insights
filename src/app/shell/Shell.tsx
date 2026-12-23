@@ -28,6 +28,7 @@ import { OfflineNote } from '../../shared/ui/OfflineNote'
 import { ServiceNotices } from '../../shared/ui/ServiceNotices'
 import { useIncomingShare } from '../../shared/share/useIncomingShare'
 import { DemoDateNote } from '../../shared/demo/DemoDateNote'
+import { SeasonNote } from '../../shared/demo/SeasonNote'
 import { UpdateBanner } from '../../shared/ui/UpdateBanner'
 import { APP_NAME, FALLBACK_TABS, areaAttribute, tabFor, tabsFromNavigation } from '../routes/tabs'
 import { TAB_ICONS } from './icons'
@@ -165,6 +166,7 @@ export function Shell() {
           <UpdateBanner />
           <ServiceNotices />
           <DemoDateNote />
+          <SeasonNote />
           {sent.outside && (
             <Banner kind="warning" title="Part of what was sent is outside your access" action={<Button icon={X} variant="secondary" onClick={sent.dismiss}>Close</Button>}>
               The page shows your own choice instead.

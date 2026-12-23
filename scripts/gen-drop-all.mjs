@@ -7,10 +7,10 @@ export function buildDropAll() {
   const schemaSql = read('db/01-schema.sql')
   const tables = parseSchema(schemaSql)
   const views = parseViews(schemaSql)
-  const functions = parseFunctions(schemaSql)
+  const functions = [...parseFunctions(schemaSql), ...parseFunctions(read('db/sim-procedures.sql'))]
   const schemas = parseSchemas(schemaSql)
   // The simulator's procedures (db/mycroft-simulator.sql, demonstration databases only) live in the mycroft schema, so they are dropped by name before the schema.
-  const procedures = [...read('db/mycroft-simulator.sql').matchAll(/^CREATE OR ALTER PROCEDURE ([\w.]+)/gm)].map((m) => m[1])
+  const procedures = [read('db/mycroft-simulator.sql'), read('db/sim-procedures.sql')].flatMap((sql) => [...sql.matchAll(/^CREATE OR ALTER PROCEDURE ([\w.]+)/gm)].map((m) => m[1]))
   // The pretend Slack (db/slack-sim.sql, demonstration databases only) references nothing in the product, so it is dropped first.
   const slackSim = parseSchema(read('db/slack-sim.sql'))
   // A foreign key added by ALTER TABLE can point at a table created later, which the reverse creation order would try to drop first, so these go before any table.

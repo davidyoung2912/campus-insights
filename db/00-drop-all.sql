@@ -29,6 +29,9 @@ DROP PROCEDURE IF EXISTS mycroft.usp_Sim_SlipPace;
 DROP PROCEDURE IF EXISTS mycroft.usp_Sim_RecoverPace;
 DROP PROCEDURE IF EXISTS mycroft.usp_Sim_ExpenseOverrun;
 DROP PROCEDURE IF EXISTS mycroft.usp_Sim_RecoverExpense;
+DROP PROCEDURE IF EXISTS app.usp_SimStartSeason;
+DROP PROCEDURE IF EXISTS app.usp_SimAdvanceWeek;
+DROP PROCEDURE IF EXISTS app.usp_SimReset;
 DROP FUNCTION IF EXISTS app.fnAllowedProperty;
 DROP FUNCTION IF EXISTS sem.fnOccupancyInventoryAsOf;
 DROP FUNCTION IF EXISTS sem.fnPreleasingAsOf;
@@ -76,6 +79,8 @@ DROP FUNCTION IF EXISTS sem.fnVendorSpend;
 DROP FUNCTION IF EXISTS sem.fnExpenseControl;
 DROP FUNCTION IF EXISTS app.fnResidentSelf;
 DROP FUNCTION IF EXISTS app.fnDutyCandidates;
+DROP FUNCTION IF EXISTS app.fnSimTerm;
+DROP FUNCTION IF EXISTS app.fnSimTotals;
 GO
 
 /* The simulated Slack workspace */
@@ -98,6 +103,12 @@ IF OBJECT_ID(N'comm.FK_SlackBinding_Incident',N'F') IS NOT NULL ALTER TABLE comm
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.SimWeek;
+DROP TABLE IF EXISTS app.SimDecision;
+DROP TABLE IF EXISTS app.SimChange;
+DROP TABLE IF EXISTS app.SimBaseline;
+DROP TABLE IF EXISTS app.SimRunProperty;
+DROP TABLE IF EXISTS app.SimRun;
 DROP TABLE IF EXISTS app.ValueFinding;
 DROP TABLE IF EXISTS dw.FactProcessChange;
 DROP TABLE IF EXISTS dw.FactProcessStep;
