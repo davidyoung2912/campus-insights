@@ -1,0 +1,356 @@
+# DataScope: dig into the data
+
+Plan for DataScope, the self-service exploration experience in Campus One, as a showcase feature for demonstrations. It starts from `CampusOne_DataScope_Analytical_Experience_Proposal.md` and builds on the built code and on `visual-pages-plan.md`. All data is fictional and synthetic.
+
+Version 1, 22 December 2026. The decisions in section 7 are settled. **Nothing here is built.**
+
+## Status
+
+| Phase | Scope | You run | Status |
+| --- | --- | --- | --- |
+| DS0 | Engine: dataset registry, analysis spec, query compiler, first dataset end to end | `dotnet`, SQL | Proposed |
+| DS0D | Extended seed: variety, history and planted stories | SQL | Proposed |
+| DS1 | Workbench: field shelf, live pivot, views, phone layout | None | Proposed |
+| DS2 | Signature moves: Explain this number, Trail, X-ray, Ties out. **Stops for your review** | `dotnet`, SQL | Proposed |
+| DS3 | Dig in from anywhere, and the starter gallery | `dotnet` | Proposed |
+| DS4 | Datasets for the Insights showcase | `dotnet`, SQL | Proposed |
+| DS5 | Methods: compare, trend and pace, bridge, contribution, funnel | `dotnet` | Proposed |
+| DS6 | Methods: cohort, distribution, relationship and sets | `dotnet`, SQL | Proposed |
+| DS7 | Ask in words, and Where to look | `dotnet` | Proposed |
+| DS8 | Keep and tell: save, share, story, present, export | `dotnet`, SQL | Proposed |
+| DS9 | From finding to follow-up: actions and watches | `dotnet`, SQL | Proposed |
+| DS10 | Leasing team and Living team | `dotnet`, SQL | Proposed |
+| DS11 | Crew, Connect, and preview pages in the proposed apps | `dotnet`, SQL | Proposed |
+| DS12 | What-if, outlook and capacity | `dotnet`, SQL | Proposed |
+| DS13 | Close-out, demonstration script, About pages | None | Proposed |
+
+## Assumption: the seed data will be extended
+
+This plan assumes the demonstration seed **grows** to support DataScope, with more rows, more variety in existing rows and, in places, new columns or tables. Exploration needs far more depth than a dashboard: any cut a person asks for should still have enough in it to read. Section 3.10 sets out what is added and when.
+
+## 1. Summary
+
+**The idea in one line:** start from any number in Campus One, keep asking "why?" and "show me that differently", and never lose your place or your trust in the figures.
+
+Dashboards answer the questions we chose. DataScope answers the next one, chosen in the room. For a demonstration that means an audience member can name the cut ("by vendor, only HVAC, since June") and watch it happen.
+
+Six things make it more than a pivot table:
+
+| Signature move | What the audience sees |
+| --- | --- |
+| **Dig in** | A button on any chart or figure opens it in DataScope, already set up with the same measure and filters |
+| **Explain this number** | Tap a gap. DataScope ranks which cuts of the data the change is concentrated in, then steps into the top one |
+| **Shape-shift** | The same answer morphs between table, heat grid, bars, treemap, bridge and 2.5D skyline or terrain |
+| **Trail** | Every step is a breadcrumb that can be rewound, branched, replayed and presented as a story |
+| **X-ray** | Tap any value to see its formula with the actual parts: occupied beds over rentable beds, as of which date |
+| **Ties out** | A badge showing that the total matches the dashboard for the same scope and date, or saying why it cannot |
+
+### Who gets it
+
+The short answer to "can every app use it, and should residents?" is: the engine can serve every app, but **residents should not get DataScope**.
+
+| Audience | Recommendation | Why |
+| --- | --- | --- |
+| Insights staff | **Full workbench** | Broad data with real volume; this is the showcase |
+| Leasing team: manager, marketing | **Focused workbench** (DS10) | Funnel, sources and tours are questions they really ask |
+| Living team: community manager | **Focused workbench** (DS10) | Service requests, events and amenities, one property group |
+| Crew: vendor admin, dispatcher | **Own jobs only** (DS11) | Useful, and organisation isolation is a good thing to show |
+| Connect: director, facilities | **Approved measures only, small counts hidden** (DS11) | A partner explores what was published to them, nothing else |
+| Living residents, roommates | **No** | A handful of their own rows. A pivot adds nothing; the pictures in `visual-pages-plan.md` serve them better. Community aggregates invite identifying neighbours |
+| Family: guarantor, payer, supporter, delegate, emergency | **No** | Narrow, delegated access. Exploration is the wrong tool for it |
+| Prospects, applicants, co-applicants | **No** | They need their own status, not funnel data |
+| Leasing consultants, tour coordinators, front desk, crew technicians, community assistants | **Not at first** | Task roles. Their pictures and queues are enough |
+| Investor and university partner accounts in Insights | **No** | They read approved publications |
+| Capital, Projects, Talent, Marketplace, Safety | **Preview page only** (DS11) | No accounts and no API. Insights staff can explore the project, safety and workload data that exists |
+
+### Where the proposal and the code differ
+
+- The proposal treats all 11 apps as proposed. In the code Insights, Living, Family, Crew, Leasing and Connect have accounts and server pages; Capital, Projects, Talent, Marketplace and Safety are front end only.
+- Its routes are `/api/analytics/...`; ours are under `/api/v1`. `/analysis` is already the Forecasts tab, so the screen is `/datascope`.
+- It names fields the data does not have (turn delay reasons, work-order reopen links, availability at the time of a tour). Those are added as fictional data where a phase says so, and otherwise left out.
+- Several of its 27 analyses have almost no rows behind them. Section 3.11 says which are live, which need data and which stay concepts.
+- The technical architecture spec already uses the name `app.DataScope` for a security table. Our tables are `app.Analysis*`.
+
+## 2. What the code does today
+
+| Area | Today | Where |
+| --- | --- | --- |
+| Closest explorer | Report builder: 6 measures, grouped by property, region or portfolio, optional prior year | `Domain/TeamworkRules.cs:41`, `Services/TeamworkService.cs:296` |
+| Pivot, cohort or query UI | None found | |
+| Charts | About 50 hand-built SVG forms; `compatibleKinds` offers only honest views; zoom, solo, export, table view | `shared/widgets/logic/chartViews.ts:27`, `ui/ChartWidget.tsx:80` |
+| Tables | Reorder, hide, sort, filter, export; server-declared totals only | `shared/widgets/ui/ManagedTable.tsx:68` |
+| Saved views | Flat string filters with a fixed key list, so they cannot hold an analysis | `Domain/ExportRules.cs:142`, `db/01-schema.sql:812` |
+| Share links | Only property, region, year and term parameters | `shared/share/shareRoutes.ts` |
+| Metrics | A registry in C#; ratios as ratio of sums; no value is UNAVAILABLE | `Metrics/MetricRegistry.cs`, `MetricValue.cs:15` |
+| Scope | `app.fnAllowedProperty` joined into queries | `db/01-schema.sql:1146`, `Metrics/ScopeSql.cs:7` |
+| Audiences | One endpoint serves one audience | `Domain/AccessRules.cs:33`, `Auth/Permissions.cs:126` |
+| Small counts | Suppressed for Connect only | `Domain/ConnectSuppression.cs` |
+| Winston | 14 read-only typed tools, offline planner when there is no key | `Services/Ai/AiToolbox.cs:38`, `AiModels.cs:172` |
+| Mycroft | Monitor rules are read-only to users; automations are the only user-composed rules | `Endpoints/MycroftFindingEndpoints.cs:72`, `Domain/AutomationRules.cs` |
+| Data with volume | ~30k prospects, ~70k lead events, ~20k leases, ~200k charge rows, 9k work orders, 3k turns, monthly finance 2024 onward | `db/seed/01-synthetic-seed.sql` |
+| Data variety | Much of it is assigned by row number: work-order priority and prospect status are spread evenly, and vendor follows category | `db/seed/01-synthetic-seed.sql:636`, `:311` |
+
+The last row matters most. Evenly spread data gives flat pivots, and a flat pivot is a dull demonstration. DS0D fixes it.
+
+## 3. Proposals
+
+### 3.1 The screen
+
+```
+DataScope · Maintenance work            Ties out ✓   As of 22 Dec   [Trail 4] [Present] [Save]
+Ask: cost per work order by vendor since June___________________________________________ [Go]
+Scope: All regions ▸ South ▸ S-003        Category: HVAC ✕        Compare: prior year ✕
+┌ Fields ────────┐  Rows: Vendor ▸ Property     Columns: Month      Values: Cost, Orders
+│ Where          │  ┌──────────────────────────────────────────────────────────────┐
+│ When           │  │  View: ▦ Table  ▥ Bars  ▩ Heat  ▣ Skyline  ▤ Bridge         │
+│ What           │  │  Lens: vs prior year · per bed · share · rank · running      │
+│ Who does it    │  │                                                              │
+│ Measures       │  │   result                                                     │
+└────────────────┘  └──────────────────────────────────────────────────────────────┘
+Where to look:  "Cost is concentrated in one vendor at S-003"  [Open]
+```
+
+- **Wide screen:** field shelf on the left, result in the middle, detail in the existing `DockPanel`.
+- **Phone:** the answer first, then one "Change view" sheet (Rows, Columns, Values, Filters). No dragging needed.
+- **Moving fields:** drag with a pointer, or use each chip's menu (Move to rows, columns, filters; up; down). The menu comes first; dragging is added on top. Changes animate unless Reduce motion is on.
+- **Entry:** a Home tile, a launcher card and a tools button. Not a sixth tab.
+- **Words:** fields are grouped as Where, When, What, Who does it and Measures. No table or column names.
+
+### 3.2 Signature moves
+
+**Dig in.** `ChartMenu`, `KpiCard` and `RankingList` gain "Dig in" where the metric code maps to a dataset measure. The mapping is one registry with a gate, so a figure never opens an analysis that computes something else. On a mark, Dig in also carries that property or period.
+
+**Explain this number.** The centrepiece. Pick a value and what to compare it with (budget, prior year, another period, peers). The server tries every eligible dimension and ranks them by how concentrated the change is.
+
+```
+S-003 operating expense, Jun to Nov against budget            (illustrative)
+  By account    ████████████████  Utilities holds most of the gap      [Step in]
+  By month      █████████         builds from June                     [Step in]
+  By vendor     ███               spread across several                [Step in]
+```
+
+- Amounts and counts: each member's change. The parts add to the total, and anything unassigned is shown as its own block.
+- Ratios: split into **mix** and **rate**. With weight w (the denominator share) and ratio r per member, and R0 the old total ratio: mix = Σ(w1 − w0)(r0 − R0), rate = Σ w1(r1 − r0). The two add to the change exactly. A member present in only one period counts as mix.
+- Wording says where a change is **concentrated**, never what caused it.
+- Pure C# with fixtures. The scoring threshold and the number of members shown are named, untuned constants.
+
+**Shape-shift.** One result, many views, limited by `compatibleKinds`. Where the data suits them, the visual plan's Skyline, Building and Terrain forms are offered, with its Flat switch and reading rules. Items keep their identity between views, so bars become towers rather than redrawing from nothing.
+
+**Trail.** Each change to the analysis is a step with a plain label ("Stepped into Utilities"). Back, forward, branch from any step, and compare two steps side by side. It doubles as undo. Saved, it becomes a **story**: chosen steps with a caption each, played in Presentation mode.
+
+**X-ray.** A panel for any cell: measure definition, numerator and denominator with their values, filters in force, source view, as-of date, registry version, and the rows behind it where permitted.
+
+**Ties out.** A dataset names the measures that also appear on a dashboard. The server computes both for the same scope and date and returns match, difference or "not comparable" with the reason. A test holds them equal. No badge is shown rather than a false one.
+
+**Lenses.** One tap: against prior year, budget or forecast; per bed or per occupied bed; share of total; rank; running total; index to 100. All computed on the server, offered only where the measure's metadata allows.
+
+**Time machine.** A slider over the as-of date for snapshot datasets, with Play. Paused by default. Dates stay within the demonstration window and never pass `clock.Today`.
+
+**Your scope, visibly.** A banner reads "4 of 16 properties, your access". A shared analysis opened by a regional manager recomputes for them. In a demonstration, open the same link as two accounts. There is no "view as" switch: it would be impersonation.
+
+### 3.3 Ask in words
+
+A question bar turns words into an analysis spec, and shows the spec as chips so the person can see and correct what was understood.
+
+1. **Without a model key:** a small grammar parser over the registry's names and synonyms: measure, "by" dimensions, filters, period, compare, top N. It is the fallback and the demonstration safety net.
+2. **With a key:** Winston gets one more tool, `draft_analysis`, whose arguments are registry codes only. It returns a spec; the query service computes. No free-text SQL, ever.
+3. Ambiguity is asked back ("Cost per completed order, or total cost?").
+4. Winston can also summarise a result, quoting the figures the server sent, its filters and freshness.
+
+### 3.4 Where to look
+
+On the DataScope home and under each result, up to three cards: the largest peer gap, the largest change and the longest run, found by fixed rules with the same scoring as Explain. Each opens as a Trail step. A minimum size applies, so tiny groups never headline. This answers "I do not know what to ask".
+
+### 3.5 Methods
+
+| Method | Question | First use | Reuses |
+| --- | --- | --- | --- |
+| Pivot | How does it vary? | All datasets | `ManagedTable` patterns |
+| Compare and peers | Ahead or behind? | Properties, vendors | Compare tray, dumbbell, radar |
+| Trend and pace | On track? | Leasing pace against curve and last year | `fnLeasingPaceCurve` |
+| Variance bridge | What moved it? | NOI, expense | Waterfall form |
+| Contribution and Pareto | What makes up the total? | Expense, work mix | Pareto, treemap, Marimekko |
+| Funnel and flow | Where do they drop? | Inquiry to lease | `fnLeasingFunnel`, Sankey |
+| Cohort | What happens to a group over time? | Renewals, lead month | `fnRenewalCohorts`, survival, heatmap |
+| Distribution | Is the average hiding a tail? | Turn days, days to complete | Histogram, box plot |
+| Relationship | Do these move together? | Properties: turn days against leased | Scatter, bubble |
+| What-if and outlook | What if? | Forecast scenarios | Existing forecast scenarios, tornado |
+
+Each method has its own small set of settings; only Pivot uses rows and columns. Cohorts mark periods not yet observed as blank, not zero. Relationship views state the number of points and "moving together is not cause". In a scatter, selecting points saves a **set** of properties that can filter any other analysis. Sets are never made of people.
+
+### 3.6 Keeping and using a result
+
+- **Saved analysis:** the spec, never the data. Personal, shared or published as a starter by someone with the publish permission.
+- **Link:** `/datascope/a/{publicId}`, added to both share allow lists. No spec in the URL beyond the id.
+- **Export:** through the server, a new `ExportCatalog` source, same scope and suppression.
+- **Elsewhere:** add to a meeting pack, discuss in a thread, share to Slack as a link card with no figures.
+- **Follow-up:** "Create action" carries the scope and the spec link. "Watch this" drafts an automation (threshold on a registry measure) that a second person switches on, following `AutomationRules`. It does not create or edit Mycroft rules.
+
+### 3.7 The engine
+
+```
+AnalysisSpec (typed, registry codes) → validate → compile → scoped SQL view → shape → result
+```
+
+- **Spec v1:** dataset, method, rows, columns, measures, filters, period and grain, compare, lens, sort, top, method settings, view. The same object drives the URL state, Trail, saved analyses and Winston.
+- **Registry in C#** (`Domain/DataScope/`): dimensions (label, synonyms, hierarchy, size, sensitivity) and measures (summed parts, formula, unit, better direction, how it adds up, linked metric code). Drift test against `MetricRegistry`, as metrics have today.
+- **One SQL function per dataset** (`sem.fnDs*(@userKey,@utc,@asOf)`), inline, fixed columns, already joined to `app.fnAllowedProperty` and clipped to the as-of date.
+- **Compiler:** assembles hand-written fragments chosen by registry code; every value is a parameter; `GROUPING SETS` gives correct subtotals. Nothing from the client is concatenated. This is a new pattern beside the fixed queries, recorded as **ADR-020**.
+- **Ratios** are computed in C# from summed parts at every level, subtotals included. Snapshot measures take the last date in each group, never a sum of months. Medians and percentiles use a separate query.
+- **Limits** (named, untuned): 3 row and 2 column dimensions, 500 rows, 24 columns, 8 measures, the rest folded into "Other", and a query timeout.
+- **The client computes nothing.** Every rearrangement is a request; TanStack Query makes Back instant.
+
+Routes: `GET /datascope/datasets`, `POST /datascope/query`, `/explain`, `/drillthrough`, `/draft`, and `/datascope/analyses` for saved ones. The constituent apps get their own prefixes over the same service with their own dataset lists, because an endpoint serves one audience.
+
+### 3.8 Safety
+
+- New permissions `DATASCOPE.USE` and `DATASCOPE.PUBLISH`, plus each dataset's existing permission. Each needs a domain ceiling row and role grants.
+- Scope is applied inside the SQL function, and again on drill-through, export and saved analyses.
+- Datasets about people hide groups under a minimum size, with complementary suppression, and allow no person-level dimension. Drill-through there needs the owning permission.
+- Internal keys never leave the server; members are identified by public id or code.
+- Each run, drill-through, share and export is audited with the spec, not the results.
+- No dimension for any sensitive personal attribute, and no ranking of individual employees or residents.
+
+### 3.9 Working with the visual pages plan
+
+| Visual plan item | How DataScope uses it |
+| --- | --- |
+| Depth engine, Skyline, Building, Terrain, River (VP0) | Views in Shape-shift; no second renderer |
+| Detail card, Show in list, linked highlighting, Compare two (§3.3) | The same interactions on results |
+| Show me and Ask about this (§3.4) | Every result can be walked through; Ask carries the spec's labels |
+| Filter the page through `ChartPickContext` | Becomes "filter this analysis" |
+| VP0D seed (`125-`) | DataScope stories are `126-`, after it |
+| ADR-019 | DataScope is ADR-020 |
+
+**Order:** VP0, VP0D and VP1 with your review first, so depth and interaction are settled; then DS0 to DS2 with its review; then both plans continue. DS0 and DS0D touch no front end and can run beside VI phases. DS3 and VI1 both edit `ChartMenu` and the KPI cards, so they should not run at once.
+
+### 3.10 Extending the seed
+
+Three kinds of change, all fictional, deterministic and re-runnable:
+
+| Change | What | Effect on existing figures |
+| --- | --- | --- |
+| **Vary** | Reassign attributes of existing rows within the same property and month (priority, status, category, vendor, source) | Property and month totals stay put; breakdowns change |
+| **Add rows** | More history and volume where a dataset is thin | Row counts, and possibly some measures, move |
+| **Add fields** | Turn delay reason and stage dates, repeat-visit link, tour format and outcome, and others a dataset needs | Needs additive, re-runnable changes to `01-schema.sql` |
+
+| Delivered in | Seed work |
+| --- | --- |
+| DS0D | Variety in work orders, prospects and lead events; the planted stories below |
+| DS4 | Receivable snapshot history and aging, turn delay reasons and stages, repeat visits, tour format and outcome, renewal offer history where thin |
+| DS6 | Resident service requests, feedback and response counts at a volume that survives the minimum group size |
+| DS10, DS11 | Amenity and event activity, more crew organisations and jobs, partner commitments over several periods |
+| DS12 | Projects, cost and milestones; staffing weeks by role; safety incidents and inspections |
+
+**Targets** (untuned): at least 18 months of history for a trended dataset; most cells of a property by month cut filled; most cells of a two-dimension cut at or above the minimum group size; every dimension offered has at least three members with visibly different values.
+
+**Where it goes:** new files from `db/seed/126-datascope-stories.sql`, after the visual plan's `125-` (VP0D), each listed in `reset-manifest.json` and `run-all.sql`. Changes to how the base generators assign attributes are made in `01-synthetic-seed.sql` and `#Prof` where that is cleaner than rewriting rows afterwards; that needs a full reset.
+
+**Knock-on effects, handled in the same phase:** exact counts in `db/02-verify.sql`, hand calculations in `docs/kpi-fixtures.md`, Mycroft findings and exceptions that read the changed rows, and the scenario catalogue's property stories. The phase report names any dashboard figure that moves.
+
+**Planted stories** (DS0D):
+
+| Story | What you find by digging |
+| --- | --- |
+| Utilities at S-003 from June (already seeded) | Expense gap, then account, then month |
+| A vendor that is slow only on one trade at two properties | Invisible by vendor or by trade alone, plain in the two together |
+| A lead source with good volume and poor conversion at one property type | Funnel by source, then property type |
+| Turns late mainly on one floor plan | Turn days: average is fine, the tail is not |
+| A region whose occupancy rose while its rate fell | A mix effect, to show off the mix and rate split |
+| A renewal cohort weaker than the ones before | Cohort grid |
+
+Each story gets a check in `db/02-verify.sql` and a test that Explain ranks the intended dimension first. It reads `#Prof` stories where they exist rather than inventing conflicting ones.
+
+### 3.11 Datasets and the 27 analyses
+
+| Dataset | Analyses | State | Phase |
+| --- | --- | --- | --- |
+| Maintenance work | CI-05, LV-01, CR-01 | Live data; repeat visits need added data | DS0, DS4 |
+| Operating results (actual, budget, forecast) | CI-01, CI-04, CI-08 | Live data | DS2 |
+| Leasing funnel | CI-02, CL-01, CL-02 | Live data; tour availability left out | DS2, DS4 |
+| Occupancy and pace | CI-06 | Live data (monthly and weekly snapshots) | DS4 |
+| Unit turns | CI-07, CR-02 | Live data; delay reasons and inspections need added data | DS4 |
+| Leases and renewals | New | Live data | DS4, DS6 |
+| Rent, payments and receivables | CI-03 | Charges are rich, receivable snapshots thin; added data | DS4 |
+| Marketing spend | CL-01 | Live data | DS4 |
+| Resident service and feedback | CI-09 | Thin; added data | DS6 |
+| Projects and milestones | PJ-01, PJ-02 | Thin; added data, Insights only | DS12 |
+| Staffing workload | CI-10, TA-02 | Weekly property and role totals only | DS12 |
+| Safety incidents and inspections | SA-01 | Coded aggregates; small counts hidden | DS12 |
+| Partner commitments | CN-01 | Thin; added data | DS11 |
+| Amenity and events | LV-02 | Thin; added data | DS10 |
+| Training coverage | TA-01 | Thin | Concept |
+| Investment and obligations | CA-01, CA-02 | Thin; approval workflow matters more than exploration | Concept |
+| Family support status | FM-01 | Not an exploration case | Not planned |
+| Marketplace | MP-01, MP-02 | No tables | Concept |
+
+"Concept" analyses appear only as preview text, never with figures.
+
+## 4. Phases
+
+Every server phase keeps the OpenAPI file, API reference, generated types, KPI dictionary and SQL in one commit, and ends with your run list. Every front-end phase passes `test`, `lint`, `tsc -b`, `build` and `contrast`, within the bundle budgets (DataScope is its own lazy screen; each method a lazy chunk).
+
+| Phase | Build | Done when |
+| --- | --- | --- |
+| **DS0** | ADR-020; registry; spec and validation; compiler; `sem.fnDsWork`; permissions (including `FINANCE.READ` for Analyst, with persona intros and tests in step); datasets and query endpoints; OpenAPI | Tests: unknown codes rejected, scope holds for two accounts, subtotals and ratios correct, limits enforced |
+| **DS0D** | Extended seed (section 3.10), seed 126 and verify checks (manifest, `run-all.sql`) | Each story's check passes; density targets met; dashboard totals unchanged or named |
+| **DS1** | `features/datascope/` (`logic/` for spec edits and history, `ui/`); shelf, chips with menus, pivot with sticky headers, expand and collapse, sort, views through `ChartWidget`, phone sheet; route, Winston page, tools, intros, gates | Keyboard can build any pivot; a phone can change every part |
+| **DS2** | Operating results and funnel datasets; Explain; Trail; X-ray; Ties out; lenses | The S-003 walk-through (section 5) works end to end. **Your review** |
+| **DS3** | Dig in on charts, KPI cards and rankings; starter gallery of ready analyses, question-led ("Why did expense rise?") | A gate: every Dig in target exists and its measure matches the figure's metric code |
+| **DS4** | Remaining live datasets; drill-through to records with record-page links; added data where the table says | Each dataset has fixtures and a scope test |
+| **DS5** | Compare and peer groups, trend and pace with the time machine, bridge, contribution and Pareto, funnel and flow | Bridges reconcile with any residual shown; funnels count unique prospects |
+| **DS6** | Cohort, distribution, relationship, saved property sets; resident service data with suppression | Cohort blanks for unobserved periods; suppression cannot be undone by subtraction in the tested cases |
+| **DS7** | Grammar parser, `draft_analysis` tool, ask bar, explanation, Where to look | A written list of demonstration questions parses without a model key |
+| **DS8** | `app.Analysis`, shares, published starters, stories, Presentation mode, export, meeting pack, thread, Slack card, `03-roles.sql` grants | A share gives no access; a second account sees its own scope |
+| **DS9** | Create action from a result; Watch this as a drafted automation | The second-person switch-on still applies |
+| **DS10** | Leasing team and Living team surfaces, audience routes, amenity and event data | No staff dataset is reachable with a team account |
+| **DS11** | Crew own-jobs and Connect approved measures, suppression; preview pages for the five proposed apps ("questions DataScope would answer", labelled Preview, no figures) | Cross-organisation tests fail closed |
+| **DS12** | What-if on the existing forecast scenarios, outlook bands from stored forecasts, capacity from staff weeks, projects and safety datasets | Scenario output is labelled and never written back |
+| **DS13** | All themes, 150% text, narrow phone, screen reader pass, demonstration script, persona intros, About pages, code map | About gates pass with only built things described as Built |
+
+Not planned: maps (no coordinates), theme analysis of free text, new forecasting models, statistical anomaly detection, and joining two datasets in one query. Cross-dataset questions move along the Trail, and DataScope says which filters carried over.
+
+## 5. The demonstration (about eight minutes)
+
+1. Insights Home, portfolio skyline. One tower looks wrong. **Dig in.**
+2. Operating results for S-003. **Ties out** shows the figures match Finance.
+3. **Explain this number** against budget. Utilities leads. Step in, then step into months.
+4. **Shape-shift** to terrain: accounts by month, the June step stands out.
+5. Ask the room for a cut. Type it, or drag it.
+6. Jump to work orders with the property carried over. By vendor, then by trade: the planted pattern appears.
+7. **X-ray** a cell, then open the work orders behind it.
+8. Turn the **Trail** into a three-step story and present it.
+9. Open the same link as a regional manager: same analysis, their scope.
+
+## 6. Risks
+
+| Risk | Handling |
+| --- | --- |
+| Flat synthetic data makes exploration dull | DS0D comes before the workbench |
+| A DataScope total disagrees with a dashboard | Shared metric codes, Ties out, reconciliation tests; fix before showing |
+| A general compiler becomes an injection or scope hole | Registry codes only, parameters only, scope inside the SQL function, hostile-input tests, a security review after DS0 |
+| Explain reads as a cause | Wording rules and a gate; "concentrated in" |
+| Small groups identify people | Suppression, no person dimensions, fewer datasets for outside audiences |
+| Too many controls, looks like a spreadsheet | Opens on a question and an answer; shelf is secondary |
+| Slow queries in a live demonstration | Indexes with each dataset, limits, previous result stays on screen while loading |
+| Pivot on a phone is cramped | Summary cards and one row level at a time; authoring through the sheet |
+| Extending the seed moves figures people already know | Vary within property and month first; name every change; update verify and KPI fixtures with it |
+| Scope is very large | DS0 to DS3 are a complete showcase; everything after can be reordered or dropped |
+| Both plans edit the same chart files | Order in section 3.9 |
+| Many `dotnet` and SQL runs for you | Batched per phase; DS1 needs none |
+
+## 7. Decisions
+
+All nine recommendations were accepted on 22 December 2026.
+
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | Residents, family and prospects get DataScope? | **No** |
+| 2 | Allow a compiler that assembles hand-written SQL fragments from a registry (ADR-020)? | **Yes.** Without it there is no free rearranging, only a fixed menu |
+| 3 | When to start, relative to the visual pages plan? | **After the VP1 review**, DS0 to DS2 as one block |
+| 4 | May the Analyst role see financial measures? It had no `FINANCE.READ` | **Grant it** (in DS0) |
+| 5 | Which Insights roles get DataScope? | All staff roles except Investor Reporting and University Partnership at first; datasets still follow each role's permissions |
+| 6 | How should the seed be extended? | **Vary within property and month where possible**, add rows and fields where a dataset is thin |
+| 7 | "Watch this": drafted automation, or a new user-made Mycroft rule? | **Automation.** Mycroft rules stay governed |
+| 8 | Drag and drop, or menus only? | Menus first, drag as an extra, no library |
+| 9 | Minimum group size for people data | 5, an untuned starting value matching the "Fewer than 5" wording |
