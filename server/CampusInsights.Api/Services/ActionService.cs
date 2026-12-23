@@ -19,6 +19,7 @@ public interface IWorkItemReader
 {
     Task<ExceptionDetail> GetExceptionAsync(UserRecord user, Guid exceptionId, CancellationToken ct);
     Task<ActionItem> GetActionAsync(UserRecord user, Guid actionId, CancellationToken ct);
+    Task<IReadOnlyList<ActionComment>> ListCommentsAsync(UserRecord user, Guid actionId, CancellationToken ct);
 }
 
 public interface IActionService : IWorkReader, IWorkItemReader
@@ -30,7 +31,6 @@ public interface IActionService : IWorkReader, IWorkItemReader
     Task<ActionItem> CreateActionAsync(UserRecord user, ActionCreateRequest request, CancellationToken ct);
     Task<ActionItem> UpdateActionAsync(UserRecord user, Guid actionId, ActionUpdateRequest request, CancellationToken ct);
     Task<ActionComment> AddCommentAsync(UserRecord user, Guid actionId, ActionCommentRequest request, CancellationToken ct);
-    Task<IReadOnlyList<ActionComment>> ListCommentsAsync(UserRecord user, Guid actionId, CancellationToken ct);
     Task<IReadOnlyList<ActionAssignee>> ListAssigneesAsync(UserRecord user, Guid propertyId, CancellationToken ct);
 
     Task<PagedData<Notification>> ListNotificationsAsync(UserRecord user, bool unreadOnly, string? cursor, int? pageSize, CancellationToken ct);

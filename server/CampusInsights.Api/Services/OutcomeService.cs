@@ -7,9 +7,14 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 
-public interface IOutcomeService
+/// <summary>The watch on an action, read only.</summary>
+public interface IOutcomeReader
 {
     Task<ActionOutcomeResult> GetAsync(UserRecord user, Guid actionId, CancellationToken ct);
+}
+
+public interface IOutcomeService : IOutcomeReader
+{
     /// <summary>Starts watching the measure behind an action. The baseline is read now, by the server, for the action's property.</summary>
     Task<ActionOutcomeResult> WatchAsync(UserRecord user, IReadOnlySet<string> permissions, Guid actionId, OutcomeWatchRequest request, CancellationToken ct);
     Task<ActionOutcomeResult> FeedbackAsync(UserRecord user, Guid actionId, OutcomeFeedbackRequest request, CancellationToken ct);

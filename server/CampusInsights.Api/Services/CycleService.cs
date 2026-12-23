@@ -5,10 +5,15 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface ICycleService
+/// <summary>Cycles, read only.</summary>
+public interface ICycleReader
 {
     Task<CycleList> ListAsync(UserRecord user, IReadOnlySet<string> have, CancellationToken ct);
     Task<CycleBoard> BoardAsync(UserRecord user, IReadOnlySet<string> have, Guid cycleId, CancellationToken ct);
+}
+
+public interface ICycleService : ICycleReader
+{
     Task<CycleBoard> StartAsync(UserRecord user, IReadOnlySet<string> have, CycleStartRequest request, CancellationToken ct);
     Task<CycleBoard> CompleteAsync(UserRecord user, IReadOnlySet<string> have, Guid cycleId, Guid stepId, CycleCompleteRequest request, CancellationToken ct);
     Task<CycleList> ChangeStepAsync(UserRecord user, IReadOnlySet<string> have, string templateCode, string stepCode, CycleStepChangeRequest request, CancellationToken ct);

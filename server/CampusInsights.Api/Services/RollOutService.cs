@@ -4,10 +4,15 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IRollOutService
+/// <summary>Roll-outs, read only.</summary>
+public interface IRollOutReader
 {
     Task<IReadOnlyList<RollOutSummary>> ListAsync(UserRecord user, CancellationToken ct);
     Task<RollOutDetail> GetAsync(UserRecord user, Guid rollOutId, CancellationToken ct);
+}
+
+public interface IRollOutService : IRollOutReader
+{
     Task<RollOutDetail> CreateAsync(UserRecord user, RollOutCreateRequest request, CancellationToken ct);
 }
 

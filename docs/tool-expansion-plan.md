@@ -15,14 +15,24 @@
 | TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | **built** (25 tools) |
 | TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | **built** (25 tools) |
 | TE6 | Insights: engines, DataScope, records, findings | 2 | ~15 | **built** (14 tools), waiting on `dotnet build` and `dotnet test` |
-| TE7 | Work (stop after part 3) | 6 | ~55 | not started |
+| TE7 | Work (stop after part 3) | 6 | ~55 | parts 1 to 3 **built** (23 tools), waiting on `dotnet build` and `dotnet test`; parts 4 to 6 not started |
 | TE8 | Me, governance, Mycroft, Winston admin | 3 | ~32 | not started |
 | TA6 | Campus Crew | 3 | ~34 | not started |
 | TA7 | Campus Connect | 2 | ~20 | not started |
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE6 is built and committed. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TE7 (Work; stop after part 3).
+**Resume here:** TE7 parts 1 to 3 are built and committed. Once the user's `dotnet build` and `dotnet test` pass, start TE7 part 4 (commentary and decisions), then 5 and 6.
+
+**TE7 parts 1 to 3, what shipped differently:**
+- 23 tools, all run on the server: `Domain/Tools/WorkToolSpecs.cs`, `Services/Tools/WorkDeskTools.cs`, `Metrics/WorkToolCalculators.cs`, tests `WorkToolTests.cs`. The entries marked as page tools are server tools returning text.
+- **Open load by owner**: the data has no team membership beyond unclaimed team work, so it counts the actions you raised or hold, owners listed by name.
+- **What slips if the date moves**: a blocker is listed on the item that waits, so it looks through the blocked actions and blocked cases at the same property (30 at most).
+- **Exposure since** an exception is the figure stated on it; nothing grows with time.
+- **Stake at risk** reads 30 open cases at most and says when there are more.
+- **Back-plan** applies a cycle's step offsets to any start date; it starts no cycle.
+- Nothing is prefilled: cover, new action, decision request and comment are done on the page.
+- The tool service takes four more read-only views: `IInboxReader`, `IOutcomeReader`, `ICycleReader`, `IRollOutReader`; `ICaseReader` and `IWorkItemReader` gained one read each.
 
 **TE6, what shipped differently:**
 - 14 tools: 9 run on the server, 5 are DataScope page tools reading the answer on screen.

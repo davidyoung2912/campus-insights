@@ -190,3 +190,16 @@ Starting values, untuned (`OfficeToolParameters`): 20 rows a table; 95% on time;
 | Small-group reading | A hidden row total and its cell: 2 figures |
 
 Starting values, untuned (`EngineToolParameters`): limits tried at 80, 90, 100, 110 and 120% of a watch's own; 5 examples of a trigger; 20 rows a table.
+
+## TE7 parts 1 to 3: the Work tab (`WorkToolTests.cs`)
+
+| Tool | Hand-worked case |
+|---|---|
+| Clear my queue | One late (due 19 Mar), one due 25 Mar, one undated waiting since 1 Mar: late 1, soon 1, oldest 19 days, late first |
+| What my absence would leave open | Away 23 to 27 Mar, cover 23 and 24: 3 days uncovered; one item due inside |
+| Will these finish | 6 open, 2 completed in 28 days: 0.5 a week, 12 weeks; no completions: no figure |
+| Days in each stage | Opened 1 Mar, moves 4 and 10 Mar, read 20 Mar: 3, 6 and 10 days |
+| Back-plan | Month from 1 Apr, offsets 1 and 5: 2 and 6 Apr, 5 days |
+| Finish forecast | 2 done in 28 days, 2 left: 4 weeks, 17 Apr, 21 days past 27 Mar; none done: no figure |
+
+Starting values, untuned (`WorkToolParameters`): rate over 28 days; due soon is 7 days; a moved date starts 7 days on; 30 records read in full; 5 pages of a queue; 15 lines listed.

@@ -27,7 +27,10 @@ const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dat
   'watch-distance': Radar, 'improvement-payback': Coins, 'uw-change': Scale, 'schedule-slip': CalendarClock, 'baseline-band': ChartColumn, 'scenarios-side': Layers, 'asof-change': ArrowLeftRight,
   'sla-recovery': Gauge, 'vendor-median': Truck, 'triage-order': ListChecks, 'pm-catch-up': CalendarClock, 'replace-cap': ArchiveRestore, 'turn-daily': CalendarCheck, 'turn-split': Users, 'turn-calls': AlarmClock, 'vendor-quality': ClipboardCheck, 'review-age': Inbox, 'spend-concentration': ChartColumn, 'step-saved': TrendingUp, 'revenue-mix': Coins, 'concession-burn': PiggyBank, 'spend-for-leases': Coins, 'chase-calls': AlarmClock, 'buckets-next': ChartColumn, 'ack-chase': BadgeCheck, 'send-date': CalendarDays, 'agreement-brief': Handshake, 'delivery-needed': ListChecks, 'dpi-trend': Landmark, 'owner-load': Users, 'freshness-next': RefreshCw, 'recovery-order': Radar,
   'auto-threshold': Gauge, 'auto-trigger': Radar, 'prediction-range': TrendingUp, 'season-gap': ArrowLeftRight, 'season-cost': Coins, 'value-quarter': ChartColumn, 'value-open': ListChecks, 'finding-distance': Gauge, 'finding-days': CalendarClock,
-  'ds-method': Sigma, 'ds-arrangement': FileText, 'ds-tie-out': BadgeCheck, 'ds-small-groups': ShieldCheck, 'ds-pivot': ChartColumn }
+  'ds-method': Sigma, 'ds-arrangement': FileText, 'ds-tie-out': BadgeCheck, 'ds-small-groups': ShieldCheck, 'ds-pivot': ChartColumn,
+  'inbox-clear': Inbox, 'week-plan': CalendarRange, 'absence-gap': UserPlus, 'actions-finish': Gauge, 'action-load': Users, 'overdue-chase': AlarmClock, 'action-worked': TrendingUp, 'date-move': CalendarClock, 'status-draft': StickyNote,
+  'case-ageing': AlarmClock, 'case-stake': Coins, 'case-stages': CalendarDays, 'case-summary': FileText, 'exception-exposure': Coins, 'exception-repeats': RefreshCw, 'exception-unowned': Users, 'exception-waiting': AlarmClock, 'exception-similar': ArchiveRestore,
+  'cycle-finish': CalendarCheck, 'cycle-slow': Gauge, 'cycle-backplan': CalendarRange, 'rollout-forecast': TrendingUp, 'rollout-chase': StickyNote }
 
 /** The picture beside a tool's name. Decorative: the name says what it is. */
 export const ToolIcon = ({ code }: { code: string }) => createElement(TOOL_ICONS[code] ?? PencilRuler, { 'aria-hidden': true })

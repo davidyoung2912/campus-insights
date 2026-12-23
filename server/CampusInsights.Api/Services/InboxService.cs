@@ -6,9 +6,15 @@ using CampusInsights.Api.Endpoints;
 
 namespace CampusInsights.Api.Services;
 
-public interface IInboxService
+/// <summary>The person's own inbox and cover, for callers that must not be able to change anything.</summary>
+public interface IInboxReader
 {
     Task<InboxData> InboxAsync(UserRecord user, CancellationToken ct);
+    Task<CoverData> CoverAsync(UserRecord user, CancellationToken ct);
+}
+
+public interface IInboxService : IInboxReader
+{
     /// <summary>The same lanes for a Living or Leasing team member, over that app's records only (MYW-09).</summary>
     Task<InboxData> TeamInboxAsync(UserRecord user, string app, CancellationToken ct);
     Task<InboxSummaryData> SummaryAsync(UserRecord user, string? kind, CancellationToken ct);
@@ -19,7 +25,6 @@ public interface IInboxService
     Task<CommSettingsData> SettingsAsync(UserRecord user, CancellationToken ct);
     Task<CommSettingsData> SaveSettingsAsync(UserRecord user, CommSettingsRequest request, CancellationToken ct);
     Task<CommSettingsData> MuteAsync(UserRecord user, string? subjectType, Guid subjectId, bool muted, CancellationToken ct);
-    Task<CoverData> CoverAsync(UserRecord user, CancellationToken ct);
     Task<CoverData> AddCoverAsync(UserRecord user, CoverRequest request, CancellationToken ct);
     Task<CoverData> CancelCoverAsync(UserRecord user, Guid absenceId, CancellationToken ct);
     Task<CoverSummaryData> CoveredAsync(UserRecord user, Guid absenceId, CancellationToken ct);
