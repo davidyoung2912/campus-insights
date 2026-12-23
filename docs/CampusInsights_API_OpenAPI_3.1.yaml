@@ -31928,6 +31928,86 @@ paths:
         '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/PredictionListEnvelope' } } } }
         '401': { description: Sign in is required }
         '403': { description: A permission is missing }
+  /automations:
+    get:
+      tags: [Automations]
+      operationId: listAutomations
+      summary: Automations, drafts waiting and the parts to compose from
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/AutomationListEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: It is not in a state for this }
+    post:
+      tags: [Automations]
+      operationId: createAutomation
+      summary: Compose an automation; it starts switched off
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AutomationRequest' } } } }
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/AutomationListEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: It is not in a state for this }
+  /automations/dry-run:
+    post:
+      tags: [Automations]
+      operationId: dryRunAutomation
+      summary: How often it would have fired
+      security: [{ bearerAuth: [] }]
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AutomationRequest' } } } }
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/AutomationDryRunDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: It is not in a state for this }
+  /automations/{automationId}/state:
+    put:
+      tags: [Automations]
+      operationId: switchAutomation
+      summary: Switch on (by a second person) or off
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: automationId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AutomationSwitchRequest' } } } }
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/AutomationListEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: It is not in a state for this }
+  /automations/drafts/{draftId}/use:
+    post:
+      tags: [Automations]
+      operationId: useAutomationDraft
+      summary: Create the drafted action with its checklist
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: draftId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/AutomationUsedDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: It is not in a state for this }
+  /automations/drafts/{draftId}/dismiss:
+    post:
+      tags: [Automations]
+      operationId: dismissAutomationDraft
+      summary: Set a draft aside
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: draftId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/AutomationListEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+        '409': { description: It is not in a state for this }
   /season/notice:
     get:
       tags: [Season]
@@ -32588,6 +32668,18 @@ components:
     PredictionData: {"type":"object","properties":{"code":{"type":"string"},"title":{"type":"string"},"owner":{"type":"string"},"unit":{"type":"string"},"method":{"type":"string"},"tests":{"type":"integer"},"typicalMiss":{"type":"number","nullable":true},"relativeMiss":{"type":"number","nullable":true},"limit":{"type":"number"},"relativeLimit":{"type":"boolean"},"withheldReason":{"type":"string","nullable":true},"subjects":{"type":"array","items":{"$ref":"#/components/schemas/PredictedSubjectData"}},"totalSubjects":{"type":"integer"}},"required":["code","title","owner","unit","method","tests","limit","relativeLimit","subjects","totalSubjects"]}
     PredictionList: {"type":"object","properties":{"asOfDate":{"type":"string","format":"date"},"predictions":{"type":"array","items":{"$ref":"#/components/schemas/PredictionData"}},"basis":{"type":"string"}},"required":["asOfDate","predictions","basis"]}
     PredictionListEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/PredictionList"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    AutomationChoiceData: {"type":"object","properties":{"kind":{"type":"string"},"code":{"type":"string"},"label":{"type":"string"}},"required":["kind","code","label"]}
+    AutomationRoleData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"}},"required":["code","label"]}
+    AutomationData: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"title":{"type":"string"},"triggerLabel":{"type":"string"},"actionTitle":{"type":"string"},"checklist":{"type":"array","items":{"type":"string"}},"notifyRoleLabel":{"type":"string"},"state":{"type":"string"},"createdByName":{"type":"string"},"switchedByName":{"type":"string","nullable":true},"canSwitchOn":{"type":"boolean"},"canSwitchOff":{"type":"boolean"}},"required":["id","title","triggerLabel","actionTitle","checklist","notifyRoleLabel","state","createdByName","canSwitchOn","canSwitchOff"]}
+    AutomationDraftData: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"automationTitle":{"type":"string"},"actionTitle":{"type":"string"},"checklist":{"type":"array","items":{"type":"string"}},"propertyName":{"type":"string"},"sourceText":{"type":"string"},"createdAtUtc":{"type":"string","format":"date-time"}},"required":["id","automationTitle","actionTitle","checklist","propertyName","sourceText","createdAtUtc"]}
+    AutomationList: {"type":"object","properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/AutomationData"}},"drafts":{"type":"array","items":{"$ref":"#/components/schemas/AutomationDraftData"}},"triggers":{"type":"array","items":{"$ref":"#/components/schemas/AutomationChoiceData"}},"roles":{"type":"array","items":{"$ref":"#/components/schemas/AutomationRoleData"}},"canManage":{"type":"boolean"}},"required":["items","drafts","triggers","roles","canManage"]}
+    AutomationRequest: {"type":"object","properties":{"title":{"type":"string","nullable":true},"triggerKind":{"type":"string","nullable":true},"triggerCode":{"type":"string","nullable":true},"actionTitle":{"type":"string","nullable":true},"checklist":{"type":"array","items":{"type":"string"},"nullable":true},"notifyRole":{"type":"string","nullable":true}},"required":[]}
+    AutomationSwitchRequest: {"type":"object","properties":{"on":{"type":"boolean"}},"required":["on"]}
+    AutomationDryRunData: {"type":"object","properties":{"days":{"type":"integer"},"times":{"type":"integer"},"properties":{"type":"integer"},"examples":{"type":"array","items":{"type":"string"}}},"required":["days","times","properties","examples"]}
+    AutomationUsedData: {"type":"object","properties":{"actionId":{"type":"string","format":"uuid"}},"required":["actionId"]}
+    AutomationListEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/AutomationList"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    AutomationDryRunDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/AutomationDryRunData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    AutomationUsedDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/AutomationUsedData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     SavedPlanData: {"type":"object","properties":{"planId":{"type":"string","format":"uuid"},"plannerCode":{"type":"string"},"title":{"type":"string"},"propertyName":{"type":"string","nullable":true},"goal":{"type":"string"},"byName":{"type":"string"},"businessDate":{"type":"string","format":"date"},"lines":{"type":"integer"}},"required":["planId","plannerCode","title","goal","byName","businessDate","lines"]}
     PlannerList: {"type":"object","properties":{"planners":{"type":"array","items":{"$ref":"#/components/schemas/PlannerData"}},"recent":{"type":"array","items":{"$ref":"#/components/schemas/SavedPlanData"}}},"required":["planners","recent"]}
     PlanRequest: {"type":"object","properties":{"propertyId":{"type":"string","format":"uuid","nullable":true},"values":{"type":"object","additionalProperties":{"type":"string","nullable":true},"nullable":true}},"required":[]}

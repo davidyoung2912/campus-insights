@@ -48,6 +48,7 @@ GRANT UPDATE ON OBJECT::ops.DatasetGovernance TO ci_api;
 GRANT UPDATE ON OBJECT::ops.MetricDefinition TO ci_api;
 GRANT UPDATE ON OBJECT::ops.Assumption TO ci_api;
 GRANT UPDATE ON OBJECT::ops.KnockOnRule TO ci_api;
+GRANT INSERT, UPDATE ON OBJECT::ops.Automation TO ci_api;
 GRANT INSERT, UPDATE ON OBJECT::dw.PropertyLifecycleState TO ci_api;
 GRANT INSERT, UPDATE ON OBJECT::dw.PropertyAnnualTarget TO ci_api;
 GRANT INSERT, UPDATE ON OBJECT::dw.MappingEntry TO ci_api;

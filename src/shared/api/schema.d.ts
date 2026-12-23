@@ -18589,6 +18589,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/automations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Automations, drafts waiting and the parts to compose from */
+        get: operations["listAutomations"];
+        put?: never;
+        /** Compose an automation; it starts switched off */
+        post: operations["createAutomation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/automations/dry-run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** How often it would have fired */
+        post: operations["dryRunAutomation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/automations/{automationId}/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Switch on (by a second person) or off */
+        put: operations["switchAutomation"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/automations/drafts/{draftId}/use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create the drafted action with its checklist */
+        post: operations["useAutomationDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/automations/drafts/{draftId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set a draft aside */
+        post: operations["dismissAutomationDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/season/notice": {
         parameters: {
             query?: never;
@@ -18980,6 +19066,80 @@ export interface components {
         };
         PredictionListEnvelope: {
             data: components["schemas"]["PredictionList"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        AutomationChoiceData: {
+            kind: string;
+            code: string;
+            label: string;
+        };
+        AutomationRoleData: {
+            code: string;
+            label: string;
+        };
+        AutomationData: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            triggerLabel: string;
+            actionTitle: string;
+            checklist: string[];
+            notifyRoleLabel: string;
+            state: string;
+            createdByName: string;
+            switchedByName?: string | null;
+            canSwitchOn: boolean;
+            canSwitchOff: boolean;
+        };
+        AutomationDraftData: {
+            /** Format: uuid */
+            id: string;
+            automationTitle: string;
+            actionTitle: string;
+            checklist: string[];
+            propertyName: string;
+            sourceText: string;
+            /** Format: date-time */
+            createdAtUtc: string;
+        };
+        AutomationList: {
+            items: components["schemas"]["AutomationData"][];
+            drafts: components["schemas"]["AutomationDraftData"][];
+            triggers: components["schemas"]["AutomationChoiceData"][];
+            roles: components["schemas"]["AutomationRoleData"][];
+            canManage: boolean;
+        };
+        AutomationRequest: {
+            title?: string | null;
+            triggerKind?: string | null;
+            triggerCode?: string | null;
+            actionTitle?: string | null;
+            checklist?: string[] | null;
+            notifyRole?: string | null;
+        };
+        AutomationSwitchRequest: {
+            on: boolean;
+        };
+        AutomationDryRunData: {
+            days: number;
+            times: number;
+            properties: number;
+            examples: string[];
+        };
+        AutomationUsedData: {
+            /** Format: uuid */
+            actionId: string;
+        };
+        AutomationListEnvelope: {
+            data: components["schemas"]["AutomationList"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        AutomationDryRunDataEnvelope: {
+            data: components["schemas"]["AutomationDryRunData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        AutomationUsedDataEnvelope: {
+            data: components["schemas"]["AutomationUsedData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         SavedPlanData: {
@@ -142080,6 +142240,312 @@ export interface operations {
             };
             /** @description A permission is missing */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listAutomations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationListEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is not in a state for this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationListEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is not in a state for this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    dryRunAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationDryRunDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is not in a state for this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    switchAutomation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                automationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationSwitchRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationListEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is not in a state for this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    useAutomationDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationUsedDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is not in a state for this */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    dismissAutomationDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationListEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It is not in a state for this */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

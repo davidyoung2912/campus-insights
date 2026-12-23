@@ -103,6 +103,8 @@ IF OBJECT_ID(N'comm.FK_SlackBinding_Incident',N'F') IS NOT NULL ALTER TABLE comm
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.AutomationDraft;
+DROP TABLE IF EXISTS ops.Automation;
 DROP TABLE IF EXISTS app.DecisionFigure;
 DROP TABLE IF EXISTS app.SimWeek;
 DROP TABLE IF EXISTS app.SimDecision;

@@ -91,6 +91,7 @@ export default function WorkScreen() {
           { to: '/planners', label: 'Planners', icon: Workflow, permission: 'OPERATIONS.READ' },
           { to: '/process', label: 'Where time goes', icon: Gauge, permission: 'OPERATIONS.READ' },
           { to: '/value', label: 'Value record', icon: Target, permission: 'PORTFOLIO.READ' },
+          { to: '/work/automations', label: 'Automations', icon: Workflow, permission: 'ACTIONS.WRITE' },
           { to: '/predictions', label: 'Predictions', icon: TrendingUp, permission: 'PORTFOLIO.READ' },
           { to: '/season', label: 'Season', icon: FlaskConical, permission: 'SEASON.PLAY' },
           { to: '/work/incidents', label: 'Incidents', icon: Siren, permission: 'PORTFOLIO.READ' },

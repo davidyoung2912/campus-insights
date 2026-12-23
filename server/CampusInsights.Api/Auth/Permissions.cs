@@ -23,6 +23,7 @@ public static class PermissionCodes
     public const string AdminData = "ADMIN.DATA";
     public const string SeasonRun = "SEASON.RUN";
     public const string SeasonPlay = "SEASON.PLAY";
+    public const string AutomationManage = "AUTOMATION.MANAGE";
     public const string AdminAccess = "ADMIN.ACCESS";
     /// <summary>Press a button in the simulated Slack as another member (collaboration SL2, SIM-06). Demonstration only.</summary>
     public const string CommsSimulate = "COMMS.SIMULATE";

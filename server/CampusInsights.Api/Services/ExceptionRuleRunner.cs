@@ -39,6 +39,7 @@ public sealed class ExceptionRuleRunner(IServiceScopeFactory scopes, ILogger<Exc
                 var verdicts = await scope.ServiceProvider.GetRequiredService<IOutcomeService>().RunDueAsync(stoppingToken);
                 if (verdicts > 0) log.LogInformation("Recorded {Count} outcome verdicts", verdicts);
                 // And tells other teams what may affect them (EWS-04).
+                await scope.ServiceProvider.GetRequiredService<IAutomationService>().RunAsync(stoppingToken);
                 var knockOns = await scope.ServiceProvider.GetRequiredService<IEarlyWarningService>().RunKnockOnAsync(stoppingToken);
                 if (knockOns > 0) log.LogInformation("Raised {Count} knock-on alerts", knockOns);
                 // And moves operating cycles on from the records, telling owners what opened or is late (CYC-02, 03).

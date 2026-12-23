@@ -203,6 +203,8 @@ services.AddScoped<IMycroftConsoleService, MycroftConsoleService>();
 services.AddScoped<ISimulatorStore, DapperSimulatorStore>();
 services.AddScoped<ISeasonStore, DapperSeasonStore>();
 services.AddScoped<IPredictionStore, DapperPredictionStore>();
+services.AddScoped<IAutomationStore, DapperAutomationStore>();
+services.AddScoped<IAutomationService, AutomationService>();
 services.AddScoped<ISeasonService, SeasonService>();
 services.AddHostedService<SeasonDateRestore>();
 services.AddScoped<ISimulatorService, SimulatorService>();
@@ -663,6 +665,7 @@ v1.MapRecordEndpoints();
 v1.MapPlannerEndpoints();
 v1.MapSeasonEndpoints();
 v1.MapPredictionEndpoints();
+v1.MapAutomationEndpoints();
 v1.MapInsightEndpoints();
 
 // A start-up line written straight to the console rather than through the logger, so it always shows whatever the log level is (logging is Warning and above).

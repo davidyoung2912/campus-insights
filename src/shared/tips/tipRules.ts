@@ -15,6 +15,7 @@ export const TIP_ROUTES: readonly string[] = [
   '/value',
   '/season',
   '/predictions',
+  '/work/automations',
   '/facilities',
   '/procurement',
   '/marketing',

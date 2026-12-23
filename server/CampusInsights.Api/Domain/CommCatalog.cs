@@ -136,6 +136,7 @@ public static class CommCatalog
         E("HANDOVER_OFFERED", "Work is being handed over to you", "HANDOVER", Attention.ByDate),
         E("HANDOVER_ANSWERED", "Your handover was answered", "HANDOVER", Attention.Info),
         E("KNOWLEDGE_REVIEW_DUE", "A saved answer of yours is due for review", "KNOWLEDGE", Attention.ByDate, Redaction.InAppOnly),
+        E("AUTOMATION_DRAFT", "An automation drafted something for you", "AUTOMATION_DRAFT", Attention.ByDate),
         E("ACCESS_DELEGATION", "Delegated access", "ACCESS", Attention.Info, Redaction.InAppOnly),
     ];
 

@@ -6049,5 +6049,26 @@ IF OBJECT_ID(N'app.DecisionFigure',N'U') IS NULL CREATE TABLE app.DecisionFigure
  CONSTRAINT CK_DecisionFigure_Unit CHECK(UnitCode IN(N'CURRENCY',N'NUMBER',N'PERCENT',N'DAYS')),
  CONSTRAINT CK_DecisionFigure_Numbers CHECK(OptionNo BETWEEN 1 AND 5 AND FigureNo BETWEEN 1 AND 4));
 GO
+/* V7d: the automation builder. "When this, draft that and tell them": it drafts and notifies only, and a second person switches it on. */
+IF OBJECT_ID(N'ops.Automation',N'U') IS NULL CREATE TABLE ops.Automation(
+ AutomationKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), Title NVARCHAR(120) NOT NULL, TriggerKindCode NVARCHAR(10) NOT NULL, TriggerCode NVARCHAR(40) NOT NULL,
+ ActionTitle NVARCHAR(160) NOT NULL, ChecklistText NVARCHAR(2000) NOT NULL, NotifyRoleCode NVARCHAR(40) NOT NULL, StateCode NVARCHAR(6) NOT NULL DEFAULT N'DRAFT',
+ CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, SwitchedByUserKey BIGINT NULL, SwitchedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_Automation_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Automation_Creator FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Automation_Switcher FOREIGN KEY(SwitchedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Automation_Trigger CHECK(TriggerKindCode IN(N'EXCEPTION',N'KNOCKON')),
+ CONSTRAINT CK_Automation_State CHECK(StateCode IN(N'DRAFT',N'ON',N'OFF')),
+ CONSTRAINT CK_Automation_SecondPerson CHECK(StateCode<>N'ON' OR (SwitchedByUserKey IS NOT NULL AND SwitchedByUserKey<>CreatedByUserKey)));
+IF OBJECT_ID(N'app.AutomationDraft',N'U') IS NULL CREATE TABLE app.AutomationDraft(
+ AutomationDraftKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AutomationKey BIGINT NOT NULL, SourceCode NVARCHAR(100) NOT NULL, PropertyKey BIGINT NOT NULL,
+ SourceText NVARCHAR(200) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, StateCode NVARCHAR(10) NOT NULL DEFAULT N'OPEN', ClosedByUserKey BIGINT NULL, ClosedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_AutomationDraft_PublicId UNIQUE(PublicId),
+ CONSTRAINT UQ_AutomationDraft_Once UNIQUE(AutomationKey,SourceCode),
+ CONSTRAINT FK_AutomationDraft_Automation FOREIGN KEY(AutomationKey) REFERENCES ops.Automation(AutomationKey),
+ CONSTRAINT FK_AutomationDraft_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_AutomationDraft_User FOREIGN KEY(ClosedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_AutomationDraft_State CHECK(StateCode IN(N'OPEN',N'USED',N'DISMISSED')));
+GO
 SET NOEXEC OFF;
 GO

@@ -43,6 +43,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Before and after a change shows two figures with their case counts.',
     'Choose one property to see its own paths. The history is synthetic.',
   ],
+  '/work/automations': [
+    'An automation only drafts an action and tells a role. It changes nothing else.',
+    'Run a dry run first to see how often it would have fired.',
+    'Another person switches it on.',
+    'A draft becomes an action only when someone creates it.',
+    'Set aside a draft you do not need.',
+    'Only drafts for properties you can see are listed.',
+  ],
   '/predictions': [
     'Read the record first: how often it was tried and how far off it was.',
     'A withheld prediction shows no figures at all.',
