@@ -14,7 +14,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | --- | --- | --- | --- |
 | VP0 | Groundwork: kit, depth engine, interaction, Show me and Ask, stylesheet, page register, gate, gallery | None | Built (not yet looked at) |
 | VP0D | Fuller demonstration data | SQL seed (you run it) | Built, not yet run |
-| VP1 | Showcase in Insights, Living, Family, Crew and Leasing. **Stops for your review** | None | Proposed |
+| VP1 | Showcase in Insights, Living, Family, Crew and Leasing. **Stops for your review** | None | Built, waiting for your review |
 | VI1 | Insights: executive and property pages | None | Proposed |
 | VI2 | Insights: finance, asset, pricing and collections | None | Proposed |
 | VI3 | Insights: operations | None | Proposed |
@@ -355,6 +355,31 @@ One signature picture in each of four apps (two in Living), each with the full i
 The review also settles the look: how strong the depth is, whether Flat or depth is the default, and whether tilt earns its place. Check too that the industry and collaboration database steps your showcase accounts need have been run.
 
 Those pages are then finished; the app tables below still list them for completeness. You look at them on a phone and a desktop, light and dark, and say what to change before the pictures spread, including whether Show me earns its place.
+
+#### VP1 as built (22 December 2026)
+
+| Page | Picture | Mapping |
+| --- | --- | --- |
+| Living Home | Journey of the six phases, lease term span | `living/domain/pictures.ts` |
+| Living Deposit tracker | Split, Steps | `living/domain/pictures.ts` |
+| Family Charges | Rail with the date slider, split with one part per charge; the two light up together | `constituent/domain/familyPictures.ts` |
+| Crew Schedule | Turn board, one row per building floor; a tile's card has the row's own buttons | `constituent/domain/crewPictures.ts` |
+| Leasing tour roster | Lanes by host, booked against capacity bars | `constituent/domain/tourPictures.ts` |
+| Insights Home | Skyline with region chips, above the widget board | `home/logic/skyline.ts`, `home/ui/HomeSkyline.tsx` |
+| Why NOI moved | Flow map of raised blocks with one branch open at a time, and a budget-to-actual bridge; unexplained is its own block and step | `finance/logic/noiPictures.ts` |
+| Work ahead | Terrain | `work/logic/aheadPictures.ts` |
+
+Tests: `src/gates/showcasePictures.test.ts`. "Ask about this" uses the Winston hand-off in Insights and a new "Reading the pictures" helper topic elsewhere.
+
+Changes from the plan:
+
+- The skyline is drawn from the first Home ranking of properties that can stand on a zero baseline; a ranking with a negative value is skipped, so some Home pages have none. Towers are labelled with the property code; the name is on the detail card.
+- The family split has one part per charge, because the response has no paid or due totals. The balance in its title is the server's.
+- A tour is placed on the track by the time of its property's capacity row; a tour with no such row is listed, not placed.
+- Not done: headline pictures are not yet slides in Present this page.
+- The bundle budget check still fails as before (first load about 305 kB of 250; `TeamCoordination` about 143 kB of 60).
+
+**Resume here (after VP1):** stopped for your review of the look (depth strength, flat or depth as the default, tilt, Show me, picture height on a phone). Say what to change; then VI1.
 
 ### Campus Insights phases (VI1 to VI7)
 

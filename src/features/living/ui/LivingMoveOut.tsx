@@ -6,6 +6,9 @@ import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { CalendarClock, CircleCheck, Receipt, Send } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { depositPoints, depositSplitPicture, depositStepsPicture } from '../domain/pictures'
 import { money } from '../domain/daily'
 import { longDate } from '../domain/livingNav'
 import { clock } from '../domain/moveIn'
@@ -94,8 +97,12 @@ function SelfAudit(p: Props) {
 
 function Tracker({ d, busy, write }: Props) {
   const demo = d.demoControls ? demoStepLabel(d) : null
+  const ask = useHelpAboutPictures()
+  const steps = depositStepsPicture(d.steps)
   return (
     <>
+      {d.deposit && <Picture id="living-deposit-split" data={depositSplitPicture(d.deposit, d.refunded)} points={[]} onAsk={ask} headline />}
+      <Picture id="living-deposit-steps" data={steps} points={depositPoints(steps)} onAsk={ask} />
       <Card labelledBy="lv-dp-h">
         <h2 id="lv-dp-h">Where it has got to</h2>
         <ol className="living-checks">

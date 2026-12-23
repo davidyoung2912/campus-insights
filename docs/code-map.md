@@ -405,3 +405,11 @@ Plan: `visual-pages-plan.md`; ADR-019. No server change.
 - Charts: ten forms in `shared/widgets/logic/pictureForms.ts` (what a series, point, `low` and `high` mean for each is in `FORMS`). Not yet server widget types.
 - Register: `logic/pageVisuals.ts`, one row per page of every app; `gates/visuals.test.ts` fails when a page is added without one. It also holds `visuals.css` to theme tokens and the kit to importing no feature.
 - Gallery: `/dev/pictures`, `/living/dev/pictures` (development build only).
+
+## Visual pages VP1 (showcase)
+
+Plan: `visual-pages-plan.md` (VP1 as built). Front end only.
+
+- One mapping module per app: `living/domain/pictures.ts`, `constituent/domain/{familyPictures,crewPictures,tourPictures}.ts`, `home/logic/skyline.ts`, `finance/logic/noiPictures.ts`, `work/logic/aheadPictures.ts`; fixtures in `gates/showcasePictures.test.ts`.
+- "Show in list": a mark's `row` is the DOM id of the list row (`chargeRowId`, `unitRowId`, `tourRowId`).
+- "Ask about this": `AskWinstonContext` in Insights; elsewhere `useHelpAboutPictures()` opens the `pictures` helper topic (`PICTURE_TOPIC`).

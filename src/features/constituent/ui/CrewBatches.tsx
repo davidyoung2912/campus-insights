@@ -12,6 +12,9 @@ import {
   batchSummary, batchTitle, batchTone, candidateProperties, dayOptions, doneNotYet, floorGroups, leadText, placeText, planProblems, planServerErrors, progressText, readinessTone, reworkQueue, todaysBatches, unitTone,
   type PlanValues,
 } from '../domain/crewBatches'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { turnBoardPicture, turnBoardPoints, unitRowId } from '../domain/crewPictures'
 import { formatDay } from '../domain/familyTasks'
 import { useConstituent } from '../hooks/constituentContext'
 import { useCrewBatchActions, useCrewBatches } from '../hooks/useCrewJobs'
@@ -22,7 +25,7 @@ function Unit({ batch, unit, asOf, busy, onDone, onSendBack, onReopen }: {
   batch: CrewBatchData; unit: CrewBatchUnitData; asOf: string; busy: boolean; onDone: () => void; onSendBack: () => void; onReopen: () => void
 }) {
   return (
-    <li className="card-item">
+    <li id={unitRowId(batch.id, unit.turnId)} className="card-item">
       <p>
         <strong>Unit {unit.unitCode}</strong>{' '}
         <span className={`family-badge family-badge--${readinessTone(unit.readiness)}`}>{unit.readinessLabel}</span>{' '}
@@ -177,6 +180,7 @@ export function CrewBatchesPage() {
 export function CrewSchedulePage() {
   const { query, actions } = useBatches()
   const [sendBack, setSendBack] = useState<Pending | null>(null)
+  const ask = useHelpAboutPictures()
   if (!query.data) return <Loading query={query} />
   const d = query.data.data
   const today = todaysBatches(d.batches, d.asOfDate)
@@ -186,6 +190,21 @@ export function CrewSchedulePage() {
   const mark = (b: CrewBatchData, u: CrewBatchUnitData, status: 'DONE' | 'REWORK' | 'PENDING') => {
     if (status === 'REWORK') { actions.mark.reset(); setSendBack({ batch: b, unit: u }); return }
     actions.mark.mutate({ batchId: b.id, turnId: u.turnId, status, reasonCode: null })
+  }
+  const board = turnBoardPicture(d.batches, d.asOfDate)
+  // The same buttons the unit's row carries, on the tile's detail card.
+  const act = (markId: string) => {
+    const [batchId, turnId] = markId.split(':')
+    const batch = d.batches.find((b) => b.id === batchId)
+    const unit = batch?.units.find((u) => u.turnId === turnId)
+    if (!batch || !unit?.canMark) return null
+    return (
+      <>
+        {unit.state !== 'DONE' && <Button icon={CircleCheck} className="btn--small" disabled={actions.mark.isPending || doneNotYet(batch, d.asOfDate)} onClick={() => mark(batch, unit, 'DONE')}>Mark done</Button>}
+        {unit.state !== 'REWORK' && <Button icon={RotateCcw} variant="secondary" className="btn--small" disabled={actions.mark.isPending} onClick={() => mark(batch, unit, 'REWORK')}>Send back</Button>}
+        {unit.state !== 'PENDING' && <Button icon={ListChecks} variant="secondary" className="btn--small" disabled={actions.mark.isPending} onClick={() => mark(batch, unit, 'PENDING')}>Back to pending</Button>}
+      </>
+    )
   }
   const group = (title: string, empty: string, items: readonly CrewBatchData[]) => (
     <Card>
@@ -201,6 +220,7 @@ export function CrewSchedulePage() {
         <p className="muted">As of {formatDay(d.asOfDate)}.</p>
         {actions.mark.isError && !sendBack && <Banner kind="warning" title="That did not work"><p>{messageOf(actions.mark.error)}</p></Banner>}
       </Card>
+      <Picture id="crew-schedule-board" data={board} points={turnBoardPoints(board)} action={(m) => act(m.id)} onAsk={ask} headline />
       {group('Today', 'No batch is planned for today.', today)}
       {earlier.length > 0 && group('Past their day', 'Nothing is past its day.', earlier)}
       <Card>

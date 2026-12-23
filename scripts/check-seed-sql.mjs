@@ -65,6 +65,19 @@ for (const path of scripts) {
   }
 }
 
+// A reserved word used as a column name or alias is a syntax error ("Incorrect syntax near the keyword 'Off'") that stops a whole batch.
+const RESERVED = new Set(('add all alter and any asc backup begin between break browse bulk by cascade case check checkpoint close clustered column commit compute constraint contains continue create cross current cursor database default delete deny desc disk distinct double drop dump else end errlvl escape except exec exists exit external fetch file for foreign freetext from full function goto grant group having holdlock identity if in index inner insert intersect into is join key kill left like lineno load merge national nocheck not null of off offsets on open option or order outer over percent pivot plan precision primary print proc procedure public raiserror read reconfigure references replication restore restrict return revert revoke right rollback rowcount rule save schema select set setuser shutdown some statistics table then to top tran transaction trigger truncate union unique unpivot update use user values varying view waitfor when where while with writetext').split(' '))
+for (const path of scripts) {
+  const code = stripComments(read(path)).replace(/'(?:[^']|'')*'/g, "''")
+  const names = [...code.matchAll(/\bAS\s+([A-Za-z_]\w*)(?=\s*(?:[,)]|\bFROM\b))/gi)].map((m) => m[1])
+  for (const m of code.matchAll(/\bDECLARE\s+@\w+\s+TABLE\s*\(/gi)) {
+    const body = balanced(code, m.index + m[0].length - 1)
+    if (body !== null) names.push(...splitTop(body).map((c) => c.trim().split(/\s+/)[0]).filter((c) => !/^(primary|unique|check|foreign|constraint|index)$/i.test(c.split('(')[0])))
+  }
+  // CASE ... END and CAST(x AS type) are not names.
+  for (const name of new Set(names)) if (RESERVED.has(name.toLowerCase()) && name.toLowerCase() !== 'end') errors.push(`${path}: "${name}" is a reserved word; rename the column or alias`)
+}
+
 let statements = 0
 for (const st of seed.split(';')) {
   if (!/\b(SELECT|INSERT)\b/i.test(st)) continue

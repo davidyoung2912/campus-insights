@@ -1,5 +1,6 @@
 import type { HelpTopic } from '../../../shared/helper/helpModel'
 import type { AppHelp } from '../../../shared/helper/HelperSheet'
+import { PICTURE_TOPIC } from '../../../shared/visual/logic/ask'
 import { appBase, pagesFor, tabForPath, tabRoute, tabsFor, type AppDef, type PageDef, type ProfileDef, type TabDef } from './apps'
 
 const lowerFirst = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s)
@@ -20,6 +21,7 @@ export function constituentHelp(app: AppDef, profile: ProfileDef, pathname: stri
     { id: 'navigation', title: 'Finding your way', text: `Your pages are: ${tabs.map((t) => t.label).join(', ')}. Me, then All sections, lists every page you can open, and says which are not working yet.`, route: `${appBase(app)}/me/sections`, keywords: ['menu', 'tab', 'pages', 'where'] },
     { id: 'app', title: `What ${appName} is for`, text: app.summary.join(' '), keywords: ['about', 'purpose'] },
     { id: 'demo', title: 'About this demonstration', text: `${appName} is a standalone demonstration. Every person, company, property and figure is fictional, and every connection to another system is simulated. ${app.today}`, keywords: ['real', 'fake', 'fictional', 'demo'] },
+    PICTURE_TOPIC,
     ...pages,
   ]
   const tab = tabForPath(app, pathname)

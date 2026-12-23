@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
+import { use, useState } from 'react'
 import { Link } from 'react-router'
 import { getNoiTree } from '../../../shared/api/noiEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
-import type { NoiTreeNode } from '../../../shared/api/types'
+import type { NoiTreeData, NoiTreeNode } from '../../../shared/api/types'
 import { AskFigureButton } from '../../../shared/ask/AskFigure'
 import { contextSummary } from '../../../shared/context/contextModel'
 import { Card } from '../../../shared/ui/Card'
@@ -12,6 +13,11 @@ import { safeRoute } from '../../../shared/widgets/logic/widgetModel'
 import { formatDate, formatValue, formatVariance } from '../../../shared/widgets/logic/format'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { askQuestion } from '../../../shared/visual/logic/ask'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { WaterfallChart } from '../../../shared/widgets/ui/WaterfallChart'
+import { AskWinstonContext } from '../../../shared/winston/askContext'
+import { branchesOf, noiBridgeRows, noiPoints, noiTreePicture } from '../logic/noiPictures'
 import { childrenShown, noiEffect } from '../logic/noiTree'
 
 /** The metric the figures questions are asked about: NOI against budget. */
@@ -31,6 +37,7 @@ export default function NoiTreeScreen() {
         {query.isPending && <p role="status">Loading the figures</p>}
         {query.isError && <p role="alert">The figures could not be loaded.</p>}
         {data && !data.root && <p role="status">There is no approved budget or no ledger for this period, so the difference is not known.</p>}
+        {data?.root && <NoiPictures data={data} root={data.root} />}
         {data?.root && (
           <Card>
             <p className="muted">
@@ -42,6 +49,32 @@ export default function NoiTreeScreen() {
           </Card>
         )}
       </div>
+    </>
+  )
+}
+
+/** The tree as raised blocks, one branch open at a time, and the same parts as a bridge. The list below carries every figure. */
+function NoiPictures({ data, root }: { data: NoiTreeData; root: NoiTreeNode }) {
+  const ask = use(AskWinstonContext)
+  const branches = branchesOf(root)
+  const [open, setOpen] = useState<string | null>(null)
+  const tree = noiTreePicture(data, root, open)
+  return (
+    <>
+      {branches.length > 0 && (
+        <div className="work-actions" role="group" aria-label="Open a branch">
+          {branches.map((b) => (
+            <button key={b} type="button" className="chip" aria-pressed={open === b} onClick={() => setOpen(open === b ? null : b)}>
+              <Workflow className="btn__icon" aria-hidden="true" />{b}
+            </button>
+          ))}
+        </div>
+      )}
+      <Picture id="noi-tree" data={tree} points={noiPoints(tree)} headline onAsk={ask ? (mark) => ask({ question: askQuestion(tree.title, mark) }) : undefined} />
+      <Card>
+        <h2>Budget to actual</h2>
+        <WaterfallChart rows={noiBridgeRows(data, root)} />
+      </Card>
     </>
   )
 }

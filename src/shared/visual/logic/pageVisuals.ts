@@ -369,7 +369,7 @@ export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageV
     'value': show('VI1', 'stairs'),
     'finance': show('VI2', 'existing stairs'),
     'finance/properties/:propertyId': show('VI2', 'existing stairs'),
-    'finance/why': show('VI2', 'existing'),
+    'finance/why': show('VI2', 'flowmap existing'),
     'collections': show('VI2', 'calendar existing'),
     'pricing': show('VI2', 'gauge'),
     'asset': show('VI2', 'existing'),

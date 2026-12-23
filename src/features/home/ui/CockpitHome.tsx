@@ -18,6 +18,7 @@ import { useHomeLayout } from '../hooks/useHomeLayout'
 import { keyOf, orderedCodes, pageOf, sourcesOf, visibleCodes, widgetCode, widgetFrom } from '../logic/board'
 import { isStandalone, type HomeDashboard } from '../logic/home'
 import { ArrangePanel } from './ArrangePanel'
+import { HomeSkyline } from './HomeSkyline'
 import { NewForYou } from './NewForYou'
 import { QuickTasks } from './QuickTasks'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
@@ -102,7 +103,7 @@ export function CockpitHome({ page }: { page: HomeDashboard }) {
         )}
         {noProperty
           ? <Card info><p>No property is in your scope for this view.</p></Card>
-          : <DashboardBody result={result} label={LABEL[page]} render={(d) => <WidgetBoard cells={cellsFor(d)} />} />}
+          : <DashboardBody result={result} label={LABEL[page]} render={(d) => <><HomeSkyline data={d} asOfUtc={result.query.data?.meta?.asOfUtc} /><WidgetBoard cells={cellsFor(d)} /></>} />}
             </>
           ) },
           ...(!isStandalone(page) ? [{ id: 'scenarios', title: 'Scenarios to try', icon: 'scenarios' as const, node: <ScenarioSwitcher area="home" /> }] : []),

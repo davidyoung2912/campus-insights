@@ -1,6 +1,7 @@
 import type { HelpTopic } from '../../../shared/helper/helpModel'
 import type { AppHelp } from '../../../shared/helper/HelperSheet'
 import type { LivingMeData } from '../../../shared/api/types'
+import { PICTURE_TOPIC } from '../../../shared/visual/logic/ask'
 import { helpFor } from './livingCopy'
 import { LIVING_WORDS } from './livingGlossary'
 import { allSections } from './livingNav'
@@ -17,6 +18,7 @@ export function livingHelp(me: Pick<LivingMeData, 'tabs'>, pathname: string, pag
     { id: 'navigation', title: 'Finding your way', text: 'The tabs follow your lease. Me, then All sections, lists every page you can open.', route: '/living/me/sections', keywords: ['menu', 'tab', 'pages', 'where', 'phase'] },
     { id: 'demo', title: 'About this demonstration', text: 'Campus Living is a standalone demonstration. Every person, building, date and figure is fictional. Nothing here describes a real company.', keywords: ['real', 'fake', 'fictional', 'demo'] },
     { id: 'ask', title: 'Who to ask', text: 'Ask the person who runs this demo. When you report a problem, include the reference code shown with the error.', keywords: ['help', 'contact', 'support', 'person'] },
+    PICTURE_TOPIC,
     ...pages,
   ]
   const here = pages.find((t) => t.id === pathname)

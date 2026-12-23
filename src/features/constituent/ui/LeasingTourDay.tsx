@@ -9,6 +9,9 @@ import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
 import { CalendarPlus, Check, CircleSlash, KeyRound, LogIn, RefreshCw, Save, Send, TriangleAlert, UserPlus } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { capacityPicture, tourLanesPicture, tourPoints, tourRowId } from '../domain/tourPictures'
 import { formatDay } from '../domain/familyTasks'
 import { PARTY_OPTIONS, tourDayRoute, type TourDayPage } from '../domain/leasingTourDay'
 import { useTourSlots } from '../hooks/useLeasingPublic'
@@ -57,7 +60,7 @@ function Day({ page, children }: { page: TourDayPage; children: (d: TourDay) => 
 
 function Tours({ tours, empty = 'No tours on this day.', children }: { tours: readonly TourDayTour[]; empty?: string; children: (t: TourDayTour) => ReactNode }) {
   if (tours.length === 0) return <p className="muted">{empty}</p>
-  return <ul className="family-tasks">{tours.map((t) => <li key={t.id} className="family-task">{children(t)}</li>)}</ul>
+  return <ul className="family-tasks">{tours.map((t) => <li key={t.id} id={tourRowId(t.id)} className="family-task">{children(t)}</li>)}</ul>
 }
 
 function Heading({ tour }: { tour: TourDayTour }) {
@@ -82,11 +85,23 @@ function HostPicker({ tour, property }: { tour: TourDayTour; property: TourDayPr
   )
 }
 
+function RosterPictures({ day }: { day: TourDay }) {
+  const ask = useHelpAboutPictures()
+  const lanes = tourLanesPicture(day)
+  return (
+    <>
+      <Picture id="leasing-tour-lanes" data={lanes} points={tourPoints(lanes)} onAsk={ask} headline />
+      <Picture id="leasing-tour-capacity" data={capacityPicture(day)} points={[]} onAsk={ask} />
+    </>
+  )
+}
+
 export function TourRosterPage() {
   return (
     <Day page="roster">
       {(d) => (
         <>
+          <RosterPictures day={d} />
           <Tours tours={d.tours}>
             {(t) => (
               <div>

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { use, useState } from 'react'
 import { answerKnockOnAlert, getHorizon, listKnockOnAlerts, listKnockOnRules, setKnockOnRule } from '../../../shared/api/earlyWarningEndpoints'
 import type { HorizonItem, KnockOnAlertData } from '../../../shared/api/types'
 import { coordinationProblem } from '../../../shared/coordination/logic/coordination'
@@ -12,6 +12,11 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { askQuestion } from '../../../shared/visual/logic/ask'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { picturePoints } from '../../../shared/widgets/logic/pictureForms'
+import { AskWinstonContext } from '../../../shared/winston/askContext'
+import { terrainPicture } from '../logic/aheadPictures'
 import { loadTable, needsAttention, READINESS, RESPONSES, WINDOWS } from '../logic/ahead'
 import { NewCaseDialog } from './NewCaseDialog'
 
@@ -92,8 +97,11 @@ function HorizonCard() {
   const attention = data ? needsAttention(data.items) : []
   const shown = data ? (all ? data.items : attention) : []
   const load = loadTable(data?.load ?? [])
+  const ask = use(AskWinstonContext)
+  const terrain = data && terrainPicture(data)
   return (
     <>
+      {terrain && <Picture id="work-ahead-terrain" data={terrain} points={picturePoints(terrain, [])} headline onAsk={ask ? (mark) => ask({ question: askQuestion(terrain.title, mark) }) : undefined} />}
       <Card labelledBy="horizon-h">
         <h2 id="horizon-h">Coming up</h2>
         <div className="work-actions" role="group" aria-label="How far ahead">

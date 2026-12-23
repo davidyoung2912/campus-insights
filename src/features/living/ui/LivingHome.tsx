@@ -6,6 +6,9 @@ import { Card } from '../../../shared/ui/Card'
 import { Companion } from '../../../shared/ui/Companion'
 import { House, ListChecks, Pin, Send, SlidersHorizontal } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { journeyPicture, journeyPoints, leaseSpanPicture } from '../domain/pictures'
 import { askLine } from '../domain/newForResident'
 import { allSections, HOME_ROUTE, landingOf, phaseLine, phaseTabs } from '../domain/livingNav'
 import type { HomeBlockId } from '../domain/homeLayout'
@@ -28,10 +31,12 @@ export default function LivingHome() {
 
 function HomeBody() {
   const { me } = useLiving()
+  const ask = useHelpAboutPictures()
   const { layout, save, reset } = useHomeLayout()
   const [arranging, setArranging] = useState(false)
   if (!me) return null
   const { profile, stage } = me
+  const journey = journeyPicture(stage, profile, me.today)
   const next = stage.nextStageCode ? STAGE_LABELS[stage.nextStageCode] : undefined
   // Only pages that work can be pinned; a pin from an earlier phase is kept but not drawn until that page is back.
   const pages = allSections(me).flatMap((g) => g.items).filter((i) => i.status === 'LIVE' && i.route !== HOME_ROUTE)
@@ -95,6 +100,8 @@ function HomeBody() {
             </div>
           </div>
         </Card>
+        <Picture id="living-home-journey" data={journey} points={journeyPoints(journey)} onAsk={ask} headline />
+        <Picture id="living-home-lease" data={leaseSpanPicture(profile, me.today)} points={[]} onAsk={ask} />
         <Card labelledBy="lv-new-h">
           <h2 id="lv-new-h">Ask the office</h2>
           <p>{askLine(stage.code)}</p>

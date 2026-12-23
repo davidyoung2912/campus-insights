@@ -7,6 +7,10 @@ import { Card } from '../../../shared/ui/Card'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { CircleCheck, CircleSlash, ListChecks, ShieldCheck, X } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { VisualLinkProvider } from '../../../shared/visual/ui/VisualLinkProvider'
+import { chargeFacts, chargeRailPicture, chargeRowId, chargeSplitPicture } from '../domain/familyPictures'
 import { CHARGE_STATE_LABEL, chargeTone, chargeWhen, formatMoney, moneySummary, whyNotPayable } from '../domain/familyMoney'
 import { formatDay } from '../domain/familyTasks'
 import { useConstituent } from '../hooks/constituentContext'
@@ -29,7 +33,7 @@ function Loading({ query }: { query: ReturnType<typeof useFamilyCharges> }) {
 
 function ChargeRow({ charge, currency, action }: { charge: FamilyChargeData; currency: string; action?: React.ReactNode }) {
   return (
-    <li className="family-task">
+    <li id={chargeRowId(charge.id)} className="family-task">
       <div>
         <strong>{charge.title}</strong>
         <p className="muted">{charge.explanation}</p>
@@ -50,9 +54,13 @@ function ChargeRow({ charge, currency, action }: { charge: FamilyChargeData; cur
 /** The charges this relationship may see, each with a plain-words explanation of the statement line. Read only. */
 export function FamilyChargesPage() {
   const { query } = useMoneyView()
+  const ask = useHelpAboutPictures()
   if (!query.data) return <Loading query={query} />
   const d = query.data.data
   return (
+    <VisualLinkProvider>
+    <Picture id="family-charges-rail" data={chargeRailPicture(d)} facts={chargeFacts(d)} onAsk={ask} headline scrub />
+    <Picture id="family-charges-split" data={chargeSplitPicture(d)} points={[]} onAsk={ask} />
     <Card labelledBy="family-charges-h">
       <h2 id="family-charges-h">Your charges</h2>
       <p role="status">{moneySummary(d)}</p>
@@ -60,6 +68,7 @@ export function FamilyChargesPage() {
       {d.charges.length > 0 && <ul className="family-tasks">{d.charges.map((c) => <ChargeRow key={c.id} charge={c} currency={d.currency} />)}</ul>}
       <p className="muted">{d.note}</p>
     </Card>
+    </VisualLinkProvider>
   )
 }
 

@@ -57,24 +57,24 @@ INSERT INTO app.ResidentCharge(ResidentAccountKey,PropertyKey,ChargeTypeCode,Due
 SELECT r.AccountKey,r.PropertyKey,N'DAMAGE','20261018',35.00,35.00,'20261017' FROM @liv_res r WHERE r.Idx=4;
 
 /* Maintenance requests at every stage, older ones finished. */
-DECLARE @liv_req TABLE(ReqKey BIGINT NOT NULL,StatusCode NVARCHAR(12) NOT NULL,Off INT NOT NULL,Rating INT NULL);
+DECLARE @liv_req TABLE(ReqKey BIGINT NOT NULL,StatusCode NVARCHAR(12) NOT NULL,OffDay INT NOT NULL,Rating INT NULL);
 INSERT INTO app.ResidentRequest(ResidentProfileKey,CategoryCode,DescriptionText,PermissionToEnter,HasPets,StatusCode,OffsetDays,Rating,FollowUpWanted,UpdatedAtUtc,UrgencyCode,LocationCode,ContactCode)
-OUTPUT inserted.ResidentRequestKey,inserted.StatusCode,inserted.OffsetDays,inserted.Rating INTO @liv_req(ReqKey,StatusCode,Off,Rating)
-SELECT r.ProfileKey,c.Code,c.Descr,CAST(n.n%2 AS BIT),CAST(0 AS BIT),s.StatusCode,o.Off,g.Rating,CAST(CASE WHEN g.Rating=2 THEN 1 ELSE 0 END AS BIT),
-       DATEADD(DAY,CASE WHEN o.Off+3>0 THEN 0 ELSE o.Off+3 END,@liv_now),CASE WHEN n.n%7=0 THEN N'SOON' ELSE N'ROUTINE' END,c.Location,N'APP'
+OUTPUT inserted.ResidentRequestKey,inserted.StatusCode,inserted.OffsetDays,inserted.Rating INTO @liv_req(ReqKey,StatusCode,OffDay,Rating)
+SELECT r.ProfileKey,c.Code,c.Descr,CAST(n.n%2 AS BIT),CAST(0 AS BIT),s.StatusCode,o.OffDay,g.Rating,CAST(CASE WHEN g.Rating=2 THEN 1 ELSE 0 END AS BIT),
+       DATEADD(DAY,CASE WHEN o.OffDay+3>0 THEN 0 ELSE o.OffDay+3 END,@liv_now),CASE WHEN n.n%7=0 THEN N'SOON' ELSE N'ROUTINE' END,c.Location,N'APP'
 FROM @liv_res r JOIN @liv_n n ON n.n<=r.Requests
-CROSS APPLY(SELECT -(1+((n.n-1)*(r.Span-1))/r.Requests) AS Off)o
+CROSS APPLY(SELECT -(1+((n.n-1)*(r.Span-1))/r.Requests) AS OffDay)o
 JOIN (VALUES(0,N'PLUMBING',N'The shower pressure drops to a trickle in the mornings.',N'BATHROOM'),(1,N'ELECTRICAL',N'One of the desk outlets has stopped working.',N'BEDROOM'),
             (2,N'HEATING_COOLING',N'The thermostat shows a warmer number than the room feels.',N'LIVING'),(3,N'APPLIANCE',N'The fridge hums loudly and the freezer is icing up.',N'KITCHEN'),
             (4,N'INTERNET',N'The wireless drops out several times each evening.',N'BEDROOM'),(5,N'PEST',N'Small ants keep appearing along the kitchen window.',N'KITCHEN'),
             (6,N'LOCK_KEY',N'The bedroom door handle is loose and does not latch.',N'ENTRY'),(7,N'OTHER',N'The window blind cord is tangled and the blind will not lower.',N'BEDROOM'))c(Seq,Code,Descr,Location)
   ON c.Seq=(n.n+r.Idx*3)%8
-CROSS APPLY(SELECT CASE WHEN o.Off<=-12 THEN N'DONE' WHEN o.Off<=-7 THEN CASE WHEN n.n%2=0 THEN N'IN_PROGRESS' ELSE N'DONE' END
+CROSS APPLY(SELECT CASE WHEN o.OffDay<=-12 THEN N'DONE' WHEN o.OffDay<=-7 THEN CASE WHEN n.n%2=0 THEN N'IN_PROGRESS' ELSE N'DONE' END
                         ELSE CASE n.n%3 WHEN 0 THEN N'IN_PROGRESS' WHEN 1 THEN N'RECEIVED' ELSE N'SCHEDULED' END END AS StatusCode)s
 CROSS APPLY(SELECT CAST(CASE WHEN s.StatusCode=N'DONE' AND (n.n+r.Idx)%3<>0 THEN CASE (n.n+r.Idx)%7 WHEN 0 THEN 2 WHEN 1 THEN 3 WHEN 2 THEN 4 WHEN 3 THEN 4 ELSE 5 END END AS TINYINT) AS Rating)g;
 
 INSERT INTO app.ResidentRequestNote(ResidentRequestKey,AuthorCode,KindCode,NoteText,OffsetDays,CreatedAtUtc)
-SELECT q.ReqKey,v.AuthorCode,v.KindCode,v.NoteText,d.Off,DATEADD(DAY,d.Off,@liv_now)
+SELECT q.ReqKey,v.AuthorCode,v.KindCode,v.NoteText,d.OffDay,DATEADD(DAY,d.OffDay,@liv_now)
 FROM @liv_req q
 JOIN (VALUES(1,N'TEAM',N'REPLY',N'We have your report and have booked a visit.',1),
             (2,N'RESIDENT',N'CLARIFY',N'It happens mostly in the evenings, in case that helps.',1),
@@ -82,61 +82,61 @@ JOIN (VALUES(1,N'TEAM',N'REPLY',N'We have your report and have booked a visit.',
             (4,N'TEAM',N'REPLY',N'The work is finished. Tell us if anything is still wrong.',4))v(Seq,AuthorCode,KindCode,NoteText,AddDaysNo)
   ON (v.Seq=1 AND q.StatusCode<>N'RECEIVED') OR (v.Seq=2 AND q.StatusCode<>N'RECEIVED' AND q.ReqKey%3=0)
   OR (v.Seq=3 AND q.StatusCode IN(N'IN_PROGRESS',N'DONE')) OR (v.Seq=4 AND q.StatusCode=N'DONE')
-CROSS APPLY(SELECT CASE WHEN q.Off+v.AddDaysNo>0 THEN 0 ELSE q.Off+v.AddDaysNo END AS Off)d
+CROSS APPLY(SELECT CASE WHEN q.OffDay+v.AddDaysNo>0 THEN 0 ELSE q.OffDay+v.AddDaysNo END AS OffDay)d
 ORDER BY q.ReqKey,v.Seq;
 
 INSERT INTO app.ResidentRecoveryCase(ResidentRequestKey,ReasonText,StatusCode,ReplyText,OpenedDate,ClosedDate)
-SELECT q.ReqKey,N'The same problem came back a few days after the visit.',N'CLOSED',N'A second visit was made and the part was replaced.',DATEADD(DAY,q.Off+5,@liv_today),DATEADD(DAY,q.Off+8,@liv_today)
-FROM @liv_req q WHERE q.Rating=2 AND q.Off<=-10;
+SELECT q.ReqKey,N'The same problem came back a few days after the visit.',N'CLOSED',N'A second visit was made and the part was replaced.',DATEADD(DAY,q.OffDay+5,@liv_today),DATEADD(DAY,q.OffDay+8,@liv_today)
+FROM @liv_req q WHERE q.Rating=2 AND q.OffDay<=-10;
 
 /* Parcels: most collected the next day, three still waiting. The first code (PK-VD0001) also marks this seed as loaded. */
 INSERT INTO app.ResidentPackage(ResidentProfileKey,CarrierLabel,OffsetDays,PickedUpOffsetDays,PickupCode,ShelfCode)
-SELECT r.ProfileKey,CASE n.n%3 WHEN 0 THEN N'Envelope' WHEN 1 THEN N'Parcel service' ELSE N'Large box' END,o.Off,
-       CASE WHEN r.Idx>1 AND n.n=1 THEN NULL WHEN o.Off+1>0 THEN 0 ELSE o.Off+1 END,
+SELECT r.ProfileKey,CASE n.n%3 WHEN 0 THEN N'Envelope' WHEN 1 THEN N'Parcel service' ELSE N'Large box' END,o.OffDay,
+       CASE WHEN r.Idx>1 AND n.n=1 THEN NULL WHEN o.OffDay+1>0 THEN 0 ELSE o.OffDay+1 END,
        N'PK-VD'+RIGHT(N'000'+CAST(ROW_NUMBER() OVER(ORDER BY r.Idx,n.n) AS NVARCHAR(10)),4),
        CASE n.n%3 WHEN 0 THEN N'A-' WHEN 1 THEN N'B-' ELSE N'C-' END+RIGHT(N'0'+CAST(n.n AS NVARCHAR(10)),2)
 FROM @liv_res r JOIN @liv_n n ON n.n<=r.Parcels
-CROSS APPLY(SELECT -(1+((n.n-1)*(CASE WHEN r.Span>90 THEN 90 ELSE r.Span END-1))/r.Parcels) AS Off)o;
+CROSS APPLY(SELECT -(1+((n.n-1)*(CASE WHEN r.Span>90 THEN 90 ELSE r.Span END-1))/r.Parcels) AS OffDay)o;
 
 INSERT INTO app.ResidentPackageIssue(ResidentPackageKey,IssueCode,NoteText,StatusCode,ReplyText,ReportedDate)
 SELECT p.ResidentPackageKey,CASE WHEN p.PickupCode=N'PK-VD0009' THEN N'DAMAGED' ELSE N'MISSING' END,N'Please check the shelf for this one.',N'RESOLVED',N'Checked and sorted at the desk.',DATEADD(DAY,p.OffsetDays,@liv_today)
 FROM app.ResidentPackage p WHERE p.PickupCode IN(N'PK-VD0009',N'PK-VD0028',N'PK-VD0047');
 
 /* Guest passes: past visits, plus one coming for Chloe and Sam (the limit is three active). */
-DECLARE @liv_gp TABLE(PassKey BIGINT NOT NULL,Off INT NOT NULL,Cancelled BIT NOT NULL);
+DECLARE @liv_gp TABLE(PassKey BIGINT NOT NULL,OffDay INT NOT NULL,Cancelled BIT NOT NULL);
 INSERT INTO app.GuestPass(ResidentProfileKey,GuestName,OffsetDays,Nights,PassCode,CancelledAtUtc,CreatedAtUtc)
-OUTPUT inserted.GuestPassKey,inserted.OffsetDays,CASE WHEN inserted.CancelledAtUtc IS NULL THEN 0 ELSE 1 END INTO @liv_gp(PassKey,Off,Cancelled)
-SELECT r.ProfileKey,g.GuestName,o.Off,CAST(1+n.n%2 AS TINYINT),N'GP-VD'+CAST(r.Idx AS NVARCHAR(2))+RIGHT(N'000'+CAST(n.n AS NVARCHAR(10)),3),
-       CASE WHEN n.n%6=0 THEN DATEADD(DAY,o.Off-1,@liv_now) END,DATEADD(DAY,o.Off-2,@liv_now)
+OUTPUT inserted.GuestPassKey,inserted.OffsetDays,CASE WHEN inserted.CancelledAtUtc IS NULL THEN 0 ELSE 1 END INTO @liv_gp(PassKey,OffDay,Cancelled)
+SELECT r.ProfileKey,g.GuestName,o.OffDay,CAST(1+n.n%2 AS TINYINT),N'GP-VD'+CAST(r.Idx AS NVARCHAR(2))+RIGHT(N'000'+CAST(n.n AS NVARCHAR(10)),3),
+       CASE WHEN n.n%6=0 THEN DATEADD(DAY,o.OffDay-1,@liv_now) END,DATEADD(DAY,o.OffDay-2,@liv_now)
 FROM @liv_res r JOIN @liv_n n ON n.n<=CASE r.Idx WHEN 1 THEN 2 WHEN 2 THEN 9 ELSE 12 END
-CROSS APPLY(SELECT -(3+(n.n-1)*CASE r.Idx WHEN 1 THEN 9 ELSE 7 END) AS Off)o
+CROSS APPLY(SELECT -(3+(n.n-1)*CASE r.Idx WHEN 1 THEN 9 ELSE 7 END) AS OffDay)o
 JOIN (VALUES(0,N'Robin'),(1,N'Jamie'),(2,N'Alex'),(3,N'Morgan'),(4,N'Casey'),(5,N'Riley'))g(Seq,GuestName) ON g.Seq=(n.n+r.Idx)%6;
 INSERT INTO app.GuestPass(ResidentProfileKey,GuestName,OffsetDays,Nights,PassCode)
-SELECT r.ProfileKey,v.GuestName,v.Off,v.Nights,v.PassCode FROM (VALUES(3,N'Jamie',4,CAST(1 AS TINYINT),N'GP-VD3F01'),(4,N'Morgan',8,CAST(2 AS TINYINT),N'GP-VD4F01'))v(Idx,GuestName,Off,Nights,PassCode)
+SELECT r.ProfileKey,v.GuestName,v.OffDay,v.Nights,v.PassCode FROM (VALUES(3,N'Jamie',4,CAST(1 AS TINYINT),N'GP-VD3F01'),(4,N'Morgan',8,CAST(2 AS TINYINT),N'GP-VD4F01'))v(Idx,GuestName,OffDay,Nights,PassCode)
 JOIN @liv_res r ON r.Idx=v.Idx;
 INSERT INTO app.DeskGuestArrival(GuestPassKey,ByUserKey,ArrivedAtUtc)
-SELECT g.PassKey,@liv_desk,DATEADD(DAY,g.Off,@liv_now) FROM @liv_gp g WHERE g.Cancelled=0;
+SELECT g.PassKey,@liv_desk,DATEADD(DAY,g.OffDay,@liv_now) FROM @liv_gp g WHERE g.Cancelled=0;
 
 /* Amenity bookings: history every third day; upcoming ones stay within three per resident and seven days ahead. */
 INSERT INTO app.AmenityBooking(ResidentProfileKey,AmenityKey,OffsetDays,StartMinute,CheckedIn,CancelledAtUtc,CreatedAtUtc)
-SELECT r.ProfileKey,a.AmenityKey,o.Off,r.Slot,CAST(CASE WHEN n.n%7=0 OR n.n%11=0 THEN 0 ELSE 1 END AS BIT),CASE WHEN n.n%11=0 THEN DATEADD(DAY,o.Off-1,@liv_now) END,DATEADD(DAY,o.Off-2,@liv_now)
+SELECT r.ProfileKey,a.AmenityKey,o.OffDay,r.Slot,CAST(CASE WHEN n.n%7=0 OR n.n%11=0 THEN 0 ELSE 1 END AS BIT),CASE WHEN n.n%11=0 THEN DATEADD(DAY,o.OffDay-1,@liv_now) END,DATEADD(DAY,o.OffDay-2,@liv_now)
 FROM @liv_res r JOIN @liv_n n ON n.n<=30
-CROSS APPLY(SELECT -(2+(n.n-1)*3) AS Off)o
+CROSS APPLY(SELECT -(2+(n.n-1)*3) AS OffDay)o
 JOIN (VALUES(0,N'study-room'),(1,N'gym'),(2,N'laundry-lounge'),(3,N'game-room'))c(Seq,Code) ON c.Seq=(n.n+r.Idx)%4
 JOIN app.Amenity a ON a.PropertyKey=r.PropertyKey AND a.AmenityCode=c.Code
-WHERE -o.Off<=CASE WHEN r.Span>90 THEN 90 ELSE r.Span END;
+WHERE -o.OffDay<=CASE WHEN r.Span>90 THEN 90 ELSE r.Span END;
 INSERT INTO app.AmenityBooking(ResidentProfileKey,AmenityKey,OffsetDays,StartMinute)
-SELECT r.ProfileKey,a.AmenityKey,v.Off,v.StartMinute
-FROM (VALUES(1,N'laundry-lounge',3,600),(2,N'gym',4,720),(3,N'game-room',5,840),(4,N'study-room',3,960),(4,N'gym',5,960))v(Idx,Code,Off,StartMinute)
+SELECT r.ProfileKey,a.AmenityKey,v.OffDay,v.StartMinute
+FROM (VALUES(1,N'laundry-lounge',3,600),(2,N'gym',4,720),(3,N'game-room',5,840),(4,N'study-room',3,960),(4,N'gym',5,960))v(Idx,Code,OffDay,StartMinute)
 JOIN @liv_res r ON r.Idx=v.Idx JOIN app.Amenity a ON a.PropertyKey=r.PropertyKey AND a.AmenityCode=v.Code;
 
 /* Community events from nine weeks back to thirteen weeks ahead, three a week (none added today). */
-DECLARE @liv_ev TABLE(EventKey BIGINT NOT NULL,Off INT NOT NULL);
+DECLARE @liv_ev TABLE(EventKey BIGINT NOT NULL,OffDay INT NOT NULL);
 INSERT INTO app.CommunityEvent(PropertyKey,KindCode,Title,DetailText,PlaceText,OffsetDays,StartMinute,DurationMinutes,Capacity,SeedGoing)
-OUTPUT inserted.CommunityEventKey,inserted.OffsetDays INTO @liv_ev(EventKey,Off)
-SELECT @liv_prop,e.Kind,e.Title,e.Detail,e.Place,o.Off,e.StartMin,e.Dur,CASE WHEN n.n%3=0 THEN NULL ELSE 30 END,5+(n.n*7)%18
+OUTPUT inserted.CommunityEventKey,inserted.OffsetDays INTO @liv_ev(EventKey,OffDay)
+SELECT @liv_prop,e.Kind,e.Title,e.Detail,e.Place,o.OffDay,e.StartMin,e.Dur,CASE WHEN n.n%3=0 THEN NULL ELSE 30 END,5+(n.n*7)%18
 FROM @liv_n n
-CROSS APPLY(SELECT -62+((n.n-1)/3)*7+((n.n-1)%3)*2+(n.n/5)%2 AS Off)o
+CROSS APPLY(SELECT -62+((n.n-1)/3)*7+((n.n-1)%3)*2+(n.n/5)%2 AS OffDay)o
 JOIN (VALUES(0,N'SOCIAL',N'Coffee on the landing',N'A warm drink and a chat with neighbours.',N'Lobby',540,60),
             (1,N'STUDY',N'Quiet study hour',N'Silent tables with tea and snacks.',N'Library lounge',1140,120),
             (2,N'WELLNESS',N'Stretch and breathe',N'A short gentle session. Mats are provided.',N'Roof terrace',450,45),
@@ -148,19 +148,19 @@ JOIN (VALUES(0,N'SOCIAL',N'Coffee on the landing',N'A warm drink and a chat with
             (8,N'STUDY',N'Writing drop-in',N'Bring a draft and work alongside others.',N'Study lounge',960,120),
             (9,N'FOOD',N'Pancake morning',N'Pancakes with a choice of toppings.',N'Common kitchen',600,60),
             (10,N'SOCIAL',N'Plant swap',N'Bring a cutting or take one home.',N'Courtyard',780,90))e(Seq,Kind,Title,Detail,Place,StartMin,Dur) ON e.Seq=n.n%11
-WHERE n.n<=66 AND o.Off<>0;
+WHERE n.n<=66 AND o.OffDay<>0;
 
 /* Replies: every fourth past event while the resident lived there, and three coming ones each (the limit is six). Past replies were checked in. */
 INSERT INTO app.CommunityRsvp(CommunityEventKey,ResidentProfileKey,CreatedAtUtc)
-SELECT e.EventKey,r.ProfileKey,DATEADD(DAY,CASE WHEN e.Off<0 THEN e.Off-3 ELSE -2 END,@liv_now)
-FROM @liv_res r JOIN (SELECT EventKey,Off,ROW_NUMBER() OVER(ORDER BY Off,EventKey) AS Seq FROM @liv_ev) e
-  ON (e.Off<0 AND -e.Off<=r.Span AND (e.Seq+r.Idx)%4=0) OR (e.Off IN(SELECT TOP(3) x.Off FROM @liv_ev x WHERE x.Off>r.Idx*2 ORDER BY x.Off));
+SELECT e.EventKey,r.ProfileKey,DATEADD(DAY,CASE WHEN e.OffDay<0 THEN e.OffDay-3 ELSE -2 END,@liv_now)
+FROM @liv_res r JOIN (SELECT EventKey,OffDay,ROW_NUMBER() OVER(ORDER BY OffDay,EventKey) AS Seq FROM @liv_ev) e
+  ON (e.OffDay<0 AND -e.OffDay<=r.Span AND (e.Seq+r.Idx)%4=0) OR (e.OffDay IN(SELECT TOP(3) x.OffDay FROM @liv_ev x WHERE x.OffDay>r.Idx*2 ORDER BY x.OffDay));
 INSERT INTO app.EventAttendance(CommunityEventKey,ResidentProfileKey,CheckedInAtUtc)
-SELECT g.CommunityEventKey,g.ResidentProfileKey,DATEADD(DAY,e.Off,@liv_now)
-FROM app.CommunityRsvp g JOIN @liv_ev e ON e.EventKey=g.CommunityEventKey WHERE e.Off<0;
+SELECT g.CommunityEventKey,g.ResidentProfileKey,DATEADD(DAY,e.OffDay,@liv_now)
+FROM app.CommunityRsvp g JOIN @liv_ev e ON e.EventKey=g.CommunityEventKey WHERE e.OffDay<0;
 INSERT INTO app.StaffEventStep(CommunityEventKey,StepCode,ByUserKey,DoneAtUtc,ExceptionText)
-SELECT e.EventKey,s.StepCode,@liv_asst,DATEADD(DAY,e.Off,@liv_now),CASE WHEN s.StepCode=N'EQUIPMENT' AND e.EventKey%4=0 THEN N'One lamp did not work, a spare was used.' END
-FROM @liv_ev e CROSS JOIN (VALUES(N'ROOM'),(N'EQUIPMENT'),(N'ACCESS'),(N'OWNER'),(N'CLEANUP'))s(StepCode) WHERE e.Off BETWEEN -21 AND -1;
+SELECT e.EventKey,s.StepCode,@liv_asst,DATEADD(DAY,e.OffDay,@liv_now),CASE WHEN s.StepCode=N'EQUIPMENT' AND e.EventKey%4=0 THEN N'One lamp did not work, a spare was used.' END
+FROM @liv_ev e CROSS JOIN (VALUES(N'ROOM'),(N'EQUIPMENT'),(N'ACCESS'),(N'OWNER'),(N'CLEANUP'))s(StepCode) WHERE e.OffDay BETWEEN -21 AND -1;
 INSERT INTO app.ResidentEventInterest(ResidentProfileKey,KindCode)
 SELECT r.ProfileKey,v.Kind FROM (VALUES(1,N'SOCIAL'),(1,N'FOOD'),(2,N'STUDY'),(2,N'WELLNESS'),(3,N'CULTURE'))v(Idx,Kind) JOIN @liv_res r ON r.Idx=v.Idx;
 INSERT INTO app.ClubMember(ClubKey,ResidentProfileKey,JoinedAtUtc)
@@ -188,13 +188,13 @@ FROM @liv_n n JOIN (VALUES(0,N'ASK',N'Does anyone have a tool kit?',N'I need a s
                           (6,N'FOUND',N'Reading glasses found',N'Picked up near the mail shelves.'))b(Seq,Cat,Title,Body) ON b.Seq=n.n%7
 WHERE n.n<=26;
 INSERT INTO app.BoardPost(PropertyKey,AuthorProfileKey,CategoryCode,Title,BodyText,StateCode,OffsetDays,ResolvedAtUtc)
-SELECT r.PropertyKey,r.ProfileKey,v.Cat,v.Title,v.Body,v.StateCode,v.Off,CASE WHEN v.StateCode=N'RESOLVED' THEN DATEADD(DAY,v.Off+2,@liv_now) END
+SELECT r.PropertyKey,r.ProfileKey,v.Cat,v.Title,v.Body,v.StateCode,v.OffDay,CASE WHEN v.StateCode=N'RESOLVED' THEN DATEADD(DAY,v.OffDay+2,@liv_now) END
 FROM (VALUES(1,N'ASK',N'Best place to print?',N'Where do people print a few pages nearby?',N'PUBLISHED',-4),
             (2,N'SWAP',N'Swap a kettle for a toaster',N'My kettle is nearly new.',N'PUBLISHED',-6),
             (2,N'LOST',N'Lost: blue notebook',N'It has stickers on the cover.',N'RESOLVED',-40),
             (3,N'FREE',N'Free: desk organiser',N'Outside my door until Friday.',N'RESOLVED',-25),
             (3,N'ASK',N'Anyone for a morning run?',N'Planning an easy run at the weekend.',N'RESOLVED',-70),
-            (4,N'SWAP',N'Moving out: swap or take a lamp',N'A floor lamp in good shape.',N'PUBLISHED',-3))v(Idx,Cat,Title,Body,StateCode,Off)
+            (4,N'SWAP',N'Moving out: swap or take a lamp',N'A floor lamp in good shape.',N'PUBLISHED',-3))v(Idx,Cat,Title,Body,StateCode,OffDay)
 JOIN @liv_res r ON r.Idx=v.Idx;
 
 /* Households: shared bills (the last 60 days) and chores (twelve weeks and this one) for Mateo's and Chloe's homes. */
@@ -222,25 +222,25 @@ DECLARE @liv_mayaprofile BIGINT=(SELECT ResidentProfileKey FROM app.HouseholdMem
 DECLARE @liv_task TABLE(TaskKey BIGINT NOT NULL);
 INSERT INTO app.HouseholdTask(ResidentHouseholdKey,CreatorMemberKey,AssigneeMemberKey,TitleText,IsPrivate,OffsetDays,DoneAtUtc)
 OUTPUT inserted.HouseholdTaskKey INTO @liv_task(TaskKey)
-SELECT @liv_home,CASE WHEN v.Who=1 THEN @liv_maya ELSE @liv_ines END,CASE v.Assignee WHEN 1 THEN @liv_maya WHEN 2 THEN @liv_ines END,v.Title,0,v.Off,CASE WHEN v.Done=1 THEN DATEADD(DAY,v.Off,@liv_now) END
+SELECT @liv_home,CASE WHEN v.Who=1 THEN @liv_maya ELSE @liv_ines END,CASE v.Assignee WHEN 1 THEN @liv_maya WHEN 2 THEN @liv_ines END,v.Title,0,v.OffDay,CASE WHEN v.Done=1 THEN DATEADD(DAY,v.OffDay,@liv_now) END
 FROM (VALUES(1,1,N'Share the move-in dates',-26,1),(2,2,N'Measure the living room',-22,1),(1,2,N'Pick a shared calendar colour',-18,1),(2,1,N'List what each of us is bringing',-14,1),
             (2,2,N'Ask the desk about the trolley',-9,1),(1,1,N'Choose a shower curtain',-6,1),(2,0,N'Draft a simple cleaning rota',-3,1),
-            (1,2,N'Bring an extension lead',4,0),(2,1,N'Check which pans we need',8,0),(1,1,N'Label the boxes by room',11,0),(2,0,N'Plan a first shared dinner',15,0),(1,0,N'Sort out the internet sign-up',18,0))v(Who,Assignee,Title,Off,Done);
+            (1,2,N'Bring an extension lead',4,0),(2,1,N'Check which pans we need',8,0),(1,1,N'Label the boxes by room',11,0),(2,0,N'Plan a first shared dinner',15,0),(1,0,N'Sort out the internet sign-up',18,0))v(Who,Assignee,Title,OffDay,Done);
 INSERT INTO app.HouseholdTaskNote(HouseholdTaskKey,HouseholdMemberKey,NoteText,CreatedAtUtc)
 SELECT t.TaskKey,CASE WHEN v.Seq=1 THEN @liv_maya ELSE @liv_ines END,v.NoteText,DATEADD(HOUR,-(48-v.Seq*3),@liv_now)
 FROM @liv_task t CROSS JOIN (VALUES(1,N'I can take this one if it helps.'),(2,N'Thanks, that works for me.'))v(Seq,NoteText) WHERE t.TaskKey%2=0;
-DECLARE @liv_book TABLE(BookingKey BIGINT NOT NULL,Off INT NOT NULL);
+DECLARE @liv_book TABLE(BookingKey BIGINT NOT NULL,OffDay INT NOT NULL);
 INSERT INTO app.AmenityBooking(ResidentProfileKey,AmenityKey,OffsetDays,StartMinute)
-OUTPUT inserted.AmenityBookingKey,inserted.OffsetDays INTO @liv_book(BookingKey,Off)
-SELECT @liv_mayaprofile,a.AmenityKey,v.Off,900
-FROM (VALUES(N'gym',2),(N'laundry-lounge',4))v(Code,Off) JOIN app.ResidentHousehold h ON h.ResidentHouseholdKey=@liv_home JOIN app.Amenity a ON a.PropertyKey=h.PropertyKey AND a.AmenityCode=v.Code;
+OUTPUT inserted.AmenityBookingKey,inserted.OffsetDays INTO @liv_book(BookingKey,OffDay)
+SELECT @liv_mayaprofile,a.AmenityKey,v.OffDay,900
+FROM (VALUES(N'gym',2),(N'laundry-lounge',4))v(Code,OffDay) JOIN app.ResidentHousehold h ON h.ResidentHouseholdKey=@liv_home JOIN app.Amenity a ON a.PropertyKey=h.PropertyKey AND a.AmenityCode=v.Code;
 INSERT INTO app.HouseholdShare(ResidentHouseholdKey,ByMemberKey,KindCode,AmenityBookingKey,ParticipantMemberKey,ReplyCode)
-SELECT @liv_home,@liv_maya,N'BOOKING',b.BookingKey,@liv_ines,CASE WHEN b.Off=2 THEN N'COMING' END FROM @liv_book b;
+SELECT @liv_home,@liv_maya,N'BOOKING',b.BookingKey,@liv_ines,CASE WHEN b.OffDay=2 THEN N'COMING' END FROM @liv_book b;
 
 /* Past notices and status updates, all closed, so open, acknowledgement and dispute counts do not move. */
-DECLARE @liv_tp TABLE(TpKey BIGINT NOT NULL,Off INT NOT NULL,StatusCode NVARCHAR(16) NOT NULL);
+DECLARE @liv_tp TABLE(TpKey BIGINT NOT NULL,OffDay INT NOT NULL,StatusCode NVARCHAR(16) NOT NULL);
 INSERT INTO app.ResidentTouchpoint(ResidentProfileKey,TemplateCode,KindCode,CategoryCode,StageCode,TitleText,BodyText,StatusCode,IssuedOffsetDays,IssuerText)
-OUTPUT inserted.ResidentTouchpointKey,inserted.IssuedOffsetDays,inserted.StatusCode INTO @liv_tp(TpKey,Off,StatusCode)
+OUTPUT inserted.ResidentTouchpointKey,inserted.IssuedOffsetDays,inserted.StatusCode INTO @liv_tp(TpKey,OffDay,StatusCode)
 SELECT r.ProfileKey,t.Template,t.Kind,t.Category,r.Stage,t.Title,t.Body,N'CLOSED',-(3+((n.n-1)*(CASE WHEN r.Span>180 THEN 180 ELSE r.Span END-3))/c.Cnt),N'Property office'
 FROM @liv_res r CROSS APPLY(SELECT CASE r.Idx WHEN 1 THEN 6 WHEN 2 THEN 14 ELSE 18 END AS Cnt)c
 JOIN @liv_n n ON n.n<=c.Cnt
@@ -253,58 +253,58 @@ JOIN (VALUES(0,N'NOTICE_FILTER_CHANGE',N'NOTICE',N'SERVICE',N'Air filter change'
             (6,N'STATUS_PACKAGE',N'STATUS_UPDATE',N'SERVICE',N'Package update',N'A parcel arrived at the front desk.'))t(Seq,Template,Kind,Category,Title,Body) ON t.Seq=(n.n+r.Idx)%7;
 
 /* Pulse rounds: five fortnightly questions from the community manager, each answered or skipped. */
-DECLARE @liv_pulse TABLE(Seq INT NOT NULL,Code NVARCHAR(40) NOT NULL,Question NVARCHAR(120) NOT NULL,Off INT NOT NULL);
-INSERT INTO @liv_pulse(Seq,Code,Question,Off)
+DECLARE @liv_pulse TABLE(Seq INT NOT NULL,Code NVARCHAR(40) NOT NULL,Question NVARCHAR(120) NOT NULL,OffDay INT NOT NULL);
+INSERT INTO @liv_pulse(Seq,Code,Question,OffDay)
 VALUES(1,N'MGRP_VD0001',N'How are the study spaces working for you?',-70),(2,N'MGRP_VD0002',N'How clean did the shared kitchen feel this week?',-56),
       (3,N'MGRP_VD0003',N'How easy was it to sleep during exam weeks?',-42),(4,N'MGRP_VD0004',N'How was collecting parcels lately?',-28),(5,N'MGRP_VD0005',N'How welcome did you feel at recent events?',-14);
 INSERT INTO app.ManagerPulse(PropertyKey,TemplateCode,QuestionText,ByUserKey,CreatedAtUtc)
-SELECT @liv_prop,p.Code,p.Question,@liv_mgr,DATEADD(DAY,p.Off,@liv_now) FROM @liv_pulse p ORDER BY p.Seq;
+SELECT @liv_prop,p.Code,p.Question,@liv_mgr,DATEADD(DAY,p.OffDay,@liv_now) FROM @liv_pulse p ORDER BY p.Seq;
 INSERT INTO app.ResidentTouchpoint(ResidentProfileKey,TemplateCode,KindCode,CategoryCode,StageCode,TitleText,BodyText,StatusCode,IssuedOffsetDays,ResponseRating,IssuerText)
-OUTPUT inserted.ResidentTouchpointKey,inserted.IssuedOffsetDays,inserted.StatusCode INTO @liv_tp(TpKey,Off,StatusCode)
-SELECT rp.ResidentProfileKey,p.Code,N'PULSE',N'COMMUNITY',N'DAILY',N'A quick question from your community',p.Question,s.StatusCode,p.Off,
+OUTPUT inserted.ResidentTouchpointKey,inserted.IssuedOffsetDays,inserted.StatusCode INTO @liv_tp(TpKey,OffDay,StatusCode)
+SELECT rp.ResidentProfileKey,p.Code,N'PULSE',N'COMMUNITY',N'DAILY',N'A quick question from your community',p.Question,s.StatusCode,p.OffDay,
        CAST(CASE WHEN s.StatusCode=N'ANSWERED' THEN 3+(p.Seq+rp.ResidentProfileKey)%3 END AS TINYINT),N'Community team'
 FROM @liv_pulse p CROSS JOIN app.ResidentProfile rp JOIN app.AppUser u ON u.AppUserKey=rp.AppUserKey
 CROSS APPLY(SELECT CASE WHEN p.Seq IN(2,4) AND u.ExternalSubject=N'demo.living.movein' THEN N'SKIPPED' ELSE N'ANSWERED' END AS StatusCode)s
 WHERE u.ExternalSubject IN(N'demo.living.movein',N'demo.living.daily',N'demo.living.community',N'demo.living.renewal',N'demo.living.moveout');
 INSERT INTO app.ResidentTouchpointEvent(ResidentTouchpointKey,EventCode,ChannelCode,ActorKindCode,OccurredAtUtc)
-SELECT t.TpKey,v.EventCode,N'IN_APP',v.Actor,DATEADD(MINUTE,v.Minutes+t.Off*1440,@liv_now)
+SELECT t.TpKey,v.EventCode,N'IN_APP',v.Actor,DATEADD(MINUTE,v.Minutes+t.OffDay*1440,@liv_now)
 FROM @liv_tp t CROSS APPLY(VALUES(N'CREATED',N'SYSTEM',0),(N'DELIVERED',N'SYSTEM',1),(CASE t.StatusCode WHEN N'CLOSED' THEN N'DISMISSED' ELSE t.StatusCode END,N'RESIDENT',180))v(EventCode,Actor,Minutes);
 
 /* Shifts from four weeks back to eight weeks ahead (days that already have a seeded shift for that person are left out). Past shifts are acknowledged. */
 INSERT INTO app.StaffShift(PropertyKey,AppUserKey,StaffName,OffsetDays,StartMinute,EndMinute,RoleText,AcknowledgedAtUtc)
-SELECT @liv_prop,CASE WHEN s.StaffName=N'Devon' THEN @liv_asst END,s.StaffName,o.Off,s.StartMinute,s.EndMinute,s.RoleText,CASE WHEN o.Off<0 THEN DATEADD(DAY,o.Off-2,@liv_now) END
-FROM @liv_n n CROSS APPLY(SELECT n.n-29 AS Off)o
+SELECT @liv_prop,CASE WHEN s.StaffName=N'Devon' THEN @liv_asst END,s.StaffName,o.OffDay,s.StartMinute,s.EndMinute,s.RoleText,CASE WHEN o.OffDay<0 THEN DATEADD(DAY,o.OffDay-2,@liv_now) END
+FROM @liv_n n CROSS APPLY(SELECT n.n-29 AS OffDay)o
 JOIN (VALUES(N'Devon',0,960,1320,N'Evening community shift'),(N'Devon',2,1020,1260,N'Event support'),(N'Devon',4,600,900,N'Common-area rounds'),
             (N'Priya',0,480,960,N'Day community shift'),(N'Priya',1,480,960,N'Day community shift'),(N'Priya',3,480,960,N'Day community shift'),(N'Priya',5,600,960,N'Weekend cover'),
             (N'Marcus',1,960,1320,N'Evening community shift'),(N'Marcus',3,960,1320,N'Evening community shift'),(N'Marcus',4,960,1320,N'Evening community shift'),(N'Marcus',6,720,1200,N'Weekend cover'))
   s(StaffName,WeekDayNo,StartMinute,EndMinute,RoleText) ON s.WeekDayNo=(n.n-1)%7
-WHERE n.n<=85 AND o.Off NOT IN(0,1,2,5);
+WHERE n.n<=85 AND o.OffDay NOT IN(0,1,2,5);
 INSERT INTO app.StaffShiftRequest(StaffShiftKey,KindCode,NoteText,CreatedAtUtc,DecisionCode,DecidedByUserKey,DecidedAtUtc)
 SELECT x.StaffShiftKey,N'SWAP',N'I have a class that runs late.',DATEADD(DAY,x.OffsetDays-6,@liv_now),N'APPROVED',@liv_mgr,DATEADD(DAY,x.OffsetDays-5,@liv_now)
 FROM (SELECT TOP(3) s.StaffShiftKey,s.OffsetDays FROM app.StaffShift s WHERE s.AppUserKey=@liv_asst AND s.OffsetDays<-3
       AND NOT EXISTS(SELECT 1 FROM app.StaffShiftRequest q WHERE q.StaffShiftKey=s.StaffShiftKey) ORDER BY s.OffsetDays) x;
 
 /* Duties every other day, four weeks back and four ahead. */
-DECLARE @liv_duty TABLE(DutyKey BIGINT NOT NULL,Off INT NOT NULL,StateCode NVARCHAR(10) NOT NULL);
+DECLARE @liv_duty TABLE(DutyKey BIGINT NOT NULL,OffDay INT NOT NULL,StateCode NVARCHAR(10) NOT NULL);
 INSERT INTO app.StaffDuty(PropertyKey,AssigneeUserKey,Title,PurposeText,PlaceText,OffsetDays,DueMinute,SafetyText,EscalationText,EvidenceRequired,StateCode,EvidenceRef,EscalationNote,ClosedAtUtc)
-OUTPUT inserted.StaffDutyKey,inserted.OffsetDays,inserted.StateCode INTO @liv_duty(DutyKey,Off,StateCode)
-SELECT @liv_prop,@liv_asst,d.Title,d.Purpose,d.Place,o.Off,d.DueMinute,N'Work with a colleague if anything is heavy or high.',N'Tell the community manager.',d.Evidence,s.StateCode,
+OUTPUT inserted.StaffDutyKey,inserted.OffsetDays,inserted.StateCode INTO @liv_duty(DutyKey,OffDay,StateCode)
+SELECT @liv_prop,@liv_asst,d.Title,d.Purpose,d.Place,o.OffDay,d.DueMinute,N'Work with a colleague if anything is heavy or high.',N'Tell the community manager.',d.Evidence,s.StateCode,
        CASE WHEN s.StateCode=N'DONE' AND d.Evidence=1 THEN N'VD-'+CAST(1000+n.n AS NVARCHAR(8)) END,CASE WHEN s.StateCode=N'ESCALATED' THEN N'Needs a maintenance visit before it can be finished.' END,
-       CASE WHEN s.StateCode<>N'OPEN' THEN DATEADD(DAY,o.Off,@liv_now) END
-FROM @liv_n n CROSS APPLY(SELECT CASE WHEN n.n<=14 THEN -29+n.n*2 ELSE (n.n-14)*2 END AS Off)o
+       CASE WHEN s.StateCode<>N'OPEN' THEN DATEADD(DAY,o.OffDay,@liv_now) END
+FROM @liv_n n CROSS APPLY(SELECT CASE WHEN n.n<=14 THEN -29+n.n*2 ELSE (n.n-14)*2 END AS OffDay)o
 JOIN (VALUES(0,N'Lounge tidy check',N'Keep the study lounge ready for use.',N'Study lounge',1080,0),
             (1,N'Laundry room walk-through',N'Look for leaks and left-behind items.',N'Laundry room',960,1),
             (2,N'Notice board refresh',N'Take down old posters and add current ones.',N'Lobby',900,0),
             (3,N'Courtyard lights check',N'Make sure the paths are lit after dark.',N'Courtyard',1200,1),
             (4,N'Event supplies count',N'Check what is left for the coming events.',N'Community room',720,0))d(Seq,Title,Purpose,Place,DueMinute,Evidence) ON d.Seq=n.n%5
-CROSS APPLY(SELECT CASE WHEN o.Off>0 THEN N'OPEN' WHEN n.n%9=4 THEN N'ESCALATED' ELSE N'DONE' END AS StateCode)s
+CROSS APPLY(SELECT CASE WHEN o.OffDay>0 THEN N'OPEN' WHEN n.n%9=4 THEN N'ESCALATED' ELSE N'DONE' END AS StateCode)s
 WHERE n.n<=28;
 INSERT INTO app.StaffDutyStep(StaffDutyKey,StepNo,StepText,DoneAtUtc)
-SELECT d.DutyKey,v.StepNo,v.StepText,CASE WHEN d.StateCode=N'DONE' THEN DATEADD(DAY,d.Off,@liv_now) END
+SELECT d.DutyKey,v.StepNo,v.StepText,CASE WHEN d.StateCode=N'DONE' THEN DATEADD(DAY,d.OffDay,@liv_now) END
 FROM @liv_duty d CROSS JOIN (VALUES(1,N'Walk the area'),(2,N'Note anything that needs attention'),(3,N'Leave it tidy'))v(StepNo,StepText);
 INSERT INTO app.YouSaidUpdate(PropertyKey,YouSaidText,WeDidText,ActionKind,ActionPublicId,StateCode,ByUserKey,CreatedAtUtc)
-SELECT @liv_prop,v.YouSaid,v.WeDid,N'DUTY',d.PublicId,N'PUBLISHED',@liv_mgr,DATEADD(DAY,x.Off+1,@liv_now)
-FROM (SELECT DutyKey,Off,ROW_NUMBER() OVER(ORDER BY Off) AS Seq FROM @liv_duty WHERE StateCode=N'DONE') x
+SELECT @liv_prop,v.YouSaid,v.WeDid,N'DUTY',d.PublicId,N'PUBLISHED',@liv_mgr,DATEADD(DAY,x.OffDay+1,@liv_now)
+FROM (SELECT DutyKey,OffDay,ROW_NUMBER() OVER(ORDER BY OffDay) AS Seq FROM @liv_duty WHERE StateCode=N'DONE') x
 JOIN (VALUES(1,N'The lounge is often untidy by evening.',N'We added an evening tidy check.'),(4,N'The notice board is out of date.',N'We refresh it on a regular round.'),
             (7,N'The courtyard path is dim.',N'We check the path lights on a schedule.'))v(Seq,YouSaid,WeDid) ON v.Seq=x.Seq
 JOIN app.StaffDuty d ON d.StaffDutyKey=x.DutyKey;
