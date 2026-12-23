@@ -62,6 +62,9 @@ export function Bars({ ctx }: RenderProps) {
 
 const DOT_W = 320
 const DOT_H = 120
+/** Past these many points the words under and over them would run into each other (starting values, untuned). */
+const VALUE_LABELS = 8
+const NAME_LABELS = 5
 
 /** Points by date, or in order, at a height that starts at zero. */
 export function Dots({ ctx }: RenderProps) {
@@ -69,19 +72,23 @@ export function Dots({ ctx }: RenderProps) {
   const axis = dateAxis(marks.map((m) => m.date))
   const scale = barScale(marks, ctx.data.limit)
   const hasValue = marks.some((m) => typeof m.value === 'number')
+  const values = hasValue && marks.length <= VALUE_LABELS
+  const names = marks.length <= NAME_LABELS
   return (
-    <svg viewBox={`0 0 ${DOT_W} ${DOT_H + 22}`} className="vis-dots" role="group" aria-label={ctx.data.title}>
+    <svg viewBox={`0 0 ${DOT_W} ${DOT_H + (names ? 34 : 22)}`} className="vis-dots" role="group" aria-label={ctx.data.title}>
       <line x1="8" x2={DOT_W - 8} y1={DOT_H} y2={DOT_H} className="vis-axis" />
       {marks.map((m, i) => {
         const at = axis?.at(m.date) ?? (i + 0.5) / marks.length
         const x = 20 + at * (DOT_W - 40)
-        const y = hasValue ? DOT_H - 10 - (m.hidden ? 0 : scale(m.value)) * (DOT_H - 24) : DOT_H / 2
+        const y = hasValue ? DOT_H - 10 - (m.hidden ? 0 : scale(m.value)) * (DOT_H - 34) : DOT_H / 2
         return (
           <g key={m.id} role="button" {...ctx.props(m, 'vis-dot')}>
             <circle cx={x} cy={y} r="18" className="vis-hit" />
             <circle cx={x} cy={y} r="9" className="vis-fill" />
             <text x={x} y={y + 4} textAnchor="middle" className="vis-dot__glyph" aria-hidden="true">{glyph(m)}</text>
             <text x={x} y={DOT_H + 16} textAnchor="middle" className="vis-small" aria-hidden="true">{m.date ? dayText(m.date) : stateWords(m)}</text>
+            {values && !m.hidden && <text x={x} y={y - 13} textAnchor="middle" className="vis-small vis-small--strong" aria-hidden="true">{valueWords(m)}</text>}
+            {names && <text x={x} y={DOT_H + 29} textAnchor="middle" className="vis-small" aria-hidden="true">{m.label}</text>}
           </g>
         )
       })}

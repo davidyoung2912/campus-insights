@@ -702,7 +702,7 @@ a.pmap__tile:hover, .pmap__tile.is-hot, .pmap__tile.is-linked { border-color: va
 .briefing__head { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
 .briefing__head img { flex: none; width: 4rem; height: 4rem; }
 .briefing__head h2 { margin: 0; }
-.status-word { display: inline-block; padding: 0 0.45rem; border-radius: 0.7rem; font-weight: 600; color: var(--text); border: 1px solid transparent; }
+.status-word { display: inline-block; padding: 0 0.45rem; border-radius: 0.7rem; font-weight: 600; color: var(--text); border: 1px solid transparent; white-space: nowrap; }
 .status-word--bad { background: var(--danger-tint); border-color: var(--danger); }
 .status-word--warn { background: var(--warning-tint); border-color: var(--warning); }
 .status-word--good { background: var(--success-tint); border-color: var(--success); }

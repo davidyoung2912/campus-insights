@@ -159,6 +159,10 @@ button.vis-swim__card { display: flex; flex-direction: column; text-align: left;
 .vis-scroll { overflow-x: auto; }
 .vis-svg, .vis-dots { display: block; width: 100%; height: auto; max-height: 16.25rem; fill: var(--text); }
 .vis--headline .vis-svg { max-height: 25rem; }
+/* Points by date keep their words inside the card's body, which would otherwise scroll the dates out of sight. */
+.vis-dots { max-height: 12rem; }
+.vis--headline .vis-dots { max-height: 17rem; }
+.vis--full .vis-dots { max-height: none; }
 .vis-svg [role='button'], .vis-dots [role='button'] { cursor: pointer; }
 .vis-small { font-size: 11px; fill: var(--text); }
 .vis-small--strong { font-weight: 700; }
