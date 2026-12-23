@@ -5,10 +5,11 @@ import { queryKeys } from '../api/queryKeys'
 import type { FigureQuestionData, FigureQuestions } from '../api/types'
 import { saveProblem } from '../property/saveProblem'
 import { Banner } from '../ui/Banner'
-import { Button } from '../ui/Button'
+import { EarlierAnswers } from '../knowledge/EarlierAnswers'
+import { Button, LinkButton } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Field, SelectField } from '../ui/Field'
-import { MessageCircleQuestion, Send } from '../ui/icons'
+import { BookOpen, MessageCircleQuestion, Send } from '../ui/icons'
 import { PageLoading } from '../ui/Skeleton'
 import { formatDate } from '../widgets/logic/format'
 import { useWorkspace } from '../workspace/useWorkspace'
@@ -54,10 +55,11 @@ function FigureQuestionsBody({ anchor }: { anchor: FigureAnchor }) {
     <>
       {query.isPending && <PageLoading label="Loading questions" />}
       {query.isError && <Banner kind="warning" title="Questions could not be loaded"><p>{saveProblem(query.error)}</p></Banner>}
-      {questions.length > 0 && <ul className="ranking__list">{questions.map((q) => <Question key={q.questionId} q={q} onAnswered={refresh} />)}</ul>}
+      {questions.length > 0 && <ul className="ranking__list">{questions.map((q) => <Question key={q.questionId} q={q} propertyId={anchor.propertyId} onAnswered={refresh} />)}</ul>}
       {data && (
         <form className="form-flow" onSubmit={submit} noValidate>
           <Field label="Your question" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} />
+          <EarlierAnswers question={text} />
           <SelectField label="Ask" value={who} emptyLabel="Choose who" onChange={setWho}
             options={[...data.duties.map((d) => ({ value: `duty:${d.code}`, label: `Whoever handles ${d.label.toLowerCase()}` })), ...data.people.map((p) => ({ value: `user:${p.userId}`, label: p.displayName }))]} />
           <Field label="Answer needed by" type="date" value={by} onChange={(e) => setBy(e.target.value)} />
@@ -69,7 +71,7 @@ function FigureQuestionsBody({ anchor }: { anchor: FigureAnchor }) {
   )
 }
 
-function Question({ q, onAnswered }: { q: FigureQuestionData; onAnswered: () => unknown }) {
+function Question({ q, propertyId, onAnswered }: { q: FigureQuestionData; propertyId: string; onAnswered: () => unknown }) {
   const [text, setText] = useState('')
   const answer = useMutation({ mutationFn: () => answerFigureQuestion(q.questionId, text.trim()), onSuccess: () => onAnswered() })
   return (
@@ -81,6 +83,9 @@ function Question({ q, onAnswered }: { q: FigureQuestionData; onAnswered: () => 
         {!q.answer && <span>by {formatDate(q.respondBy)}</span>}
       </p>
       {q.answer && <p><strong>{q.answeredByName}</strong>, {q.answeredAtUtc && formatDate(q.answeredAtUtc)}: {q.answer}</p>}
+      {q.answer && (
+        <LinkButton icon={BookOpen} variant="secondary" to="/work/answers" state={{ question: q.text, answer: q.answer, propertyId, sourceType: 'FIGURE_QUESTION', sourceId: q.questionId }}>Save as how we do this</LinkButton>
+      )}
       {q.canAnswer && (
         <div className="form-flow">
           <Field label="Your answer" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} />

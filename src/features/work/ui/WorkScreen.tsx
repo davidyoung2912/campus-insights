@@ -5,7 +5,7 @@ import { useActions, useExceptions, useWorkMutation } from '../hooks/useWork'
 import { ACTION_VIEWS, actionViewFrom, applyActionView, type ActionViewKey } from '../logic/workRules'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ClipboardCheck, CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus, Inbox, FolderOpen, CalendarCheck, Megaphone, MapPin, Radar, RefreshCw, StickyNote, Siren, Gavel, Handshake } from '../../../shared/ui/icons'
+import { ClipboardCheck, CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus, ArrowLeftRight, BookOpen, Grid3x3, Inbox, FolderOpen, CalendarCheck, Megaphone, MapPin, Radar, RefreshCw, StickyNote, Siren, Gavel, Handshake } from '../../../shared/ui/icons'
 import { FileDownload } from '../../../shared/ui/FileDownload'
 import { getActionCalendar } from '../../../shared/api/reviewEndpoints'
 import { RelatedPages } from '../../../shared/property/RelatedPages'
@@ -19,7 +19,7 @@ import { CasesSection } from './CasesSection'
 import { ExceptionRow } from './ExceptionRow'
 import { TeamQueue } from './TeamQueue'
 import { NewActionDialog } from './NewActionDialog'
-import { PlaybookDialog } from './PlaybookDialog'
+import { RollOutDialog } from './RollOutDialog'
 import { NewExceptionDialog } from './NewExceptionDialog'
 import { ActionRow, QueryGate } from './WorkParts'
 
@@ -91,6 +91,9 @@ export default function WorkScreen() {
           { to: '/work/incidents', label: 'Incidents', icon: Siren, permission: 'PORTFOLIO.READ' },
           { to: '/work/notices', label: 'Resident notices', icon: Bell, permission: 'RESIDENTCOMMS.READ' },
           { to: '/work/announcements', label: 'Announcements', icon: Megaphone, permission: 'PORTFOLIO.READ' },
+          { to: '/work/handovers', label: 'Handovers', icon: ArrowLeftRight, permission: 'PORTFOLIO.READ' },
+          { to: '/work/answers', label: 'How we do this', icon: BookOpen, permission: 'PORTFOLIO.READ' },
+          { to: '/work/roll-outs', label: 'Roll-outs', icon: Grid3x3, permission: 'PORTFOLIO.READ' },
           { to: '/work/places', label: 'Places', icon: MapPin, permission: 'PORTFOLIO.READ' },
           { to: '/work/decision-requests', label: 'Decisions', icon: Gavel, permission: 'PORTFOLIO.READ' },
           { to: '/work/shared-outside', label: 'Shared outside', icon: Handshake, permission: 'PORTFOLIO.READ' },
@@ -125,7 +128,7 @@ export default function WorkScreen() {
         )}
         {tab === 'notifications' && <NotificationList />}
         {raising && <NewExceptionDialog onClose={() => setRaising(false)} onCreated={(x) => { setRaising(false); void navigate(`/work/exceptions/${x.exceptionId}`) }} />}
-        {playbook && <PlaybookDialog onClose={() => setPlaybook(false)} />}
+        {playbook && <RollOutDialog onClose={() => setPlaybook(false)} onCreated={(rollOutId) => void navigate(`/work/roll-outs/${rollOutId}`)} />}
         {creating && <NewActionDialog draftTitle={draftTitle} draftDetails={draft.details} draftDue={draft.due} watch={draft.watch} fromException={draftException} onClose={() => setCreating(false)} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
       </div>
     </>

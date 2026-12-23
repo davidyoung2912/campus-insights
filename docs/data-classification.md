@@ -168,6 +168,8 @@ Service requests (`dw.FactServiceRequest`): topic, channel and times. No residen
 
 Programmes (`dw.FactProgrammeEvent`): counts and cost by event. No resident is named.
 
+Handover, saved answers and roll-outs (`app.HandoverPack`, `.KnowledgeNote`, `.CaseTemplateSaved`, `.RollOut`): internal, staff only. Notes, reasons, questions and answers are free text that may hold personal detail; they follow property access and are not copied into the audit log, Slack or a model, except that Winston may quote a saved answer to someone who can read it. Health measures are counts and lengths by property or kind, never by person.
+
 Public reviews (`dw.FactPublicReview`, `FactReviewTheme`): invented star ratings and theme codes. No review text and no reviewer.
 
 Conduct (`dw.FactConductCase`): restricted. Codes by building; no resident, narrative or health information. Counts only above one property. Sends nothing to Slack.

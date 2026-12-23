@@ -23,6 +23,7 @@ import { kindLabel, needsCause, OUTCOMES, outcomeLabel, stageLabel, STAGES, time
 import { problemText } from '../logic/problemText'
 import { isGuid } from '../logic/workRules'
 import { BlockerCard } from './BlockerCard'
+import { CaseKnowledge } from './CaseKnowledge'
 
 /** One case: where it stands, whose turn and the next date first, then what is on it. */
 export default function CaseScreen() {
@@ -66,6 +67,8 @@ function CaseBody({ id }: { id: string }) {
         </Card>
 
         <BlockerCard itemType="CASE" itemId={id} />
+
+        <CaseKnowledge caseId={id} closed={!open} canEdit={c.canEdit} />
 
         <Card>
           <h2>On this case</h2>

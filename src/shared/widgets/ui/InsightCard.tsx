@@ -1,3 +1,4 @@
+import { HowWeDoThis } from '../../knowledge/HowWeDoThis'
 import { Link } from 'react-router'
 import type { MycroftChartMarker, Recommendation } from '../../api/types'
 import { ListChecks } from '../../ui/icons'
@@ -41,6 +42,7 @@ export function InsightCard({ rec, marks, monitored }: { rec: Recommendation; ma
               <strong>{s.title}</strong>
               <p>{s.stepText}</p>
               {playbookWords(s) && <details className="fold"><summary><h5>Playbook wording</h5></summary><p>{playbookWords(s)}</p></details>}
+              <HowWeDoThis playbookCode={s.playbookCode} />
               <p className="muted">Owner: {roleWords(s.ownerRoleCode)}. {s.dueReason}</p>
               <Link className="chip" to="/work" state={draftOf(s)}><ListChecks aria-hidden="true" focusable="false" className="btn__icon" /> Draft an Action</Link>
             </li>

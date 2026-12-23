@@ -11,7 +11,7 @@ Parent plan: `docs/collaboration-requirements-plan.md` (section 9, row C10; requ
 | C10e | Winston: waiting on me, catch me up, who should know, drafts (WIN-01..08) | built (not compiled) |
 | C10f | Collaboration health measures (plan 8.4) | built (not compiled; SQL not run) |
 | C10g | Seed 111, OpenAPI, API reference, generated types | built; `db:check`, `api:check`, `api:gen:check` pass (seed 111 not run) |
-| C10h | Screens, Winston pages, tips, About labels, data classification, code map | not started |
+| C10h | Screens, Winston pages, tips, About labels, data classification, code map | built; web tests, lint, build pass (screens not looked at in a browser) |
 
 ## Summary
 
@@ -59,4 +59,8 @@ Answer title 120, question 300, answer 1500, review 180 days ahead by default; h
 
 ## Changed from the plan
 
-Nothing yet.
+- **WIN-06 and the conversation half of WIN-07 are not built**: they need Winston to read what people wrote (decision 9). "Asked before" covers saved answers only.
+- **WIN-08 has no tool of its own**: the existing Share to Slack preview covers it.
+- **Playbook pages (KNW-04)** show on recommendation steps: a saved answer carries the step's code, typed by the person saving it.
+- **Roll-outs** have no change of lead; the person who starts one leads it.
+- **Health** is a card on the Responsibilities screen (`RESPONSIBILITY.MANAGE`), not a page of its own.

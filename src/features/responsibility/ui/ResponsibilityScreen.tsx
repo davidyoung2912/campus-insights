@@ -14,6 +14,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { groupGaps, nameList, rowsFor } from '../logic/coverage'
+import { CollaborationHealthCard } from './CollaborationHealthCard'
 import { WorkMeasuresCard } from './WorkMeasuresCard'
 
 type Scope = ResponsibilityOverview['scopes'][number]
@@ -79,6 +80,7 @@ export default function ResponsibilityScreen() {
           </>
         )}
         {user?.permissions.includes('RESPONSIBILITY.MANAGE') && <WorkMeasuresCard />}
+        {user?.permissions.includes('RESPONSIBILITY.MANAGE') && <CollaborationHealthCard />}
         {editing && scope && <EditDialog scope={scope} row={editing} queryKey={key} onClose={() => setEditing(null)} />}
       </div>
     </>
