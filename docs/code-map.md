@@ -583,3 +583,8 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 - Client: `shared/tools/appToolRoute.ts`, `appPins.ts` (device pins), `shared/api/appToolEndpoints.ts`; `features/tools/ui/EverydayToolDrawer.tsx` shares `ToolBrowser.tsx`, `useOpenTool.ts` and `toolHost.ts` (who runs a tool, what follows a result) with the Insights drawer.
 - Rows: `features/constituent/domain/toolRows.ts` and `LivingFix.tsx`. Never report lists of people.
 - Gate: `src/gates/appTools.test.ts`.
+
+## Tool expansion TA1 (Campus Living resident tools)
+
+- Server: `Domain/Tools/LivingToolSpecs.cs` (entries; `Pages` are the last word of a Living address), `Services/Tools/LivingToolService.cs` (reads through the resident's page services), `Metrics/LivingToolCalculators{,.Arrive,.Daily,.Leave}.cs` (pure), route `/living/tools` in `AppToolEndpoints.cs`, tests `LivingToolTests.cs`, fixtures `docs/tool-fixtures.md`. A new resident tool is an entry, a case in the service and a calculator.
+- Client: `features/tools/ui/LivingNext.tsx` and `logic/livingLinks.ts` (result to page), `features/living/domain/toolRows.ts` (rows reported). Gate: `src/gates/appTools.test.ts`.

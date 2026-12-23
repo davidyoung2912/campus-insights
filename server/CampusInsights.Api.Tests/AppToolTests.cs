@@ -9,7 +9,8 @@ public class AppToolTests
     [Fact]
     public void Every_listed_app_tool_can_be_run_and_needs_nothing_but_typed_values()
     {
-        foreach (var tool in AppToolAudiences.All.SelectMany(AppToolCatalog.For))
+        // The resident's tools read their own pages, so they are run over the pipeline in LivingToolTests.
+        foreach (var tool in AppToolAudiences.All.Where(a => a != AppToolAudiences.Living).SelectMany(AppToolCatalog.For))
         {
             Assert.Empty(tool.Permissions);
             Assert.Equal(0, tool.MinProperties);

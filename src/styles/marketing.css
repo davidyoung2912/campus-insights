@@ -144,6 +144,8 @@
 .mk-coverage span { font-weight: 700; }
 .mk-coverage p { margin: var(--space-2) 0 0; color: var(--text-muted); font-size: var(--fs-caption); }
 :is(.mk-grid, .mk-steps, .mk-flow, .mk-tablewrap, .mk-list, .mk-caps) + :is(.mk-quote, .row, p, h3, .mk-grid, .mk-jumps) { margin-top: var(--space-4); }
+/* A table under its own heading is wrapped with it, so what follows the group needs the gap too. */
+div:has(> .mk-tablewrap:last-child) + .mk-grid { margin-top: var(--space-5); }
 .mk-quote:not(:first-child), .mk-quote + :is(.row, p) { margin-top: var(--space-4); }
 .mk-quote:last-child { margin-bottom: 0; }
 :is(.mk-checks, .mk-chain, .mk-chips, .mk-key, .mk-seq, .mk-engines, .mk-teaser) + :is(.mk-quote, .row, p, h3) { margin-top: var(--space-4); }

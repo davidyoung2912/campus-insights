@@ -17,7 +17,7 @@ public static class AppToolEndpoints
     {
         v1.MapGet("/living/tools", (HttpContext http, IClock clock) => List(A.Living, http, clock))
             .RequirePermission(PermissionCodes.LivingUse).WithTags("Campus Living").WithName("listLivingTools");
-        v1.MapPost("/living/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.Living, code, body, http, clock))
+        v1.MapPost("/living/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, ICurrentUser current, ILivingToolService svc, IClock clock, CancellationToken ct) => RunLiving(code, body, http, current, svc, clock, ct))
             .RequirePermission(PermissionCodes.LivingUse).WithTags("Campus Living").WithName("runLivingTool");
 
         v1.MapGet("/living/household-member/tools", (HttpContext http, IClock clock) => List(A.Household, http, clock))
@@ -66,12 +66,26 @@ public static class AppToolEndpoints
     private static IResult List(string audience, HttpContext http, IClock clock) =>
         Results.Ok(Envelope.Of(http, clock, new ToolListData(AppToolCatalog.Version, AppToolCatalog.For(audience).Select(ToolMapper.Map).ToList()), DataStatuses.Illustrative));
 
-    private static IResult Run(string audience, string code, ToolRunRequest body, HttpContext http, IClock clock)
+    /// <summary>The tool, if the audience has it, with what was typed and picked once both pass the catalogue's rules.</summary>
+    private static (ToolSpec Tool, Dictionary<string, decimal> Inputs, Dictionary<string, string> Choices) Checked(string audience, string code, ToolRunRequest body)
     {
         var tool = AppToolCatalog.Find(audience, code) ?? throw ApiException.NotFound();
-        var inputs = body.Inputs ?? new Dictionary<string, decimal>();
-        var choices = body.Choices ?? new Dictionary<string, string>();
+        var inputs = body.Inputs ?? [];
+        var choices = body.Choices ?? [];
         if (ToolCatalog.Problem(tool, inputs, body.PropertyIds ?? [], choices) is { } p) throw ApiException.Invalid(p.Problem, new Dictionary<string, string[]> { [p.Field] = [p.Problem] });
+        return (tool, inputs, choices);
+    }
+
+    private static async Task<IResult> RunLiving(string code, ToolRunRequest body, HttpContext http, ICurrentUser current, ILivingToolService svc, IClock clock, CancellationToken ct)
+    {
+        var (tool, inputs, choices) = Checked(A.Living, code, body);
+        var result = await svc.RunAsync(await current.LoadAsync(ct), tool.Code, inputs, choices, ct) ?? throw ApiException.NotFound();
+        return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
+    }
+
+    private static IResult Run(string audience, string code, ToolRunRequest body, HttpContext http, IClock clock)
+    {
+        var (tool, inputs, _) = Checked(audience, code, body);
         var result = AppToolRunner.Run(tool.Code, inputs) ?? throw ApiException.NotFound();
         return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
     }

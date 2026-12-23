@@ -14,6 +14,8 @@ import { LivePage, type LiveProps } from './LivePage'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
 import { amenityDayPicture, guestRingPicture, guestStaysPicture, parcelPoints, parcelRowId, parcelsPicture } from '../domain/residentPictures'
+import { useReportRows } from '../../../shared/tools/useReportRows'
+import { BOOKING_COLUMNS, bookingRows, PARCEL_COLUMNS, parcelRows } from '../domain/toolRows'
 
 const SUBTEXT: Readonly<Record<string, string>> = {
   packages: 'Parcels waiting for you',
@@ -227,6 +229,9 @@ export default function LivingBuilding({ tab, page }: LiveProps) {
   const report = useReportPackage(), wait = useJoinWaitlist(), leave = useLeaveWaitlist()
   const ask = useHelpAboutPictures()
   const parcels = pk.data ? parcelsPicture(pk.data) : null
+  // Guest passes are a list of people, so they are never reported.
+  useReportRows('Waiting parcels', PARCEL_COLUMNS, page.key === 'packages' ? parcelRows(pk.data?.items ?? []) : [])
+  useReportRows('Your bookings', BOOKING_COLUMNS, page.key === 'amenities' ? bookingRows(am.data?.bookings ?? []) : [])
   const q = page.key === 'packages' ? pk : page.key === 'guests' ? gs : am
   if (q.status === 'pending') return <LivePage tab={tab} page={page} subtext={subtext}><PageLoading label="Loading" /></LivePage>
   if (q.status === 'error' || !q.data) return <LivePage tab={tab} page={page} subtext={subtext}><Banner kind="warning" title="This page could not load"><p>Nothing was changed. Try again in a moment.</p></Banner></LivePage>

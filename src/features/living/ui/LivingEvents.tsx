@@ -15,6 +15,8 @@ import { eventCalendarPicture, eventPlacesPicture, eventRowId, pointAt } from '.
 import { EVENT_STATUS_LABELS, EVENT_STATUS_TONES, eventWhen, groupByDate, labelsOf, spotsText, toggleDiet } from '../domain/communityLife'
 import { longDate } from '../domain/livingNav'
 import { useCancelRsvp, useEventInterests, useEvents, useRsvp } from '../hooks/useCommunityLife'
+import { useReportRows } from '../../../shared/tools/useReportRows'
+import { EVENT_COLUMNS, eventRows } from '../domain/toolRows'
 import { LivePage, type LiveProps } from './LivePage'
 
 const problemOf = (e: unknown) => (e ? (isApiError(e) ? e.message : 'That did not go through. Nothing was changed.') : '')
@@ -74,6 +76,7 @@ function CheckIn({ e }: { e: EventData }) {
 export default function LivingEvents({ tab, page }: LiveProps) {
   const q = useEvents(), rsvp = useRsvp(), cancel = useCancelRsvp(), interests = useEventInterests()
   const ask = useHelpAboutPictures()
+  useReportRows('Events', EVENT_COLUMNS, eventRows(q.data?.items ?? []))
   const subtext = 'What is on at your building'
   if (q.status === 'pending') return <LivePage tab={tab} page={page} subtext={subtext}><PageLoading label="Loading" /></LivePage>
   if (q.status === 'error' || !q.data) return <LivePage tab={tab} page={page} subtext={subtext}><Banner kind="warning" title="This page could not load"><p>Nothing was changed. Try again in a moment.</p></Banner></LivePage>

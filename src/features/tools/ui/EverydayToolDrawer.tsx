@@ -17,6 +17,7 @@ import { Dialog } from '../../../shared/ui/Dialog'
 import { DockPanel } from '../../../shared/ui/DockPanel'
 import { PencilRuler } from '../../../shared/ui/icons'
 import { CopyResult } from './CopyResult'
+import { LivingNext } from './LivingNext'
 import { ToolBrowser, ToolTop } from './ToolBrowser'
 import { ToolHostContext } from './toolHost'
 import { CALC_VIEW, TOOL_VIEWS } from './toolViews'
@@ -53,7 +54,7 @@ export default function EverydayToolDrawer({ memory, onClose }: ToolsDrawerProps
   const View = open ? (TOOL_VIEWS[open.code] ?? (open.kind === 'CALC' ? CALC_VIEW : undefined)) : undefined
 
   return (
-    <ToolHostContext value={{ owner, run: (code, body, signal) => runAppTool(route!, code, body, signal), Next: CopyResult }}>
+    <ToolHostContext value={{ owner, run: (code, body, signal) => runAppTool(route!, code, body, signal), Next: session?.user.accessDomain === 'RESIDENT' ? LivingNext : CopyResult }}>
       <Frame title="Tools" icon={PencilRuler} compact onClose={onClose}>
         <div className="stack tool-drawer">
           {open && View ? (

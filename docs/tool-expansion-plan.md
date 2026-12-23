@@ -5,7 +5,7 @@
 | TE0 | Framework: context, rows, handoffs, inputs, drawer for many tools | 5 | 0 | **built** |
 | TE1 | Tools that follow the selection, on every list and record | 3 | 14 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA0 | App framework: the other ten apps get page-aware tools | 4 | 0 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TA1 | Campus Living, residents | 3 | ~39 | not started |
+| TA1 | Campus Living, residents | 3 | 38 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA2 | Campus Living, team and roommates | 3 | ~35 | not started |
 | TE2 | Reviews: leasing, residents, market | 4 | ~51 | not started |
 | TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | not started |
@@ -22,7 +22,18 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TA0 is built. Once the user's `dotnet build` and `dotnet test` pass, start TA1 (confirm each entry's data fields first).
+**Resume here:** TA1 is built. Once the user's `dotnet build` and `dotnet test` pass (they cover TE1, TA0 and TA1), start TA2: Campus Living team and roommates (confirm each entry's data fields first).
+
+**TA1, what shipped differently:**
+- 38 tools, all run on the server: `Domain/Tools/LivingToolSpecs.cs`, `Services/Tools/LivingToolService.cs` (the resident's own page services as "me"), `Metrics/LivingToolCalculators*.cs`. The entries marked as page tools are server tools returning editable text, so their wording is in C# and tested.
+- Cut: **Who to contact now**, the same answer as **Who and which page**.
+- **Where we differ** became **Agreement gaps**: the data holds no per-person answers, so it lists topics the agreement leaves out and who has not confirmed.
+- **My chores ahead** became **My chores** (this week): the rota for later weeks is not exposed.
+- **Calendar file** is iCalendar text to copy and save, not a download.
+- **Settle-up message** and every other draft name no roommate; pass, pickup and check-in codes are never in a draft.
+- A result links to its form where the resident's phase has that page. Nothing is prefilled.
+- Rows are now reported by open charges, waiting parcels, amenity bookings, events and updates. Guest passes are not (a list of people).
+- The household member's and Living team's drawers are unchanged (TA2).
 
 **TA0, what shipped differently:**
 - Server: nine audience routes in `Endpoints/AppToolEndpoints.cs`, lists in `Domain/Tools/AppToolCatalog.cs`, typed-value calculators in `Metrics/AppToolRunner.cs`. The only calculator listed so far is `monthly-cost`, on Leasing's visitor, prospect and team routes; the other lists are empty until TA1 and TA3 to TA7. The family shapes are unchanged.

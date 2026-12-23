@@ -210,7 +210,7 @@ export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '120', label: 'screens', note: 'each loaded only when opened' },
   { value: '47', label: 'feature areas', note: 'one folder each in the web app' },
   { value: '16', label: 'role workspaces', note: 'each with its own Home' },
-  { value: '2,035', label: 'automated .NET tests', note: 'plus 349 web test files' },
+  { value: '2,057', label: 'automated .NET tests', note: 'plus 359 web test files' },
   { value: '102,754', label: 'lines of C#', note: 'hand-written SQL, no ORM' },
   { value: '95,342', label: 'lines of hand-written TypeScript', note: 'plain CSS, no framework' },
   { value: '55', label: 'chart views', note: 'our own SVG, no charting library' },
@@ -382,7 +382,7 @@ export const API_FIGURES: readonly Fig[] = [
   { value: '122', label: 'endpoint files', note: 'one per area' },
   { value: '1,791', label: 'contract schemas' },
   { value: '933', label: 'C# files' },
-  { value: '2,035', label: 'automated tests' },
+  { value: '2,057', label: 'automated tests' },
   { value: '12', label: 'access domains', note: 'one per audience' },
 ]
 
@@ -492,7 +492,7 @@ export const UX_FIGURES: readonly Fig[] = [
   { value: '4', label: 'layout steps', note: 'phone, tablet, desktop, wide' },
   { value: '18', label: 'owl poses' },
   { value: '55', label: 'chart views' },
-  { value: '349', label: 'web test files' },
+  { value: '359', label: 'web test files' },
   { value: '65', label: 'guard tests', note: 'that read the whole source tree' },
 ]
 
@@ -771,7 +771,7 @@ export const API_PARTS: readonly ArchPart[] = [
   ] },
   { id: 'quality', label: 'Quality', icon: 'check', blocks: [
     { kind: 'checks', title: 'How the contract is kept honest', items: API_QUALITY },
-    { kind: 'stats', title: 'Tested at every level', stats: [{ value: '2,011', label: '.NET tests', note: 'rules, calculators, endpoints, guards' }, { value: '157', label: 'fixture sections', note: 'hand-calculated, one per group of measures' }, { value: '17', label: 'SQL fixtures', note: 'run against the database and rolled back' }, { value: '15', label: 'runbooks' }] },
+    { kind: 'stats', title: 'Tested at every level', stats: [{ value: '2,057', label: '.NET tests', note: 'rules, calculators, endpoints, guards' }, { value: '157', label: 'fixture sections', note: 'hand-calculated, one per group of measures' }, { value: '17', label: 'SQL fixtures', note: 'run against the database and rolled back' }, { value: '15', label: 'runbooks' }] },
   ] },
 ]
 

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { APPS } from '../features/constituent/domain/apps'
+import { LIVING_TOOL_PAGES } from '../features/tools/logic/livingLinks'
 import { APP_TOOL_ROUTES, VISITOR_TOOL_ROUTE } from '../shared/tools/appToolRoute'
 
 const read = (path: string) => readFileSync(path, 'utf8')
@@ -11,6 +12,28 @@ describe('the other apps’ tools', () => {
   it('asks only for routes the server has, and the server has no others', () => {
     const served = [...endpoints.matchAll(/MapGet\("([^"]+)"/g)].map((m) => m[1]!)
     expect([...Object.values(APP_TOOL_ROUTES), VISITOR_TOOL_ROUTE].sort()).toEqual(served.sort())
+  })
+
+  it('puts a resident tool only where a Living address ends', () => {
+    const living = read('server/CampusInsights.Api/Domain/Tools/LivingToolSpecs.cs')
+    const stages = read('server/CampusInsights.Api/Domain/LivingStageCatalog.cs')
+    // A landing page's address ends with its tab's word; any other with its own key. The front page is "home".
+    const words = new Set(['home', 'me', 'updates', 'family', 'privacy', 'words', 'records', 'notifications'])
+    for (const [, tab, key, rest] of stages.matchAll(/P\("[^"]+", "([^"]+)", "([^"]+)", "[^"]+"([^)]*)\)/g)) words.add(/true, true|false, true/.test(rest!) ? tab! : key!)
+    const specs = [...living.matchAll(/L\("(living-[a-z-]+)", "[^"]+", "[^"]+", \[([^\]]*)\]/g)]
+    expect(specs.length).toBeGreaterThan(30)
+    for (const [, code, pages] of specs) {
+      for (const [, word] of pages!.matchAll(/"([^"]+)"/g)) expect(words, `${code}: ${word}`).toContain(word)
+    }
+  })
+
+  it('links a resident tool only to a page the navigation has', () => {
+    const living = read('server/CampusInsights.Api/Domain/Tools/LivingToolSpecs.cs')
+    const stages = read('server/CampusInsights.Api/Domain/LivingStageCatalog.cs')
+    for (const [code, page] of Object.entries(LIVING_TOOL_PAGES)) {
+      expect(living, code).toContain(`L("${code}"`)
+      expect(stages, `${code}: ${page}`).toContain(`"${page}"`)
+    }
   })
 
   it('puts a tool only on pages the app has', () => {

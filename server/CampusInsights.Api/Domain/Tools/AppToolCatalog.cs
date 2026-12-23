@@ -18,14 +18,16 @@ public static class AppToolAudiences
 
 /// <summary>
 /// The calculating tools of the apps with no Insights workspace, one list per audience. The audience's own permission on the route decides access, so an entry carries no permissions or
-/// personas. Pages are keys of that app's page registry. So far only calculators that work on typed values are listed; a tool that reads data does so through its app's own services.
+/// personas. Pages are keys of that app's page registry. A tool that reads data (Campus Living's, TA1) does so through its app's
+/// own services as "me"; the other lists hold calculators that work on typed values.
 /// </summary>
 public static class AppToolCatalog
 {
-    public const int Version = 1;
+    public const int Version = 2;
 
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<ToolSpec>> Lists = new Dictionary<string, IReadOnlyList<ToolSpec>>
     {
+        [AppToolAudiences.Living] = LivingToolSpecs.All,
         [AppToolAudiences.LeasingVisitor] = [Shared("monthly-cost", ["property", "pricing", "compare"])],
         [AppToolAudiences.Leasing] = [Shared("monthly-cost", ["property", "pricing", "compare"])],
         [AppToolAudiences.LeasingTeam] = [Shared("monthly-cost", [])],

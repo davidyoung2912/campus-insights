@@ -8,6 +8,8 @@ import { LivePage, type LiveProps } from './LivePage'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
 import { balanceBarsPicture, chargeLineRowId, ledgerPicture, ledgerPoints } from '../domain/residentPictures'
+import { useReportRows } from '../../../shared/tools/useReportRows'
+import { CHARGE_COLUMNS, chargeRows } from '../domain/toolRows'
 
 const SUBTEXT = 'What you owe and what you paid'
 
@@ -15,6 +17,7 @@ const SUBTEXT = 'What you owe and what you paid'
 export default function LivingBalance({ tab, page }: LiveProps) {
   const q = useBalance()
   const ask = useHelpAboutPictures()
+  useReportRows('Open charges', CHARGE_COLUMNS, chargeRows(q.data?.lines ?? []))
   if (q.status === 'pending') return <LivePage tab={tab} page={page} subtext={SUBTEXT}><PageLoading label="Loading your balance" /></LivePage>
   if (q.status === 'error' || !q.data) return <LivePage tab={tab} page={page} subtext={SUBTEXT}><Banner kind="warning" title="Your balance could not load"><p>Nothing was changed. Try again in a moment.</p></Banner></LivePage>
   const d = q.data

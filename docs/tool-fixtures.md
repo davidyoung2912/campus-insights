@@ -14,3 +14,20 @@ One hand-worked case for each calculating tool from the tool expansion (docs/too
 | Open items here, Record brief | Rearrange what the person's own lists and record page return; no arithmetic beyond counts | Covered by the run test over every tool |
 
 Untuned: `ToolCalculators.ListedItems` (10 lines from each list), `ToolService.OpenItemRead` (100 items read from each list).
+
+## TA1: Campus Living resident tools (`LivingToolTests.cs`)
+
+Today is 2 March 2026.
+
+| Tool | Given | Expected |
+|---|---|---|
+| Due by a date (starts 14 days ahead) | Open charges: 800 three days ago (overdue), 45.50 in 10 days, 800 in 20 days | 845.50 due, 800 overdue, 2 charges |
+| Leave-by planner | Time 09:00 on 12 March, 90 minutes journey, 30 spare | Leave by 07:00. With no booking, days is Unavailable |
+| Category and urgency | "I smell gas by the oven"; "The wifi keeps dropping" | Emergency note first; Internet or cable, routine |
+| Clash check | 10:00 to 11:00, 10:30 to 11:30, 11:30 to 12:00 | 1 overlap |
+| Calendar file | "Tea, cake" at 09:00 | DTSTART 20260302T090000, comma escaped |
+| Quiet-hours check | Quiet 22:00 to 07:00 | 23:00 and 06:00 held; 07:00 and 12:00 not |
+| Settle-up message | You owe Sam 12.50 | 12.50 owed; the message has no name |
+| The rest | Rearrange what the resident's own pages return | Covered by the run test over every tool |
+
+Untuned: `ToolCalculators.LivingWeekDays` (7), `LivingDueByDays` (14), `QuietCheckHour` (22), `FoundListed` (15), `LivingToolSpecs.DefaultBufferMinutes` (30), the safety, category and urgency word lists, and half an hour as the length of a move-out booking.

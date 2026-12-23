@@ -15,6 +15,8 @@ import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
 import { duePoints, updatesBarsPicture, updatesRailPicture } from '../domain/residentPictures'
 import { useLiving } from '../hooks/livingContext'
+import { useReportRows } from '../../../shared/tools/useReportRows'
+import { UPDATE_COLUMNS, updateRows } from '../domain/toolRows'
 
 const VIEW_ICONS = { 'needs-you': AlarmClock, all: List, done: CheckCheck } as const
 
@@ -36,6 +38,7 @@ export default function LivingUpdates() {
   const { me } = useLiving()
   const ask = useHelpAboutPictures()
   const rail = list.data && me ? updatesRailPicture(list.data.items, me.today) : null
+  useReportRows('Updates', UPDATE_COLUMNS, updateRows(list.data?.items ?? []))
   const set = (next: { view?: UpdatesView; kind?: string }) => {
     const p = new URLSearchParams(params)
     const v = next.view ?? view
