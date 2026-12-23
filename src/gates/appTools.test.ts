@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { APPS } from '../features/constituent/domain/apps'
 import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../features/constituent/domain/livingPersonas'
+import { FAMILY_TOOL_LINKS } from '../features/tools/logic/familyLinks'
 import { TEAM_TOOL_LINKS } from '../features/tools/logic/teamLinks'
 import { LIVING_TOOL_PAGES } from '../features/tools/logic/livingLinks'
 import { APP_TOOL_ROUTES, VISITOR_TOOL_ROUTE } from '../shared/tools/appToolRoute'
@@ -57,6 +58,21 @@ describe('the other apps’ tools', () => {
       }
     }
     for (const code of Object.keys(TEAM_TOOL_LINKS)) expect(tools.map((m) => m[1]), code).toContain(code)
+  })
+
+  it('puts a family tool only where an address ends, and links only to a page', () => {
+    const specs = read('server/CampusInsights.Api/Domain/Tools/FamilyToolSpecs.cs')
+    const words = new Set(['home', 'me', ...APPS.family.tabs.flatMap((t) => [t.key, ...t.pages.slice(1).map((p) => p.key)])])
+    const routes = new Set(APPS.family.tabs.flatMap((t) => t.pages.map((p, i) => (i === 0 ? `/family/${t.key}` : `/family/${t.key}/${p.key}`))))
+    const tools = [...specs.matchAll(/F\("(family-[a-z-]+)", "[^"]+", "[^"]+", (?:Money|\[[^\]]*\]),\s+\[([^\]]*)\]/g)]
+    expect(tools).toHaveLength(27)
+    for (const [, code, pages] of tools) {
+      for (const [, word] of pages!.matchAll(/"([^"]+)"/g)) expect(words, `${code}: ${word}`).toContain(word)
+    }
+    for (const [code, link] of Object.entries(FAMILY_TOOL_LINKS)) {
+      expect(tools.map((m) => m[1]), code).toContain(code)
+      expect(routes, code).toContain(link.route)
+    }
   })
 
   it('puts a tool only on pages the app has', () => {

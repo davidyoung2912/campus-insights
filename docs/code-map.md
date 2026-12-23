@@ -604,6 +604,12 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 - Routes (unchanged): `/living/household-member/tools`, `/living/team/tools`. A team tool carries its role's permission, checked on list and run.
 - Client: `features/tools/logic/teamLinks.ts`, `ui/TeamNext.tsx`, `features/constituent/domain/householdRows.ts`. Gate `gates/appTools.test.ts`; tests `TeamToolTests.cs`; fixtures in `tool-fixtures.md`.
 
+## Tool expansion TA3 (Campus Family)
+
+- List: `Domain/Tools/FamilyToolSpecs.cs` (personas are the relationship codes); runner `Services/Tools/FamilyToolService.cs` (reads through each relationship's page services); calculators `Metrics/FamilyToolCalculators{,.Access}.cs`.
+- Routes (unchanged): `/family/tools`; the list and run filter by the person's relationship.
+- Client: `features/tools/logic/familyLinks.ts`, `ui/FamilyNext.tsx`. Gate `gates/appTools.test.ts`; tests `FamilyToolTests.cs` with `FakeFamilyOwnStores.cs`; fixtures in `tool-fixtures.md`.
+
 ## About page headers
 
 - The first line of every About header box is `<app> - <menu button>`, built by `SiteLayout` and `ui/heroContext.ts`; `Hero` takes no kicker.

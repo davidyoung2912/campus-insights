@@ -65,6 +65,21 @@ Untuned: `ToolCalculators.LivingWeekDays` (7), `LivingDueByDays` (14), `QuietChe
 
 Untuned: `ToolCalculators.NoShowMinutes` (15), `AssistantShiftDays` (14), `ShortRestHours` (10), `TrainingSoonDays` (60), `LongNoticeCharacters` (300).
 
+## TA3: Campus Family tools (`FamilyToolTests.cs`)
+
+Today is 2 March 2026.
+
+| Tool | Given | Expected |
+|---|---|---|
+| Which charges this amount covers | Open: 100 overdue, 250 in 5 days, 300 in 20; amount 400 | 2 covered, 50 left, 250 short for the next |
+| Do-by planner | Due Monday 9 March | 5 working days |
+| Delay check | Booked 09:00 in 2 days; expected 10:30 that day; no time | 90 minutes; Unavailable |
+| Insurance cover | Policy ends 1 June, guaranty record 11 June | 10 days not covered |
+| Question builder | A question holding a card number | No note |
+| The rest | Rearrange what the relationship's own pages return | Covered by the run test over every tool, per relationship |
+
+Untuned: `ToolCalculators.FamilyDueByDays` (14), `FamilyNoticeDays` (14), `FamilyToolSpecs.DefaultBufferMinutes` (30).
+
 ## TE3: money, building, people and risk reviews (`MoneyToolTests.cs`)
 
 | Tool | Given | Expected |

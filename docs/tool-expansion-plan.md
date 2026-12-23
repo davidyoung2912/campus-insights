@@ -9,7 +9,7 @@
 | TA2 | Campus Living, team and roommates | 3 | 34 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TE2 | Reviews: leasing, residents, market | 4 | 51 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | **built** (62 tools), waiting on `dotnet build` and `dotnet test` |
-| TA3 | Campus Family | 3 | ~27 | not started |
+| TA3 | Campus Family | 3 | 27 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA4 | Campus Leasing, visitor to lease | 2 | ~23 | not started |
 | TA5 | Campus Leasing, team | 3 | ~31 | not started |
 | TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | not started |
@@ -22,7 +22,21 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE3 is built. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TA3 (Campus Family).
+**Resume here:** TA3 is built. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TA4 (Campus Leasing, visitor to lease).
+
+**TA3, what shipped differently:**
+- 27 tools, all run on the server: `Domain/Tools/FamilyToolSpecs.cs`, `Services/Tools/FamilyToolService.cs`, `Metrics/FamilyToolCalculators*.cs`, tests `FamilyToolTests.cs`. The entries marked as page tools are server tools returning text, as in TA1.
+- One route serves five relationships, so each entry names the relationships that get it; the list shows only those and another's tool is not found. The relationship is the one the pages use (the oldest).
+- One commit for the phase, not three.
+- **Leave-by planner** is the supporter's and delegate's: a guarantor is never shown an appointment.
+- **Do-by planner** counts Monday to Friday; holidays are not known.
+- **Insurance cover against lease dates** compares with the end of the guaranty record, the only lease date the family pages hold.
+- **Guaranty limit beside charges** needed no new read.
+- **Year paid summary** uses charges marked paid this calendar year.
+- **Pickup card** is ordinary text, not large print, and leaves the code on the pickup page.
+- **New notices since a date** is the guarantor's and emergency contact's: reading it for a supporter would record a view of the arrival time.
+- A supporter's or delegate's tool records the same shared views as the page would.
+- No rows are reported by the Family lists beyond tasks (TA0).
 
 **TE3, what shipped differently:**
 - 62 tools, all run on the server: `Domain/Tools/MoneyToolSpecs.cs`, `SiteToolSpecs.cs`, `Services/Tools/{Money,Site}DeskTools.cs`, `Metrics/ReviewToolCalculators.{Money,Plan,Build,Site,People,Service}.cs`, tests `MoneyToolTests.cs`, `SiteToolTests.cs`.

@@ -7,6 +7,7 @@ public sealed class FakeFamilySharingStore : IFamilySharingStore
 {
     public long ResidentKey { get; set; }
     public long GranteeKey { get; set; }
+    public long DelegateKey { get; set; }
     public Guid ShareId { get; } = Guid.NewGuid();
     public NewShareInvitation? Invited { get; private set; }
 
@@ -39,7 +40,9 @@ public sealed class FakeFamilySharingStore : IFamilySharingStore
     public Task<FamilyScopeRow?> ScopeAsync(long userKey, Guid? relationshipId, DateOnly today, DateTime nowUtc, CancellationToken ct) =>
         Task.FromResult(userKey == GranteeKey
             ? new FamilyScopeRow { RelationshipCode = "SUPPORTER", SourceCode = "RESIDENT_INVITATION", StartUtc = nowUtc, Topics = "MOVE_IN_STATUS" }
-            : null);
+            : userKey == DelegateKey
+                ? new FamilyScopeRow { RelationshipCode = "DELEGATE", SourceCode = "RESIDENT_DELEGATION", StartUtc = nowUtc, Topics = "MOVE_IN_TASKS,MOVE_IN_PICKUP" }
+                : null);
 
     public Task<bool> LeaveAsync(long userKey, Guid? relationshipId, DateTime nowUtc, CancellationToken ct) => Task.FromResult(userKey == GranteeKey);
 }

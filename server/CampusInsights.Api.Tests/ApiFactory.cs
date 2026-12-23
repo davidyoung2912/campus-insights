@@ -53,6 +53,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeFamilyGuarantorStore FamilyGuarantor { get; } = new();
     public FakeFamilyDelegateStore FamilyDelegate { get; } = new();
     public FakeFamilyPayerStore FamilyPayer { get; } = new();
+    public FakeFamilyOwnStores FamilyOwn { get; } = new();
     public FakeTouchpointStore Touchpoints { get; } = new();
     public FakeMoveInStore MoveIn { get; } = new();
     public FakeDailyStore Daily { get; } = new();
@@ -133,6 +134,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         FamilySupporter.SupporterKey = Users.Get("demo.family.supporter").Id;
         FamilyGuarantor.GuarantorKey = Users.Get("demo.family.guarantor").Id;
         FamilyPayer.PayerKey = Users.Get("demo.family.payer").Id;
+        FamilyOwn.GuarantorKey = Users.Get("demo.family.guarantor").Id;
+        FamilyOwn.PayerKey = Users.Get("demo.family.payer").Id;
+        FamilyOwn.EmergencyKey = Users.Get("demo.family.emergency").Id;
+        FamilyOwn.SupporterKey = Users.Get("demo.family.supporter").Id;
+        FamilyOwn.DelegateKey = Users.Get("demo.family.delegate").Id;
+        FamilySharing.DelegateKey = Users.Get("demo.family.delegate").Id;
         FamilyDelegate.DelegateKey = Users.Get("demo.family.delegate").Id;
         FamilyDelegate.EmergencyKey = Users.Get("demo.family.emergency").Id;
         FamilyDelegate.DeskKey = Users.Get("demo.living.desk").Id;
@@ -228,6 +235,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IReportCollabStore, EmptyReportCollabStore>();
             services.RemoveAll<IConstituentStore>();
             services.AddSingleton<IConstituentStore>(Constituents);
+            services.RemoveAll<IFamilyMoneyStore>();
+            services.AddSingleton<IFamilyMoneyStore>(FamilyOwn);
+            services.RemoveAll<IFamilyWorkStore>();
+            services.AddSingleton<IFamilyWorkStore>(FamilyOwn);
+            services.RemoveAll<IFamilyMoveInStore>();
+            services.AddSingleton<IFamilyMoveInStore>(FamilyOwn);
             services.RemoveAll<IFamilySharingStore>();
             services.AddSingleton<IFamilySharingStore>(FamilySharing);
             services.RemoveAll<IFamilySupporterStore>();

@@ -30,9 +30,9 @@ public static class AppToolEndpoints
         v1.MapPost("/living/team/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, ICurrentUser current, IAccessService access, ITeamToolService svc, IClock clock, CancellationToken ct) => RunTeam(code, body, http, current, access, svc, clock, ct))
             .RequireAnyPermission(PermissionCodes.LivingTeamUse, PermissionCodes.LivingDeskUse, PermissionCodes.LivingAssistantUse, PermissionCodes.LivingManageUse).WithTags("Campus Living").WithName("runLivingTeamTool");
 
-        v1.MapGet("/family/tools", (HttpContext http, IClock clock) => List(A.Family, http, clock))
+        v1.MapGet("/family/tools", (HttpContext http, ICurrentUser current, IFamilyToolService svc, IClock clock, CancellationToken ct) => ListFamily(http, current, svc, clock, ct))
             .RequirePermission(PermissionCodes.FamilyUse).WithTags("Campus Family").WithName("listFamilyTools");
-        v1.MapPost("/family/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.Family, code, body, http, clock))
+        v1.MapPost("/family/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, ICurrentUser current, IFamilyToolService svc, IClock clock, CancellationToken ct) => RunFamily(code, body, http, current, svc, clock, ct))
             .RequirePermission(PermissionCodes.FamilyUse).WithTags("Campus Family").WithName("runFamilyTool");
 
         v1.MapGet("/leasing/public/tools-calc", (HttpContext http, IClock clock) => List(A.LeasingVisitor, http, clock))
@@ -105,6 +105,23 @@ public static class AppToolEndpoints
         if (AppToolCatalog.Find(A.LivingTeam, code) is not { } found || !Holds(found, have)) throw ApiException.NotFound();
         var (tool, inputs, choices) = Checked(A.LivingTeam, code, body);
         var result = await svc.RunTeamAsync(await current.LoadAsync(ct), have, tool.Code, inputs, choices, ct) ?? throw ApiException.NotFound();
+        return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
+    }
+
+    /// <summary>The family route serves five relationships: each tool names those that get it, and a person is told of no other.</summary>
+    private static async Task<IResult> ListFamily(HttpContext http, ICurrentUser current, IFamilyToolService svc, IClock clock, CancellationToken ct)
+    {
+        var role = await svc.RoleAsync(await current.LoadAsync(ct), ct);
+        return Results.Ok(Envelope.Of(http, clock, new ToolListData(AppToolCatalog.Version, AppToolCatalog.For(A.Family).Where(t => t.Personas.Contains(role)).Select(ToolMapper.Map).ToList()), DataStatuses.Illustrative));
+    }
+
+    private static async Task<IResult> RunFamily(string code, ToolRunRequest body, HttpContext http, ICurrentUser current, IFamilyToolService svc, IClock clock, CancellationToken ct)
+    {
+        var user = await current.LoadAsync(ct);
+        var role = await svc.RoleAsync(user, ct);
+        if (AppToolCatalog.Find(A.Family, code) is not { } found || !found.Personas.Contains(role)) throw ApiException.NotFound();
+        var (tool, inputs, choices) = Checked(A.Family, code, body);
+        var result = await svc.RunAsync(user, role, tool.Code, inputs, choices, ct) ?? throw ApiException.NotFound();
         return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
     }
 

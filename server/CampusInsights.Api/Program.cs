@@ -445,6 +445,7 @@ services.AddScoped<IMoveOutStore, DapperMoveOutStore>();
 services.AddScoped<IMoveOutService, MoveOutService>();
 services.AddScoped<ILivingToolService, LivingToolService>();
 services.AddScoped<ITeamToolService, TeamToolService>();
+services.AddScoped<IFamilyToolService, FamilyToolService>();
 services.AddScoped<ILivingRecordsService, LivingRecordsService>();
 services.AddScoped<IResidentCommsStore, DapperResidentCommsStore>();
 services.AddScoped<IResidentCommsService, ResidentCommsService>();

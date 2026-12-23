@@ -484,7 +484,7 @@ export const UX_FIGURES: readonly Fig[] = [
   { value: '11', label: 'apps', note: 'each with its own address, install and colour' },
   { value: '120', label: 'screens', note: 'each its own lazy chunk' },
   { value: '47', label: 'feature folders' },
-  { value: '525', label: 'React component files' },
+  { value: '537', label: 'React component files' },
   { value: '699', label: 'TypeScript modules', note: 'most of them pure logic' },
   { value: '16', label: 'stylesheets', note: 'plain CSS' },
   { value: '3', label: 'themes', note: 'light, dark, high contrast' },
