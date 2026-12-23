@@ -6,7 +6,7 @@ import { saveProblem } from '../../../shared/property/saveProblem'
 import { Banner } from '../../../shared/ui/Banner'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { Skeleton } from '../../../shared/ui/Skeleton'
-import { Compass } from '../../../shared/ui/icons'
+import { Telescope } from '../../../shared/ui/icons'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { openAddress } from '../logic/saved'
 
@@ -18,7 +18,7 @@ export default function SavedOpen() {
   if (query.data) return <Navigate replace to={`/datascope?${openAddress(query.data.data)}`} />
   return (
     <>
-      <PageHeader icon={Compass} title="DataScope" back />
+      <PageHeader icon={Telescope} title="DataScope" back />
       {query.isError ? <Banner kind="danger" title="That analysis cannot be opened"><p>{saveProblem(query.error)}</p></Banner> : <Skeleton height="12rem" />}
     </>
   )

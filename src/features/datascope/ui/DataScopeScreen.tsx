@@ -11,7 +11,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { SelectField } from '../../../shared/ui/Field'
-import { ChartColumn, Check, CircleHelp, Compass, Download, Eye, FolderOpen, Grid3x3, History, Lightbulb, ListPlus, Presentation, RotateCcw, Save, ShieldCheck, SlidersHorizontal, X } from '../../../shared/ui/icons'
+import { ChartColumn, Check, CircleHelp, Telescope, Download, Eye, FolderOpen, Grid3x3, History, Lightbulb, ListPlus, Presentation, RotateCcw, Save, ShieldCheck, SlidersHorizontal, X } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
@@ -62,7 +62,7 @@ export default function DataScopeScreen() {
   const d = data?.datasets.find((x) => x.code === params.get('d')) ?? data?.datasets[0]
   return (
     <>
-      <PageHeader title="DataScope" subtext={d ? `${d.label}: rearrange it and dig in` : 'Rearrange the data and dig in'} icon={Compass} back />
+      <PageHeader title="DataScope" subtext={d ? `${d.label}: rearrange it and dig in` : 'Rearrange the data and dig in'} icon={Telescope} back />
       <div className="page ds-page">
         {catalogue.isPending && <Skeleton height="12rem" />}
         {catalogue.isError && <Banner kind="danger" title="DataScope could not be opened"><p>{saveProblem(catalogue.error)}</p></Banner>}

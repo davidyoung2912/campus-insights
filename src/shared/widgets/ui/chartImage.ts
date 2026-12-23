@@ -1,12 +1,13 @@
 import { saveBlob } from '../../ui/download'
 import { safeFileName } from '../logic/chartExport'
+import { CHART_SVG_SELECTOR, pictureSize } from '../logic/chartPicture'
 
 /** Style properties copied onto each element so the picture looks the same outside the page (the page's CSS and theme variables do not travel with it). */
 const STYLE_PROPS = ['fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity', 'fill-opacity', 'opacity', 'font-size', 'font-weight', 'font-family', 'text-anchor', 'dominant-baseline', 'paint-order'] as const
 const TITLE_BAND = 34
 
-/** The first drawn SVG in a chart (not a legend swatch), or null when the view is built from text (bars, funnel, heat map). */
-export const findChartSvg = (root: HTMLElement): SVGSVGElement | null => root.querySelector<SVGSVGElement>('svg[viewBox]')
+/** The chart's drawing (never an icon or a legend swatch), or null when the view has no single SVG (bars, funnel, heat map, one drawing per row). */
+export const findChartSvg = (root: HTMLElement): SVGSVGElement | null => root.querySelector<SVGSVGElement>(CHART_SVG_SELECTOR)
 
 const escapeXml = (t: string) => t.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c] as string)
 
@@ -26,8 +27,7 @@ export function chartSvgDocument(svg: SVGSVGElement, title: string): { xml: stri
   clone.removeAttribute('aria-hidden')
   clone.removeAttribute('style')
   const vb = svg.viewBox.baseVal
-  const chartWidth = vb.width || 640
-  const chartHeight = vb.height || 280
+  const { width: chartWidth, height: chartHeight } = pictureSize(vb.width || 640, vb.height || 280)
   // The page's CSS sized this SVG (for example width 100%); outside the page it needs a size of its own or it stretches over the title band.
   clone.setAttribute('width', String(chartWidth))
   clone.setAttribute('height', String(chartHeight))
