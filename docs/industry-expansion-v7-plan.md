@@ -5,8 +5,8 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 7.2, 7.8, 7.9). This fi
 | Part | Contents | Database | Status |
 |---|---|---|---|
 | V7a | Season core with one season type (lease-up crunch): journal, procedures, reset, date kept with the run, screen, banner, debrief | `app.Sim*`, `db/sim-procedures.sql`, `db/sim-reset.sql`, permissions | built; awaiting your database step and `dotnet` run |
-| V7b | Decision lab: figures on each option, projected against actual by kind | columns and one table | next |
-| V7c | Predictions with a backtest, withheld when poor | none or one table | proposed |
+| V7b | Decision lab: figures on each option, projected against actual by kind | columns and one table | built; awaiting your database step and `dotnet` run |
+| V7c | Predictions with a backtest, withheld when poor | none or one table | next |
 | V7d | Automation builder: when, draft, tell; dry run; second person | `ops.Automation*` | proposed |
 | V7e | Winston: plan my day, review with me, show differently, rehearse | none | proposed |
 | V7f | Reset removes work done in a season; marks on outputs | procedures | proposed |
@@ -98,3 +98,4 @@ V7a to V7f back to back, one commit each; stop; V7g.
 - V7a: decisions hold from the coming week; the path with no action is the seeded data, with no demand shock.
 - V7a: the season screen is at `/season`, linked from Work. Files: `Services/SeasonService.cs`, `Data/SeasonStore.cs`, `Metrics/SeasonRules.cs`, `db/sim-procedures.sql`, `src/features/season/`, gate `src/gates/season.test.ts`, tests `SeasonTests.cs`.
 - V7a: resetting does not yet remove work people did during the season (V7f).
+- V7b: `app.DecisionFigure`, `DecisionRequest.KindCode`, `GET /decision-requests/calibration`, `Domain/DecisionLab.cs`, seed 124. Calibration reads every reviewed figure (a request itself stays private to the people on it), shows no median under 3 figures, and selects no person.

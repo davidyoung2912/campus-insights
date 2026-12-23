@@ -470,6 +470,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/124-v7-decisions.sql",
+      "kind": "seed"
+    },
+    {
       "file": "sim-procedures.sql",
       "kind": "seed"
     },

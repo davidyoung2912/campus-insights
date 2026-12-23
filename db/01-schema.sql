@@ -5817,7 +5817,7 @@ IF OBJECT_ID(N'app.DecisionRequest',N'U') IS NULL CREATE TABLE app.DecisionReque
  RecommendedOption INT NOT NULL, RecommendationText NVARCHAR(500) NULL, RequestedByUserKey BIGINT NOT NULL, DeciderUserKey BIGINT NOT NULL, PropertyKey BIGINT NULL, CaseFileKey BIGINT NULL,
  NeededByDate DATE NOT NULL, ReviewDate DATE NULL, IsCommittee BIT NOT NULL DEFAULT(0), StatusCode NVARCHAR(10) NOT NULL, RequestedAtUtc DATETIME2(3) NOT NULL,
  ChosenOption INT NULL, ReasonText NVARCHAR(600) NULL, DecidedByUserKey BIGINT NULL, CoveringUserKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL, DecisionKey BIGINT NULL,
- ReviewOutcomeCode NVARCHAR(12) NULL, ReviewNote NVARCHAR(600) NULL, ReviewedByUserKey BIGINT NULL, ReviewedAtUtc DATETIME2(3) NULL,
+ ReviewOutcomeCode NVARCHAR(12) NULL, ReviewNote NVARCHAR(600) NULL, ReviewedByUserKey BIGINT NULL, ReviewedAtUtc DATETIME2(3) NULL, KindCode NVARCHAR(12) NULL,
  CONSTRAINT UQ_DecisionRequest_PublicId UNIQUE(PublicId),
  CONSTRAINT FK_DecisionRequest_Requester FOREIGN KEY(RequestedByUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT FK_DecisionRequest_Decider FOREIGN KEY(DeciderUserKey) REFERENCES app.AppUser(AppUserKey),
@@ -6037,6 +6037,17 @@ IF OBJECT_ID(N'app.SimWeek',N'U') IS NULL CREATE TABLE app.SimWeek(
  CONSTRAINT UQ_SimWeek UNIQUE(SimRunKey,WeekNo,PropertyKey),
  CONSTRAINT FK_SimWeek_Run FOREIGN KEY(SimRunKey) REFERENCES app.SimRun(SimRunKey),
  CONSTRAINT FK_SimWeek_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+/* V7b: the decision lab. A request may carry a kind and, on each option, up to four named figures with their basis; the actual is recorded at review. */
+IF COL_LENGTH(N'app.DecisionRequest',N'KindCode') IS NULL ALTER TABLE app.DecisionRequest ADD KindCode NVARCHAR(12) NULL;
+GO
+IF OBJECT_ID(N'app.DecisionFigure',N'U') IS NULL CREATE TABLE app.DecisionFigure(
+ DecisionFigureKey BIGINT IDENTITY PRIMARY KEY, DecisionRequestKey BIGINT NOT NULL, OptionNo INT NOT NULL, FigureNo INT NOT NULL, FigureLabel NVARCHAR(60) NOT NULL, UnitCode NVARCHAR(10) NOT NULL,
+ ProjectedValue DECIMAL(19,4) NOT NULL, BasisText NVARCHAR(200) NOT NULL, ActualValue DECIMAL(19,4) NULL,
+ CONSTRAINT UQ_DecisionFigure UNIQUE(DecisionRequestKey,OptionNo,FigureNo),
+ CONSTRAINT FK_DecisionFigure_Request FOREIGN KEY(DecisionRequestKey) REFERENCES app.DecisionRequest(DecisionRequestKey),
+ CONSTRAINT CK_DecisionFigure_Unit CHECK(UnitCode IN(N'CURRENCY',N'NUMBER',N'PERCENT',N'DAYS')),
+ CONSTRAINT CK_DecisionFigure_Numbers CHECK(OptionNo BETWEEN 1 AND 5 AND FigureNo BETWEEN 1 AND 4));
 GO
 SET NOEXEC OFF;
 GO

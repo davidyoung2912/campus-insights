@@ -16,12 +16,17 @@ public interface IDecisionAskService
     Task<DecisionAskDetail> WithdrawAsync(UserRecord user, Guid requestId, CancellationToken ct);
     Task<DecisionAskDetail> ReviewAsync(UserRecord user, Guid requestId, DecisionReviewRequest request, CancellationToken ct);
     Task<int> SweepAsync(CancellationToken ct);
+    Task<CalibrationData> CalibrationAsync(CancellationToken ct);
 }
 
 /// <summary>Decision requests (collaboration C8). Only the people named on one can read it; each step checks who is asking.</summary>
 public sealed class DecisionAskService(IDecisionAskStore store, IClock clock, IAuditLog audit) : IDecisionAskService
 {
     public Task<int> SweepAsync(CancellationToken ct) => store.SweepAsync(clock.UtcNow, clock.Today, ct);
+
+    public async Task<CalibrationData> CalibrationAsync(CancellationToken ct) => new(
+        DecisionLab.Calibrate(await store.CalibrationAsync(ct)).Select(l => new CalibrationLineData(l.Kind, l.Figures, l.MedianDifferencePercent, l.WithinTolerance)).ToList(),
+        (int)DecisionLab.TolerancePercent, DecisionLab.MinFigures);
 
     private static ApiException Bad(string field, string message) => ApiException.Invalid(errors: new Dictionary<string, string[]> { [field] = [message] });
 
@@ -65,7 +70,8 @@ public sealed class DecisionAskService(IDecisionAskStore store, IClock clock, IA
             await store.HistoryAsync(r.RequestKey, ct), r.ChosenOption, r.ReasonText, r.DecidedByName, r.CoveringName, r.ReviewDate, r.ReviewOutcomeCode, r.ReviewNote,
             r.IsCommittee ? DecisionAskRules.VotesNeeded(voters) : 0, votes, decides && live ? cannot : null,
             live && views.Any(v => v.UserKey == user.Id), decides && r.StatusCode == DecisionAskRules.Open, mine && r.StatusCode == DecisionAskRules.Returned,
-            decides && cannot is null, mine && live, (mine || decides) && r.StatusCode == DecisionAskRules.Decided && r.ReviewOutcomeCode is null, r.CaseId);
+            decides && cannot is null, mine && live, (mine || decides) && r.StatusCode == DecisionAskRules.Decided && r.ReviewOutcomeCode is null, r.CaseId,
+            r.KindCode, await store.FiguresAsync(r.RequestKey, ct));
     }
 
     public async Task<DecisionAskDetail> AskAsync(UserRecord user, DecisionAskRequest q, CancellationToken ct)
@@ -73,10 +79,13 @@ public sealed class DecisionAskService(IDecisionAskStore store, IClock clock, IA
         var draft = new DecisionAskRules.Draft(q.Title, q.Question, q.Options, q.RecommendedOption, q.Recommendation, q.DeciderId, q.ConsultedIds, q.VoterIds, q.IsCommittee, q.NeededBy, q.ReviewDate);
         var problems = DecisionAskRules.Problems(draft, user.PublicId, clock.Today);
         if (problems.Count > 0) throw ApiException.Invalid(errors: problems.ToDictionary(p => p.Key, p => new[] { p.Value }));
+        var figures = (q.Figures ?? []).Select(f => new FigureDraft(f.Option, f.Label, f.Unit, f.Projected, f.Basis)).ToList();
+        var kind = string.IsNullOrWhiteSpace(q.Kind) ? null : q.Kind;
+        if (DecisionLab.Problem(kind, figures, q.Options!.Count) is { } wrong) throw Bad("figures", wrong);
         var others = (q.IsCommittee ? q.VoterIds : q.ConsultedIds) ?? [];
         var note = q.Recommendation?.Trim();
         var (problem, id) = await store.CreateAsync(user.Id, clock.UtcNow, new DecisionSave(q.Title!.Trim(), q.Question!.Trim(), q.Options!.Select(o => o.Trim()).ToList(), q.RecommendedOption!.Value,
-            string.IsNullOrEmpty(note) ? null : note, q.DeciderId!.Value, others, q.IsCommittee, q.NeededBy!.Value, DecisionAskRules.RespondBy(q.NeededBy.Value, clock.Today), q.ReviewDate, q.PropertyId, q.CaseId), ct);
+            string.IsNullOrEmpty(note) ? null : note, q.DeciderId!.Value, others, q.IsCommittee, q.NeededBy!.Value, DecisionAskRules.RespondBy(q.NeededBy.Value, clock.Today), q.ReviewDate, q.PropertyId, q.CaseId, kind, figures), ct);
         if (problem == DecisionSaveProblem.Property) throw Bad("propertyId", "That property was not found.");
         if (problem == DecisionSaveProblem.Case) throw Bad("caseId", "That case was not found.");
         if (problem == DecisionSaveProblem.Person) throw Bad("deciderId", "Someone named is not current staff or cannot see this property.");
@@ -144,6 +153,8 @@ public sealed class DecisionAskService(IDecisionAskStore store, IClock clock, IA
         if (r.StatusCode != DecisionAskRules.Decided || r.ReviewOutcomeCode is not null) throw ApiException.Conflict("It cannot be reviewed now.");
         if (q.Outcome is null || !DecisionAskRules.Outcomes.Contains(q.Outcome)) throw Bad("outcome", "Choose what happened.");
         var note = Text(q.Note, "note");
-        return await Done(user, requestId, await store.ReviewAsync(r, user.Id, clock.UtcNow, q.Outcome, note, ct), "DECISION_REVIEWED", new { q.Outcome }, ct);
+        var actuals = q.Actuals ?? [];
+        if (actuals.Any(a => Math.Abs(a.Actual) > DecisionLab.MaxValue)) throw Bad("actuals", "A figure is out of range.");
+        return await Done(user, requestId, await store.ReviewAsync(r, user.Id, clock.UtcNow, q.Outcome, note, actuals, ct), "DECISION_REVIEWED", new { q.Outcome }, ct);
     }
 }

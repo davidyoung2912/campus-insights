@@ -18555,6 +18555,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/decision-requests/calibration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Projected against actual by kind of decision, never by person */
+        get: operations["getDecisionCalibration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/season/notice": {
         parameters: {
             query?: never;
@@ -18881,6 +18898,41 @@ export interface components {
         };
         SeasonNoticeDataEnvelope: {
             data: components["schemas"]["SeasonNoticeData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        DecisionFigureData: {
+            option: number;
+            figureNo: number;
+            label: string;
+            unit: string;
+            projected: number;
+            basis: string;
+            actual?: number | null;
+        };
+        DecisionFigureRequest: {
+            option: number;
+            label?: string | null;
+            unit?: string | null;
+            projected: number;
+            basis?: string | null;
+        };
+        DecisionActualRequest: {
+            figureNo: number;
+            actual: number;
+        };
+        CalibrationLineData: {
+            kind: string;
+            figures: number;
+            medianDifferencePercent?: number | null;
+            withinTolerance: number;
+        };
+        CalibrationData: {
+            lines: components["schemas"]["CalibrationLineData"][];
+            tolerancePercent: number;
+            minFigures: number;
+        };
+        CalibrationDataEnvelope: {
+            data: components["schemas"]["CalibrationData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         SavedPlanData: {
@@ -34160,6 +34212,8 @@ export interface components {
             canReview: boolean;
             /** Format: uuid */
             caseId?: string;
+            kind?: string | null;
+            figures: components["schemas"]["DecisionFigureData"][];
         };
         DecisionAskRequest: {
             title: string;
@@ -34180,6 +34234,8 @@ export interface components {
             propertyId?: string;
             /** Format: uuid */
             caseId?: string;
+            kind?: string | null;
+            figures?: components["schemas"]["DecisionFigureRequest"][] | null;
         };
         DecisionRespondRequest: {
             response: string;
@@ -34196,6 +34252,7 @@ export interface components {
         DecisionReviewRequest: {
             outcome: string;
             note: string;
+            actuals?: components["schemas"]["DecisionActualRequest"][] | null;
         };
         MeetingPerson: {
             /** Format: uuid */
@@ -141908,6 +141965,40 @@ export interface operations {
             };
             /** @description Not found or out of scope */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getDecisionCalibration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalibrationDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

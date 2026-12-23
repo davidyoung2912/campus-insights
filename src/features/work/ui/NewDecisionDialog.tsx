@@ -7,9 +7,10 @@ import { coordinationProblem } from '../../../shared/coordination/logic/coordina
 import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { Gavel, Send, X } from '../../../shared/ui/icons'
+import { Gavel, ListPlus, Send, Trash2, X } from '../../../shared/ui/icons'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { optionLines } from '../logic/decisions'
+import { DECISION_KINDS, emptyFigure, FIGURE_UNITS, figureRequests, type FigureRow } from '../logic/decisionFigures'
 
 /** Ask one person for a choice: the question, the options, what you recommend, who is consulted or votes, and by when. */
 export function NewDecisionDialog({ people, caseId, onClose }: { people: DecisionPerson[]; caseId: string | null; onClose: () => void }) {
@@ -27,11 +28,15 @@ export function NewDecisionDialog({ people, caseId, onClose }: { people: Decisio
   const [neededBy, setNeededBy] = useState('')
   const [review, setReview] = useState('')
   const [propertyId, setPropertyId] = useState('')
+  const [kind, setKind] = useState('')
+  const [figures, setFigures] = useState<FigureRow[]>([])
   const options = optionLines(text)
+  const set = (index: number, change: Partial<FigureRow>) => setFigures((now) => now.map((f, i) => (i === index ? { ...f, ...change } : f)))
   const ask = useMutation({
     mutationFn: () => askForDecision({
       title, question, options, recommendedOption: Number(recommended), recommendation: recommendation || undefined, deciderId: decider, isCommittee: committee,
       consultedIds: committee ? undefined : others, voterIds: committee ? others : undefined, neededBy, reviewDate: review || undefined, propertyId: propertyId || undefined, caseId: caseId ?? undefined,
+      kind: kind || undefined, figures: kind ? figureRequests(figures, options.length) : undefined,
     }),
     onSuccess: (r) => {
       void client.invalidateQueries({ queryKey: ['decision-requests'] })
@@ -52,6 +57,23 @@ export function NewDecisionDialog({ people, caseId, onClose }: { people: Decisio
         <textarea id="decision-options" className="field__input" rows={3} value={text} onChange={(e) => setText(e.target.value)} />
         <SelectField label="You recommend" value={recommended} emptyLabel="Choose an option" options={options.map((o, i) => ({ value: String(i + 1), label: o }))} onChange={setRecommended} />
         <Field label="Why (optional)" maxLength={500} value={recommendation} onChange={(e) => setRecommendation(e.target.value)} />
+        <SelectField label="Kind (optional)" value={kind} emptyLabel="None" options={[...DECISION_KINDS]} onChange={setKind} />
+        {kind && (
+          <fieldset>
+            <legend>Projected figures (optional)</legend>
+            {figures.map((f, i) => (
+              <div key={i} className="form-flow">
+                <SelectField label="Option" value={f.option} options={options.map((o, n) => ({ value: String(n + 1), label: o }))} onChange={(v) => set(i, { option: v })} />
+                <Field label="Figure" maxLength={60} value={f.label} onChange={(e) => set(i, { label: e.target.value })} />
+                <SelectField label="In" value={f.unit} options={[...FIGURE_UNITS]} onChange={(v) => set(i, { unit: v })} />
+                <Field label="Projected" type="number" value={f.projected} onChange={(e) => set(i, { projected: e.target.value })} />
+                <Field label="Rests on" maxLength={200} value={f.basis} onChange={(e) => set(i, { basis: e.target.value })} />
+                <Button icon={Trash2} variant="tertiary" type="button" onClick={() => setFigures((now) => now.filter((_, n) => n !== i))}>Remove</Button>
+              </div>
+            ))}
+            <Button icon={ListPlus} variant="secondary" type="button" disabled={options.length < 2} onClick={() => setFigures((now) => [...now, emptyFigure()])}>Add a figure</Button>
+          </fieldset>
+        )}
         <SelectField label="Property (optional)" value={propertyId} emptyLabel="None" options={(filters?.properties ?? []).map((p) => ({ value: p.propertyId, label: p.propertyName }))} onChange={setPropertyId} />
         <label className="check-row"><input type="checkbox" checked={committee} onChange={(e) => setCommittee(e.target.checked)} /> A committee votes</label>
         <SelectField label={committee ? 'Chair' : 'Who decides'} value={decider} emptyLabel="Choose…" options={people.map((p) => ({ value: p.id, label: p.name }))} onChange={(v) => { setDecider(v); setOthers(others.filter((o) => o !== v)) }} />

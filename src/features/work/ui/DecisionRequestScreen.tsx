@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { decideRequest, getDecisionRequest, giveDecisionView, reviewDecision, sendDecisionText, withdrawDecisionRequest } from '../../../shared/api/decisionEndpoints'
-import type { DecisionAskDetail } from '../../../shared/api/types'
+import type { DecisionActualRequest, DecisionFigureData, DecisionAskDetail } from '../../../shared/api/types'
 import { coordinationProblem } from '../../../shared/coordination/logic/coordination'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
@@ -13,6 +13,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { HISTORY_LABEL, OUTCOMES, RESPONSE_LABEL, STATUS_LABEL, statusBadge } from '../logic/decisions'
+import { figureText, kindLabel } from '../logic/decisionFigures'
 
 /** One decision request: what is asked, what people think, and the choice with its reason. */
 export default function DecisionRequestScreen() {
@@ -53,7 +54,8 @@ function Request({ d }: { d: DecisionAskDetail }) {
           {d.summary.propertyName && <span>{d.summary.propertyName}</span>}
         </p>
         <p>{d.question}</p>
-        <ol>{d.options.map((o, i) => <li key={o}>{o}{d.recommendedOption === i + 1 && <span className="badge badge--info"> Recommended</span>}{d.chosenOption === i + 1 && <span className="badge badge--good"> Chosen</span>}</li>)}</ol>
+        <ol>{d.options.map((o, i) => <li key={o}>{o}{d.recommendedOption === i + 1 && <span className="badge badge--info"> Recommended</span>}{d.chosenOption === i + 1 && <span className="badge badge--good"> Chosen</span>}<Figures figures={d.figures.filter((f) => f.option === i + 1)} /></li>)}</ol>
+        {d.kind && <p className="muted">Kind of decision: {kindLabel(d.kind)}</p>}
         {d.recommendation && <p className="muted">{d.recommendation}</p>}
         {d.reason && <p><strong>{d.decidedByName} decided{d.coveringForName ? `, covering for ${d.coveringForName}` : ''}:</strong> {d.reason}</p>}
         {d.reviewOutcome && <p>Looked back: {OUTCOMES.find((o) => o.value === d.reviewOutcome)?.label}. {d.reviewNote}</p>}
@@ -79,7 +81,7 @@ function Request({ d }: { d: DecisionAskDetail }) {
       {d.cannotDecideReason && <p className="muted">{d.cannotDecideReason}</p>}
       {d.canReturn && <Words title="Return with a question" field="Your question" button="Return it" busy={act.isPending} send={(t) => act.mutate(() => sendDecisionText(id, 'return', t))} />}
       {d.canAnswer && <Words title="Answer the question" field="Your answer" button="Send the answer" busy={act.isPending} send={(t) => act.mutate(() => sendDecisionText(id, 'answer', t))} />}
-      {d.canReview && <Review busy={act.isPending} send={(outcome, note) => act.mutate(() => reviewDecision(id, outcome, note))} />}
+      {d.canReview && <Review figures={d.figures.filter((f) => f.option === d.chosenOption)} busy={act.isPending} send={(outcome, note, actuals) => act.mutate(() => reviewDecision(id, outcome, note, actuals))} />}
       {act.isError && <Banner kind="danger" title="That was not saved"><p>{coordinationProblem(act.error)}</p></Banner>}
 
       <Card labelledBy="history-h">
@@ -144,13 +146,32 @@ function Words({ title, field, button, busy, send }: { title: string; field: str
   )
 }
 
-function Review({ busy, send }: { busy: boolean; send: (outcome: string, note: string) => void }) {
+function Figures({ figures }: { figures: DecisionFigureData[] }) {
+  if (figures.length === 0) return null
+  return (
+    <ul className="plain">
+      {figures.map((f) => (
+        <li key={f.figureNo} className="muted">
+          {f.label}: {figureText(f.projected, f.unit)} projected{f.actual != null && `, ${figureText(f.actual, f.unit)} actual`}. {f.basis}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Review({ figures, busy, send }: { figures: DecisionFigureData[]; busy: boolean; send: (outcome: string, note: string, actuals: DecisionActualRequest[]) => void }) {
   const [outcome, setOutcome] = useState('')
   const [note, setNote] = useState('')
+  const [actual, setActual] = useState<Record<number, string>>({})
+  const actuals = () => figures.filter((f) => (actual[f.figureNo] ?? '') !== '').map((f) => ({ figureNo: f.figureNo, actual: Number(actual[f.figureNo]) }))
   return (
     <Card labelledBy="review-h">
       <h2 id="review-h">Did it do what was expected?</h2>
-      <form className="form-flow" onSubmit={(e) => { e.preventDefault(); send(outcome, note) }} noValidate>
+      <form className="form-flow" onSubmit={(e) => { e.preventDefault(); send(outcome, note, actuals()) }} noValidate>
+        {figures.map((f) => (
+          <Field key={f.figureNo} label={`${f.label}: actual (projected ${figureText(f.projected, f.unit)})`} type="number" value={actual[f.figureNo] ?? ''}
+            onChange={(e) => setActual({ ...actual, [f.figureNo]: e.target.value })} />
+        ))}
         <SelectField label="Outcome" value={outcome} emptyLabel="Choose…" options={OUTCOMES.map((o) => ({ value: o.value, label: o.label }))} onChange={setOutcome} />
         <Field label="What happened" hint="Describe what you saw; it does not claim the decision caused it." maxLength={400} value={note} onChange={(e) => setNote(e.target.value)} />
         <Button icon={Check} type="submit" disabled={!outcome || !note.trim() || busy}>Save</Button>

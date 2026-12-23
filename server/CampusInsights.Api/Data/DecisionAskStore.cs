@@ -31,6 +31,7 @@ public sealed class DecisionRequestRow
     public string? CoveringName { get; set; }
     public string? ReviewOutcomeCode { get; set; }
     public string? ReviewNote { get; set; }
+    public string? KindCode { get; set; }
     /// <summary>The reader is standing in for an absent decider.</summary>
     public bool IsCover { get; set; }
 }
@@ -50,7 +51,7 @@ public sealed class DecisionViewRow
 
 /// <summary>What a new request needs. The people are public ids, resolved and checked by the store.</summary>
 public sealed record DecisionSave(string Title, string Question, IReadOnlyList<string> Options, int Recommended, string? Recommendation, Guid DeciderId,
-    IReadOnlyList<Guid> OthersIds, bool IsCommittee, DateOnly NeededBy, DateOnly RespondBy, DateOnly? ReviewDate, Guid? PropertyId, Guid? CaseId);
+    IReadOnlyList<Guid> OthersIds, bool IsCommittee, DateOnly NeededBy, DateOnly RespondBy, DateOnly? ReviewDate, Guid? PropertyId, Guid? CaseId, string? Kind = null, IReadOnlyList<FigureDraft>? Figures = null);
 
 public enum DecisionSaveProblem { None, Property, Person, Case }
 
@@ -66,7 +67,9 @@ public interface IDecisionAskStore
     Task<bool> AnswerAsync(DecisionRequestRow row, long userKey, DateTime now, string answer, CancellationToken ct);
     Task<bool> DecideAsync(DecisionRequestRow row, long userKey, DateTime now, DateOnly today, int option, string reason, CancellationToken ct);
     Task<bool> WithdrawAsync(DecisionRequestRow row, long userKey, DateTime now, CancellationToken ct);
-    Task<bool> ReviewAsync(DecisionRequestRow row, long userKey, DateTime now, string outcome, string? note, CancellationToken ct);
+    Task<IReadOnlyList<DecisionFigureData>> FiguresAsync(long requestKey, CancellationToken ct);
+    Task<IReadOnlyList<CalibrationInput>> CalibrationAsync(CancellationToken ct);
+    Task<bool> ReviewAsync(DecisionRequestRow row, long userKey, DateTime now, string outcome, string? note, IReadOnlyList<DecisionActualRequest> actuals, CancellationToken ct);
     Task<int> SweepAsync(DateTime now, DateOnly today, CancellationToken ct);
 }
 
@@ -88,7 +91,7 @@ public sealed class DapperDecisionAskStore(IDbConnectionFactory db, ICommHub hub
             SELECT TOP (200) r.DecisionRequestKey AS RequestKey, r.PublicId AS Id, r.Title, r.QuestionText, r.OptionsText, r.RecommendedOption, r.RecommendationText,
               r.RequestedByUserKey AS RequesterKey, q.DisplayName AS RequesterName, r.DeciderUserKey AS DeciderKey, d.DisplayName AS DeciderName, r.PropertyKey, p.PropertyName,
               k.PublicId AS CaseId, r.NeededByDate, r.ReviewDate, r.IsCommittee, r.StatusCode, r.ChosenOption, r.ReasonText, b.DisplayName AS DecidedByName, v.DisplayName AS CoveringName,
-              r.ReviewOutcomeCode, r.ReviewNote, CAST(CASE WHEN cv.IsCover = 1 THEN 1 ELSE 0 END AS BIT) AS IsCover
+              r.ReviewOutcomeCode, r.ReviewNote, r.KindCode, CAST(CASE WHEN cv.IsCover = 1 THEN 1 ELSE 0 END AS BIT) AS IsCover
             FROM app.DecisionRequest r
             JOIN app.AppUser q ON q.AppUserKey = r.RequestedByUserKey JOIN app.AppUser d ON d.AppUserKey = r.DeciderUserKey
             LEFT JOIN dw.DimProperty p ON p.PropertyKey = r.PropertyKey LEFT JOIN app.CaseFile k ON k.CaseFileKey = r.CaseFileKey
@@ -160,14 +163,20 @@ public sealed class DapperDecisionAskStore(IDbConnectionFactory db, ICommHub hub
 
         var (key, id) = await c.QuerySingleAsync<(long Key, Guid Id)>(new CommandDefinition("""
             INSERT INTO app.DecisionRequest(Title, QuestionText, OptionsText, RecommendedOption, RecommendationText, RequestedByUserKey, DeciderUserKey, PropertyKey, CaseFileKey,
-              NeededByDate, ReviewDate, IsCommittee, StatusCode, RequestedAtUtc)
+              NeededByDate, ReviewDate, IsCommittee, StatusCode, RequestedAtUtc, KindCode)
             OUTPUT inserted.DecisionRequestKey AS [Key], inserted.PublicId AS Id
-            VALUES(@Title, @Question, @options, @Recommended, @Recommendation, @userKey, @decider, @property, @caseKey, @NeededBy, @ReviewDate, @IsCommittee, N'OPEN', @now)
+            VALUES(@Title, @Question, @options, @Recommended, @Recommendation, @userKey, @decider, @property, @caseKey, @NeededBy, @ReviewDate, @IsCommittee, N'OPEN', @now, @Kind)
             """, new
         {
             save.Title, save.Question, options = string.Join('\n', save.Options), save.Recommended, save.Recommendation, userKey, decider = people[save.DeciderId],
-            property, caseKey, save.NeededBy, save.ReviewDate, save.IsCommittee, now,
+            property, caseKey, save.NeededBy, save.ReviewDate, save.IsCommittee, now, save.Kind,
         }, t, cancellationToken: ct));
+        foreach (var group in (save.Figures ?? []).GroupBy(f => f.Option))
+            foreach (var (figure, index) in group.Select((f, i) => (f, i)))
+                await c.ExecuteAsync(new CommandDefinition("""
+                    INSERT INTO app.DecisionFigure(DecisionRequestKey, OptionNo, FigureNo, FigureLabel, UnitCode, ProjectedValue, BasisText)
+                    VALUES(@key, @option, @no, @label, @unit, @projected, @basis)
+                    """, new { key, option = figure.Option, no = index + 1, label = figure.Label!.Trim(), unit = figure.Unit, projected = figure.Projected, basis = figure.Basis!.Trim() }, t, cancellationToken: ct));
         var others = save.OthersIds.Select(i => people[i]).ToList();
         foreach (var other in others)
             await c.ExecuteAsync(new CommandDefinition("INSERT INTO app.DecisionView(DecisionRequestKey, AppUserKey, RoleCode, RespondByDate) VALUES(@key, @other, @role, @by)",
@@ -253,7 +262,27 @@ public sealed class DapperDecisionAskStore(IDbConnectionFactory db, ICommHub hub
         return true;
     }
 
-    public async Task<bool> ReviewAsync(DecisionRequestRow row, long userKey, DateTime now, string outcome, string? note, CancellationToken ct)
+    public async Task<IReadOnlyList<DecisionFigureData>> FiguresAsync(long requestKey, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<DecisionFigureData>(new CommandDefinition("""
+            SELECT OptionNo AS [Option], FigureNo, FigureLabel AS Label, UnitCode AS Unit, ProjectedValue AS Projected, BasisText AS Basis, ActualValue AS Actual
+            FROM app.DecisionFigure WHERE DecisionRequestKey = @requestKey ORDER BY OptionNo, FigureNo
+            """, new { requestKey }, cancellationToken: ct))).AsList();
+    }
+
+    public async Task<IReadOnlyList<CalibrationInput>> CalibrationAsync(CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        // Every reviewed figure of a chosen option, with no person selected: calibration is by kind.
+        return (await c.QueryAsync<CalibrationInput>(new CommandDefinition("""
+            SELECT r.KindCode AS Kind, f.ProjectedValue AS Projected, f.ActualValue AS Actual
+            FROM app.DecisionFigure f JOIN app.DecisionRequest r ON r.DecisionRequestKey = f.DecisionRequestKey AND r.ChosenOption = f.OptionNo
+            WHERE r.KindCode IS NOT NULL AND f.ActualValue IS NOT NULL
+            """, cancellationToken: ct))).AsList();
+    }
+
+    public async Task<bool> ReviewAsync(DecisionRequestRow row, long userKey, DateTime now, string outcome, string? note, IReadOnlyList<DecisionActualRequest> actuals, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
         await using var t = await c.BeginTransactionAsync(ct);
@@ -262,6 +291,10 @@ public sealed class DapperDecisionAskStore(IDbConnectionFactory db, ICommHub hub
             WHERE DecisionRequestKey = @RequestKey AND StatusCode = N'DECIDED'
             """, new { outcome, note, userKey, now, row.RequestKey }, t, cancellationToken: ct)) > 0;
         if (!done) return false;
+        foreach (var a in actuals)
+            await c.ExecuteAsync(new CommandDefinition(
+                "UPDATE app.DecisionFigure SET ActualValue = @Actual WHERE DecisionRequestKey = @RequestKey AND OptionNo = @ChosenOption AND FigureNo = @FigureNo",
+                new { a.Actual, a.FigureNo, row.RequestKey, row.ChosenOption }, t, cancellationToken: ct));
         await EventAsync(c, t, row.RequestKey, userKey, "REVIEWED", note, now, ct);
         await t.CommitAsync(ct);
         return true;

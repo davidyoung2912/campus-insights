@@ -16,6 +16,10 @@ public static class DecisionAskEndpoints
             => Results.Ok(Envelope.Of(http, clock, await svc.ListAsync(await current.LoadAsync(ct), ct))))
             .RequirePermission(PermissionCodes.PortfolioRead).WithName("listDecisionRequests").WithTags(tag);
 
+        v1.MapGet("/decision-requests/calibration", async (HttpContext http, IDecisionAskService svc, IClock clock, CancellationToken ct)
+            => Results.Ok(Envelope.Of(http, clock, await svc.CalibrationAsync(ct))))
+            .RequirePermission(PermissionCodes.PortfolioRead).WithName("getDecisionCalibration").WithTags(tag);
+
         v1.MapGet("/decision-requests/{requestId:guid}", async (Guid requestId, HttpContext http, ICurrentUser current, IDecisionAskService svc, IClock clock, CancellationToken ct)
             => Results.Ok(Envelope.Of(http, clock, await svc.GetAsync(await current.LoadAsync(ct), requestId, ct))))
             .RequirePermission(PermissionCodes.PortfolioRead).WithName("getDecisionRequest").WithTags(tag);

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { listDecisionRequests } from '../../../shared/api/decisionEndpoints'
+import { getDecisionCalibration, listDecisionRequests } from '../../../shared/api/decisionEndpoints'
 import { coordinationProblem } from '../../../shared/coordination/logic/coordination'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
@@ -11,6 +11,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { PART_LABEL, STATUS_LABEL, needsMeFirst, statusBadge } from '../logic/decisions'
+import { kindLabel } from '../logic/decisionFigures'
 import { NewDecisionDialog } from './NewDecisionDialog'
 
 /** Decisions asked of you or by you (collaboration C8). Only the people named on a request can read it. */
@@ -52,8 +53,29 @@ export default function DecisionRequestsScreen() {
             </section>
           </Card>
         )}
+        <Calibration />
         {data && (asking || caseId) && <NewDecisionDialog people={data.people} caseId={caseId} onClose={() => { setAsking(false); if (caseId) setParams({}, { replace: true }) }} />}
       </div>
     </>
+  )
+}
+
+/** Projected against actual by kind of decision (industry expansion V7b). Never by person. */
+function Calibration() {
+  const data = useQuery({ queryKey: ['decision-requests', 'calibration'], queryFn: ({ signal }) => getDecisionCalibration(signal) }).data?.data
+  if (!data || data.lines.length === 0) return null
+  return (
+    <Card labelledBy="calibration-h">
+      <h2 id="calibration-h">How projections turned out</h2>
+      <ul className="plain">
+        {data.lines.map((l) => (
+          <li key={l.kind}>
+            <strong>{kindLabel(l.kind)}</strong>: {l.medianDifferencePercent == null
+              ? `${l.figures} reviewed, too few to say (needs ${data.minFigures})`
+              : `actual typically ${l.medianDifferencePercent > 0 ? '+' : ''}${l.medianDifferencePercent}% of projected; ${l.withinTolerance} of ${l.figures} within ${data.tolerancePercent}%`}
+          </li>
+        ))}
+      </ul>
+    </Card>
   )
 }
