@@ -1,7 +1,7 @@
 import { createElement, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { contextSummary } from '../../../shared/context/contextModel'
-import { Coins, ChartColumn, TrendingUp, MapPin, type LucideIcon } from '../../../shared/ui/icons'
+import { Coins, ChartColumn, TrendingUp, MapPin, Workflow, type LucideIcon } from '../../../shared/ui/icons'
 import { RelatedPages } from '../../../shared/property/RelatedPages'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
@@ -42,7 +42,7 @@ export default function PerformanceScreen() {
         <nav aria-label="Performance views" className="subnav">
           {VIEWS.map((v) => <Link key={v.key} to={`/performance?view=${v.key}`} replace aria-current={v.key === view ? 'page' : undefined} className="subnav__link">{createElement(VIEW_ICONS[v.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{v.label}</Link>)}
         </nav>
-        <RelatedPages pages={[{ to: '/pricing', label: 'Pricing', icon: Coins, permission: 'LEASING.READ' }, { to: '/reviews/market', label: 'Market and demand', icon: MapPin, permission: 'PORTFOLIO.READ' }]} />
+        <RelatedPages pages={[{ to: '/pricing', label: 'Pricing', icon: Coins, permission: 'LEASING.READ' }, { to: '/reviews/market', label: 'Market and demand', icon: MapPin, permission: 'PORTFOLIO.READ' }, { to: '/finance/why', label: 'Why NOI moved', icon: Workflow, permission: 'FINANCE.READ' }]} />
         <TrendWindow months={trendMonths} onChange={setTrendMonths} />
         <DashboardBody result={result} label={`the ${current.label.toLowerCase()} dashboard`} extras={{ ...(view === 'leasing' ? { funnel: <ProspectFunnelCard /> } : result.filters ? { occupancy: <RegionInventoryCard filters={result.filters} /> } : {}), renewals: <RentalCards />, scenarios: <ScenarioSwitcher area="leasing" /> }} />
       </div>

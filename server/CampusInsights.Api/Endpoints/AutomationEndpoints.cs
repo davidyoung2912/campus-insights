@@ -5,7 +5,7 @@ using CampusInsights.Api.Services;
 
 namespace CampusInsights.Api.Endpoints;
 
-/// <summary>The automation builder (industry expansion V7d). AUTOMATION.MANAGE composes and switches; ACTIONS.WRITE uses a draft, within property scope.</summary>
+/// <summary>The automation builder (industry expansion V7d). AUTOMATION.MANAGE composes and switches; ACTIONS.WRITE uses a draft, within property scope. Either may list.</summary>
 public static class AutomationEndpoints
 {
     public static RouteGroupBuilder MapAutomationEndpoints(this RouteGroupBuilder v1)
@@ -14,7 +14,7 @@ public static class AutomationEndpoints
 
         v1.MapGet("/automations", async (HttpContext http, ICurrentUser cu, IAccessService access, IAutomationService s, IClock clock, CancellationToken ct) =>
             Results.Ok(Envelope.Of(http, clock, await s.ListAsync(await cu.LoadAsync(ct), await access.PermissionsAsync(ct), ct))))
-            .RequirePermission(PermissionCodes.ActionsWrite).WithName("listAutomations").WithTags(tag);
+            .RequireAnyPermission(PermissionCodes.ActionsWrite, PermissionCodes.AutomationManage).WithName("listAutomations").WithTags(tag);
 
         v1.MapPost("/automations", async (AutomationRequest body, HttpContext http, ICurrentUser cu, IAccessService access, IAutomationService s, IClock clock, CancellationToken ct) =>
             Results.Ok(Envelope.Of(http, clock, await s.CreateAsync(await cu.LoadAsync(ct), await access.PermissionsAsync(ct), body, ct))))

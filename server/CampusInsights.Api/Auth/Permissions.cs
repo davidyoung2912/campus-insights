@@ -123,7 +123,7 @@ public sealed class AccessService(ICurrentUser current, IIdentityStore identity,
     }
 }
 
-public sealed class PermissionFilter(string[] codes, bool anyAudience = false) : IEndpointFilter
+public sealed class PermissionFilter(string[] codes, bool anyAudience = false, bool anyOf = false) : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
@@ -139,7 +139,7 @@ public sealed class PermissionFilter(string[] codes, bool anyAudience = false) :
         if (codes.Length > 0)
         {
             var have = await context.HttpContext.RequestServices.GetRequiredService<IAccessService>().PermissionsAsync(ct);
-            if (!codes.All(have.Contains)) throw ApiException.Forbidden();
+            if (!(anyOf ? codes.Any(have.Contains) : codes.All(have.Contains))) throw ApiException.Forbidden();
         }
         return await next(context);
     }
@@ -150,6 +150,10 @@ public static class PermissionExtensions
     /// <summary>Requires every listed permission. With none listed, any signed-in user may call it. Authorization is enforced here, on the server; client route guards are only UX.</summary>
     public static RouteHandlerBuilder RequirePermission(this RouteHandlerBuilder builder, params string[] codes)
         => builder.WithMetadata(new PermissionMetadata(codes)).AddEndpointFilter(new PermissionFilter(codes));
+
+    /// <summary>Requires at least one of the listed permissions, for a read that two different jobs need.</summary>
+    public static RouteHandlerBuilder RequireAnyPermission(this RouteHandlerBuilder builder, params string[] codes)
+        => builder.WithMetadata(new PermissionMetadata(codes)).AddEndpointFilter(new PermissionFilter(codes, anyOf: true));
 
     /// <summary>
     /// Any signed-in person of any app, staff or not. Only for a route that returns the caller's own rows and nothing of any product (the live change cursor,

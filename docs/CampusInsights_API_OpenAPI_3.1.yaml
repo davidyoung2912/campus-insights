@@ -31933,6 +31933,7 @@ paths:
       tags: [Automations]
       operationId: listAutomations
       summary: Automations, drafts waiting and the parts to compose from
+      description: Needs ACTIONS.WRITE or AUTOMATION.MANAGE.
       security: [{ bearerAuth: [] }]
       responses:
         '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/AutomationListEnvelope' } } } }

@@ -1,5 +1,6 @@
 import { contextSummary } from '../../../shared/context/contextModel'
-import { Landmark } from '../../../shared/ui/icons'
+import { Landmark, Workflow } from '../../../shared/ui/icons'
+import { RelatedPages } from '../../../shared/property/RelatedPages'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
@@ -18,6 +19,7 @@ export default function AssetScreen() {
     <>
       <PageHeader title="Assets" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Landmark} />
       <div className="page">
+        <RelatedPages pages={[{ to: '/finance/why', label: 'Why NOI moved', icon: Workflow, permission: 'FINANCE.READ' }]} />
         <DashboardBody result={result} label="the asset management workspace" extras={{ scenarios: <ScenarioSwitcher area="asset" /> }} />
       </div>
     </>

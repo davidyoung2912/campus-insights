@@ -18596,7 +18596,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Automations, drafts waiting and the parts to compose from */
+        /**
+         * Automations, drafts waiting and the parts to compose from
+         * @description Needs ACTIONS.WRITE or AUTOMATION.MANAGE.
+         */
         get: operations["listAutomations"];
         put?: never;
         /** Compose an automation; it starts switched off */

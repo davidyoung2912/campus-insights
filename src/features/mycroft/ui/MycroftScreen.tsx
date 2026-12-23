@@ -6,7 +6,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field } from '../../../shared/ui/Field'
-import { FlaskConical, History, ListChecks, Pause, Play, Radar, RotateCcw, Send, Settings, TriangleAlert } from '../../../shared/ui/icons'
+import { FlaskConical, History, ListChecks, Pause, Play, Radar, RotateCcw, Send, Settings, TriangleAlert, Workflow } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
@@ -45,6 +45,7 @@ export default function MycroftScreen() {
           <LinkButton to="/mycroft/delivery" variant="secondary" icon={Send}>Delivery</LinkButton>
           <LinkButton to="/mycroft/simulator" variant="secondary" icon={FlaskConical}>Simulator</LinkButton>
           <LinkButton to="/mycroft/configuration" variant="secondary" icon={Settings}>Configuration</LinkButton>
+          {user?.permissions.includes('AUTOMATION.MANAGE') && <LinkButton to="/work/automations" variant="secondary" icon={Workflow}>Automation builder</LinkButton>}
         </nav>
         {overview.isPending && <p role="status">Loading Mycroft&hellip;</p>}
         {overview.isError && <Banner kind="danger" title="Mycroft could not be loaded">Try again shortly.</Banner>}
