@@ -45,6 +45,10 @@ public interface ICrewFieldStore
     Task<bool> BlockAsync(long userKey, Guid? relationshipId, Guid jobId, string reasonCode, DateTime nowUtc, CancellationToken ct);
     /// <summary>Hands the job over for review. The checklist, labour and before and after evidence are checked again here.</summary>
     Task<bool> CompleteAsync(long userKey, Guid? relationshipId, Guid jobId, int checklistCount, DateTime nowUtc, CancellationToken ct);
+    /// <summary>The condition checks recorded on this job by the caller's company.</summary>
+    Task<FieldCheckRows> ConditionChecksAsync(long userKey, Guid? relationshipId, Guid jobId, DateTime nowUtc, CancellationToken ct);
+    /// <summary>False when the job is no longer the person's to work, they are not on site, or its work order names no unit.</summary>
+    Task<bool> AddConditionCheckAsync(long userKey, Guid? relationshipId, Guid jobId, string kind, IReadOnlyList<(string Item, string Condition)> answers, DateOnly asOf, DateTime nowUtc, CancellationToken ct);
 }
 
 public sealed class DapperCrewFieldStore(IDbConnectionFactory db) : ICrewFieldStore
@@ -184,4 +188,49 @@ public sealed class DapperCrewFieldStore(IDbConnectionFactory db) : ICrewFieldSt
           SET @n = @@ROWCOUNT;
         END
         """, new { jobId, checklistCount }, ct);
+
+    public async Task<FieldCheckRows> ConditionChecksAsync(long userKey, Guid? relationshipId, Guid jobId, DateTime nowUtc, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        if (await ResolveAsync(c, userKey, relationshipId, nowUtc, ct) is not { } x) return new FieldCheckRows([], []);
+        var checks = (await c.QueryAsync<FieldCheckRow>(new CommandDefinition($"""
+            SELECT f.PublicId, p.PublicId AS PropertyId, p.PropertyName, u.UnitCode, f.KindCode, f.BusinessDate, a.DisplayName AS ByName
+            FROM app.FieldCheck f JOIN app.CrewJob j ON j.CrewJobKey = f.CrewJobKey
+            JOIN dw.DimProperty p ON p.PropertyKey = f.PropertyKey JOIN dw.DimUnit u ON u.UnitKey = f.UnitKey JOIN app.AppUser a ON a.AppUserKey = f.ByUserKey
+            WHERE j.PublicId = @jobId AND j.OrganizationKey = @org
+            ORDER BY f.FieldCheckKey DESC
+            """, new { jobId, org = x.OrgKey }, cancellationToken: ct))).ToList();
+        var items = (await c.QueryAsync<FieldCheckItemRow>(new CommandDefinition(
+            "SELECT f.PublicId AS CheckId, i.ItemCode, i.ConditionCode FROM app.FieldCheckItem i JOIN app.FieldCheck f ON f.FieldCheckKey = i.FieldCheckKey JOIN app.CrewJob j ON j.CrewJobKey = f.CrewJobKey WHERE j.PublicId = @jobId AND j.OrganizationKey = @org",
+            new { jobId, org = x.OrgKey }, cancellationToken: ct))).ToList();
+        return new FieldCheckRows(checks, items);
+    }
+
+    public Task<bool> AddConditionCheckAsync(long userKey, Guid? relationshipId, Guid jobId, string kind, IReadOnlyList<(string Item, string Condition)> answers, DateOnly asOf, DateTime nowUtc, CancellationToken ct)
+    {
+        var values = new DynamicParameters(new { jobId, kind, userKey, asOf });
+        var rows = new List<string>();
+        for (var i = 0; i < answers.Count; i++)
+        {
+            rows.Add($"(@item{i}, @condition{i})");
+            values.Add($"item{i}", answers[i].Item);
+            values.Add($"condition{i}", answers[i].Condition);
+        }
+        // Only the parameter names are built here; every value is sent as a parameter.
+        return RunAsync(userKey, relationshipId, nowUtc, $"""
+            IF {OnSite}
+            BEGIN
+              SET XACT_ABORT ON;
+              BEGIN TRANSACTION;
+              INSERT INTO app.FieldCheck(PropertyKey, UnitKey, KindCode, CrewJobKey, ByUserKey, BusinessDate, CreatedAtUtc)
+              SELECT w.PropertyKey, w.UnitKey, @kind, j.CrewJobKey, @userKey, @asOf, @nowUtc
+              FROM app.CrewJob j JOIN dw.FactWorkOrder w ON w.WorkOrderKey = j.WorkOrderKey
+              WHERE j.CrewJobKey = @job AND w.UnitKey IS NOT NULL;
+              SET @n = @@ROWCOUNT;
+              DECLARE @check BIGINT = SCOPE_IDENTITY();
+              IF @n > 0 INSERT INTO app.FieldCheckItem(FieldCheckKey, ItemCode, ConditionCode) SELECT @check, v.ItemCode, v.ConditionCode FROM (VALUES {string.Join(", ", rows)}) v(ItemCode, ConditionCode);
+              COMMIT;
+            END
+            """, values, ct);
+    }
 }

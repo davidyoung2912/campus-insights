@@ -193,3 +193,5 @@ An accommodation request from a resident holds what is asked (a coded choice) an
 The opportunity board (V5a) holds nothing of its own: it shows lease codes, property names and amounts already on the source reviews, under each source's permission.
 
 The benchmark workbench (V5d) shows property and region measures already on the finance and occupancy pages, under the same permissions.
+
+Field checks (V5e) hold a unit code, item and condition codes, who checked and when. There are no photos, files or free text, and nothing about residents. They are read online only and are in no cache.

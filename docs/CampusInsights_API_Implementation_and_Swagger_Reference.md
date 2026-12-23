@@ -2111,3 +2111,5 @@ Staff (`PORTFOLIO.READ`, then `OPERATIONS.READ` for vendor jobs, `PARTNER.READ` 
 Tools added: `hold-sell` (`FINANCE.READ`; cap rate, selling cost, years, growth, discount) and `penalty-exposure` (any of `PORTFOLIO.READ`, `OPERATIONS.READ`, `RISK.READ`; each line only with its own). Both read-only. Starting values are untuned.
 
 `benchmarks` (`PORTFOLIO.READ`; `GET /reviews/benchmarks?measure=`, `GET /dashboards/benchmarks`): `PHYSICAL_OCCUPANCY`, `LEASED_OCCUPANCY` or `NOI_MARGIN` (`FINANCE.READ`, else 403). `propertyId` picks one property out and does not narrow the comparison. Values are ratios of sums.
+
+`GET /field-checks?propertyId=` (`OPERATIONS.READ`): the kinds of check with their items and answers, the chosen property's units, and recent checks with what needs attention. `POST /field-checks` (also `ACTIONS.WRITE`): every item of the kind answered once, not all `NOT_CHECKED`; 404 for a unit outside the person's properties. `GET|POST /crew/jobs/{jobId}/field/condition-checks` (`CREW.USE`): pest, water and unit checks on the technician's own job while on site.

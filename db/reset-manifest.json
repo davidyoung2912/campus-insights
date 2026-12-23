@@ -446,6 +446,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/110-v5-field.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

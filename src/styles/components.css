@@ -342,3 +342,8 @@ textarea.tool-brief { max-width: 100%; font-size: var(--fs-caption); }
   .phone-menu__panel--open { display: grid; gap: var(--space-2); padding-block: var(--space-2); }
   .phone-menu--overlay > .phone-menu__panel { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2); background: var(--bg); border-bottom: var(--border-width) solid var(--border); box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25); }
 }
+
+/* Field checks: one row of answers under each item. A chosen answer is light blue with a heavier edge, not the solid blue of an action. */
+.field-check { border: 0; padding: 0; margin: 0 0 var(--space-2); display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.field-check legend { font-weight: 700; margin-bottom: var(--space-1); }
+.chip.field-check__chip[aria-pressed='true'] { background: var(--sky-tint); color: var(--text); border-width: 4px; font-weight: 700; }

@@ -5886,6 +5886,23 @@ IF OBJECT_ID(N'comm.SlackExternalShare',N'U') IS NULL CREATE TABLE comm.SlackExt
  CONSTRAINT CK_SlackExternalShare_SecondPerson CHECK(DecidedByUserKey IS NULL OR DecidedByUserKey<>RequestedByUserKey));
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_SlackExternalShare_Organization' AND object_id=OBJECT_ID(N'comm.SlackExternalShare')) CREATE INDEX IX_SlackExternalShare_Organization ON comm.SlackExternalShare(OrganizationKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_SlackExternalShare_Binding' AND object_id=OBJECT_ID(N'comm.SlackExternalShare')) CREATE INDEX IX_SlackExternalShare_Binding ON comm.SlackExternalShare(SlackChannelBindingKey);
+/* Field mode (industry expansion V5e): a check of a unit, as codes. No photos, files or free text, and nothing about the people who live there. */
+IF OBJECT_ID(N'app.FieldCheck',N'U') IS NULL CREATE TABLE app.FieldCheck(
+ FieldCheckKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, UnitKey BIGINT NOT NULL, KindCode NVARCHAR(12) NOT NULL,
+ CrewJobKey BIGINT NULL, ByUserKey BIGINT NOT NULL, BusinessDate DATE NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_FieldCheck_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_FieldCheck_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_FieldCheck_Unit FOREIGN KEY(UnitKey) REFERENCES dw.DimUnit(UnitKey),
+ CONSTRAINT FK_FieldCheck_Job FOREIGN KEY(CrewJobKey) REFERENCES app.CrewJob(CrewJobKey),
+ CONSTRAINT FK_FieldCheck_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_FieldCheck_Kind CHECK(KindCode IN(N'MOVE_IN',N'MOVE_OUT',N'INSPECTION',N'PEST',N'WATER')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FieldCheck_Property' AND object_id=OBJECT_ID(N'app.FieldCheck')) CREATE INDEX IX_FieldCheck_Property ON app.FieldCheck(PropertyKey,BusinessDate);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FieldCheck_Job' AND object_id=OBJECT_ID(N'app.FieldCheck')) CREATE INDEX IX_FieldCheck_Job ON app.FieldCheck(CrewJobKey);
+IF OBJECT_ID(N'app.FieldCheckItem',N'U') IS NULL CREATE TABLE app.FieldCheckItem(
+ FieldCheckItemKey BIGINT IDENTITY PRIMARY KEY, FieldCheckKey BIGINT NOT NULL, ItemCode NVARCHAR(20) NOT NULL, ConditionCode NVARCHAR(12) NOT NULL,
+ CONSTRAINT UQ_FieldCheckItem UNIQUE(FieldCheckKey,ItemCode),
+ CONSTRAINT FK_FieldCheckItem_Check FOREIGN KEY(FieldCheckKey) REFERENCES app.FieldCheck(FieldCheckKey),
+ CONSTRAINT CK_FieldCheckItem_Condition CHECK(ConditionCode IN(N'GOOD',N'WORN',N'DAMAGED',N'MISSING',N'CLEAR',N'SIGNS',N'ACTIVE',N'NOT_CHECKED')));
 GO
 SET NOEXEC OFF;
 GO

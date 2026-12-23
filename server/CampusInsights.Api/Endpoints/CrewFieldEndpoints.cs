@@ -28,6 +28,14 @@ public static class CrewFieldEndpoints
                 Results.Ok(Envelope.Of(http, clock, await svc.SetCheckAsync(await current.LoadAsync(ct), relationshipId, jobId, itemCode, request ?? new SetCrewCheckRequest(null), ct), DataStatuses.Illustrative)))
             .WithTags(tag).RequirePermission(PermissionCodes.CrewUse).WithName("setCrewCheck");
 
+        v1.MapGet("/crew/jobs/{jobId:guid}/field/condition-checks", async (Guid jobId, HttpContext http, ICurrentUser current, ICrewFieldService svc, IClock clock, Guid? relationshipId, CancellationToken ct) =>
+                Results.Ok(Envelope.Of(http, clock, await svc.ConditionAsync(await current.LoadAsync(ct), relationshipId, jobId, ct), DataStatuses.Illustrative)))
+            .WithTags(tag).RequirePermission(PermissionCodes.CrewUse).WithName("listCrewConditionChecks");
+
+        v1.MapPost("/crew/jobs/{jobId:guid}/field/condition-checks", async (Guid jobId, CrewConditionCheckRequest? request, HttpContext http, ICurrentUser current, ICrewFieldService svc, IClock clock, Guid? relationshipId, CancellationToken ct) =>
+                Results.Ok(Envelope.Of(http, clock, await svc.RecordConditionAsync(await current.LoadAsync(ct), relationshipId, jobId, request ?? new CrewConditionCheckRequest(null, null), ct), DataStatuses.Illustrative)))
+            .WithTags(tag).RequirePermission(PermissionCodes.CrewUse).WithName("recordCrewConditionCheck");
+
         v1.MapPost("/crew/jobs/{jobId:guid}/field/lines", async (Guid jobId, AddCrewLineRequest? request, HttpContext http, ICurrentUser current, ICrewFieldService svc, IClock clock, Guid? relationshipId, CancellationToken ct) =>
                 Results.Ok(Envelope.Of(http, clock, await svc.AddLineAsync(await current.LoadAsync(ct), relationshipId, jobId, request ?? new AddCrewLineRequest(null, null, null), ct), DataStatuses.Illustrative)))
             .WithTags(tag).RequirePermission(PermissionCodes.CrewUse).WithName("addCrewLine");

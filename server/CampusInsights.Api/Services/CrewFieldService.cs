@@ -15,6 +15,8 @@ public interface ICrewFieldService
     Task<CrewFieldData> AddEvidenceAsync(UserRecord user, Guid? relationshipId, Guid jobId, AddCrewEvidenceRequest request, CancellationToken ct);
     Task<CrewFieldData> BlockAsync(UserRecord user, Guid? relationshipId, Guid jobId, CrewExceptionRequest request, CancellationToken ct);
     Task<CrewFieldData> CompleteAsync(UserRecord user, Guid? relationshipId, Guid jobId, CancellationToken ct);
+    Task<CrewConditionData> ConditionAsync(UserRecord user, Guid? relationshipId, Guid jobId, CancellationToken ct);
+    Task<CrewConditionData> RecordConditionAsync(UserRecord user, Guid? relationshipId, Guid jobId, CrewConditionCheckRequest request, CancellationToken ct);
 }
 
 /// <summary>
@@ -111,6 +113,29 @@ public sealed class CrewFieldService(ICrewFieldStore store, IVendorService vendo
     private static void Changed(bool ok)
     {
         if (!ok) throw ApiException.Conflict("This job has already changed. Reload and check its state.");
+    }
+
+    public async Task<CrewConditionData> ConditionAsync(UserRecord user, Guid? relationshipId, Guid jobId, CancellationToken ct)
+    {
+        var ctx = await LoadAsync(user, relationshipId, jobId, ct);
+        var checks = await store.ConditionChecksAsync(user.Id, relationshipId, jobId, clock.UtcNow, ct);
+        var unit = ctx.Rows.Job.UnitCode;
+        var block = unit is null ? "This work order names no unit." : CrewFieldRules.EditBlock(ctx.WorkBlock, ctx.Visit);
+        var kinds = FieldCheckService.Kinds(FieldCheckRules.Kinds.Where(k => FieldCheckRules.CrewKinds.Contains(k.Code)));
+        return new CrewConditionData(unit, kinds, FieldCheckService.Describe(checks), block is null, block);
+    }
+
+    public async Task<CrewConditionData> RecordConditionAsync(UserRecord user, Guid? relationshipId, Guid jobId, CrewConditionCheckRequest request, CancellationToken ct)
+    {
+        var answers = (request.Items ?? []).Select(a => (a.ItemCode, a.ConditionCode)).ToList();
+        var errors = FieldCheckRules.Problems(request.Kind, answers);
+        if (errors.Count == 0 && !FieldCheckRules.CrewKinds.Contains(request.Kind!)) errors["kind"] = ["Choose a kind of check."];
+        if (errors.Count > 0) throw ApiException.Invalid(errors: errors);
+        var now = await ConditionAsync(user, relationshipId, jobId, ct);
+        Require(now.Block);
+        Changed(await store.AddConditionCheckAsync(user.Id, relationshipId, jobId, request.Kind!, answers.Select(a => (a.ItemCode!, a.ConditionCode!)).ToList(), clock.Today, clock.UtcNow, ct));
+        await audit.WriteAsync(user.ExternalSubject, "CREW_JOB_CONDITION_CHECK", "CrewJob", jobId, AuditOutcome.Success, new { kind = request.Kind }, ct);
+        return await ConditionAsync(user, relationshipId, jobId, ct);
     }
 
     private async Task<Context> LoadAsync(UserRecord user, Guid? relationshipId, Guid jobId, CancellationToken ct)

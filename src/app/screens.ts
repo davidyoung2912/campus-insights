@@ -39,6 +39,7 @@ export const Incidents = screen(() => import('../features/work/ui/IncidentsScree
 export const ResidentNoticesScreen = screen(() => import('../features/work/ui/ResidentNoticesScreen'))
 export const Announcements = screen(() => import('../features/work/ui/AnnouncementsScreen'))
 export const DayPage = screen(() => import('../features/work/ui/DayScreen'))
+export const FieldPage = screen(() => import('../features/work/ui/FieldScreen'))
 export const Ahead = screen(() => import('../features/work/ui/AheadScreen'))
 export const Cycles = screen(() => import('../features/work/ui/CyclesScreen'))
 export const Cycle = screen(() => import('../features/work/ui/CycleScreen'))

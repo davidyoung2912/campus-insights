@@ -442,6 +442,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Name units, not people.',
     'The Back button returns you to the page you came from.',
   ],
+  '/work/field': [
+    'Choose the property, then the unit.',
+    'Every item starts as not checked.',
+    'Tap one answer for each item you looked at.',
+    'A check is codes only: no photos and no notes about people.',
+    'Raise an action from a check that needs attention.',
+    'The Back button returns you to the page you came from.',
+  ],
   '/work/day': [
     'The board is built from records; nothing is typed to make it.',
     'Choose the property at the top.',

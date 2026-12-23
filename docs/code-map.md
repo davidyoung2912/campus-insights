@@ -350,3 +350,5 @@ V5b rule playbooks ("suggested plan", not the roll-out `features/work/logic/play
 V5c planners `hold-sell` and `penalty-exposure`: `Metrics/PlanToolCalculators.cs`, catalogue version 8. Fixtures: section 117.
 
 V5d benchmarks: review `benchmarks` (`Metrics/BenchmarkReviews.cs`, `Data/ReviewStore.Benchmarks.cs`); `ReviewData.Picker` and the `measure` query value. Fixtures: section 118.
+
+V5e field mode: `Domain/FieldCheckRules.cs` (kinds, items, condition codes), `Data/FieldCheckStore.cs`, `Services/FieldCheckService.cs`, `Endpoints/FieldCheckEndpoints.cs` (`GET|POST /field-checks`; write needs `ACTIONS.WRITE`, scope from `app.fnAllowedProperty`), Crew `GET|POST /crew/jobs/{jobId}/field/condition-checks` (own accepted job, on site, the work order's unit). Tables `app.FieldCheck` and `app.FieldCheckItem`; seed `110-v5-field.sql`. Client: `/work/field` (`features/work/ui/FieldScreen.tsx`), `shared/ui/FieldCheckForm.tsx`, `features/constituent/ui/CrewCondition.tsx`. Tests: `FieldCheckRuleTests`.

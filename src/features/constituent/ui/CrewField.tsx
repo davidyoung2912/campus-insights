@@ -11,6 +11,7 @@ import { checklistText, evidenceText, fieldTone, lineSchema, lineServerErrors } 
 import { placeText } from '../domain/crewJobs'
 import { formatDay } from '../domain/familyTasks'
 import { useCrewField, useCrewFieldActions } from '../hooks/useCrewJobs'
+import { CrewCondition } from './CrewCondition'
 
 const messageOf = (e: unknown) => (isApiError(e) ? e.message : 'That did not work and nothing was changed. Try again.')
 
@@ -127,6 +128,7 @@ function FieldBody({ d, relationshipId, onClose }: { d: CrewFieldData; relations
           </p>
         </>
       )}
+      <CrewCondition jobId={d.jobId} relationshipId={relationshipId} />
       {d.editBlock && d.state !== 'COMPLETED' && d.state !== 'BLOCKED' && d.state !== 'NOT_STARTED' && <p className="muted" role="note">{d.editBlock}</p>}
       <p className="muted">{d.note}</p>
       <p className="row"><Button icon={X} variant="secondary" onClick={onClose}>Close</Button></p>
