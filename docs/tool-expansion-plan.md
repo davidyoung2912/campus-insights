@@ -22,7 +22,7 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE3 parts 1 to 3 are built (34 tools). Once the user's `dotnet build` and `dotnet test` pass, the next work is the user's choice: TE3 parts 4 to 6 (utilities, energy, condition, network, access; staffing, risk, emergencies, licences; shared services and controls) or TA3.
+**Resume here:** TE3 part 4 is built; next are parts 5 and 6. Earlier note: parts 1 to 3 are built (34 tools). Once the user's `dotnet build` and `dotnet test` pass, the next work is the user's choice: TE3 parts 4 to 6 (utilities, energy, condition, network, access; staffing, risk, emergencies, licences; shared services and controls) or TA3.
 
 **TE3 parts 1 to 3, what shipped differently:**
 - 34 tools, all run on the server: `Domain/Tools/MoneyToolSpecs.cs`, `Services/Tools/MoneyDeskTools.cs`, `Metrics/ReviewToolCalculators.{Money,Plan,Build}.cs`, tests `MoneyToolTests.cs`.

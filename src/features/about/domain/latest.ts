@@ -9,7 +9,7 @@ import type { Beat } from './sections'
 /* ---------- Overview ---------- */
 
 export const PROOF: readonly Stat[] = [
-  { value: '159', label: 'tools beside the page' },
+  { value: '173', label: 'tools beside the page' },
   { value: '42', label: 'working reviews' },
   { value: '60', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
@@ -138,6 +138,7 @@ export const TOOL_SHELVES: readonly { title: string; tools: readonly string[]; m
   { title: 'Registers and data', tools: ['Deadline radar', 'Capital position', 'Missed-date exposure', 'What does this dataset touch?'] },
   { title: 'Leasing, residents and market reviews', tools: ['Where to look first', 'My review queue', 'Reply cover by hour', 'Lost-lead reasons', 'Signed per 100 inquiries', 'Offer break-even', 'Offer deadline ladder', 'Acceptance needed', 'Quote builder', 'Turn overlap', 'Slowest check', 'Document request wording', 'Cost of an empty week', 'No-show window', 'Waiver cost', 'Rent gap to surveys', 'Deliveries by distance', 'Projects against enrolment', 'Cost per tour and lease', 'Leads per attendee', 'Move-out reasons in rent', 'Stars needed', 'Reply workload', 'Response skeleton', 'Beds touched by a rule change', 'Event cover sheet', 'Deposit lag in beds', 'Listing fee disclosure', 'Effect of retiring a fee', 'Reply cover by arrival hour', 'Clear-down plan', 'Topic against usual', 'Cost per attendee', 'Gap-month filler', 'Turnout beside renewal', 'Spare-slot finder', 'Extra slots needed', 'Units for the unplaced', 'Who fits this unit', 'Statement preview', 'Deduction mix', 'Due-date clock', 'Workload by stage', 'Building repeat rate', 'Follow-up week plan', 'Work plan', 'Time to clear findings', 'Property findings sheet', 'Gap to median', 'Why the rank moved', 'Peer pick'] },
   { title: 'Money and buildings reviews', tools: ['Lease bridge', 'Back-bill or write off', 'Missing cover message', 'Instalments around the aid date', 'Autopay target effect', 'Processing cost by method', 'Money waiting to be billed', 'Waiting list against stock', 'Who approves this purchase', 'Duplicate invoice check', 'Budget after a purchase', 'Value per bed against median', 'Payback ranking', 'Contingency against completion', 'Loan maturity ladder', 'Budget driver trial', 'Variance per bed', 'Accrual gap', 'Past appeal results applied', 'Filing countdown', 'Transfer finder', 'Reserve draw room', 'Rate rise cost', 'Deal against comparable sales', 'Diligence readiness', 'Notice date and fee at stake', 'Margin to pass a measure', 'Punch burn-down', 'Critical item float', 'Fallback cost of late units', 'Order quantity and transfer source', 'Turn kit shortfall', 'Unclaimed warranty sheet', 'Bulk-buy saving'] },
+  { title: 'Buildings, people and risk reviews', tools: ['Price, occupancy and use bridge', 'Overage split per account', 'Tariff change trial', 'Project payback with penalty avoided', 'Intensity cut needed', 'Repeat units', 'Treatment days', 'Building order for replacement', 'Credit owed by provider', 'Days to recover uptime target', 'Resident notice draft', 'Unreturned key charges', 'Patrol hours short', 'Door fault ageing'] },
 ]
 
 /** The pictures on pages (docs/visual-pages-plan.md). Only what the kit does: see shared/visual. */

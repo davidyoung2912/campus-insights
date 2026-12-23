@@ -84,4 +84,10 @@ Untuned: `ToolCalculators.NoShowMinutes` (15), `AssistantShiftDays` (14), `Short
 | Punch burn-down | 50, 40, 30; then 30, 30 | 3 weeks; Unavailable |
 | Order quantity and transfer source | 4 on hand, level 10, 2 a week for 8; 17 elsewhere | 22 to order (66), 7 spare |
 
+| Project payback, Intensity cut | 60 against a limit of 50 on 1,000 sq ft; a project saving 20% for 5,000 | 2 years; cut 16.67% (`SiteToolTests.cs`) |
+| Days to recover uptime, Credit owed | Days at 90%, 100%, 100%, target 99%, 20 a day | 1 day; 20 |
+| Unreturned key charges, Treatment days | Two keys, one already asked, 25; 5 reports at 4 a day | 25; 2 days |
+
+Untuned: `SiteToolParameters.VisitsPerDay` (4), `CreditDays` (30), `PatrolWeeks` (4).
+
 Untuned: `MoneyToolParameters.CoverWeeks` (8), `MoneyToolParameters.PunchWeeks` (8), `MoneyToolParameters.RateShiftPercent` (1), `MoneyToolParameters.Instalments` (3). The approval limit is `SupplyParameters.PurchaseApprovalLimit` and the autopay target `PaymentReviews.AutopayTarget`.

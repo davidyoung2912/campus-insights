@@ -67,7 +67,7 @@ public sealed partial class ToolService(IForecastStore paceHistory, IForecastSer
             "blast" => DatasetReachAsync(choices, ct),
             "addon-price" => AddOnPriceAsync(userKey, scope, inputs, choices, ct),
             "hold-sell" => AssetAsync(userKey, scope, a => ToolCalculators.HoldSell(a.CurrencyCode, a.Result.CapRate, inputs), ct),
-            _ => ReviewTool(tool.Code, userKey, permissions, scope, inputs, ct) ?? ReviewDeskTool(tool.Code, userKey, permissions, scope, inputs, choices, ct) ?? MoneyDeskTool(tool.Code, userKey, scope, inputs, choices, ct) ?? RecordTool(tool.Code, user, permissions, scope, choices, ct) ?? throw ApiException.NotFound(),
+            _ => ReviewTool(tool.Code, userKey, permissions, scope, inputs, ct) ?? ReviewDeskTool(tool.Code, userKey, permissions, scope, inputs, choices, ct) ?? MoneyDeskTool(tool.Code, userKey, scope, inputs, choices, ct) ?? SiteDeskTool(tool.Code, userKey, scope, inputs, choices, ct) ?? RecordTool(tool.Code, user, permissions, scope, choices, ct) ?? throw ApiException.NotFound(),
         };
     }
 

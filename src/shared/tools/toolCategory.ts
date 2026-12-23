@@ -18,10 +18,11 @@ export const CATEGORISED: Readonly<Record<Exclude<ToolCategory, 'CALCULATE'>, re
   CHECK: ['open-items', 'who-to-ask', 'row-history', 'changed-since', 'working', 'quote', 'close-check', 'gate-check', 'move-in', 'blast', 'bed-fill', 'penalty-exposure',
     'where-first', 'stay-overlap', 'slowest-check', 'no-show-window', 'topic-usual', 'who-fits', 'repeat-rate',
     'purchase-approval', 'duplicate-invoice', 'contingency-burn', 'draw-room',
-    'diligence-ready', 'pass-margin', 'kit-shortfall'],
+    'diligence-ready', 'pass-margin', 'kit-shortfall',
+    'intensity-cut', 'repeat-units', 'patrol-short'],
   DRAFT: ['record-brief', 'row-brief', 'chase-list', 'sort-day', 'draft-message', 'question-owner', 'one-pager', 'brief', 'notes', 'variance-note', 'visit', 'vendor-sheet', 'payment-plan',
-    'review-queue', 'lost-reasons', 'stay-quote', 'document-request', 'response-skeleton', 'event-cover', 'fee-disclosure', 'gap-months', 'statement-preview', 'work-plan', 'cover-message', 'warranty-sheet'],
-  DATES: ['record-clock', 'dates', 'deadlines', 'deposit-clock', 'licence-runway', 'opening-slip', 'offer-ladder', 'spare-slots', 'accommodation-clock', 'followup-week', 'filing-countdown', 'loan-ladder', 'notice-stake', 'critical-float'],
+    'review-queue', 'lost-reasons', 'stay-quote', 'document-request', 'response-skeleton', 'event-cover', 'fee-disclosure', 'gap-months', 'statement-preview', 'work-plan', 'cover-message', 'warranty-sheet', 'network-notice'],
+  DATES: ['record-clock', 'dates', 'deadlines', 'deposit-clock', 'licence-runway', 'opening-slip', 'offer-ladder', 'spare-slots', 'accommodation-clock', 'followup-week', 'filing-countdown', 'loan-ladder', 'notice-stake', 'critical-float', 'door-ageing'],
 }
 
 export const categoryOf = (code: string): ToolCategory =>
