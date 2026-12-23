@@ -4,7 +4,7 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS2 is built on branch `datascope-ds2` (from `main`), uncommitted, and **stops for your review**. The web checks pass; it needs your SQL and `dotnet` run (below). Next is DS3 (Dig in from anywhere, and the starter gallery). The security review of the query path is done (below); DS2's new reads have had no separate review.
+**Resume here (23 December 2026):** DS2 is built, on `main`, and **stops for your review**. The web checks pass; it needs your SQL and `dotnet` run (below). Next is DS3 (Dig in from anywhere, and the starter gallery). The security review of the query path is done (below); DS2's new reads have had no separate review.
 
 ## Status
 
