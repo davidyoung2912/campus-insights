@@ -75,11 +75,15 @@ import safetyReport from '../../../assets/logos/safety-report-logo.webp'
 import safetyRespond from '../../../assets/logos/safety-respond-logo.webp'
 import safetyPrevent from '../../../assets/logos/safety-prevent-learn-logo.webp'
 import collaborationLogo from '../../../assets/logos/collaboration-logo.webp'
+import eventsLogo from '../../../assets/logos/events-logo.webp'
+import reviewsLogo from '../../../assets/logos/reviews-logo.webp'
 
 /** The badge each About page shows in its banner, chosen by page. Campus Living pages with no matching badge keep Hudson in a pose. */
 export const HERO_LOGOS = {
   datascope: dataScopeLogo,
   collaboration: collaborationLogo,
+  events: eventsLogo,
+  reviews: reviewsLogo,
   overview: overviewLogo, story: storyLogo, architecture: architectureLogo, intelligence: intelligenceLogo, entrata: entrataLogo, product: products, tools, mycroft, charts: insightCharts, assistant: winston, together: teamwork, roles, value, demo: tryIt, next: whatsNext, trust, security, status: insightsStatus,
   livingOverview: welcomeHome, livingJourney: moveIn, livingFix: maintenance, livingLoop: mailPackages,
   family: hereForYou, crew: readyToRoll, leasing: findYourPlace, connect: betterTogether,

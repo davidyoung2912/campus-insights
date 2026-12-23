@@ -13,7 +13,7 @@ const ICONS: Readonly<Record<string, LucideIcon>> = { arrival: CalendarCheck, fe
 export function SuiteJourneys({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="presenting" kicker={SUITE_NAME} art={<img src={HERO_LOGOS.architecture} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />}>
+      <Hero page={page} pose="presenting" kicker={SUITE_NAME} art={<img src={HERO_LOGOS.events} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />}>
         <p className="mk-hero__body">One thing happens in one app and becomes work in another. Choose a story and follow it. Each step names the app and says only what it does today.</p>
         <div className="row"><LinkButton icon={Layers} to="/one/work" className="mk-hero__btn">What you can do with it</LinkButton></div>
       </Hero>
