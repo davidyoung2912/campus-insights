@@ -11,6 +11,7 @@ import { saveBlob } from '../../../shared/ui/download'
 import { Field, SelectField } from '../../../shared/ui/Field'
 import { FilePlus, FileText, Check, Trash2, Save, X, Pencil, Play, Send, CalendarClock, CircleStop, Download } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { SeasonMark } from '../../../shared/demo/SeasonNote'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { ReportSharing } from './ReportSharing'
 import { useApprovals, useJobs, useReportMutation, useReports, useSavedViews, useSchedule } from '../hooks/useReports'
@@ -179,7 +180,7 @@ function RecentExports() {
       <ul className="plain-list">
         {items.map((j) => (
           <li key={j.jobId} className="item-row">
-            <span>{j.exportType} · {new Date(j.createdAtUtc).toLocaleString()} · <strong>{statusWord(j.status)}</strong>{j.status === 'FAILED' && ` · ${failureWord(j.failureCode)}`}</span>
+            <span>{j.exportType} · {new Date(j.createdAtUtc).toLocaleString()} · <strong>{statusWord(j.status)}</strong> <SeasonMark at={j.createdAtUtc} />{j.status === 'FAILED' && ` · ${failureWord(j.failureCode)}`}</span>
             {j.status === 'SUCCEEDED' && <Button icon={Download} variant="secondary" className="btn--small" onClick={() => void download(j)}>Download</Button>}
           </li>
         ))}

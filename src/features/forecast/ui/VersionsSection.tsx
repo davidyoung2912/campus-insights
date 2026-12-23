@@ -1,6 +1,7 @@
 import { discardForecastVersion, publishForecastVersion, reviewForecastVersion } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import type { ForecastVersionData } from '../../../shared/api/types'
+import { SeasonMark } from '../../../shared/demo/SeasonNote'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
@@ -39,9 +40,9 @@ export function VersionsSection() {
             { key: 'status', label: 'Status', dataType: 'STATUS' },
             { key: 'asOf', label: 'As of', dataType: 'DATE' },
           ]}
-          rows={items.map((v) => ({ id: v.versionId, forecast: `${modelWord(v.modelCode)} ${v.subjectCode}`, subject: v.subjectCode, model: modelWord(v.modelCode), version: v.versionNumber, yours: v.isAuthor, status: statusWord(v.statusCode), asOf: v.asOfDate }))}
+          rows={items.map((v) => ({ id: v.versionId, forecast: `${modelWord(v.modelCode)} ${v.subjectCode}`, subject: v.subjectCode, model: modelWord(v.modelCode), version: v.versionNumber, yours: v.isAuthor, status: statusWord(v.statusCode), asOf: v.asOfDate, madeAt: v.createdAtUtc }))}
           rowKey={(r) => String(r.id)}
-          renderCell={(c, r) => (c.key === 'forecast' ? <>{String(r.model)} <span className="muted">{String(r.subject)}</span></> : c.key === 'version' ? <>{String(r.version)}{r.yours ? ' (yours)' : ''}</> : undefined)}
+          renderCell={(c, r) => (c.key === 'forecast' ? <>{String(r.model)} <span className="muted">{String(r.subject)}</span></> : c.key === 'status' ? <>{String(r.status)} <SeasonMark at={String(r.madeAt)} /></> : c.key === 'version' ? <>{String(r.version)}{r.yours ? ' (yours)' : ''}</> : undefined)}
           rowActions={{
             label: 'Next',
             render: (r) => {

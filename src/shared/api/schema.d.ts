@@ -18983,6 +18983,13 @@ export interface components {
             weekNo?: number | null;
             totalWeeks?: number | null;
             ended: boolean;
+            periods: components["schemas"]["SeasonPeriodData"][];
+        };
+        SeasonPeriodData: {
+            /** Format: date-time */
+            startedAtUtc: string;
+            /** Format: date-time */
+            resetAtUtc?: string | null;
         };
         SeasonStartRequest: {
             seasonCode?: string | null;

@@ -105,6 +105,7 @@ GO
 /* Tables, children before the tables they reference */
 DROP TABLE IF EXISTS app.AutomationDraft;
 DROP TABLE IF EXISTS ops.Automation;
+DROP TABLE IF EXISTS app.SimWatermark;
 DROP TABLE IF EXISTS app.DecisionFigure;
 DROP TABLE IF EXISTS app.SimWeek;
 DROP TABLE IF EXISTS app.SimDecision;

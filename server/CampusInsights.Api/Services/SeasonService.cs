@@ -25,9 +25,10 @@ public sealed class SeasonService(ISeasonStore store, DemoDate demo, IAuditLog a
     public async Task<SeasonNoticeData> NoticeAsync(CancellationToken ct)
     {
         var run = await store.LatestAsync(ct);
+        var periods = await store.PeriodsAsync(ct);
         return run is null || run.StateCode == "RESET"
-            ? new SeasonNoticeData(false, null, null, null, false)
-            : new SeasonNoticeData(true, Title(run.SeasonCode), run.WeekNo, run.TotalWeeks, run.StateCode == "ENDED");
+            ? new SeasonNoticeData(false, null, null, null, false, periods)
+            : new SeasonNoticeData(true, Title(run.SeasonCode), run.WeekNo, run.TotalWeeks, run.StateCode == "ENDED", periods);
     }
 
     public async Task<SeasonData> GetAsync(UserRecord user, IReadOnlySet<string> permissions, CancellationToken ct)

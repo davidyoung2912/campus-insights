@@ -49,6 +49,16 @@ BEGIN
   IF @@ROWCOUNT=0 THROW 51103, N'Choose at least one property.', 1;
   INSERT app.SimBaseline(SimRunKey,TableName,RowTotal,ValueTotal)
   SELECT @RunKey,t.TableName,t.RowTotal,t.ValueTotal FROM app.fnSimTotals(@RunKey) t;
+  INSERT app.SimWatermark(SimRunKey,TableName,LastKey)
+  SELECT @RunKey,N'ActionItem',ISNULL(MAX(ActionItemKey),0) FROM app.ActionItem UNION ALL
+  SELECT @RunKey,N'ReviewRecord',ISNULL(MAX(ReviewRecordKey),0) FROM app.ReviewRecord UNION ALL
+  SELECT @RunKey,N'DecisionRequest',ISNULL(MAX(DecisionRequestKey),0) FROM app.DecisionRequest UNION ALL
+  SELECT @RunKey,N'Decision',ISNULL(MAX(DecisionKey),0) FROM app.Decision UNION ALL
+  SELECT @RunKey,N'Thread',ISNULL(MAX(ThreadKey),0) FROM comm.Thread UNION ALL
+  SELECT @RunKey,N'Message',ISNULL(MAX(MessageKey),0) FROM comm.Message UNION ALL
+  SELECT @RunKey,N'Event',ISNULL(MAX(EventKey),0) FROM comm.Event UNION ALL
+  SELECT @RunKey,N'AppNotification',ISNULL(MAX(AppNotificationKey),0) FROM app.AppNotification UNION ALL
+  SELECT @RunKey,N'AutomationDraft',ISNULL(MAX(AutomationDraftKey),0) FROM app.AutomationDraft;
  COMMIT;
 END
 GO
@@ -129,6 +139,66 @@ BEGIN
   WHERE c.SimRunKey=@RunKey AND c.TableName=N'FactLeasingPaceSnapshot' AND c.ChangeCode=N'U';
   DELETE t FROM dw.FactFinancialTransaction t JOIN app.SimChange c ON c.RowKey=t.FinancialTransactionKey
   WHERE c.SimRunKey=@RunKey AND c.TableName=N'FactFinancialTransaction' AND c.ChangeCode=N'I';
+
+  /* The work people did in the season about its properties refers to events that no longer happened, so it goes. The audit trail stays. */
+  DECLARE @Sp TABLE(PropertyKey BIGINT PRIMARY KEY);
+  INSERT @Sp SELECT PropertyKey FROM app.SimRunProperty WHERE SimRunKey=@RunKey;
+  DECLARE @Wm TABLE(TableName NVARCHAR(60) PRIMARY KEY, LastKey BIGINT NOT NULL);
+  INSERT @Wm SELECT TableName,LastKey FROM app.SimWatermark WHERE SimRunKey=@RunKey;
+  DECLARE @A TABLE(K BIGINT PRIMARY KEY, Id UNIQUEIDENTIFIER), @R TABLE(K BIGINT PRIMARY KEY, Id UNIQUEIDENTIFIER), @Q TABLE(K BIGINT PRIMARY KEY, Id UNIQUEIDENTIFIER),
+    @D TABLE(K BIGINT PRIMARY KEY), @T TABLE(K BIGINT PRIMARY KEY), @M TABLE(K BIGINT PRIMARY KEY), @E TABLE(K BIGINT PRIMARY KEY), @N TABLE(K BIGINT PRIMARY KEY);
+  INSERT @A SELECT a.ActionItemKey,a.PublicId FROM app.ActionItem a JOIN @Sp s ON s.PropertyKey=a.PropertyKey JOIN @Wm w ON w.TableName=N'ActionItem' AND a.ActionItemKey>w.LastKey;
+  INSERT @R SELECT r.ReviewRecordKey,r.PublicId FROM app.ReviewRecord r JOIN @Sp s ON s.PropertyKey=r.PropertyKey JOIN @Wm w ON w.TableName=N'ReviewRecord' AND r.ReviewRecordKey>w.LastKey;
+  INSERT @Q SELECT q.DecisionRequestKey,q.PublicId FROM app.DecisionRequest q JOIN @Sp s ON s.PropertyKey=q.PropertyKey JOIN @Wm w ON w.TableName=N'DecisionRequest' AND q.DecisionRequestKey>w.LastKey;
+  INSERT @T SELECT t.ThreadKey FROM comm.Thread t JOIN @Sp s ON s.PropertyKey=t.PropertyKey JOIN @Wm w ON w.TableName=N'Thread' AND t.ThreadKey>w.LastKey;
+  INSERT @M SELECT m.MessageKey FROM comm.Message m JOIN comm.Thread t ON t.ThreadKey=m.ThreadKey JOIN @Sp s ON s.PropertyKey=t.PropertyKey JOIN @Wm w ON w.TableName=N'Message' AND m.MessageKey>w.LastKey;
+  INSERT @E SELECT e.EventKey FROM comm.Event e JOIN @Sp s ON s.PropertyKey=e.PropertyKey JOIN @Wm w ON w.TableName=N'Event' AND e.EventKey>w.LastKey;
+  INSERT @N SELECT n.AppNotificationKey FROM app.AppNotification n JOIN @Wm w ON w.TableName=N'AppNotification' AND n.AppNotificationKey>w.LastKey
+   WHERE (EXISTS(SELECT 1 FROM comm.Delivery d JOIN @E e ON e.K=d.EventKey WHERE d.AppNotificationKey=n.AppNotificationKey)
+       OR n.RelatedEntityPublicId IN(SELECT Id FROM @A UNION ALL SELECT Id FROM @R UNION ALL SELECT Id FROM @Q))
+     AND NOT EXISTS(SELECT 1 FROM mycroft.NotificationDelivery x WHERE x.AppNotificationKey=n.AppNotificationKey);
+
+  DELETE x FROM comm.SlackOutbox x JOIN @E e ON e.K=x.EventKey;
+  DELETE x FROM comm.Delivery x JOIN @E e ON e.K=x.EventKey;
+  UPDATE x SET AppNotificationKey=NULL FROM comm.Delivery x JOIN @N n ON n.K=x.AppNotificationKey;
+  DELETE x FROM comm.Event x JOIN @E e ON e.K=x.EventKey;
+  DELETE x FROM app.AppNotification x JOIN @N n ON n.K=x.AppNotificationKey;
+
+  DELETE x FROM comm.ThreadRead x WHERE x.LastReadMessageKey IN(SELECT K FROM @M) OR x.ThreadKey IN(SELECT K FROM @T);
+  DELETE x FROM comm.Reaction x JOIN @M m ON m.K=x.MessageKey;
+  DELETE x FROM comm.Mention x JOIN @M m ON m.K=x.MessageKey;
+  DELETE x FROM comm.MessageRevision x JOIN @M m ON m.K=x.MessageKey;
+  DELETE x FROM comm.Message x JOIN @M m ON m.K=x.MessageKey;
+  DELETE x FROM comm.Thread x JOIN @T t ON t.K=x.ThreadKey WHERE NOT EXISTS(SELECT 1 FROM comm.Message m WHERE m.ThreadKey=x.ThreadKey);
+
+  DELETE x FROM app.DecisionFigure x JOIN @Q q ON q.K=x.DecisionRequestKey;
+  DELETE x FROM app.DecisionView x JOIN @Q q ON q.K=x.DecisionRequestKey;
+  DELETE x FROM app.DecisionEvent x JOIN @Q q ON q.K=x.DecisionRequestKey;
+  DELETE x FROM app.DecisionRequest x JOIN @Q q ON q.K=x.DecisionRequestKey;
+  /* A decision that an earlier request still points to stays. */
+  INSERT @D SELECT d.DecisionKey FROM app.Decision d JOIN @Sp s ON s.PropertyKey=d.PropertyKey JOIN @Wm w ON w.TableName=N'Decision' AND d.DecisionKey>w.LastKey
+   WHERE NOT EXISTS(SELECT 1 FROM app.DecisionRequest q WHERE q.DecisionKey=d.DecisionKey);
+  DELETE x FROM app.Decision x JOIN @D d ON d.K=x.DecisionKey;
+  UPDATE x SET ActionItemKey=NULL FROM app.Decision x JOIN @A a ON a.K=x.ActionItemKey;
+
+  DELETE x FROM app.ActionComment x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.ActionReportLink x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.ActionDetail x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.ActionParticipant x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.ActionChecklistItem x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.ActionActivity x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.ActionMeasure x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.ActionTeam x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.ActionHandoff x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.ActionRequest x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.ActionTarget x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.Follow x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.ActionItem x JOIN @A a ON a.K=x.ActionItemKey;
+  DELETE x FROM app.ReviewRecordLine x JOIN @R r ON r.K=x.ReviewRecordKey;
+  DELETE x FROM app.ReviewRecordEvent x JOIN @R r ON r.K=x.ReviewRecordKey;
+  DELETE x FROM app.ReviewRecordEvidence x JOIN @R r ON r.K=x.ReviewRecordKey;
+  DELETE x FROM app.ReviewRecord x JOIN @R r ON r.K=x.ReviewRecordKey;
+  DELETE x FROM app.AutomationDraft x JOIN @Sp s ON s.PropertyKey=x.PropertyKey JOIN @Wm w ON w.TableName=N'AutomationDraft' AND x.AutomationDraftKey>w.LastKey;
 
   DECLARE @Result NVARCHAR(4)=CASE WHEN EXISTS(SELECT 1 FROM app.SimBaseline b LEFT JOIN app.fnSimTotals(@RunKey) t ON t.TableName=b.TableName
       WHERE b.SimRunKey=@RunKey AND (t.RowTotal IS NULL OR t.RowTotal<>b.RowTotal OR t.ValueTotal<>b.ValueTotal)) THEN N'FAIL' ELSE N'PASS' END;

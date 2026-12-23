@@ -1,3 +1,4 @@
+using CampusInsights.Api.Contracts;
 using System.Data;
 using System.Text.Json;
 using CampusInsights.Api.Metrics;
@@ -17,6 +18,7 @@ public interface ISeasonStore
 {
     /// <summary>The run that holds changes, if any, else the latest one reset.</summary>
     Task<SeasonRunRow?> LatestAsync(CancellationToken ct);
+    Task<IReadOnlyList<SeasonPeriodData>> PeriodsAsync(CancellationToken ct);
     /// <summary>The season's properties this person may see; all of them when no person is given.</summary>
     Task<IReadOnlyList<SeasonPropertyRow>> PropertiesAsync(long runKey, long? userKey, DateTime nowUtc, CancellationToken ct);
     Task<IReadOnlyList<string>> CodesAsync(IReadOnlyList<Guid> propertyIds, long userKey, DateTime nowUtc, CancellationToken ct);
@@ -40,6 +42,12 @@ public sealed class DapperSeasonStore(IDbConnectionFactory db) : ISeasonStore
     {
         try { await work(); }
         catch (SqlException e) when (e.Number is >= 51101 and <= 51106) { throw Domain.ApiException.Conflict(e.Message); }
+    }
+
+    public async Task<IReadOnlyList<SeasonPeriodData>> PeriodsAsync(CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<SeasonPeriodData>(new CommandDefinition("SELECT StartedAtUtc, ResetAtUtc FROM app.SimRun ORDER BY SimRunKey", cancellationToken: ct))).AsList();
     }
 
     public async Task<SeasonRunRow?> LatestAsync(CancellationToken ct)

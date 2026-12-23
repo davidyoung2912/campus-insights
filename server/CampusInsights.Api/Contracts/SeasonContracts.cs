@@ -9,7 +9,9 @@ public sealed record SeasonRunData(string SeasonCode, string Title, string State
     int? JournalRows, int? ResetMilliseconds, IReadOnlyList<SeasonPropertyData> Properties, IReadOnlyList<SeasonDecisionData> Decisions);
 public sealed record SeasonData(SeasonRunData? Run, IReadOnlyList<SeasonKindData> Kinds, IReadOnlyList<SeasonLeverData> Levers, bool CanRun);
 /// <summary>What every signed-in person is told while a season is held: nothing about any property.</summary>
-public sealed record SeasonNoticeData(bool Held, string? Title, int? WeekNo, int? TotalWeeks, bool Ended);
+/// <summary>When a season was held, so anything made then can be marked.</summary>
+public sealed record SeasonPeriodData(DateTime StartedAtUtc, DateTime? ResetAtUtc);
+public sealed record SeasonNoticeData(bool Held, string? Title, int? WeekNo, int? TotalWeeks, bool Ended, IReadOnlyList<SeasonPeriodData> Periods);
 
 public sealed record SeasonStartRequest(string? SeasonCode, int? Weeks, IReadOnlyList<Guid>? PropertyIds);
 public sealed record SeasonDecisionRequest(Guid PropertyId, string? LeverCode, decimal Value);

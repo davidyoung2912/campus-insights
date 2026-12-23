@@ -6048,6 +6048,11 @@ IF OBJECT_ID(N'app.DecisionFigure',N'U') IS NULL CREATE TABLE app.DecisionFigure
  CONSTRAINT FK_DecisionFigure_Request FOREIGN KEY(DecisionRequestKey) REFERENCES app.DecisionRequest(DecisionRequestKey),
  CONSTRAINT CK_DecisionFigure_Unit CHECK(UnitCode IN(N'CURRENCY',N'NUMBER',N'PERCENT',N'DAYS')),
  CONSTRAINT CK_DecisionFigure_Numbers CHECK(OptionNo BETWEEN 1 AND 5 AND FigureNo BETWEEN 1 AND 4));
+/* V7f: the highest key each work table held when a season started. Reset removes what was added above it for the season's properties. */
+IF OBJECT_ID(N'app.SimWatermark',N'U') IS NULL CREATE TABLE app.SimWatermark(
+ SimWatermarkKey BIGINT IDENTITY PRIMARY KEY, SimRunKey BIGINT NOT NULL, TableName NVARCHAR(60) NOT NULL, LastKey BIGINT NOT NULL,
+ CONSTRAINT UQ_SimWatermark UNIQUE(SimRunKey,TableName),
+ CONSTRAINT FK_SimWatermark_Run FOREIGN KEY(SimRunKey) REFERENCES app.SimRun(SimRunKey));
 GO
 /* V7d: the automation builder. "When this, draft that and tell them": it drafts and notifies only, and a second person switches it on. */
 IF OBJECT_ID(N'ops.Automation',N'U') IS NULL CREATE TABLE ops.Automation(

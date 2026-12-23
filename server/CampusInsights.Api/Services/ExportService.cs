@@ -35,8 +35,11 @@ public interface IExportService
 
 public sealed class ExportService(ILeasingService leasing, IDashboardService dashboards, IFinanceService finance, IFinanceDashboardService financeDashboards, IFacilitiesService facilities,
     IMarketingService marketing, IFacilitiesDashboardService facilitiesDashboards, IDevelopmentDashboardService developmentDashboards, IPartnershipDashboardService partnershipDashboards, IPartnershipService partnerships, IInvestorDashboardService investorDashboards,
-    ILegalDashboardService legalDashboards, IProcurementDashboardService procurementDashboards, IExpenseService expenses, IStudioService studio, IScreenTables screens, IClock clock) : IExportService
+    ILegalDashboardService legalDashboards, IProcurementDashboardService procurementDashboards, IExpenseService expenses, IStudioService studio, IScreenTables screens, IClock clock, ISeasonStore seasons) : IExportService
 {
+    public const string SeasonMark = "Made during a simulated season: figures include the effects of choices made in it.";
+    private async Task<string[]> SeasonNotesAsync(CancellationToken ct) =>
+        await seasons.LatestAsync(ct) is { StateCode: not "RESET" } ? [SeasonMark] : [];
     public const string FictionalNotice = "Campus Insights export. Every property, figure and user is fictional synthetic demonstration data.";
 
     public async Task<ExportFile> RenderAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, string format, CancellationToken ct, TableViewSpec? view = null)
@@ -73,9 +76,11 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
         {
             var screen = await screens.BuildAsync(user, permissions, spec, ct);
             var (screenColumns, screenRows, screenNotes) = ApplyView(view, screen.Columns, screen.Rows);
+            var season = await SeasonNotesAsync(ct);
             var screenComments = new List<string>
             {
                 FictionalNotice,
+                .. season,
                 $"Screen: {screen.Source}. Table: {screen.Title}.",
                 $"As of: {screen.AsOf:yyyy-MM-dd}. Generated (UTC): {clock.UtcNow:yyyy-MM-dd HH:mm}.",
                 "Scope: " + screen.Scope + ".",
@@ -102,9 +107,11 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
 
         var (columns, sourceRows, viewNotes) = ApplyView(view, table.Columns, table.Rows);
 
+        var season = await SeasonNotesAsync(ct);
         var comments = new List<string>
         {
             FictionalNotice,
+                .. season,
             $"Dashboard: {spec.Dashboard}. Table: {table.Title}.",
             $"As of: {asOf:yyyy-MM-dd}. Generated (UTC): {clock.UtcNow:yyyy-MM-dd HH:mm}.",
             "Scope: " + (result.Data.Context.PropertyName is { } scopeName ? scopeName : "every property the exporting user may see, narrowed by the filters below") + ".",
@@ -133,9 +140,11 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
     {
         var f = spec.Filters;
         var report = await studio.BuildAsync(user, permissions, f.GetValueOrDefault("measures"), f.GetValueOrDefault("groupBy"), f.GetValueOrDefault("compare"), ct);
+        var season = await SeasonNotesAsync(ct);
         var comments = new List<string>
         {
             FictionalNotice,
+                .. season,
             $"As of: {report.AsOfDate:yyyy-MM-dd}. Generated (UTC): {clock.UtcNow:yyyy-MM-dd HH:mm}.",
             "Scope: every property the exporting user may see.",
             report.Basis,
