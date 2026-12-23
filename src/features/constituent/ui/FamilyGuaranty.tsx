@@ -5,6 +5,9 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Send } from '../../../shared/ui/icons'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { casesTimelinePicture, changeRowId, changeSpanPicture, guarantyCaseRowId, historyRowId, historyTimelinePicture, obligationSpanPicture } from '../domain/familyGuarantorPictures'
 import { formatDay } from '../domain/day'
 import { limitText, matchLabel, matchTone, periodText, stateTone, type GuarantyView } from '../domain/familyGuaranty'
 import { MESSAGE_MAX, MESSAGE_MIN } from '../domain/familySupporter'
@@ -14,8 +17,10 @@ import { Read } from './FamilySupporter'
 
 function Record({ d }: { d: FamilyGuarantyData }) {
   const r = d.record
+  const ask = useHelpAboutPictures()
   return (
     <>
+      <Picture id="family-obligation" data={obligationSpanPicture(d)} points={[]} onAsk={ask} />
       <Card labelledBy="guaranty-match-h">
         <div className="family-doc__head">
           <h2 id="guaranty-match-h">Your obligation</h2>
@@ -42,13 +47,16 @@ function Record({ d }: { d: FamilyGuarantyData }) {
 }
 
 function Changes({ d }: { d: FamilyGuarantyData }) {
+  const ask = useHelpAboutPictures()
   return (
+    <>
+    <Picture id="family-obligation-changes" data={changeSpanPicture(d)} points={[]} onAsk={ask} />
     <Card labelledBy="guaranty-changes-h">
       <h2 id="guaranty-changes-h">Changes and renewals</h2>
       {d.changes.length === 0 ? <p>{d.record ? 'Nothing has been recorded.' : d.matchText}</p> : (
         <ul className="plain">
           {d.changes.map((c) => (
-            <li key={c.version}>
+            <li key={c.version} id={changeRowId(c.version)}>
               <strong>{c.kindLabel}</strong> <span className={`family-badge family-badge--${c.current ? 'good' : 'neutral'}`}>{c.current ? 'Current' : 'Earlier'}</span>
               <p>{c.coveredLabel}, {limitText(c.limitAmount)}, {periodText(c.effectiveDate, c.endDate)}</p>
               <p className="muted">Recorded {formatDay(c.recordedUtc.slice(0, 10))}</p>
@@ -57,19 +65,23 @@ function Changes({ d }: { d: FamilyGuarantyData }) {
         </ul>
       )}
     </Card>
+    </>
   )
 }
 
 function History() {
+  const ask = useHelpAboutPictures()
   return (
     <Read name="guaranty-history" read={getFamilyGuarantyHistory}>
       {(d) => (
+        <>
+        <Picture id="family-access-history" data={historyTimelinePicture(d)} points={[]} onAsk={ask} />
         <Card labelledBy="guaranty-history-h">
           <h2 id="guaranty-history-h">Your history and receipts</h2>
           {d.items.length === 0 ? <p>Nothing yet.</p> : (
             <ul className="plain">
               {d.items.map((i, n) => (
-                <li key={`${i.occurredAtUtc}-${n}`}>
+                <li key={`${i.occurredAtUtc}-${n}`} id={historyRowId(n)}>
                   <strong>{i.label}</strong>
                   <p className="muted">{formatDay(i.occurredAtUtc.slice(0, 10))}{i.receiptCode ? `, receipt ${i.receiptCode}` : ''}</p>
                 </li>
@@ -78,6 +90,7 @@ function History() {
           )}
           <p className="muted">{d.note}</p>
         </Card>
+        </>
       )}
     </Read>
   )
@@ -119,17 +132,19 @@ function AskForm({ d, relationshipId }: { d: FamilyCasesData; relationshipId: st
 }
 
 function Help() {
+  const ask = useHelpAboutPictures()
   return (
     <Read name="guaranty-cases" read={getFamilyGuarantyCases}>
       {(d, relationshipId) => (
         <>
+          <Picture id="family-guaranty-help" data={casesTimelinePicture(d.cases, guarantyCaseRowId)} points={[]} onAsk={ask} />
           <AskForm d={d} relationshipId={relationshipId} />
           <Card labelledBy="guaranty-cases-h">
             <h2 id="guaranty-cases-h">Your questions</h2>
             {d.cases.length === 0 ? <p>You have not asked anything yet.</p> : (
               <ul className="plain" aria-live="polite">
                 {d.cases.map((c) => (
-                  <li key={c.reference}>
+                  <li key={c.reference} id={guarantyCaseRowId(c.reference)}>
                     <strong>{c.topicLabel}</strong> <span className={`family-badge family-badge--${c.status === 'ANSWERED' ? 'good' : 'neutral'}`}>{c.status === 'ANSWERED' ? 'Answered' : 'Waiting'}</span>
                     <p>{c.message}</p>
                     {c.answer && <p><strong>Answer:</strong> {c.answer}</p>}

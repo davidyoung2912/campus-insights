@@ -461,3 +461,7 @@ Plan: `visual-pages-plan.md` (VI7 as built). Front end only. Mycroft and Winston
 ## Visual pages VP3 (Living resident, second half)
 
 Plan: `visual-pages-plan.md` (VP3 as built). Front end only. Community, Renewal and Move-out pictures map in `living/domain/residentLaterPictures.ts` (row ids exported there); fixtures in `gates/residentLaterPictures.test.ts`.
+
+## Visual pages VP4 (Family guarantor and payer)
+
+Plan: `visual-pages-plan.md` (VP4 as built). Front end only. Money, Documents and Move-in pictures map in `constituent/domain/familyGuarantorPictures.ts` (row ids exported there; charges stay in `familyPictures.ts`); fixtures in `gates/familyGuarantorPictures.test.ts`.

@@ -10,6 +10,7 @@ import { Skeleton } from '../../../shared/ui/Skeleton'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
 import { VisualLinkProvider } from '../../../shared/visual/ui/VisualLinkProvider'
+import type { PictureData } from '../../../shared/visual/logic/model'
 import { chargeFacts, chargeRailPicture, chargeRowId, chargeSplitPicture } from '../domain/familyPictures'
 import { CHARGE_STATE_LABEL, chargeTone, chargeWhen, formatMoney, moneySummary, whyNotPayable } from '../domain/familyMoney'
 import { formatDay } from '../domain/familyTasks'
@@ -92,11 +93,17 @@ function PaymentDialog({ charge, currency, onClose, onConfirm, busy, error }: { 
 export function FamilyPayPage() {
   const { query, pay } = useMoneyView()
   const [open, setOpen] = useState<FamilyChargeData | null>(null)
+  const ask = useHelpAboutPictures()
   if (!query.data) return <Loading query={query} />
   const d = query.data.data
   const payable = d.charges.filter((c) => c.canPay)
   const message = pay.isError ? (isApiError(pay.error) ? pay.error.message : 'That did not work and nothing was changed. Try again.') : ''
+  // Only the payable charges have a row here; a mark without one offers no "Show in list".
+  const inList = (picture: PictureData): PictureData => ({ ...picture, marks: picture.marks.map((m) => (payable.some((c) => c.id === m.id) ? m : { ...m, row: undefined })) })
   return (
+    <VisualLinkProvider>
+    <Picture id="family-pay-rail" data={inList(chargeRailPicture(d))} facts={chargeFacts(d)} onAsk={ask} />
+    <Picture id="family-pay-split" data={inList(chargeSplitPicture(d))} points={[]} onAsk={ask} />
     <Card labelledBy="family-pay-h">
       <h2 id="family-pay-h">Pay a charge</h2>
       {pay.isSuccess && !open && pay.data.data.status === 'DECLINED' && (
@@ -126,5 +133,6 @@ export function FamilyPayPage() {
           onConfirm={(outcome) => pay.mutate({ chargeId: open.id, outcome }, { onSuccess: () => setOpen(null) })} />
       )}
     </Card>
+    </VisualLinkProvider>
   )
 }

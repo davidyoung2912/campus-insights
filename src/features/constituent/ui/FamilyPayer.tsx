@@ -12,6 +12,9 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { saveBlob } from '../../../shared/ui/download'
 import { CircleSlash, Download, Power, Send } from '../../../shared/ui/icons'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { authoritySpanPicture, autopaySpanPicture, casesTimelinePicture, failedTimelinePicture, payerCaseRowId, paymentDotsPicture, paymentRowId, reminderRowId, reminderTilesPicture } from '../domain/familyGuarantorPictures'
 import { formatDay } from '../domain/day'
 import { formatMoney } from '../domain/familyMoney'
 import { autopayProblem, failedPayments, needsTransaction, paymentTone, type PayerView } from '../domain/familyPayer'
@@ -23,9 +26,12 @@ import { Read } from './FamilySupporter'
 const day = (utc: string) => formatDay(utc.slice(0, 10))
 
 function Authority() {
+  const ask = useHelpAboutPictures()
   return (
     <Read name="payer-authority" read={getFamilyPayerAuthority}>
       {(d) => (
+        <>
+        <Picture id="family-authority" data={authoritySpanPicture(d)} points={[]} onAsk={ask} />
         <Card labelledBy="payer-authority-h">
           <h2 id="payer-authority-h">Your payment authority</h2>
           {d.record ? (
@@ -43,6 +49,7 @@ function Authority() {
           ) : <p>No authority record is held for you yet. Ask the property team if you expected one.</p>}
           <p className="muted">{d.note}</p>
         </Card>
+        </>
       )}
     </Read>
   )
@@ -50,7 +57,7 @@ function Authority() {
 
 function PaymentRow({ p, currency }: { p: FamilyPaymentData; currency: string }) {
   return (
-    <li className="family-task">
+    <li id={paymentRowId(p.transactionReference)} className="family-task">
       <div>
         <strong>{p.chargeTitle}</strong>
         <p className="muted">{p.transactionReference}, {day(p.createdAtUtc)}{p.statementReference ? `, statement ${p.statementReference}` : ''}</p>
@@ -89,11 +96,14 @@ function ExportButton({ relationshipId }: { relationshipId: string | undefined }
 }
 
 function Payments({ failedOnly }: { failedOnly: boolean }) {
+  const ask = useHelpAboutPictures()
   return (
     <Read name="payer-payments" read={getFamilyPayments}>
       {(d, relationshipId) => {
         const items = failedOnly ? failedPayments(d.payments) : d.payments
         return (
+          <>
+          <Picture id={failedOnly ? 'family-recovery' : 'family-payments'} data={(failedOnly ? failedTimelinePicture : paymentDotsPicture)(items, d.currency)} onAsk={ask} />
           <Card labelledBy="payer-payments-h">
             <h2 id="payer-payments-h">{failedOnly ? 'Payments that did not go through' : 'Your payments'}</h2>
             {items.length === 0 ? <p>{failedOnly ? 'Nothing has failed.' : 'You have not made a payment yet.'}</p> : (
@@ -102,6 +112,7 @@ function Payments({ failedOnly }: { failedOnly: boolean }) {
             {!failedOnly && d.payments.length > 0 && <ExportButton relationshipId={relationshipId} />}
             <p className="muted">{d.note}</p>
           </Card>
+          </>
         )
       }}
     </Read>
@@ -115,6 +126,7 @@ function AutopayForm({ d, relationshipId }: { d: FamilyAutopayViewData; relation
   const [endDate, setEndDate] = useState('')
   const [problem, setProblem] = useState('')
   const id = useId()
+  const ask = useHelpAboutPictures()
   const submit = () => {
     const why = autopayProblem(limit, endDate, d.maxLimit)
     setProblem(why)
@@ -122,6 +134,8 @@ function AutopayForm({ d, relationshipId }: { d: FamilyAutopayViewData; relation
   }
   const failed = set.error ?? end.error
   return (
+    <>
+    <Picture id="family-autopay" data={autopaySpanPicture(d)} points={[]} onAsk={ask} />
     <Card labelledBy="payer-autopay-h">
       <h2 id="payer-autopay-h">Autopay</h2>
       {d.mandate ? (
@@ -149,6 +163,7 @@ function AutopayForm({ d, relationshipId }: { d: FamilyAutopayViewData; relation
       {failed && <Banner kind="warning" title="Not saved"><p>{problemOf(failed)}</p></Banner>}
       <p className="muted">{d.note}</p>
     </Card>
+    </>
   )
 }
 
@@ -156,13 +171,15 @@ function ReminderChoices({ d, relationshipId }: { d: FamilyRemindersData; relati
   const save = useFamilyWrite(relationshipId, 'payer-reminders', (v: { category: string; enabled: boolean; channel: string }) =>
     setFamilyPayerReminder(v.category, { enabled: v.enabled, channel: v.channel }, relationshipId))
   const id = useId()
+  const ask = useHelpAboutPictures()
   return (
     <>
+      <Picture id="family-reminders" data={reminderTilesPicture(d)} points={[]} onAsk={ask} />
       <Card labelledBy="payer-reminders-h">
         <h2 id="payer-reminders-h">Payment reminders</h2>
         <ul className="plain">
           {d.categories.map((c) => (
-            <li key={c.code}>
+            <li key={c.code} id={reminderRowId(c.code)}>
               <label className="choice">
                 <input type="checkbox" checked={c.enabled} disabled={save.isPending} onChange={(e) => save.mutate({ category: c.code, enabled: e.target.checked, channel: c.channel })} />
                 <span><strong>{c.title}</strong></span>
@@ -217,6 +234,7 @@ function Help({ d, relationshipId }: { d: FamilyPayerCasesData; relationshipId: 
   const [message, setMessage] = useState('')
   const [problem, setProblem] = useState('')
   const id = useId()
+  const picture = useHelpAboutPictures()
   const submit = () => {
     const why = needsTransaction(topicCode) && !transaction ? 'Choose the payment this is about.' : message.trim().length < MESSAGE_MIN ? `Write at least ${MESSAGE_MIN} characters.` : ''
     setProblem(why)
@@ -224,6 +242,7 @@ function Help({ d, relationshipId }: { d: FamilyPayerCasesData; relationshipId: 
   }
   return (
     <>
+      <Picture id="family-payment-help" data={casesTimelinePicture(d.cases, payerCaseRowId)} points={[]} onAsk={picture} />
       <Card labelledBy="payer-ask-h">
         <h2 id="payer-ask-h">Payment support</h2>
         <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); submit() }}>
@@ -256,7 +275,7 @@ function Help({ d, relationshipId }: { d: FamilyPayerCasesData; relationshipId: 
         {d.cases.length === 0 ? <p>You have not asked anything yet.</p> : (
           <ul className="plain" aria-live="polite">
             {d.cases.map((c) => (
-              <li key={c.reference}>
+              <li key={c.reference} id={payerCaseRowId(c.reference)}>
                 <strong>{c.topicLabel}</strong> <span className={`family-badge family-badge--${c.status === 'ANSWERED' ? 'good' : 'neutral'}`}>{c.status === 'ANSWERED' ? 'Answered' : 'Waiting'}</span>
                 <p>{c.message}</p>
                 {c.answer && <p><strong>Answer:</strong> {c.answer}</p>}

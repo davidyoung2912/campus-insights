@@ -6,6 +6,9 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Bell, CircleCheck, ListChecks, TriangleAlert } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { ARRIVAL_FLOW, ARRIVAL_FLOW_LINE, checklistRingPicture, checklistRowId, noticeRowId, noticeTimelinePicture } from '../domain/familyGuarantorPictures'
 import { checklistSummary, emptyArrivalText, noticeSummary } from '../domain/familyMoveIn'
 import { formatDay } from '../domain/familyTasks'
 import { useConstituent } from '../hooks/constituentContext'
@@ -30,7 +33,7 @@ function Loading({ query }: { query: ReturnType<typeof useFamilyMoveIn> }) {
 function NoticeItem({ n }: { n: FamilyNoticeData }) {
   const emergency = n.kind === 'EMERGENCY'
   return (
-    <li className="family-task">
+    <li id={noticeRowId(n.id)} className="family-task">
       <div>
         <strong>{emergency && <TriangleAlert className="btn__icon" aria-hidden="true" />} {n.title}</strong>
         <p>{n.body}</p>
@@ -46,10 +49,14 @@ function NoticeItem({ n }: { n: FamilyNoticeData }) {
 /** Where to go, where to park and how to unload, from the property's own notices, and the appointment note. */
 export function FamilyArrivalPage() {
   const { query } = useMoveInView()
+  const ask = useHelpAboutPictures()
   if (!query.data) return <Loading query={query} />
   const d = query.data.data
   const empty = emptyArrivalText(d)
   return (
+    <>
+    {d.showArrival && <Picture id="family-arrival-flow" data={ARRIVAL_FLOW} points={[{ markId: 'arrive', text: ARRIVAL_FLOW_LINE }]} onAsk={ask} />}
+    {!empty && <Picture id="family-arrival-notices" data={noticeTimelinePicture(d.arrival)} points={[]} onAsk={ask} />}
     <Card labelledBy="family-arrival-h">
       <h2 id="family-arrival-h">Arrival, parking and loading</h2>
       {d.propertyName && <p className="muted">Instructions from the property team at {d.propertyName}, as of {formatDay(d.asOfDate)}.</p>}
@@ -57,13 +64,14 @@ export function FamilyArrivalPage() {
       <p className="muted">{d.appointmentNote}</p>
       <p className="muted">{d.contact}</p>
     </Card>
+    </>
   )
 }
 
 function ChecklistRow({ item, busy, onDone }: { item: FamilyChecklistItemData; busy: boolean; onDone: () => void }) {
   const done = item.status === 'DONE'
   return (
-    <li className="family-task">
+    <li id={checklistRowId(item.code)} className="family-task">
       <div>
         <strong>{item.title}</strong>
         <p className="muted">{item.explanation}</p>
@@ -80,10 +88,13 @@ function ChecklistRow({ item, busy, onDone }: { item: FamilyChecklistItemData; b
 /** The guarantor's own move-in items. Only a guarantor may tick one; nobody ticks it for them. */
 export function FamilyChecklistPage() {
   const { query, done } = useMoveInView()
+  const ask = useHelpAboutPictures()
   if (!query.data) return <Loading query={query} />
   const d = query.data.data
   const message = done.isError ? (isApiError(done.error) ? done.error.message : 'That did not work and nothing was changed. Try again.') : ''
   return (
+    <>
+    {d.showChecklist && <Picture id="family-checklist" data={checklistRingPicture(d.checklist)} points={[]} onAsk={ask} />}
     <Card labelledBy="family-checklist-h">
       <h2 id="family-checklist-h">Your move-in checklist</h2>
       {!d.showChecklist ? <p>The checklist is not part of your relationship.</p> : (
@@ -97,6 +108,7 @@ export function FamilyChecklistPage() {
         </>
       )}
     </Card>
+    </>
   )
 }
 
@@ -105,11 +117,13 @@ export function FamilyNoticesPage() {
   const { query, appId } = useMoveInView()
   const { me } = useConstituent()
   const connect = useFamilyConnect(me?.relationship.id)
+  const ask = useHelpAboutPictures()
   if (!query.data) return <Loading query={query} />
   const d = query.data.data
   return (
     <>
     {connect.data && <ConnectRelayView data={connect.data} idPrefix="fam-connect" />}
+    <Picture id="family-notices" data={noticeTimelinePicture(d.notices)} points={[]} onAsk={ask} />
     <Card labelledBy="family-notices-h">
       <h2 id="family-notices-h">Building notices</h2>
       <p role="status">{noticeSummary(d.notices)}</p>

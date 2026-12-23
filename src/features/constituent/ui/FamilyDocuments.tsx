@@ -10,6 +10,10 @@ import { Dialog } from '../../../shared/ui/Dialog'
 import { ErrorSummary, Field } from '../../../shared/ui/Field'
 import { CircleCheck, ClipboardCheck, ListChecks, Send, ShieldCheck, X } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { VisualLinkProvider } from '../../../shared/visual/ui/VisualLinkProvider'
+import { guarantySteps, proofSpanPicture, proofSteps, taskFacts, taskRailPicture, taskRingPicture, taskRowId } from '../domain/familyGuarantorPictures'
 import { deadlineText, documentTone, formatDay, MIN_COVER_DAYS, proofSchema, proofServerErrors, taskSummary, taskTone, TASK_STATE_LABEL, whyNotActionable, type ProofValues } from '../domain/familyTasks'
 import { useConstituent } from '../hooks/constituentContext'
 import { useFamilyActions, useFamilyTasks } from '../hooks/useFamilyTasks'
@@ -32,7 +36,7 @@ function Loading({ query }: { query: ReturnType<typeof useFamilyTasks> }) {
 
 function TaskRow({ task }: { task: FamilyTaskData }) {
   return (
-    <li className="family-task">
+    <li id={taskRowId(task.id)} className="family-task">
       <div>
         <strong>{task.title}</strong>
         <p className="muted">{task.explanation}</p>
@@ -48,9 +52,13 @@ function TaskRow({ task }: { task: FamilyTaskData }) {
 /** Obligations and deadlines for this relationship: what is asked, by when, and what is done. */
 export function FamilyTasksPage() {
   const { query } = useTasksView()
+  const ask = useHelpAboutPictures()
   if (!query.data) return <Loading query={query} />
   const d = query.data.data
   return (
+    <VisualLinkProvider>
+    <Picture id="family-tasks-rail" data={taskRailPicture(d.tasks, d.asOfDate)} facts={taskFacts(d.tasks)} onAsk={ask} />
+    <Picture id="family-tasks-ring" data={taskRingPicture(d.tasks)} points={[]} onAsk={ask} />
     <Card labelledBy="family-tasks-h">
       <h2 id="family-tasks-h">Your tasks</h2>
       <p role="status">{taskSummary(d.tasks)}</p>
@@ -58,6 +66,7 @@ export function FamilyTasksPage() {
       {d.tasks.length > 0 && <ul className="family-tasks">{d.tasks.map((t) => <TaskRow key={t.id} task={t} />)}</ul>}
       <p className="muted">{d.note}</p>
     </Card>
+    </VisualLinkProvider>
   )
 }
 
@@ -100,12 +109,15 @@ function SigningDialog({ doc, onClose, onConfirm, busy, error }: { doc: FamilyDo
 export function FamilyGuarantyPage() {
   const { query, actions } = useTasksView()
   const [open, setOpen] = useState(false)
+  const ask = useHelpAboutPictures()
   if (!query.data) return <Loading query={query} />
   const doc = query.data.data.documents.find((d) => d.code === 'GUARANTY')
   if (!doc) return <Banner kind="info" title="No guaranty for you"><p>There is no guaranty document in your relationship.</p></Banner>
   const message = actions.sign.isError ? (isApiError(actions.sign.error) ? actions.sign.error.message : 'That did not work and nothing was changed. Try again.') : ''
   const note = whyNotActionable(doc)
   return (
+    <>
+    <Picture id="family-guaranty" data={guarantySteps(doc)} points={[]} onAsk={ask} />
     <Card labelledBy={`family-doc-${doc.code}`}>
       <DocumentSummary doc={doc} />
       {actions.sign.isSuccess && !open && <Banner kind="success" title="Signed"><p>Your signature was recorded (demonstration reference {actions.sign.data.data.confirmationReference}).</p></Banner>}
@@ -115,12 +127,14 @@ export function FamilyGuarantyPage() {
           onConfirm={() => actions.sign.mutate(doc.id, { onSuccess: () => setOpen(false) })} />
       )}
     </Card>
+    </>
   )
 }
 
 /** Proof of insurance: a reference for the certificate and the end date. The certificate itself is never uploaded here. */
 export function FamilyInsurancePage() {
   const { query, actions } = useTasksView()
+  const ask = useHelpAboutPictures()
   const { register, handleSubmit, setError, formState: { errors } } = useForm<ProofValues>({ resolver: zodResolver(proofSchema), defaultValues: { referenceCode: '', expiryDate: '' } })
   if (!query.data) return <Loading query={query} />
   const doc = query.data.data.documents.find((d) => d.code === 'INSURANCE_PROOF')
@@ -134,6 +148,9 @@ export function FamilyInsurancePage() {
     ? (isApiError(actions.proof.error) ? actions.proof.error.message : 'That did not work and nothing was changed. Try again.') : ''
   const note = whyNotActionable(doc)
   return (
+    <>
+    <Picture id="family-proof-steps" data={proofSteps(doc)} points={[]} onAsk={ask} />
+    <Picture id="family-proof-cover" data={proofSpanPicture(doc, query.data.data.asOfDate)} points={[]} onAsk={ask} />
     <Card labelledBy={`family-doc-${doc.code}`}>
       <DocumentSummary doc={doc} />
       {doc.status === 'REJECTED' && <Banner kind="warning" title="Sent back"><p>The property team asked for it again. Give a new reference and end date.</p></Banner>}
@@ -151,5 +168,6 @@ export function FamilyInsurancePage() {
         </>
       )}
     </Card>
+    </>
   )
 }

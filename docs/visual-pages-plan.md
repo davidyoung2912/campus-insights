@@ -24,7 +24,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VI7 | Insights: Mycroft, Winston and studio | None | Built (not yet looked at) |
 | VP2 | Living resident, first half | None | Built (not yet looked at) |
 | VP3 | Living resident, second half | None | Built (not yet looked at) |
-| VP4 | Family: guarantor and payer | None | Proposed |
+| VP4 | Family: guarantor and payer | None | Built (not yet looked at) |
 | VP5 | Family: supporter and delegate | None | Proposed |
 | VP6 | Crew | None | Proposed |
 | VP7 | Leasing: public, applicant and supporter | None | Proposed |
@@ -844,6 +844,21 @@ Changes from the plan:
 | Arrival | Flow, Timeline | arrive, park, unload; notices by date |
 | Checklist | Ring | items done |
 | Notices | Timeline | notices by date |
+
+#### VP4 as built (22 December 2026)
+
+Every page in the VP4 tables with a picture now has it, mapped in `constituent/domain/familyGuarantorPictures.ts` (Charges, built in VP1, is unchanged). Tests: `src/gates/familyGuarantorPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- Pay draws the Charges pair; only a payable charge offers "Show in list", because only those have a row there.
+- Authority and the two Obligation pages have no today marker: their responses carry no as-of date (VP13).
+- Autopay draws the mandate and, on its own line, the day your authority ends: the response gives no start for the authority. Nothing is drawn with autopay off.
+- Insurance cover runs from the as-of date to the end date, since no start of cover is sent; cover that has ended is its end day alone.
+- Guaranty steps are Sent for signature and Signed. Submitted and Accepted appear only if the server says the guaranty reached them.
+- A timeline with one item is not drawn, so a quiet history or a single failed payment shows the list only.
+
+**Resume here (after VP4):** VP5 next (Campus Family: supporter and delegate).
 
 ### VP5 Campus Family: supporter and delegate
 
