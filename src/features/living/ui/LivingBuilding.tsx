@@ -11,6 +11,9 @@ import { longDate } from '../domain/livingNav'
 import { clock } from '../domain/moveIn'
 import { useAddGuest, useAmenities, useBookAmenity, useCancelAmenityBooking, useCancelGuest, useCollectPackage, useGuests, usePackages, useJoinWaitlist, useLeaveWaitlist, useReportPackage } from '../hooks/useDaily'
 import { LivePage, type LiveProps } from './LivePage'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { amenityDayPicture, guestRingPicture, guestStaysPicture, parcelPoints, parcelRowId, parcelsPicture } from '../domain/residentPictures'
 
 const SUBTEXT: Readonly<Record<string, string>> = {
   packages: 'Parcels waiting for you',
@@ -63,7 +66,7 @@ function Packages({ d, busy, onCollect, onReport }: { d: PackagesData; busy: boo
         {waiting.length === 0 ? <p>Nothing is waiting for you.</p> : (
           <ul className="living-checks">
             {waiting.map((p) => (
-              <li key={p.id} className="living-check">
+              <li key={p.id} className="living-check" id={parcelRowId(p.id)}>
                 <div className="living-check__head">
                   <strong>{p.carrier}</strong>
                   {p.collectSoon && <span className="badge badge--watch">Collect soon</span>}
@@ -222,6 +225,8 @@ export default function LivingBuilding({ tab, page }: LiveProps) {
   const gs = useGuests(), addG = useAddGuest(), cancelG = useCancelGuest()
   const am = useAmenities(), book = useBookAmenity(), cancelB = useCancelAmenityBooking()
   const report = useReportPackage(), wait = useJoinWaitlist(), leave = useLeaveWaitlist()
+  const ask = useHelpAboutPictures()
+  const parcels = pk.data ? parcelsPicture(pk.data) : null
   const q = page.key === 'packages' ? pk : page.key === 'guests' ? gs : am
   if (q.status === 'pending') return <LivePage tab={tab} page={page} subtext={subtext}><PageLoading label="Loading" /></LivePage>
   if (q.status === 'error' || !q.data) return <LivePage tab={tab} page={page} subtext={subtext}><Banner kind="warning" title="This page could not load"><p>Nothing was changed. Try again in a moment.</p></Banner></LivePage>
@@ -229,6 +234,10 @@ export default function LivingBuilding({ tab, page }: LiveProps) {
   return (
     <LivePage tab={tab} page={page} subtext={subtext}>
       {problem && <div role="alert"><Banner kind="warning" title="Not saved"><p>{problem}</p></Banner></div>}
+      {page.key === 'packages' && parcels && <Picture id="living-parcels" data={parcels} points={parcelPoints(parcels)} onAsk={ask} />}
+      {page.key === 'guests' && <Picture id="living-guest-stays" data={guestStaysPicture(gs.data!)} points={[]} onAsk={ask} />}
+      {page.key === 'guests' && <Picture id="living-guest-passes" data={guestRingPicture(gs.data!)} points={[]} onAsk={ask} />}
+      {page.key === 'amenities' && <Picture id="living-amenities" data={amenityDayPicture(am.data!)} points={[]} onAsk={ask} />}
       {page.key === 'packages' && <Packages d={pk.data!} busy={collect.isPending || report.isPending} onCollect={(id) => collect.mutate(id)} onReport={(id, code, note) => report.mutate({ id, code, note })} />}
       {page.key === 'guests' && <Guests d={gs.data!} busy={addG.isPending || cancelG.isPending} onAdd={(x) => addG.mutate(x)} onCancel={(id) => cancelG.mutate(id)} />}
       {page.key === 'amenities' && <Amenities d={am.data!} busy={book.isPending || cancelB.isPending || wait.isPending || leave.isPending} onWait={(amenityId, date, startMinute) => wait.mutate({ amenityId, date, startMinute })} onLeave={(id) => leave.mutate(id)} onBook={(amenityId, date, startMinute) => book.mutate({ amenityId, date, startMinute })} onCancel={(id) => cancelB.mutate(id)} />}

@@ -9,6 +9,9 @@ import { PageLoading } from '../../../shared/ui/Skeleton'
 import { ACTION_LABELS, PAGE_GROUPS, progressLine, referenceProblem, STATUS_LABELS, STATUS_TONES } from '../domain/moveIn'
 import { useReadiness, useReadinessAct } from '../hooks/useMoveIn'
 import { LivePage, type LiveProps } from './LivePage'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { itemStepsPicture, itemStepsPoints, readinessPoints, readinessRingPicture, readyRowId } from '../domain/residentPictures'
 
 const ACTION_ICONS: Readonly<Record<string, LucideIcon>> = { START: ArrowRight, COMPLETE: Check, REFERENCE: Save, RESET: RotateCcw }
 
@@ -48,7 +51,7 @@ function Item({ item, busy, run }: { item: ReadinessItemData; busy: boolean; run
   const tone = STATUS_TONES[item.status] ?? 'neutral'
   const buttons = item.allowed.filter((a) => a !== 'REFERENCE')
   return (
-    <li className="living-check">
+    <li className="living-check" id={readyRowId(item.code)}>
       <div className="living-check__head">
         <strong>{item.label}</strong>
         <span className={`badge badge--${tone}`}>{STATUS_LABELS[item.status] ?? item.status}</span>
@@ -70,6 +73,7 @@ function Item({ item, busy, run }: { item: ReadinessItemData; busy: boolean; run
 export default function LivingReadiness({ tab, page }: LiveProps) {
   const q = useReadiness()
   const act = useReadinessAct()
+  const ask = useHelpAboutPictures()
   const group = PAGE_GROUPS[page.key] ?? null
   const subtext = SUBTEXT[page.key] ?? SUBTEXT.readiness
   if (q.status === 'pending') return <LivePage tab={tab} page={page} subtext={subtext}><PageLoading label="Loading your checklist" /></LivePage>
@@ -86,6 +90,15 @@ export default function LivingReadiness({ tab, page }: LiveProps) {
       </Card>
       {problem && <div role="alert"><Banner kind="warning" title="Not saved"><p>{problem}</p></Banner></div>}
       {(group === 'DOCUMENTS' || group === null) && <Banner kind="info" title="A stand-in portal"><p>{d.portalNote}</p></Banner>}
+      {group === null
+        ? groups.map((g, i) => {
+          const ring = readinessRingPicture(g)
+          return <Picture key={g.code} id={`living-ready-${g.code}`} data={ring} points={i === 0 ? readinessPoints(ring) : []} onAsk={ask} />
+        })
+        : groups.map((g) => {
+          const steps = itemStepsPicture(g.label, g.items)
+          return <Picture key={g.code} id={`living-steps-${g.code}`} data={steps} points={itemStepsPoints(g.items, steps)} onAsk={ask} />
+        })}
       {groups.map((g) => (
         <Card key={g.code} labelledBy={`lv-g-${g.code}`}>
           <h2 id={`lv-g-${g.code}`}>{g.label}</h2>

@@ -11,6 +11,9 @@ import { PageLoading } from '../../../shared/ui/Skeleton'
 import {
   CATEGORY_LABELS, duePhrase, EVENT_LABELS, EXTENSION_NOTE, isOverdue, KIND_LABELS, RATINGS, REASON_MAX, reasonProblem, RESULT_LINES, STATUS_LABELS, statusTone, noticeContext } from '../domain/touchpointView'
 import { useRespond, useTouchpoint } from '../hooks/useTouchpoints'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { eventsPicture } from '../domain/residentPictures'
 
 type Run = (body: TouchpointRespondRequest) => void
 
@@ -120,6 +123,7 @@ export default function LivingTouchpoint() {
   const respond = useRespond(touchpointId ?? '')
   const [said, setSaid] = useState('')
   const seen = useRef<string | null>(null)
+  const ask = useHelpAboutPictures()
   const { mutate } = respond
 
   // Opening an item marks it seen, once. Seen is not agreed: only an explicit action changes anything else.
@@ -182,6 +186,7 @@ export default function LivingTouchpoint() {
         {item.kind === 'PULSE' && <PulseActions d={d} run={run} busy={busy} />}
         {item.allowed.includes('DISMISS') && <p className="row"><Button icon={X} variant="secondary" disabled={busy} onClick={() => run({ action: 'DISMISS' })}>Dismiss</Button></p>}
         {item.status === 'DISPUTED' && <Banner kind="info" title="With the building"><p>You disputed this. It stays open until the building replies.</p></Banner>}
+        <Picture id="living-update-events" data={eventsPicture(d.events)} points={[]} onAsk={ask} />
         <Card labelledBy="lv-events-h">
           <h2 id="lv-events-h">What has happened</h2>
           <ol className="living-events">

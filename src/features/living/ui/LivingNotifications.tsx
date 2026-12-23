@@ -9,6 +9,9 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { CATEGORY_LABELS, CHANNEL_LABELS, hourLabel, minutesToTime, OUTCOME_LABELS, timeToMinutes } from '../domain/touchpointView'
 import { useDeliveryLog, useNotificationPrefs, useSaveNotificationPrefs } from '../hooks/useTouchpoints'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { quietPicture } from '../domain/residentPictures'
 
 const key = (category: string, channel: string) => `${category}:${channel}`
 const LOG_SHOWN = 12
@@ -121,12 +124,14 @@ function DeliveryLog() {
 /** Notification choices: which kinds of update reach the resident on which channel, quiet hours, and a log of what would have been sent. All rules are the server's. */
 export default function LivingNotifications() {
   const prefs = useNotificationPrefs()
+  const ask = useHelpAboutPictures()
   return (
     <>
       <PageHeader title="How you are told" subtext="Choose how updates reach you" icon={BellOff} back />
       <div className="page">
         {prefs.status === 'pending' && <PageLoading label="Loading your choices" />}
         {prefs.status === 'error' && <Banner kind="warning" title="Your choices could not load"><p>Nothing was changed.</p></Banner>}
+        {prefs.data && <Picture id="living-quiet" data={quietPicture(prefs.data)} points={[]} onAsk={ask} />}
         {prefs.data && <PrefsForm data={prefs.data} />}
         <DeliveryLog />
       </div>

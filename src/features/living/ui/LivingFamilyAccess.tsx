@@ -13,6 +13,9 @@ import {
 } from '../domain/familyAccess'
 import { longDate } from '../domain/livingNav'
 import { useAssignTask, useFamilyAccess, useInvite, usePickupWrite, useResidentDelegates, useStopShare, useUpdateShare, useWithdrawTask } from '../hooks/useFamilyAccess'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { shareRowId, sharingSpanPicture, sharingTilesPicture } from '../domain/residentPictures'
 
 const clockTime = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
 
@@ -199,6 +202,7 @@ export default function LivingFamilyAccess() {
   const [form, setForm] = useState<'new' | string | null>(null)
   const [confirm, setConfirm] = useState<FamilyShareData | null>(null)
   const d = query.data
+  const ask = useHelpAboutPictures()
   const header = <PageHeader title="Family access" subtext="Who helps, what they see and until when" icon={Users} back />
   if (!d) {
     return (
@@ -225,12 +229,14 @@ export default function LivingFamilyAccess() {
         </div>
         {failure && <Banner kind="warning" title="Not saved"><p>{failure}</p></Banner>}
         <Delays />
+        <Picture id="living-sharing-span" data={sharingSpanPicture(d)} points={[]} onAsk={ask} />
+        <Picture id="living-sharing-topics" data={sharingTilesPicture(d)} points={[]} onAsk={ask} />
         <Card labelledBy="lv-fa-people">
           <h2 id="lv-fa-people">People you share with</h2>
           {open.length === 0 && <p>Nobody has access.</p>}
           <ul className="living-checks">
             {open.map((s) => (
-              <li key={s.id} className="living-check">
+              <li key={s.id} className="living-check" id={shareRowId(s.id)}>
                 <div className="living-check__head"><strong>{s.person}</strong> <span className="muted">{s.relationshipName} · {STATUS_LABELS[s.status]}</span></div>
                 <p>{sharedLine(s, d.topics)} {endsLine(s, d.moveInDate)}</p>
                 {s.kind === 'RELATIONSHIP' && s.topics.includes('MOVE_IN_TASKS') && <ShareTasks d={d} share={s} />}

@@ -414,6 +414,10 @@ Plan: `visual-pages-plan.md` (VP1 as built). Front end only.
 - "Show in list": a mark's `row` is the DOM id of the list row (`chargeRowId`, `unitRowId`, `tourRowId`).
 - "Ask about this": `AskWinstonContext` in Insights; elsewhere `useHelpAboutPictures()` opens the `pictures` helper topic (`PICTURE_TOPIC`).
 
+## Visual pages VP2 (Living resident, first half)
+
+Plan: `visual-pages-plan.md` (VP2 as built). Front end only. Frame, Pre-arrival, Move-in and Daily routine pages map in `living/domain/residentPictures.ts` (row ids for "Show in list" are exported there); fixtures in `gates/residentPictures.test.ts`. Marks with a `group` on a `steps` picture draw one stepper per group (`PathPictures.tsx`).
+
 ## Visual pages VI1 (executive and property pages)
 
 Plan: `visual-pages-plan.md` (VI1 as built). Front end only.

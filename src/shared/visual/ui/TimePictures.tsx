@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from '../../ui/Button'
 import { CalendarDays, CalendarRange } from '../../ui/icons'
-import { covers, dateAxis, monthGrid, partialGrid } from '../logic/dates'
+import { covers, dateAxis, monthGrid, monthText, partialGrid } from '../logic/dates'
 import { dayText, valueWords, stateWords, type Mark } from '../logic/model'
 import { packLanes, percent, groupBy } from '../logic/layout'
 import { glyph, type RenderProps } from './context'
@@ -82,8 +82,11 @@ const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 /** A partial calendar (the weeks around today) that expands to the month. A day with items is a mark listing them. */
 export function Calendar({ ctx }: RenderProps) {
   const { data } = ctx
-  const [month, setMonth] = useState(!data.today)
-  const anchor = data.today ?? data.marks.find((m) => m.date)?.date
+  const first = data.marks.find((m) => m.date)?.date
+  // The weeks around today, unless nothing falls in them: then the month of what there is.
+  const [month, setMonth] = useState(() => !data.today || !partialGrid(data.today).flat().some((iso) => data.marks.some((m) => covers(m, iso))))
+  const inThisMonth = data.today && data.marks.some((m) => m.date?.slice(0, 7) === data.today!.slice(0, 7))
+  const anchor = month ? (inThisMonth ? data.today : first ?? data.today) : data.today
   if (!anchor) return null
   const grid = month ? monthGrid(anchor) : partialGrid(anchor)
   const dayMark = (iso: string, items: readonly Mark[]): Mark => items.length === 1
@@ -91,6 +94,7 @@ export function Calendar({ ctx }: RenderProps) {
     : { id: `day:${iso}`, label: dayText(iso), date: iso, detail: items.map((m) => [m.label, m.time, stateWords(m)].filter(Boolean).join(', ')), state: items.find((m) => m.state === 'bad' || m.state === 'watch')?.state ?? items[0]!.state }
   return (
     <div className="vis-cal">
+      {month && <p className="vis-cal__month">{monthText(anchor)}</p>}
       <table>
         <caption className="visually-hidden">{data.title}</caption>
         <thead><tr>{WEEKDAYS.map((d) => <th key={d} scope="col">{d}</th>)}</tr></thead>

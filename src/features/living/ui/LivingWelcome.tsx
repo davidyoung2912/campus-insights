@@ -11,6 +11,9 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { findPage } from '../domain/livingNav'
 import { livingIntroFor } from '../../../shared/living/livingIntros'
 import { useLiving } from '../hooks/livingContext'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { journeyPicture, journeyPoints } from '../domain/pictures'
 
 const STATUS = { LIVE: null, PREVIEW: 'Preview', PLANNED: 'Planned' } as const
 
@@ -22,6 +25,7 @@ const STATUS = { LIVE: null, PREVIEW: 'Preview', PLANNED: 'Planned' } as const
 export default function LivingWelcome() {
   const { me, apply } = useLiving()
   const navigate = useNavigate()
+  const ask = useHelpAboutPictures()
   if (!me) return null
   const intro = livingIntroFor(me.stage.code)
   const proceed = async () => {
@@ -42,6 +46,7 @@ export default function LivingWelcome() {
     return { ...f, status: found ? STATUS[found.page.availability] : f.route === '/living/updates' || f.route === '/living/me' ? null : 'Planned' }
   })
   const unfinished = features.some((f) => f.status)
+  const journey = journeyPicture(me.stage, me.profile, me.today)
   const title = me.phaseChanged ? `You are now in ${me.stage.label}` : `Your phase: ${me.stage.label}`
   return (
     <>
@@ -58,6 +63,8 @@ export default function LivingWelcome() {
             <Companion pose={me.phaseChanged ? 'celebrate' : intro.pose} size={200} className="persona__art" />
           </div>
         </Card>
+
+        <Picture id="living-welcome-journey" data={journey} points={journeyPoints(journey)} onAsk={ask} />
 
         <div className="persona__pair">
           <Card labelledBy="lw-happening">

@@ -11,6 +11,10 @@ import { kindOf, KINDS, viewOf, VIEWS, waitingLine, type UpdatesView } from '../
 import { useTouchpointList } from '../hooks/useTouchpoints'
 import { TouchpointRow } from './TouchpointRow'
 import { KIND_ICONS } from './touchpointIcons'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { duePoints, updatesBarsPicture, updatesRailPicture } from '../domain/residentPictures'
+import { useLiving } from '../hooks/livingContext'
 
 const VIEW_ICONS = { 'needs-you': AlarmClock, all: List, done: CheckCheck } as const
 
@@ -29,6 +33,9 @@ export default function LivingUpdates() {
   const view = viewOf(params.get('view'))
   const kind = kindOf(params.get('kind'))
   const list = useTouchpointList(kind, view)
+  const { me } = useLiving()
+  const ask = useHelpAboutPictures()
+  const rail = list.data && me ? updatesRailPicture(list.data.items, me.today) : null
   const set = (next: { view?: UpdatesView; kind?: string }) => {
     const p = new URLSearchParams(params)
     const v = next.view ?? view
@@ -71,6 +78,8 @@ export default function LivingUpdates() {
             </div>
           </Card>
         )}
+        {list.data && <Picture id="living-updates-counts" data={updatesBarsPicture(list.data.counts)} points={[]} onAsk={ask} />}
+        {rail && <Picture id="living-updates-due" data={rail} points={duePoints(rail)} onAsk={ask} />}
         {list.data && list.data.items.length > 0 && <ul className="living-updates">{list.data.items.map((i) => <TouchpointRow key={i.id} item={i} />)}</ul>}
         <p className="row"><LinkButton icon={BellOff} to="/living/me/notifications" variant="secondary">How you are told</LinkButton></p>
       </div>

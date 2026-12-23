@@ -10,6 +10,9 @@ import { PageLoading } from '../../../shared/ui/Skeleton'
 import { defectNoteProblem, DEFECT_NOTE_MAX } from '../domain/moveIn'
 import { useInspection, useSaveInspectionArea, useSubmitInspection } from '../hooks/useMoveIn'
 import { LivePage, type LiveProps } from './LivePage'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { areaRowId, inspectionPicture, inspectionPoints } from '../domain/residentPictures'
 
 function Choice({ on, label, onPick }: { on: boolean; label: string; onPick: () => void }) {
   const Icon = on ? CircleCheck : Circle
@@ -27,14 +30,14 @@ function Area({ area, photos, locked, busy, onSave }: { area: InspectionAreaData
   const changed = condition !== (area.condition ?? null) || (condition === 'DEFECT' && (note.trim() !== (area.note ?? '') || photo !== (area.photoCode ?? null)))
   if (locked) {
     return (
-      <li className="living-area">
+      <li className="living-area" id={areaRowId(area.code)}>
         <strong>{area.label}</strong> <span className={`badge badge--${area.condition === 'DEFECT' ? 'watch' : 'good'}`}>{area.condition === 'DEFECT' ? 'Needs attention' : 'Fine'}</span>
         {area.condition === 'DEFECT' && <p className="muted">{area.note}{area.photoCode ? ` (sample photo: ${photos.find((p) => p.code === area.photoCode)?.label ?? area.photoCode})` : ''}</p>}
       </li>
     )
   }
   return (
-    <li className="living-area">
+    <li className="living-area" id={areaRowId(area.code)}>
       <div id={`${id}-label`}><strong>{area.label}</strong> {area.condition && <span className={`badge badge--${area.condition === 'DEFECT' ? 'watch' : 'good'}`}>{area.condition === 'DEFECT' ? 'Needs attention' : 'Fine'}</span>}</div>
       <div role="radiogroup" aria-labelledby={`${id}-label`} className="subnav">
         <Choice on={condition === 'OK'} label="Fine" onPick={() => setCondition('OK')} />
@@ -65,10 +68,12 @@ export default function LivingInspection({ tab, page }: LiveProps) {
   const q = useInspection()
   const save = useSaveInspectionArea()
   const submit = useSubmitInspection()
+  const ask = useHelpAboutPictures()
   const subtext = 'Record how your home looks on day one'
   if (q.status === 'pending') return <LivePage tab={tab} page={page} subtext={subtext}><PageLoading label="Loading your inspection" /></LivePage>
   if (q.status === 'error' || !q.data) return <LivePage tab={tab} page={page} subtext={subtext}><Banner kind="warning" title="Your inspection could not load"><p>Nothing was changed. Try again in a moment.</p></Banner></LivePage>
   const d = q.data
+  const rooms = inspectionPicture(d)
   const failure = save.error ?? submit.error
   const problem = failure ? (isApiError(failure) ? failure.message : 'That did not go through. Nothing was changed.') : ''
   return (
@@ -77,6 +82,7 @@ export default function LivingInspection({ tab, page }: LiveProps) {
         ? <Banner kind="success" title="Inspection submitted"><p>Your answers are with the building. {d.defects > 0 ? `${d.defects} item${d.defects === 1 ? '' : 's'} ${d.defects === 1 ? 'was' : 'were'} noted.` : 'Everything was fine.'}</p></Banner>
         : <Banner kind="info" title="Sample photos"><p>{d.note}</p></Banner>}
       {problem && <div role="alert"><Banner kind="warning" title="Not saved"><p>{problem}</p></Banner></div>}
+      <Picture id="living-inspection" data={rooms} points={inspectionPoints(rooms)} onAsk={ask} />
       <Card labelledBy="lv-insp-h">
         <h2 id="lv-insp-h">Your home, room by room</h2>
         <p role="status">{d.answered} of {d.total} areas answered{d.defects > 0 ? `, ${d.defects} needing attention` : ''}.</p>

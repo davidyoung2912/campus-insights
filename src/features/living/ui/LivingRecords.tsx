@@ -10,6 +10,9 @@ import { useLiving } from '../hooks/livingContext'
 import { useRequests } from '../hooks/useDaily'
 import { useInspection } from '../hooks/useMoveIn'
 import { useTouchpointList } from '../hooks/useTouchpoints'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { recordsPicture } from '../domain/residentPictures'
 
 const LOAD_FAILED = 'This part could not load. Try again later.'
 
@@ -19,6 +22,7 @@ export default function LivingRecords() {
   const updates = useTouchpointList('ACKNOWLEDGEMENT', 'all')
   const inspection = useInspection()
   const requests = useRequests()
+  const ask = useHelpAboutPictures()
   if (!me) return null
   const { profile } = me
   const recorded = inspection.data?.areas.filter((a) => a.condition !== null && a.condition !== undefined) ?? []
@@ -27,6 +31,7 @@ export default function LivingRecords() {
       <PageHeader title="My records" subtext="Your lease, confirmations, move-in record and repairs" icon={FileText} back />
       <div className="page">
         <p className="row"><Button icon={Printer} variant="secondary" onClick={() => window.print()}>Print</Button></p>
+        <Picture id="living-records" data={recordsPicture(updates.data?.items ?? [], requests.data?.items ?? [])} points={[]} onAsk={ask} />
         <Card labelledBy="lv-rec-lease">
           <h2 id="lv-rec-lease">Lease</h2>
           <dl className="living-facts">

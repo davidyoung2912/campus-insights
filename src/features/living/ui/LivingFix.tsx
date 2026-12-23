@@ -11,6 +11,10 @@ import { descriptionProblem, DESCRIPTION_MAX, ratingLine, REQUEST_TONES, request
 import { longDate } from '../domain/livingNav'
 import { useAddRequest, useAddRequestNote, useAdvanceRequest, useRateRequest, useRequests, useStillNotFixed } from '../hooks/useDaily'
 import { LivePage, type LiveProps } from './LivePage'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { ratingsPicture, reportFlowPicture, requestRowId, trackPoints, trackStepsPicture, windowSpanPicture } from '../domain/residentPictures'
+import { useLiving } from '../hooks/livingContext'
 
 const SUBTEXT: Readonly<Record<string, string>> = {
   report: 'Tell the building what needs fixing',
@@ -86,7 +90,7 @@ function Steps({ r }: { r: RequestData }) {
 function RequestRow({ r, run, busy, children }: { r: RequestData; run?: () => void; busy: boolean; children?: React.ReactNode }) {
   const stage = r.steps.find((s) => s.code === r.status)?.label ?? r.status
   return (
-    <li className="living-check">
+    <li className="living-check" id={requestRowId(r.id)}>
       <div className="living-check__head">
         <strong>{r.categoryLabel}</strong>
         <span className={`badge badge--${REQUEST_TONES[r.status] ?? 'neutral'}`}>{stage}</span>
@@ -173,6 +177,8 @@ export default function LivingFix({ tab, page }: LiveProps) {
   const rate = useRateRequest()
   const addNote = useAddRequestNote()
   const notFixed = useStillNotFixed()
+  const ask = useHelpAboutPictures()
+  const { me } = useLiving()
   const [params] = useSearchParams()
   const [seed, setSeed] = useState<Draft>(() => ({ ...EMPTY, category: params.get('category') ?? '' }))
   const [formKey, setFormKey] = useState(0)
@@ -187,11 +193,13 @@ export default function LivingFix({ tab, page }: LiveProps) {
   const open = d.items.filter((r) => r.status !== 'DONE')
   const toRate = d.items.filter((r) => r.canRate)
   const rated = d.items.filter((r) => r.rating != null)
+  const stages = trackStepsPicture(open)
   return (
     <LivePage tab={tab} page={page} subtext={subtext}>
       {problem && <div role="alert"><Banner kind="warning" title="Not saved"><p>{problem}</p></Banner></div>}
       {page.key === 'report' && (
         <>
+          <Picture id="living-report" data={reportFlowPicture()} points={[]} onAsk={ask} />
           {add.isSuccess && <div role="status"><Banner kind="success" title="Request sent"><p>The building has it. You can follow it on the Track a Request page.</p></Banner></div>}
           {d.suggestions.length > 0 && (
             <Card labelledBy="lv-sugg-h">
@@ -215,6 +223,8 @@ export default function LivingFix({ tab, page }: LiveProps) {
           </Card>
         </>
       )}
+      {page.key === 'track' && <Picture id="living-track-steps" data={stages} points={trackPoints(stages)} onAsk={ask} />}
+      {page.key === 'track' && me && <Picture id="living-track-window" data={windowSpanPicture(open, me.today)} points={[]} onAsk={ask} />}
       {page.key === 'track' && (
         <Card labelledBy="lv-track-h">
           <h2 id="lv-track-h">Open requests</h2>
@@ -223,6 +233,7 @@ export default function LivingFix({ tab, page }: LiveProps) {
       )}
       {page.key === 'rate' && (
         <>
+          <Picture id="living-ratings" data={ratingsPicture(rated)} points={[]} onAsk={ask} />
           <Card labelledBy="lv-torate-h">
             <h2 id="lv-torate-h">Waiting for your rating</h2>
             {toRate.length === 0 ? <p>Nothing is waiting for a rating.</p> : (

@@ -10,6 +10,9 @@ import { longDate } from '../domain/livingNav'
 import { clock, countdownLine, parkingState, slotDays, slotTimes } from '../domain/moveIn'
 import { useArrival, useBookArrival, useCancelArrival } from '../hooks/useMoveIn'
 import { LivePage, type LiveProps } from './LivePage'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { countdownPicture, fastPassPicture, parkingPicture, slotCalendarPicture } from '../domain/residentPictures'
 
 const SUBTEXT: Readonly<Record<string, string>> = {
   'move-in-slot': 'Pick the hour you arrive',
@@ -58,6 +61,7 @@ export default function LivingArrival({ tab, page }: LiveProps) {
   const book = useBookArrival()
   const cancel = useCancelArrival()
   const now = useMinuteOfDay()
+  const ask = useHelpAboutPictures()
   const subtext = SUBTEXT[page.key] ?? ''
   if (q.status === 'pending') return <LivePage tab={tab} page={page} subtext={subtext}><PageLoading label="Loading your arrival" /></LivePage>
   if (q.status === 'error' || !q.data) return <LivePage tab={tab} page={page} subtext={subtext}><Banner kind="warning" title="Your arrival details could not load"><p>Nothing was changed. Try again in a moment.</p></Banner></LivePage>
@@ -85,9 +89,11 @@ export default function LivingArrival({ tab, page }: LiveProps) {
               </>
             ) : <p>You have not picked a time yet. Your move-in day is <strong>{longDate(d.moveInDate)}</strong>. Pick the hour that suits you; a limited number of people can arrive in each hour.</p>}
           </Card>
+          <Picture id="living-slots" data={slotCalendarPicture(d)} points={[]} onAsk={ask} />
           <SlotPicker d={d} busy={busy} onBook={(id) => book.mutate(id)} />
         </>
       )}
+      {page.key === 'fast-pass' && <Picture id="living-pass" data={fastPassPicture(d)} points={[]} onAsk={ask} />}
       {page.key === 'fast-pass' && (
         <Card labelledBy="lv-pass-h">
           <h2 id="lv-pass-h">Your fast-pass</h2>
@@ -105,7 +111,9 @@ export default function LivingArrival({ tab, page }: LiveProps) {
           )}
         </Card>
       )}
+      {page.key === 'parking' && <Picture id="living-parking" data={parkingPicture(d, parkingState(d.booking, d.today, now).phase === 'open')} points={[]} onAsk={ask} />}
       {page.key === 'parking' && <ParkingCard d={d} now={now} />}
+      {page.key === 'countdown' && <Picture id="living-countdown" data={countdownPicture(d)} points={[]} onAsk={ask} />}
       {page.key === 'countdown' && (
         <Card labelledBy="lv-count-h">
           <h2 id="lv-count-h">{countdownLine(d.daysToMoveIn)}</h2>

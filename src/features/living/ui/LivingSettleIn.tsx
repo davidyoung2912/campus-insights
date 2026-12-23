@@ -10,14 +10,19 @@ import { CONTACTS, FIRST_48 } from '../domain/moveIn'
 import { useLiving } from '../hooks/livingContext'
 import { useTouchpointList } from '../hooks/useTouchpoints'
 import { LivePage, type LiveProps } from './LivePage'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { firstDaysPicture, keysPicture } from '../domain/residentPictures'
 
 /** The pages that need no resident data of their own: the first 48 hours, building contacts, keys (simulated) and the settled-in question. */
 export default function LivingSettleIn({ tab, page }: LiveProps) {
   const { me } = useLiving()
   const pulses = useTouchpointList('PULSE', 'all')
+  const ask = useHelpAboutPictures()
   if (page.key === 'first-48-hours') {
     return (
       <LivePage tab={tab} page={page} subtext="What to do in your first two days">
+        <Picture id="living-first-48" data={firstDaysPicture()} points={[]} onAsk={ask} />
         <Card labelledBy="lv-48-h">
           <div className="living-hello">
             <Companion pose="hello" size={96} />
@@ -58,6 +63,7 @@ export default function LivingSettleIn({ tab, page }: LiveProps) {
     return (
       <LivePage tab={tab} page={page} subtext="How you get into your home">
         <Banner kind="info" title="Simulated access"><p>No real door opens from this app. The access status below shows how it would read.</p></Banner>
+        <Picture id="living-keys" data={keysPicture()} points={[]} onAsk={ask} />
         <Card labelledBy="lv-keys-h">
           <h2 id="lv-keys-h">Your door access</h2>
           <p><KeyRound aria-hidden="true" focusable="false" className="btn__icon" /> <span className={`badge badge--${before ? 'neutral' : 'good'}`}>{before ? 'Starts on move-in day' : 'Active (simulated)'}</span></p>

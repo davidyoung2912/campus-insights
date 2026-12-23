@@ -15,18 +15,23 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { longDate, whenPhrase } from '../domain/livingNav'
 import { STAGE_LABELS } from '../domain/livingCopy'
 import { useLiving } from '../hooks/livingContext'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { journeyPicture, journeyPoints, leaseSpanPicture } from '../domain/pictures'
 
 /** Me: the resident's details and lease dates, display settings, all sections, the demonstration controls and sign-out. */
 export default function LivingMe() {
   const { me, apply } = useLiving()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const ask = useHelpAboutPictures()
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const [wasReset, setWasReset] = useState(false)
   if (!me) return null
   const { profile, stage } = me
   const next = stage.nextStageCode ? STAGE_LABELS[stage.nextStageCode] : undefined
+  const journey = journeyPicture(stage, profile, me.today)
 
   const signOut = async () => { await authProvider.signOut(); queryClient.clear(); void navigate('/living/sign-in') }
   const moveOn = async () => {
@@ -57,6 +62,8 @@ export default function LivingMe() {
             <div><dt>Lease ends</dt><dd>{longDate(profile.leaseEnd)} ({whenPhrase(profile.daysToLeaseEnd)})</dd></div>
           </dl>
         </Card>
+        <Picture id="living-me-journey" data={journey} points={journeyPoints(journey)} onAsk={ask} />
+        <Picture id="living-me-lease" data={leaseSpanPicture(profile, me.today)} points={[]} onAsk={ask} />
         {me.isDemo && (
           <Card labelledBy="lv-demo-h">
             <h2 id="lv-demo-h">Demonstration</h2>

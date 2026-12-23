@@ -22,7 +22,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VI5 | Insights: oversight functions and personal pages | None | Built (not yet looked at) |
 | VI6 | Insights: industry-expansion pages | None | Built (not yet looked at) |
 | VI7 | Insights: Mycroft, Winston and studio | None | Built (not yet looked at) |
-| VP2 | Living resident, first half | None | Proposed |
+| VP2 | Living resident, first half | None | Built (not yet looked at) |
 | VP3 | Living resident, second half | None | Proposed |
 | VP4 | Family: guarantor and payer | None | Proposed |
 | VP5 | Family: supporter and delegate | None | Proposed |
@@ -744,6 +744,22 @@ Changes from the plan:
 | Packages | Bars | days each parcel has waited |
 | Guests | Calendar, Ring | stays as spans; passes used of the limit |
 | Amenities | Lanes | each day’s slots: open, full, yours |
+
+#### VP2 as built (22 December 2026)
+
+Every page in the VP2 tables with a picture now has it, mapped in `living/domain/residentPictures.ts` (Home, Me and Welcome reuse the VP1 journey in `pictures.ts`). Tests: `src/gates/residentPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- Balance is bars, not a split: "due now" already includes what is overdue, and the client subtracts nothing. The ledger is one bar per charge (the latest `LEDGER_BARS`), not a total by month.
+- Updates shows the server's counts as bars for the same reason ("open" includes "needs you"); the due dates rail uses the list being shown, so it follows the filter.
+- Parking is lanes (the arrival slot and the loading zone inside it), because a span counts whole days.
+- The fast-pass is a calendar day with the code on its card; no ticket styling.
+- Readiness draws one ring per group, so it can have more than two pictures. Documents and Insurance draw one stepper per item inside one picture per group.
+- The kit changed in two places: a stepper with grouped marks draws one path per group, and a calendar with nothing in the weeks around today opens on the month that has something, named above the grid.
+- `LEDGER_BARS` and `RECORD_EVENTS` are untuned starting values.
+
+**Resume here (after VP2):** VP3 next (Community, Renewal, Move-out).
 
 ### VP3 Campus Living resident: Community, Renewal, Move-out
 

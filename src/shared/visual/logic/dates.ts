@@ -54,6 +54,11 @@ export function monthGrid(iso: string): string[][] {
   return weekGrid(first, weeks)
 }
 
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** `2026-12-22` as "December 2026". */
+export const monthText = (iso: string): string => `${MONTH_NAMES[Number(iso.slice(5, 7)) - 1] ?? ''} ${iso.slice(0, 4)}`.trim()
+
 /** Weeks shown by a partial calendar: the week before today's and the one after it. */
 export const PARTIAL_WEEKS = 3
 export const partialGrid = (today: string): string[][] => weekGrid(addDays(today, -7), PARTIAL_WEEKS)
