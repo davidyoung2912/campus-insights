@@ -1,3 +1,5 @@
+using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Domain.DataScope;
 using CampusInsights.Api.Services;
 
@@ -20,8 +22,24 @@ public sealed record DataScopeExplainData(string Dataset, string RegistryVersion
     DateOnly? CompareFromDate, DateOnly? CompareToDate, string? CompareNote, DataScopeMeasureData Measure, string? CurrencyCode, Cell Total, IReadOnlyList<ExplainCut> Cuts, int CutsTried);
 public sealed record DataScopeTieData(string Status, string? Source, string? Reason, IReadOnlyList<TieItem> Items, string? CurrencyCode);
 
+/// <summary>The rows behind one figure: the first <c>Rows.Count</c> of <c>Total</c>.</summary>
+public sealed record DataScopeRecordsData(string Dataset, string Measure, DateOnly AsOfDate, DateOnly FromDate, DateOnly ToDate,
+    IReadOnlyList<RecordColumn> Columns, IReadOnlyList<RecordRow> Rows, int Total);
+
 public static class DataScopeMapper
 {
+    public static RecordRow Map(DrillRun run, SourceRow row) => new(row.Cells.Select((v, i) => Value(run.Columns[i].Format, v)).ToList(),
+        run.LinkKind is { } kind && row.LinkId is { } id ? RecordKinds.Route(kind, id) : null);
+
+    private static RecordValue Value(string format, object? v) => v switch
+    {
+        null => new(null, null, null),
+        DateTime d when format == "DATE" => new(null, null, DateOnly.FromDateTime(d)),
+        DateOnly d when format == "DATE" => new(null, null, d),
+        _ when format is "NUMBER" or "MONEY" => new(null, Convert.ToDecimal(v, System.Globalization.CultureInfo.InvariantCulture), null),
+        _ => new(Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture), null, null),
+    };
+
     public static DataScopeMeasureData Map(MeasureDef m) => new(m.Code, m.Label, m.Unit, m.Better, m.AddsUp, m.MetricCode, m.Formula, m.Comparable);
 
     public static DataScopeDatasetData Map(DatasetDef d) => new(d.Code, d.Label, d.Description, d.DefaultBasis, d.DateColumns.Keys.ToList(),

@@ -9,22 +9,45 @@ public interface IDataScopeStore
     /// <summary>Runs a compiled query. Scope is inside the dataset's SQL function, so the caller's key and the two clocks are bound here and nowhere else.</summary>
     Task<IReadOnlyList<GroupRow>> QueryAsync(CompiledQuery query, long userKey, DateTime nowUtc, CancellationToken ct);
     Task<int> PropertiesInScopeAsync(long userKey, DateTime nowUtc, CancellationToken ct);
+    /// <summary>The rows behind a figure, scoped as a query is.</summary>
+    Task<RecordsRead> RecordsAsync(CompiledRecords query, long userKey, DateTime nowUtc, CancellationToken ct);
 }
+
+/// <summary>A row behind a figure: its values in column order and the public id its record page is opened by.</summary>
+public sealed record SourceRow(IReadOnlyList<object?> Cells, Guid? LinkId);
+public sealed record RecordsRead(IReadOnlyList<SourceRow> Rows, long Total);
 
 public sealed class DapperDataScopeStore(IDbConnectionFactory db) : IDataScopeStore
 {
     public async Task<IReadOnlyList<GroupRow>> QueryAsync(CompiledQuery query, long userKey, DateTime nowUtc, CancellationToken ct)
     {
-        var p = new DynamicParameters();
-        p.Add("userKey", userKey);
-        p.Add("utc", nowUtc);
-        p.Add("asOf", query.Spec.AsOfDate.ToDateTime(TimeOnly.MinValue));
-        foreach (var (name, value) in query.Parameters)
-            p.Add(name, value is DateOnly d ? d.ToDateTime(TimeOnly.MinValue) : value);
-
+        var p = Parameters(query.Parameters, query.Spec, userKey, nowUtc);
         await using var c = await db.OpenAsync(ct);
         var rows = await c.QueryAsync(new CommandDefinition(query.Sql, p, commandTimeout: DataScopeLimits.QueryTimeoutSeconds, cancellationToken: ct));
         return rows.Select(r => Read((IDictionary<string, object?>)r, query)).ToList();
+    }
+
+    public async Task<RecordsRead> RecordsAsync(CompiledRecords query, long userKey, DateTime nowUtc, CancellationToken ct)
+    {
+        var p = Parameters(query.Parameters, query.Spec, userKey, nowUtc);
+        await using var c = await db.OpenAsync(ct);
+        var rows = (await c.QueryAsync(new CommandDefinition(query.Sql, p, commandTimeout: DataScopeLimits.QueryTimeoutSeconds, cancellationToken: ct)))
+            .Select(r => (IDictionary<string, object?>)r).ToList();
+        var total = rows.Count == 0 ? 0 : Convert.ToInt64(rows[0][QueryCompiler.TotalColumn], CultureInfo.InvariantCulture);
+        return new(rows.Select(r => new SourceRow(
+            Enumerable.Range(0, query.Columns.Count).Select(i => r[$"c{i}"] is DBNull ? null : r[$"c{i}"]).ToList(),
+            r[QueryCompiler.LinkColumn] as Guid?)).ToList(), total);
+    }
+
+    private static DynamicParameters Parameters(IReadOnlyDictionary<string, object> own, ValidSpec spec, long userKey, DateTime nowUtc)
+    {
+        var p = new DynamicParameters();
+        p.Add("userKey", userKey);
+        p.Add("utc", nowUtc);
+        p.Add("asOf", spec.AsOfDate.ToDateTime(TimeOnly.MinValue));
+        foreach (var (name, value) in own)
+            p.Add(name, value is DateOnly d ? d.ToDateTime(TimeOnly.MinValue) : value);
+        return p;
     }
 
     public async Task<int> PropertiesInScopeAsync(long userKey, DateTime nowUtc, CancellationToken ct)

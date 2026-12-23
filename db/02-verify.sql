@@ -296,6 +296,16 @@ SELECT N'DsVarietyPriority' CheckName,x.Plumbing ActualValue,CASE WHEN x.Plumbin
 FROM(SELECT AVG(CASE WHEN CategoryCode=N'PLUMBING' THEN CASE WHEN PriorityCode IN(N'HIGH',N'CRITICAL') THEN 1.0 ELSE 0.0 END END) Plumbing,
             AVG(CASE WHEN CategoryCode=N'PAINTING' THEN CASE WHEN PriorityCode IN(N'HIGH',N'CRITICAL') THEN 1.0 ELSE 0.0 END END) Painting
      FROM dw.FactWorkOrder WHERE StatusCode=N'COMPLETED' AND WorkOrderCode NOT LIKE N'WO-DSA-%') x;
+/* DataScope DS4c (seed 128): the added fields are filled and their patterns show. */
+SELECT N'DsDetailDelayFp4' CheckName,x.Share ActualValue,CASE WHEN x.Share>=0.5 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT CONVERT(decimal(9,4),AVG(CASE WHEN t.DelayReasonCode=N'PARTS_WAIT' THEN 1.0 ELSE 0.0 END)) Share
+     FROM dw.FactUnitTurn t JOIN dw.DimUnit u ON u.UnitKey=t.UnitKey JOIN dw.DimFloorPlan f ON f.FloorPlanKey=u.FloorPlanKey AND f.FloorPlanCode=N'FP-4' WHERE t.DelayReasonCode IS NOT NULL) x;
+SELECT N'DsDetailTurnStages' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM dw.FactUnitTurn t JOIN dw.DimDate s ON s.DateKey=t.TurnStartDateKey JOIN dw.DimDate r ON r.DateKey=t.ReadyDateKey
+WHERE r.DateValue>=s.DateValue AND (t.InspectedDate IS NULL OR t.RepairedDate IS NULL OR t.InspectedDate>t.RepairedDate OR t.RepairedDate>r.DateValue);
+SELECT N'DsDetailRepeatVisits' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)>=50 THEN N'PASS' ELSE N'FAIL' END Result FROM dw.FactWorkOrder WHERE RepeatOfWorkOrderKey IS NOT NULL;
+SELECT N'DsDetailTours' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM dw.FactLeadEvent WHERE EventTypeCode=N'TOUR_COMPLETED' AND (TourFormatCode IS NULL OR TourOutcomeCode IS NULL);
 /* DataScope volume (frag-dsa). Read only; every Result must read PASS. Three lease-up properties are left out of the depth tests. */
 SELECT N'DsaReceivableHistory' CheckName,CASE WHEN (SELECT COUNT(*) FROM dw.DimProperty p WHERE p.PropertyCode NOT IN(N'E-004',N'C-004',N'W-003') AND (SELECT COUNT(DISTINCT d.DateValue) FROM dw.FactReceivableSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey WHERE s.PropertyKey=p.PropertyKey)<36)=0 THEN N'PASS' ELSE N'FAIL' END Result;
 SELECT N'DsaSurveyHistory' CheckName,CASE WHEN (SELECT COUNT(*) FROM dw.DimProperty p WHERE p.PropertyCode NOT IN(N'E-004',N'C-004',N'W-003') AND (SELECT COUNT(*) FROM dw.FactResidentSurvey s WHERE s.PropertyKey=p.PropertyKey)<35)=0 THEN N'PASS' ELSE N'FAIL' END Result;

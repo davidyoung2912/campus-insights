@@ -10,6 +10,8 @@ public sealed record CompiledQuery(string Sql, IReadOnlyDictionary<string, objec
     public IReadOnlyList<string> CompareParts { get; init; } = [];
 }
 
+public sealed record CompiledRecords(string Sql, IReadOnlyDictionary<string, object> Parameters, ValidSpec Spec, IReadOnlyList<RecordColumnDef> Columns);
+
 /// <summary>
 /// ADR-020: assembles hand-written fragments chosen by registry code. Rows roll up at every level and each level is taken with and without the columns
 /// (<c>GROUPING SETS</c>), so subtotals are summed by the database from the same rows. Ratios are left to C#.
@@ -99,6 +101,57 @@ public static class QueryCompiler
         return new(sql, parameters, spec, keys, parts, false);
     }
 
+    private static void AppendFilters(StringBuilder sql, Dictionary<string, object> parameters, IReadOnlyList<ValidFilter> filters, Func<string, string> fragment)
+    {
+        for (var i = 0; i < filters.Count; i++)
+        {
+            var f = filters[i];
+            // The underscore keeps the names Dapper makes when it expands a list (f1_1, f1_2) apart from another filter's (f11).
+            var name = $"f{i}_";
+            if (f.Dimension.Kind == DimensionKind.Id)
+            {
+                var clauses = new List<string>();
+                if (f.Ids.Count > 0) { clauses.Add($"v.{f.Dimension.Column} IN @{name}"); parameters[name] = f.Ids; }
+                if (f.IncludeUnassigned) clauses.Add($"v.{f.Dimension.Column} IS NULL");
+                sql.Append($"\n    AND ({string.Join(" OR ", clauses)})");
+            }
+            else
+            {
+                sql.Append($"\n    AND {fragment(f.Dimension.KeySql)} IN @{name}");
+                parameters[name] = f.Values;
+            }
+        }
+    }
+
+    public const string TotalColumn = "Total";
+    public const string LinkColumn = "LinkId";
+
+    /// <summary>
+    /// The rows behind a figure: the dataset's own rows for the spec's period and filters, narrowed to those that stand behind the measure, with the
+    /// count of them all. A snapshot dataset keeps each property's latest snapshot among them, as the figure does.
+    /// </summary>
+    public static CompiledRecords CompileRecords(ValidSpec spec, RecordsDef records, IReadOnlyList<RecordColumnDef> columns, int take)
+    {
+        var dataset = spec.Dataset;
+        var date = dataset.DateColumns[spec.Basis];
+        var parameters = new Dictionary<string, object>(StringComparer.Ordinal) { ["from"] = spec.From, ["to"] = spec.To, ["take"] = take };
+
+        var sql = new StringBuilder("SELECT TOP (@take) COUNT_BIG(*) OVER() AS ").Append(TotalColumn).Append($", x.{records.LinkColumn} AS {LinkColumn}");
+        for (var i = 0; i < columns.Count; i++) sql.Append($", {columns[i].Sql} AS c{i}");
+        sql.Append("\nFROM (\n  SELECT v.*");
+        if (dataset.Snapshot) sql.Append($", MAX(v.{date}) OVER (PARTITION BY v.PropertyId) AS mall");
+        sql.Append($"\n  FROM {dataset.FromSql} v\n  WHERE v.{date} BETWEEN @from AND @to");
+        AppendFilters(sql, parameters, spec.Filters, text => text.Replace("{date}", date));
+        sql.Append("\n) x");
+
+        var where = new List<string>();
+        if (dataset.Snapshot) where.Add($"x.{date} = x.mall");
+        if (records.Where.TryGetValue(spec.Measures[0].Code, out var behind)) where.Add(behind);
+        if (where.Count > 0) sql.Append("\nWHERE ").Append(string.Join(" AND ", where));
+        sql.Append($"\nORDER BY {records.OrderSql};");
+        return new(sql.ToString(), parameters, spec, columns);
+    }
+
     private static string Part(DatasetDef dataset, string part, string basis) =>
         dataset.AmountColumns.Count == 0 ? dataset.Parts[part] : dataset.Parts[part].Replace(Amount, dataset.AmountColumns[basis]);
 
@@ -126,25 +179,8 @@ public static class QueryCompiler
                 if (keys[i].Kind == DimensionKind.Time) sql.Append($", MAX(v.{date}) OVER (PARTITION BY v.PropertyId, {Fragment(keys[i].KeySql)}) AS m{i}");
         }
         sql.Append($"\n  FROM {dataset.FromSql} v\n  WHERE v.{date} BETWEEN @from AND @to");
+        AppendFilters(sql, parameters, filters, Fragment);
 
-        for (var i = 0; i < filters.Count; i++)
-        {
-            var f = filters[i];
-            // The underscore keeps the names Dapper makes when it expands a list (f1_1, f1_2) apart from another filter's (f11).
-            var name = $"f{i}_";
-            if (f.Dimension.Kind == DimensionKind.Id)
-            {
-                var clauses = new List<string>();
-                if (f.Ids.Count > 0) { clauses.Add($"v.{f.Dimension.Column} IN @{name}"); parameters[name] = f.Ids; }
-                if (f.IncludeUnassigned) clauses.Add($"v.{f.Dimension.Column} IS NULL");
-                sql.Append($"\n    AND ({string.Join(" OR ", clauses)})");
-            }
-            else
-            {
-                sql.Append($"\n    AND {Fragment(f.Dimension.KeySql)} IN @{name}");
-                parameters[name] = f.Values;
-            }
-        }
         sql.Append("\n) x");
         sql.Append($"\nGROUP BY GROUPING SETS ({string.Join(", ", sets.Select(Set))});");
         return (sql.ToString(), parameters);

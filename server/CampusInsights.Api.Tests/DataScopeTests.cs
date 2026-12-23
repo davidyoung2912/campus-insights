@@ -98,6 +98,46 @@ public class DataScopeSpecTests
     }
 }
 
+public class DataScopeRecordsTests
+{
+    private static ValidSpec Spec(string dataset, string measure, SpecFilter[]? filters = null) =>
+        SpecValidator.Validate(new(dataset, null, null, null, [measure], filters, null, null, null, null), new(2026, 12, 6));
+
+    [Fact]
+    public void Every_dataset_names_the_records_behind_its_figures()
+    {
+        foreach (var dataset in DataScopeRegistry.Datasets)
+        {
+            var records = DataScopeRecords.For(dataset);
+            Assert.NotEmpty(records.Columns);
+            Assert.NotNull(RecordKinds.Find(records.LinkKind));
+            Assert.All(records.Where.Keys, code => Assert.NotNull(dataset.Measure(code)));
+        }
+    }
+
+    [Fact]
+    public void Records_are_narrowed_to_the_figure_and_values_stay_parameters()
+    {
+        var spec = Spec("WORK", "DAYS", [new("CATEGORY", ["HVAC' OR 1=1 --"])]);
+        var records = DataScopeRecords.For(spec.Dataset);
+        var q = QueryCompiler.CompileRecords(spec, records, records.Columns, DataScopeLimits.MaxRecords);
+        Assert.Contains("x.IsCompleted = 1", q.Sql);
+        Assert.Contains("COUNT_BIG(*) OVER()", q.Sql);
+        Assert.DoesNotContain("1=1", q.Sql);
+        Assert.Equal(DataScopeLimits.MaxRecords, q.Parameters["take"]);
+    }
+
+    [Fact]
+    public void A_snapshot_keeps_the_latest_position_of_each_property()
+    {
+        var spec = Spec("OCCUPANCY", "PHYSICAL");
+        var records = DataScopeRecords.For(spec.Dataset);
+        var q = QueryCompiler.CompileRecords(spec, records, records.Columns, 10);
+        Assert.Contains("MAX(v.SnapshotDate) OVER (PARTITION BY v.PropertyId) AS mall", q.Sql);
+        Assert.Contains("x.SnapshotDate = x.mall", q.Sql);
+    }
+}
+
 public class DataScopeSnapshotTests
 {
     private static ValidSpec Spec(string[] rows, string[]? columns = null, string measure = "PHYSICAL") =>

@@ -298,6 +298,10 @@ IF OBJECT_ID(N'dw.FactLeadEvent',N'U') IS NULL CREATE TABLE dw.FactLeadEvent(
  CONSTRAINT FK_LeadEvent_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT FK_LeadEvent_Date FOREIGN KEY(EventDateKey) REFERENCES dw.DimDate(DateKey));
 GO
+/* DS4c: how a completed tour was given and where it left the prospect. */
+IF COL_LENGTH(N'dw.FactLeadEvent',N'TourFormatCode') IS NULL ALTER TABLE dw.FactLeadEvent ADD TourFormatCode NVARCHAR(20) NULL;
+IF COL_LENGTH(N'dw.FactLeadEvent',N'TourOutcomeCode') IS NULL ALTER TABLE dw.FactLeadEvent ADD TourOutcomeCode NVARCHAR(30) NULL;
+GO
 IF OBJECT_ID(N'dw.FactApplication',N'U') IS NULL CREATE TABLE dw.FactApplication(
  ApplicationKey BIGINT IDENTITY PRIMARY KEY, ApplicationCode NVARCHAR(50) NOT NULL, ProspectKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL,
  CreatedDateKey BIGINT NOT NULL, CurrentStageCode NVARCHAR(30) NOT NULL, ApplicationStatusCode NVARCHAR(30) NOT NULL,
@@ -477,6 +481,9 @@ IF OBJECT_ID(N'dw.FactWorkOrder',N'U') IS NULL CREATE TABLE dw.FactWorkOrder(
  CONSTRAINT CK_WorkOrder_Priority CHECK(PriorityCode IN(N'LOW',N'MEDIUM',N'HIGH',N'CRITICAL')),
  CONSTRAINT CK_WorkOrder_Status CHECK(StatusCode IN(N'OPEN',N'IN_PROGRESS',N'ON_HOLD',N'COMPLETED',N'CANCELLED')));
 GO
+/* DS4c: a repeat visit points at the earlier order it returns to. */
+IF COL_LENGTH(N'dw.FactWorkOrder',N'RepeatOfWorkOrderKey') IS NULL ALTER TABLE dw.FactWorkOrder ADD RepeatOfWorkOrderKey BIGINT NULL CONSTRAINT FK_WorkOrder_RepeatOf FOREIGN KEY REFERENCES dw.FactWorkOrder(WorkOrderKey);
+GO
 IF OBJECT_ID(N'dw.FactWorkOrderEvent',N'U') IS NULL CREATE TABLE dw.FactWorkOrderEvent(
  WorkOrderEventKey BIGINT IDENTITY PRIMARY KEY, WorkOrderKey BIGINT NOT NULL,
  EventDateKey BIGINT NOT NULL, EventAtUtc DATETIME2(3) NOT NULL, EventTypeCode NVARCHAR(40) NOT NULL, Notes NVARCHAR(300) NULL,
@@ -494,6 +501,11 @@ IF OBJECT_ID(N'dw.FactUnitTurn',N'U') IS NULL CREATE TABLE dw.FactUnitTurn(
  CONSTRAINT FK_UnitTurn_Start FOREIGN KEY(TurnStartDateKey) REFERENCES dw.DimDate(DateKey),
  CONSTRAINT FK_UnitTurn_Ready FOREIGN KEY(ReadyDateKey) REFERENCES dw.DimDate(DateKey),
  CONSTRAINT CK_UnitTurn_Status CHECK(TurnStatusCode IN(N'NOT_STARTED',N'IN_PROGRESS',N'ON_HOLD',N'READY')));
+GO
+/* DS4c: why a turn ran late, and the dates it passed inspection and finished repairs. */
+IF COL_LENGTH(N'dw.FactUnitTurn',N'DelayReasonCode') IS NULL ALTER TABLE dw.FactUnitTurn ADD DelayReasonCode NVARCHAR(30) NULL;
+IF COL_LENGTH(N'dw.FactUnitTurn',N'InspectedDate') IS NULL ALTER TABLE dw.FactUnitTurn ADD InspectedDate DATE NULL;
+IF COL_LENGTH(N'dw.FactUnitTurn',N'RepairedDate') IS NULL ALTER TABLE dw.FactUnitTurn ADD RepairedDate DATE NULL;
 GO
 IF OBJECT_ID(N'dw.FactMarketingSpend',N'U') IS NULL CREATE TABLE dw.FactMarketingSpend(
  MarketingSpendKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL,
@@ -2569,11 +2581,12 @@ GO
 CREATE OR ALTER FUNCTION sem.fnDsWork(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
 RETURNS TABLE AS RETURN
 SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
-       v.PublicId VendorId,v.VendorName,w.CategoryCode,w.PriorityCode,
+       w.WorkOrderCode,w.Summary,v.PublicId VendorId,v.VendorName,w.CategoryCode,w.PriorityCode,
        CASE WHEN w.StatusCode=N'COMPLETED' AND x.DoneDate IS NULL THEN N'OPEN' ELSE w.StatusCode END StatusCode,
        od.DateValue OpenedDate,x.DoneDate CompletedDate,cu.CurrencyCode,
        CASE WHEN w.StatusCode=N'COMPLETED' AND x.DoneDate IS NOT NULL THEN 1 ELSE 0 END IsCompleted,
        CASE WHEN w.StatusCode<>N'CANCELLED' AND x.DoneDate IS NULL THEN 1 ELSE 0 END IsOpen,
+       CASE WHEN w.RepeatOfWorkOrderKey IS NULL THEN 0 ELSE 1 END IsRepeat,earlier.WorkOrderCode RepeatOfCode,
        DATEDIFF(DAY,od.DateValue,x.DoneDate) CompletionDays,
        DATEDIFF(DAY,od.DateValue,@AsOfDate) AgeDays,
        CASE WHEN w.StatusCode=N'COMPLETED' AND x.DoneDate IS NOT NULL THEN COALESCE(w.ActualCost,0) ELSE 0 END CompletedCost
@@ -2587,6 +2600,7 @@ JOIN ref.Currency cu ON cu.CurrencyId=p.CurrencyId
 JOIN dw.DimDate od ON od.DateKey=w.OpenedDateKey
 LEFT JOIN dw.DimDate cd ON cd.DateKey=w.CompletedDateKey
 LEFT JOIN dw.DimVendor v ON v.VendorKey=w.VendorKey
+LEFT JOIN dw.FactWorkOrder earlier ON earlier.WorkOrderKey=w.RepeatOfWorkOrderKey
 CROSS APPLY(SELECT CASE WHEN cd.DateValue<=@AsOfDate THEN cd.DateValue END DoneDate) x
 WHERE od.DateValue<=@AsOfDate;
 GO
@@ -2636,7 +2650,9 @@ GO
 CREATE OR ALTER FUNCTION sem.fnDsFunnel(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
 RETURNS TABLE AS RETURN
 SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
-       s.LeadSourceCode,s.LeadSourceName,s.ChannelGroupCode,d.DateValue InquiryDate,
+       pr.ProspectCode,s.LeadSourceCode,s.LeadSourceName,s.ChannelGroupCode,d.DateValue InquiryDate,
+       CASE WHEN tour.LeadEventKey IS NULL THEN N'NO_TOUR' ELSE ISNULL(tour.TourFormatCode,N'NOT_RECORDED') END TourFormatCode,
+       CASE WHEN tour.LeadEventKey IS NULL THEN N'NO_TOUR' ELSE ISNULL(tour.TourOutcomeCode,N'NOT_RECORDED') END TourOutcomeCode,
        CASE WHEN EXISTS(SELECT 1 FROM dw.FactLeadEvent e JOIN dw.DimDate ed ON ed.DateKey=e.EventDateKey
                         WHERE e.ProspectKey=pr.ProspectKey AND e.EventTypeCode=N'TOUR_COMPLETED' AND ed.DateValue<=@AsOfDate) THEN 1 ELSE 0 END IsToured,
        CASE WHEN EXISTS(SELECT 1 FROM dw.FactApplication ap JOIN dw.DimDate ad ON ad.DateKey=ap.CreatedDateKey
@@ -2652,13 +2668,20 @@ JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
 JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
 JOIN dw.DimLeadSource s ON s.LeadSourceKey=pr.LeadSourceKey
 JOIN dw.DimDate d ON d.DateKey=pr.FirstInquiryDateKey
+OUTER APPLY(SELECT TOP(1) e.LeadEventKey,e.TourFormatCode,e.TourOutcomeCode FROM dw.FactLeadEvent e JOIN dw.DimDate ed ON ed.DateKey=e.EventDateKey
+            WHERE e.ProspectKey=pr.ProspectKey AND e.EventTypeCode=N'TOUR_COMPLETED' AND ed.DateValue<=@AsOfDate ORDER BY ed.DateValue,e.LeadEventKey) tour
 WHERE d.DateValue<=@AsOfDate;
 GO
 /* DataScope DS4a. Same rules as the datasets above: scope is inside, nothing is past the as-of date, no internal key or person is projected. */
 CREATE OR ALTER FUNCTION sem.fnDsTurns(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
 RETURNS TABLE AS RETURN
 SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
-       fp.FloorPlanName,CASE WHEN x.ReadyDate IS NOT NULL THEN N'READY' WHEN t.TurnStatusCode=N'READY' THEN N'IN_PROGRESS' ELSE t.TurnStatusCode END StatusCode,
+       u.PublicId UnitId,u.UnitCode,fp.FloorPlanName,CASE WHEN x.ReadyDate IS NOT NULL THEN N'READY' WHEN t.TurnStatusCode=N'READY' THEN N'IN_PROGRESS' ELSE t.TurnStatusCode END StatusCode,
+       CASE WHEN ISNULL(x.ReadyDate,@AsOfDate)>t.RequiredReadyDate THEN ISNULL(t.DelayReasonCode,N'NOT_RECORDED') ELSE N'NOT_LATE' END DelayReasonCode,
+       CASE WHEN x.ReadyDate IS NOT NULL AND t.RepairedDate IS NOT NULL THEN 1 ELSE 0 END IsStaged,
+       CASE WHEN x.ReadyDate IS NOT NULL AND t.RepairedDate IS NOT NULL THEN DATEDIFF(DAY,sd.DateValue,t.InspectedDate) END InspectDays,
+       CASE WHEN x.ReadyDate IS NOT NULL AND t.RepairedDate IS NOT NULL THEN DATEDIFF(DAY,t.InspectedDate,t.RepairedDate) END RepairDays,
+       CASE WHEN x.ReadyDate IS NOT NULL AND t.RepairedDate IS NOT NULL THEN DATEDIFF(DAY,t.RepairedDate,x.ReadyDate) END CleanDays,
        sd.DateValue StartedDate,x.ReadyDate,md.DateValue MoveOutDate,cu.CurrencyCode,
        CASE WHEN x.ReadyDate IS NOT NULL THEN 1 ELSE 0 END IsReady,
        CASE WHEN x.ReadyDate IS NULL THEN 1 ELSE 0 END IsOpen,
@@ -2696,7 +2719,7 @@ GO
 CREATE OR ALTER FUNCTION sem.fnDsLeases(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
 RETURNS TABLE AS RETURN
 SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
-       lt.LeaseTypeCode,lt.LeaseTypeName,term.TermTypeCode,CASE WHEN l.IsRenewal=1 THEN N'RENEWAL' ELSE N'NEW' END RenewalCode,
+       l.PublicId LeaseId,l.LeaseBusinessCode LeaseCode,lt.LeaseTypeCode,lt.LeaseTypeName,term.TermTypeCode,CASE WHEN l.IsRenewal=1 THEN N'RENEWAL' ELSE N'NEW' END RenewalCode,
        ex.DateValue ExecutedDate,sd.DateValue StartDate,cu.CurrencyCode,CAST(l.AllocatedBedCount AS INT) Beds,CAST(l.IsRenewal AS INT) IsRenewal,
        l.ContractualMonthlyRent MonthlyRent,l.TotalConcessionAmount ConcessionAmount
 FROM dw.FactLeaseAgreement l

@@ -31,6 +31,28 @@ public sealed class FakeDataScopeStore : IDataScopeStore
 
     public Task<int> PropertiesInScopeAsync(long userKey, DateTime nowUtc, CancellationToken ct) => Task.FromResult(userKey == FacilitiesUserKey ? 1 : 2);
 
+    public List<CompiledRecords> RecordQueries { get; } = [];
+
+    /// <summary>The records behind a work figure: scope, period, property and category filters, and completed or open where the figure says so.</summary>
+    public Task<RecordsRead> RecordsAsync(CompiledRecords q, long userKey, DateTime nowUtc, CancellationToken ct)
+    {
+        RecordQueries.Add(q);
+        var spec = q.Spec;
+        var measure = spec.Measures[0].Code;
+        var rows = Visible(userKey).Where(o => o.Opened >= spec.From && o.Opened <= spec.To
+            && spec.Filters.All(f => f.Dimension.Code switch { "PROPERTY" => f.Ids.Contains(o.PropertyId), "CATEGORY" => f.Values.Contains(o.Category), _ => true })
+            && (measure != "DAYS" || o.DaysToComplete is not null)).ToList();
+        var found = rows.Select(o => new SourceRow(q.Columns.Select(c => c.Label switch
+        {
+            "Property" => (object?)o.Property,
+            "Category" => o.Category,
+            "Opened" => o.Opened.ToDateTime(TimeOnly.MinValue),
+            "Cost" => o.Cost,
+            _ => null,
+        }).ToList(), o.PropertyId)).ToList();
+        return Task.FromResult(new RecordsRead(found, found.Count));
+    }
+
     public Task<IReadOnlyList<GroupRow>> QueryAsync(CompiledQuery q, long userKey, DateTime nowUtc, CancellationToken ct)
     {
         Queries.Add(q);

@@ -49,6 +49,16 @@ public static class DataScopeEndpoints
             return Results.Ok(Envelope.Of(http, clock, data, run.Total.Compare is null ? DataStatuses.Unavailable : DataStatuses.Illustrative, AsOf(s)));
         }).RequirePermission(PermissionCodes.DataScopeUse).WithName("explainDataScope").WithTags(tag);
 
+        v1.MapPost("/datascope/drillthrough", async (DrillRequest body, HttpContext http, ICurrentUser current, IDataScopeService svc, IClock clock, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var run = await svc.DrillAsync(user, body, ct);
+            var s = run.Spec;
+            var data = new DataScopeRecordsData(s.Dataset.Code, s.Measures[0].Code, s.AsOfDate, s.From, s.To,
+                run.Columns.Select(c => new RecordColumn(c.Label, c.Format)).ToList(), run.Rows.Select(r => DataScopeMapper.Map(run, r)).ToList(), run.Total);
+            return Results.Ok(Envelope.Of(http, clock, data, run.Total == 0 ? DataStatuses.Unavailable : DataStatuses.Illustrative, AsOf(s)));
+        }).RequirePermission(PermissionCodes.DataScopeUse).WithName("drillThroughDataScope").WithTags(tag);
+
         v1.MapPost("/datascope/tieout", async (AnalysisSpec body, HttpContext http, ICurrentUser current, IDataScopeService svc, IClock clock, CancellationToken ct) =>
         {
             var user = await current.LoadAsync(ct);

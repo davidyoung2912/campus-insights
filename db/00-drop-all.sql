@@ -104,6 +104,7 @@ IF SCHEMA_ID(N'slacksim') IS NOT NULL EXEC(N'DROP SCHEMA slacksim');
 GO
 
 /* Foreign keys added after their table was created */
+IF OBJECT_ID(N'dw.FK_WorkOrder_RepeatOf',N'F') IS NOT NULL ALTER TABLE dw.FactWorkOrder DROP CONSTRAINT FK_WorkOrder_RepeatOf;
 IF OBJECT_ID(N'app.FK_ConsentGrant_Relationship',N'F') IS NOT NULL ALTER TABLE app.ConsentGrant DROP CONSTRAINT FK_ConsentGrant_Relationship;
 IF OBJECT_ID(N'app.FK_HouseholdMember_User',N'F') IS NOT NULL ALTER TABLE app.HouseholdMember DROP CONSTRAINT FK_HouseholdMember_User;
 IF OBJECT_ID(N'app.FK_ResidentTouchpoint_ReplacedBy',N'F') IS NOT NULL ALTER TABLE app.ResidentTouchpoint DROP CONSTRAINT FK_ResidentTouchpoint_ReplacedBy;

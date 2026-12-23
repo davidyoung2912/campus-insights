@@ -64,7 +64,7 @@ public static class DataScopeLens
 /// <summary>The catalogue of what DataScope can explore. Change the registry version when a definition changes meaning.</summary>
 public static class DataScopeRegistry
 {
-    public const string Version = "1.2";
+    public const string Version = "1.3";
     public const string Unassigned = "none";
     public const string Count = "COUNT";
     public const string Currency = "CURRENCY";
@@ -112,6 +112,7 @@ public static class DataScopeRegistry
             ["Open"] = "SUM(x.IsOpen)",
             ["OpenAgeDays"] = "SUM(CASE WHEN x.IsOpen = 1 THEN x.AgeDays ELSE 0 END)",
             ["Cost"] = "SUM(x.CompletedCost)",
+            ["Repeats"] = "SUM(x.IsRepeat)",
             ["CompletionDays"] = "SUM(CASE WHEN x.IsCompleted = 1 THEN x.CompletionDays ELSE 0 END)",
             ["OnTime"] = "SUM(CASE WHEN x.IsCompleted = 1 AND x.CompletionDays <= CASE x.PriorityCode WHEN N'CRITICAL' THEN @slaCritical WHEN N'HIGH' THEN @slaHigh WHEN N'MEDIUM' THEN @slaMedium ELSE @slaLow END THEN 1 ELSE 0 END)",
         },
@@ -124,6 +125,8 @@ public static class DataScopeRegistry
             new("COST_PER_ORDER", "Cost per completed order", Currency, "LOWER", "Cost", "Completed", null, "Completed cost / completed work orders", ["cost per order", "average cost"], PermissionCodes.FinanceRead),
             new("DAYS", "Days to complete", Days, "LOWER", "CompletionDays", "Completed", MetricRegistry.AverageResolutionTime, "Days from opened to completed / completed work orders", ["resolution time", "how long"]),
             new("ON_TARGET", "Completed on target", Percent, "HIGHER", "OnTime", "Completed", MetricRegistry.WorkOrderSlaCompliance, "Completed within the target days for their priority / completed work orders", ["sla", "on time"]),
+            new("REPEATS", "Repeat visits", Count, "LOWER", "Repeats", null, null, "Work orders that return to an earlier one", ["callbacks", "repeat work"]),
+            new("REPEAT_RATE", "Repeat visit rate", Percent, "LOWER", "Repeats", "Orders", null, "Repeat visits / work orders", ["callback rate"]),
         ],
         "CurrencyCode")
     {
@@ -189,6 +192,8 @@ public static class DataScopeRegistry
             .. PlaceAndTime(),
             Named("SOURCE", "Lead source", "v.LeadSourceCode", "v.LeadSourceName", ["source", "channel"], "CHANNEL"),
             Coded("CHANNEL", "Channel group", "ChannelGroupCode", ["channel groups"]),
+            Coded("TOUR_FORMAT", "Tour format", "TourFormatCode", ["kind of tour"]),
+            Coded("TOUR_OUTCOME", "Tour outcome", "TourOutcomeCode", ["how the tour went"]),
         ],
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -233,10 +238,12 @@ public static class DataScopeRegistry
             .. PlaceAndTime(),
             Coded("FLOOR_PLAN", "Floor plan", "FloorPlanName", ["unit type"]),
             Coded("STATUS", "Status", "StatusCode", ["state"]),
+            Coded("DELAY_REASON", "Delay reason", "DelayReasonCode", ["why late"]),
         ],
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["Turns"] = "COUNT_BIG(*)", ["Ready"] = "SUM(x.IsReady)", ["Open"] = "SUM(x.IsOpen)", ["CycleDays"] = "SUM(x.CycleDays)",
+            ["Turns"] = "COUNT_BIG(*)",
+            ["Staged"] = "SUM(x.IsStaged)", ["InspectDays"] = "SUM(x.InspectDays)", ["RepairDays"] = "SUM(x.RepairDays)", ["CleanDays"] = "SUM(x.CleanDays)", ["Ready"] = "SUM(x.IsReady)", ["Open"] = "SUM(x.IsOpen)", ["CycleDays"] = "SUM(x.CycleDays)",
             ["OnTime"] = "SUM(x.IsOnTime)", ["Cost"] = "SUM(x.ReadyCost)",
         },
         [
@@ -247,6 +254,9 @@ public static class DataScopeRegistry
             new("ON_TIME", "Ready by the required date", Percent, "HIGHER", "OnTime", "Ready", MetricRegistry.ReadyByDateRate, "Ready on or before the required date / ready turns", ["on time", "late"]),
             new("COST", "Turn cost", Currency, "LOWER", "Cost", null, null, "Cost of the ready turns", ["cost", "spend"]),
             new("COST_PER_TURN", "Cost per ready turn", Currency, "LOWER", "Cost", "Ready", MetricRegistry.TurnCostPerUnit, "Cost of the ready turns / ready turns", ["cost per turn"]),
+            new("INSPECT_DAYS", "Days to inspection", Days, "LOWER", "InspectDays", "Staged", null, "Days from start to inspection / ready turns with stage dates", ["inspection stage"]),
+            new("REPAIR_DAYS", "Days in repairs", Days, "LOWER", "RepairDays", "Staged", null, "Days from inspection to repairs done / ready turns with stage dates", ["repair stage"]),
+            new("CLEAN_DAYS", "Days to finish cleaning", Days, "LOWER", "CleanDays", "Staged", null, "Days from repairs done to ready / ready turns with stage dates", ["cleaning stage"]),
         ],
         "CurrencyCode")
     {

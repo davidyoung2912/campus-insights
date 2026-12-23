@@ -18963,6 +18963,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datascope/drillthrough": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List the records behind a figure
+         * @description The rows behind one figure: the spec's period and filters, narrowed to the cell's members and to the rows that stand behind the measure. At most 200 rows with the count of them all; a row links to a record page the caller may open. Money columns need FINANCE.READ where the dataset's money figures do. Audited with the spec, never the rows. Same permissions as a query.
+         */
+        post: operations["drillThroughDataScope"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -35009,6 +35029,28 @@ export interface components {
         };
         DataScopeTieEnvelope: {
             data: components["schemas"]["DataScopeTieData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        DrillRequest: {
+            spec: components["schemas"]["AnalysisSpec"];
+            measure: string;
+            cell?: components["schemas"]["SpecFilter"][] | null;
+        };
+        DataScopeRecordsData: {
+            dataset: string;
+            measure: string;
+            /** Format: date */
+            asOfDate: string;
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            columns: components["schemas"]["RecordColumn"][];
+            rows: components["schemas"]["RecordRow"][];
+            total: number;
+        };
+        DataScopeRecordsEnvelope: {
+            data: components["schemas"]["DataScopeRecordsData"];
             meta: components["schemas"]["ResponseMeta"];
         };
     };
@@ -143859,6 +143901,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataScopeTieEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    drillThroughDataScope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DrillRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScopeRecordsEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

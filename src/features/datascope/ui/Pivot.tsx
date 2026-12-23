@@ -21,7 +21,13 @@ interface PivotProps {
 }
 
 /** One figure that was chosen: which it is, and the members of its row and column. */
-export interface PickedCell { measure: number; cell: Cell; members: readonly { field: string; label: string }[] }
+export interface PickedCell {
+  measure: number
+  cell: Cell
+  members: readonly { field: string; label: string }[]
+  /** The cell's members as filters, for the records behind it; none where the cell is an "Other" that folds several together. */
+  filters?: { dimension: string; values: string[] }[]
+}
 
 /** The result as a table: rows as a tree with subtotals, one column per figure (and per column member), and totals. Every number is the server's. */
 export function Pivot({ d, a, limits, result, change, startClosed, onCell }: PivotProps) {
@@ -38,13 +44,21 @@ export function Pivot({ d, a, limits, result, change, startClosed, onCell }: Piv
     ...(row?.path.map((m, i) => ({ field: fieldLabel(d, result.rowFields[i]!), label: m.label })) ?? []),
     ...(column === undefined ? [] : result.columns[column]!.path.map((m, i) => ({ field: fieldLabel(d, result.columnFields[i]!), label: m.label }))),
   ]
+  const filtersOf = (row: Row | undefined, column: number | undefined) => {
+    const across = column === undefined ? undefined : result.columns[column]!
+    if (row?.isOther || across?.isOther) return undefined
+    return [
+      ...(row?.path.map((m, i) => ({ dimension: result.rowFields[i]!, values: [m.key] })) ?? []),
+      ...(across?.path.map((m, i) => ({ dimension: result.columnFields[i]!, values: [m.key] })) ?? []),
+    ]
+  }
   const figure = (key: string, cell: Cell | undefined, i: number, row: Row | undefined, column: number | undefined) => {
     const unit = measures[i]!.unit
     const text = cellText(cell, unit)
     return (
       <td key={key} className="num">
         {onCell && cell
-          ? <button type="button" className="ds-figure" title="Show the working" onClick={() => onCell({ measure: i, cell, members: members(row, column) })}>{text}</button>
+          ? <button type="button" className="ds-figure" title="Show the working" onClick={() => onCell({ measure: i, cell, members: members(row, column), filters: filtersOf(row, column) })}>{text}</button>
           : text}
         {against && <span className="ds-against">{compareText(cell, unit, against)}</span>}
       </td>

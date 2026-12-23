@@ -50,6 +50,8 @@ public static class DataScopeLimits
     /// <summary>No date in a spec is earlier. The data starts later; this keeps date arithmetic and SQL dates in range.</summary>
     public static readonly DateOnly EarliestDate = new(2000, 1, 1);
     public const int MaxTop = 100;
+    /// <summary>Records shown behind a figure; the count of them all is said beside them.</summary>
+    public const int MaxRecords = 200;
     public const int MaxPeriodDays = 1830;
     public const int DefaultPeriodMonths = 12;
     public const int QueryTimeoutSeconds = 30;

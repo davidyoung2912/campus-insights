@@ -1,5 +1,6 @@
 import type { DataScopeResult, DataScopeTie } from '../../../shared/api/types'
-import { Info } from '../../../shared/ui/icons'
+import { Button } from '../../../shared/ui/Button'
+import { Grid3x3, Info } from '../../../shared/ui/icons'
 import { formatDate, formatValue, formatVariance } from '../../../shared/widgets/logic/format'
 import { cellText, fieldLabel, memberName } from '../logic/result'
 import { COMPARE_LABELS, type Analysis } from '../logic/spec'
@@ -7,10 +8,10 @@ import type { Dataset } from '../logic/types'
 import { Panel } from './Panel'
 import type { PickedCell } from './Pivot'
 
-interface XrayProps { d: Dataset; a: Analysis; result: DataScopeResult; picked: PickedCell; names: ReadonlyMap<string, string>; registryVersion: string; tie?: DataScopeTie; onClose: () => void }
+interface XrayProps { d: Dataset; a: Analysis; result: DataScopeResult; picked: PickedCell; names: ReadonlyMap<string, string>; registryVersion: string; tie?: DataScopeTie; onRecords: () => void; onClose: () => void }
 
 /** The working behind one figure: its formula with the actual parts, what was filtered, which dates, and whether it agrees with its own page. */
-export function XrayPanel({ d, a, result, picked, names, registryVersion, tie, onClose }: XrayProps) {
+export function XrayPanel({ d, a, result, picked, names, registryVersion, tie, onRecords, onClose }: XrayProps) {
   const { cell, members } = picked
   const m = result.measures[picked.measure]
   if (!m) return null
@@ -26,6 +27,9 @@ export function XrayPanel({ d, a, result, picked, names, registryVersion, tie, o
   return (
     <Panel title="X-ray" subtext={`${m.label}: ${cellText(cell, m.unit)}`} icon={Info} onClose={onClose}>
       <p>{members.length === 0 ? 'The total.' : members.map((x) => `${x.field}: ${x.label}`).join('; ')}</p>
+      {picked.filters
+        ? <div className="work-actions"><Button icon={Grid3x3} variant="secondary" onClick={onRecords}>Show the records</Button></div>
+        : <p className="muted">"Other" folds several members together, so its records are not listed.</p>}
       <dl className="ds-xray">
         <dt>Definition</dt><dd>{plain.formula}</dd>
         {isRatio && cell.numerator !== null && cell.numerator !== undefined && <><dt>{top}</dt><dd>{raw(cell.numerator)}</dd></>}

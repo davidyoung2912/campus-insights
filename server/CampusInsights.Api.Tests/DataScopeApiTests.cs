@@ -93,6 +93,30 @@ public class DataScopeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task The_records_behind_a_figure_follow_scope_cell_and_permissions()
+    {
+        const string Drill = "/api/v1/datascope/drillthrough";
+        var cell = new[] { new { dimension = "CATEGORY", values = new[] { "HVAC" } } };
+        var analyst = await As("demo.analyst");
+        var all = (await Json(await analyst.PostAsJsonAsync(Drill, new { spec = Spec(), measure = "DAYS", cell }))).GetProperty("data");
+        Assert.Equal(3, all.GetProperty("total").GetInt32());
+        Assert.Contains("Cost", all.GetProperty("columns").EnumerateArray().Select(c => c.GetProperty("label").GetString()));
+        Assert.StartsWith("/records/property/", all.GetProperty("rows")[0].GetProperty("route").GetString());
+
+        // Facilities sees one property, and no money column.
+        var facilities = await As("demo.facilities");
+        var one = (await Json(await facilities.PostAsJsonAsync(Drill, new { spec = Spec(), measure = "ORDERS", cell }))).GetProperty("data");
+        Assert.Equal(2, one.GetProperty("total").GetInt32());
+        Assert.DoesNotContain("Cost", one.GetProperty("columns").EnumerateArray().Select(c => c.GetProperty("label").GetString()));
+
+        var before = factory.DataScope.RecordQueries.Count;
+        Assert.Equal(HttpStatusCode.Forbidden, (await facilities.PostAsJsonAsync(Drill, new { spec = Spec(), measure = "COST" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As("demo.marketing")).PostAsJsonAsync(Drill, new { spec = Spec(), measure = "ORDERS" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await analyst.PostAsJsonAsync(Drill, new { spec = Spec(), measure = "ORDERS", cell = new[] { new { dimension = "CATEGORY", values = new[] { "HVAC", "PLUMBING" } } } })).StatusCode);
+        Assert.Equal(before, factory.DataScope.RecordQueries.Count);
+    }
+
+    [Fact]
     public async Task An_unknown_code_is_a_400_and_nothing_is_run()
     {
         var before = factory.DataScope.Queries.Count;

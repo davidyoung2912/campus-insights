@@ -12,6 +12,10 @@ public sealed record DataScopeRun(ValidSpec Spec, ShapedResult Result, int Prope
 public sealed record ExplainRequest(AnalysisSpec? Spec, string? Measure);
 public sealed record ExplainRun(ValidSpec Spec, Cell Total, string? CurrencyCode, IReadOnlyList<ExplainCut> Cuts, int CutsTried);
 
+/// <summary>The records behind one figure: the analysis, the figure and the members of the cell it sits in (one value per field; none for the total).</summary>
+public sealed record DrillRequest(AnalysisSpec? Spec, string? Measure, SpecFilter[]? Cell);
+public sealed record DrillRun(ValidSpec Spec, IReadOnlyList<RecordColumnDef> Columns, IReadOnlyList<SourceRow> Rows, int Total, string? LinkKind);
+
 public static class TieStatuses
 {
     public const string Match = "MATCH";
@@ -29,6 +33,8 @@ public interface IDataScopeService
     Task<DataScopeRun> QueryAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct);
     /// <summary>Ranks the cuts of the data by how concentrated a change in one figure is.</summary>
     Task<ExplainRun> ExplainAsync(UserRecord user, ExplainRequest request, CancellationToken ct);
+    /// <summary>The rows behind one figure, with the record page each opens where the caller may open it.</summary>
+    Task<DrillRun> DrillAsync(UserRecord user, DrillRequest request, CancellationToken ct);
     /// <summary>Works the same totals out the way the figure's own page does and says whether they agree.</summary>
     Task<TieRun> TieOutAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct);
 }
@@ -103,6 +109,27 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         }
         await audit.WriteAsync(user.ExternalSubject, "DATASCOPE_EXPLAIN", "DATASCOPE_DATASET", null, AuditOutcome.Success, new { spec = plain }, ct);
         return new(valid, total.GrandTotal[0], total.CurrencyCode, Explainer.Rank(cuts), cuts.Count);
+    }
+
+    public async Task<DrillRun> DrillAsync(UserRecord user, DrillRequest request, CancellationToken ct)
+    {
+        if (request.Spec is not { } spec) throw ApiException.Invalid("Give the analysis the figure is in.");
+        var cell = request.Cell ?? [];
+        if (cell.Any(c => c?.Dimension is null || c.Values is not { Length: 1 })) throw ApiException.Invalid("Give one value for each field of the figure.");
+
+        // The cell narrows the analysis: its members replace any filter on the same fields.
+        var fields = cell.Select(c => c.Dimension).ToHashSet(StringComparer.Ordinal);
+        var filters = (spec.Filters ?? []).Where(f => !fields.Contains(f?.Dimension)).Concat(cell).ToArray();
+        var plain = spec with { Method = null, Rows = null, Columns = null, Measures = [request.Measure ?? ""], Filters = filters, Sort = null, Top = null, Compare = null, Lens = null };
+        var valid = await CheckAsync(plain, ct);
+
+        var have = await access.PermissionsAsync(ct);
+        var records = DataScopeRecords.For(valid.Dataset);
+        var columns = records.Columns.Where(c => c.Permission is null || have.Contains(c.Permission)).ToList();
+        var read = await store.RecordsAsync(QueryCompiler.CompileRecords(valid, records, columns, DataScopeLimits.MaxRecords), user.Id, clock.UtcNow, ct);
+        var opens = RecordKinds.Find(records.LinkKind)!.Permissions.All(have.Contains);
+        await audit.WriteAsync(user.ExternalSubject, "DATASCOPE_DRILL", "DATASCOPE_DATASET", null, AuditOutcome.Success, new { spec = plain }, ct);
+        return new(valid, columns, read.Rows, (int)Math.Min(read.Total, int.MaxValue), opens ? records.LinkKind : null);
     }
 
     private static readonly string[] PlaceFields = ["REGION", "MARKET", "CAMPUS", "PROPERTY"];

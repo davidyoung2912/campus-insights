@@ -24,6 +24,7 @@ import type { Dataset } from '../logic/types'
 import { FilterDialog } from './FilterDialog'
 import { ExplainPanel } from './ExplainPanel'
 import { Pivot, type PickedCell } from './Pivot'
+import { RecordsCard } from './RecordsCard'
 import { TrailPanel } from './TrailPanel'
 import { XrayPanel } from './XrayPanel'
 import { Shelf } from './Shelf'
@@ -69,6 +70,8 @@ function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datas
   const [sheet, setSheet] = useState(false)
   const [filtering, setFiltering] = useState<string | null>(null)
   const [open, setOpen] = useState<Open | null>(null)
+  // The records asked for belong to the analysis they were asked from.
+  const [records, setRecords] = useState<{ key: string; picked: PickedCell } | null>(null)
   const [besideStep, setBesideStep] = useState<number | null>(null)
   const [carried, setCarried] = useState('')
   // Member names met so far: a filter in the address is an id, and is said by name.
@@ -147,12 +150,13 @@ function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datas
             </Card>
           </div>
         )}
+        {result && records?.key === key && result.measures[records.picked.measure] && <RecordsCard spec={spec} measure={result.measures[records.picked.measure]!} picked={records.picked} onClose={() => setRecords(null)} />}
         {besideAddress && <Beside step={besideAddress} datasets={datasets} limits={limits} names={names} change={change} go={(to) => { setBesideStep(null); setParams(to) }} onClose={() => setBesideStep(null)} />}
       </div>
       {open?.kind === 'explain' && <ExplainPanel key={`${a.dataset}:${a.measures[0]}:${a.compare ?? ''}`} d={d} a={a} limits={limits} change={change} onClose={() => setOpen(null)} />}
       {open?.kind === 'starters' && <StarterDialog datasets={datasets} onClose={() => setOpen(null)} open={(starter, to) => { setCarried(''); setParams(to); setOpen(starter.explain ? { kind: 'explain' } : null) }} />}
       {open?.kind === 'trail' && <TrailPanel trail={trail} go={(to) => setParams(to)} beside={(step) => { setBesideStep(step); setOpen(null) }} onClose={() => setOpen(null)} />}
-      {open?.kind === 'xray' && result && <XrayPanel d={d} a={a} result={result} picked={open.picked} names={names} registryVersion={registryVersion} tie={tie} onClose={() => setOpen(null)} />}
+      {open?.kind === 'xray' && result && <XrayPanel d={d} a={a} result={result} picked={open.picked} names={names} registryVersion={registryVersion} tie={tie} onRecords={() => { setRecords({ key, picked: open.picked }); setOpen(null) }} onClose={() => setOpen(null)} />}
       {sheet && !wide && (
         <Dialog title="Change view" subtext="Rows, columns, figures, filters and period." icon={SlidersHorizontal} onClose={() => setSheet(false)}>
           {shelf}

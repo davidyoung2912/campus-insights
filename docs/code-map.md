@@ -536,4 +536,8 @@ Plan `datascope-plan.md`, ADR-020. No screen yet. SQL: `sem.fnDsWork(@userKey,@u
 
 **DS4a (five more datasets).** `sem.fnDsTurns`, `fnDsOccupancy`, `fnDsLeases`, `fnDsReceivables`, `fnDsMarketing`; checks `Ds…` in `02-verify.sql`. A `Snapshot` dataset (occupancy, receivables) puts `{latest}` in its parts; `QueryCompiler` sums once for the whole period and once per time field (`part@i`), and `LatestColumn` picks by the finest time field not rolled up. Snapshots have no share or running lens, no "Other" across time, and Explain skips time. No tie-out for the five yet.
 
+**DS4b (drill-through).** `Domain/DataScope/Records.cs`: per dataset, the columns, order, record page and, by measure code, which rows stand behind a figure; a new dataset needs an entry (a test checks). `QueryCompiler.CompileRecords`, `DataScopeService.DrillAsync`, `POST /datascope/drillthrough`. Screen: `ui/RecordsCard.tsx`, opened from `XrayPanel`. Record table shaping moved to `shared/widgets/logic/recordTable.ts`, shared with record pages.
+
+**DS4c (added fields).** `db/seed/128-datascope-detail.sql` fills turn delay reasons and stage dates, `RepeatOfWorkOrderKey` and tour format and outcome; checks `DsDetail…` in `02-verify.sql`. `check-seed-sql.mjs` now reads columns added by `ALTER TABLE`.
+
 Elsewhere: `WorkScreen` and `AnswersScreen` now clear the router state that opens a form once read, so Back does not open it again. Work's other pages are one grouped button (`features/work/ui/WorkPages.tsx`; add a new Work page there), action views are a "Show" dropdown, and `PhoneMenu` takes `always` and `primary`. `shared/property/RelatedPages` folds three or more links behind "Related pages".

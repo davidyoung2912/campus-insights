@@ -127,6 +127,7 @@
 :r $(DbFolder)/seed/125-visual-density.sql
 :r $(DbFolder)/seed/126-datascope-stories.sql
 :r $(DbFolder)/seed/127-datascope-access.sql
+:r $(DbFolder)/seed/128-datascope-detail.sql
 :r $(DbFolder)/sim-procedures.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
