@@ -24,7 +24,8 @@ const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dat
   'work-rollup': Inbox, 'kpi-gap': Gauge, 'kpi-move': ArrowLeftRight, 'kpi-trend': TrendingUp, 'beds-needed': Building2, 'renewal-target': Handshake,
   'funnel-leak': Users, 'offline-cost': DoorOpen, 'plan-runway': CalendarRange, 'capacity-check': Building2, 'target-sanity': Gauge, 'record-expiry': CalendarClock,
   'noi-run-rate': TrendingUp, 'month-brief': FileText, 'account-whatif': FlaskConical, 'per-bed': Scale, 'noi-branch': FileText, 'noi-recover': PiggyBank,
-  'watch-distance': Radar, 'improvement-payback': Coins, 'uw-change': Scale, 'schedule-slip': CalendarClock, 'baseline-band': ChartColumn, 'scenarios-side': Layers, 'asof-change': ArrowLeftRight }
+  'watch-distance': Radar, 'improvement-payback': Coins, 'uw-change': Scale, 'schedule-slip': CalendarClock, 'baseline-band': ChartColumn, 'scenarios-side': Layers, 'asof-change': ArrowLeftRight,
+  'sla-recovery': Gauge, 'vendor-median': Truck, 'triage-order': ListChecks, 'pm-catch-up': CalendarClock, 'replace-cap': ArchiveRestore, 'turn-daily': CalendarCheck, 'turn-split': Users, 'turn-calls': AlarmClock, 'vendor-quality': ClipboardCheck, 'review-age': Inbox, 'spend-concentration': ChartColumn, 'step-saved': TrendingUp, 'revenue-mix': Coins, 'concession-burn': PiggyBank, 'spend-for-leases': Coins, 'chase-calls': AlarmClock, 'buckets-next': ChartColumn, 'ack-chase': BadgeCheck, 'send-date': CalendarDays, 'agreement-brief': Handshake, 'delivery-needed': ListChecks, 'dpi-trend': Landmark, 'owner-load': Users, 'freshness-next': RefreshCw, 'recovery-order': Radar }
 
 /** The picture beside a tool's name. Decorative: the name says what it is. */
 export const ToolIcon = ({ code }: { code: string }) => createElement(TOOL_ICONS[code] ?? PencilRuler, { 'aria-hidden': true })

@@ -627,3 +627,8 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 - `Domain/Tools/LeasingTeamToolSpecs.cs` (31 entries, each with its role's permission), `Services/Tools/LeasingTeamToolService.cs` (desk, tour day, manager and marketing page services; manager and funnel stores for capacity, offers and response bands), `Metrics/LeasingTeamToolCalculators.{Desk,Day,Manager,Marketing}.cs`.
 - Route (unchanged): `/leasing/team/tools`, now filtered by permission on list and run (`AppToolEndpoints.ListLeasingTeam`, `RunLeasingTeam`).
 - Client: `LEASING_TEAM_TOOL_LINKS` in `features/tools/logic/leasingLinks.ts`; `LeasingNext` serves `LEASING_STAFF`. Gate `gates/appTools.test.ts`; tests `LeasingTeamToolTests.cs` with `FakeLeasingTeam.cs`; fixtures in `tool-fixtures.md`.
+
+## Tool expansion TE5 (operations, commercial, resident, partner, legal and data desk tools)
+
+- 25 tools: `Domain/Tools/OfficeToolSpecs.cs`, `Services/Tools/OfficeDeskTools.cs`, `Metrics/OfficeToolCalculators.cs` (`OfficeToolParameters`, untuned); tests `OfficeToolTests.cs`, which also holds the empty crew and process stores `ApiFactory` registers; fixtures in `tool-fixtures.md`.
+- Read-only views for the tool service: `ICrewReviewReader`, `IProcessTimeReader`, `IResidentCommsReader` (registered in `Program.cs`), and `ICrewPerformanceService`.

@@ -6,9 +6,13 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 
-public interface IInsightService
+public interface IProcessTimeReader
 {
     Task<ProcessTimeData> ProcessTimeAsync(UserRecord user, Guid? propertyId, CancellationToken ct);
+}
+
+public interface IInsightService : IProcessTimeReader
+{
     Task<ValueRecordData> ValueRecordAsync(UserRecord user, IReadOnlySet<string> permissions, CancellationToken ct);
     /// <summary>Looks at the sources now, keeps what is new and judges what changed, for what the person may read.</summary>
     Task<ValueRecordData> RefreshAsync(UserRecord user, IReadOnlySet<string> permissions, CancellationToken ct);

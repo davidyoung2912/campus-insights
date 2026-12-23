@@ -289,6 +289,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ILivingRenewalStore>(LivingRenewal);
             services.RemoveAll<IMoveOutStore>();
             services.AddSingleton<IMoveOutStore>(MoveOut);
+            services.RemoveAll<ICrewPerformanceStore>();
+            services.AddSingleton<ICrewPerformanceStore, EmptyCrewPerformanceStore>();
+            services.RemoveAll<ICrewReviewStore>();
+            services.AddSingleton<ICrewReviewStore, EmptyCrewReviewStore>();
+            services.RemoveAll<IInsightStore>();
+            services.AddSingleton<IInsightStore, EmptyInsightStore>();
             services.RemoveAll<IResidentCommsStore>();
             services.AddSingleton<IResidentCommsStore>(ResidentComms);
             services.RemoveAll<IMycroftAdminStore>();

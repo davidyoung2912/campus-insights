@@ -5,10 +5,14 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 
-public interface IResidentCommsService
+public interface IResidentCommsReader
 {
     /// <summary>The page. Without <paramref name="canSend"/> (the Home widget, a reader) no template is listed and nothing can be withdrawn or decided.</summary>
     Task<ResidentCommsData> PageAsync(UserRecord user, Guid? propertyId, bool canSend, CancellationToken ct);
+}
+
+public interface IResidentCommsService : IResidentCommsReader
+{
     Task<CommsSendResult> PreviewAsync(UserRecord user, CommsSendRequest request, CancellationToken ct);
     Task<CommsSendResult> SendAsync(UserRecord user, CommsSendRequest request, CancellationToken ct);
     Task<CommsSendResult> DecideAsync(UserRecord user, Guid broadcastId, string? decision, CancellationToken ct);

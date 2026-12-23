@@ -24,7 +24,7 @@ public static partial class ToolCalculators
     public static ToolResultData ImprovementPayback(MetricValue capRate, MetricValue measured, string currency, IReadOnlyDictionary<string, decimal> inputs)
     {
         decimal? cost = Typed(inputs, "cost"), gain = Typed(inputs, "annualGain");
-        decimal? years = cost / gain, onCost = gain / cost, value = capRate.Value is > 0m && gain is { } g ? Cents(g / capRate.Value.Value) : null;
+        decimal? years = cost / gain, onCost = gain / cost, value = capRate.Value is > 0m && gain is { } g ? HalfUp(g / capRate.Value.Value) : null;
         return Insight("improvement-payback", inputs,
             [Fact("years", "Years to pay back", "NUMBER", years is { } y ? Math.Round(y, 1, MidpointRounding.AwayFromZero) : null), Fact("return", "Return on cost a year", "PERCENT", onCost),
                 Fact("measured", "Measured on past projects", "PERCENT", measured.Value), Fact("value", "Value added at the cap rate", "CURRENCY", value)],
@@ -38,7 +38,7 @@ public static partial class ToolCalculators
         var rows = properties.Where(p => p.Noi is not null && p.UnderwritingNoi is not null)
             .Select(p => (p.Property, Noi: p.Noi!.Value, Plan: p.UnderwritingNoi!.Value, Now: p.Noi!.Value - p.UnderwritingNoi!.Value))
             .OrderBy(x => x.Now).ThenBy(x => x.Property.PropertyName, StringComparer.Ordinal).ToList();
-        decimal After((FinanceProperty Property, decimal Noi, decimal Plan, decimal Now) x) => Cents(x.Noi * (1m + (percent ?? 0m) / 100m) - x.Plan);
+        decimal After((FinanceProperty Property, decimal Noi, decimal Plan, decimal Now) x) => HalfUp(x.Noi * (1m + (percent ?? 0m) / 100m) - x.Plan);
         var known = rows.Count > 0;
         return Insight("uw-change", inputs,
             [Fact("now", "NOI less underwriting", "CURRENCY", known ? rows.Sum(x => x.Now) : null), Fact("after", "After the change", "CURRENCY", known && percent is not null ? rows.Sum(x => After(x)) : null),

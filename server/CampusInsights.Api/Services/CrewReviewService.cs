@@ -5,9 +5,13 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface ICrewReviewService
+public interface ICrewReviewReader
 {
     Task<CrewReviewQueueData> QueueAsync(UserRecord user, CancellationToken ct);
+}
+
+public interface ICrewReviewService : ICrewReviewReader
+{
     Task<CrewReviewQueueData> DecideAsync(UserRecord user, Guid jobId, CrewReviewDecisionRequest request, CancellationToken ct);
 }
 

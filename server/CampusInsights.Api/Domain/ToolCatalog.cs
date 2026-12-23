@@ -39,7 +39,7 @@ public sealed record ToolSpec(string Code, string Title, string Summary, IReadOn
 /// </summary>
 public static class ToolCatalog
 {
-    public const int Version = 14;
+    public const int Version = 15;
 
     /// <summary>What each deadline source needs, the same as its own page.</summary>
     public static readonly IReadOnlyList<string> PartnershipSource = [PermissionCodes.PartnerRead];
@@ -393,6 +393,7 @@ public static class ToolCatalog
         .. MoneyToolSpecs.All,
         .. SiteToolSpecs.All,
         .. InsightToolSpecs.All,
+        .. OfficeToolSpecs.All,
     ];
 
     public static ToolSpec? Find(string? code) => All.FirstOrDefault(t => string.Equals(t.Code, code, StringComparison.Ordinal));

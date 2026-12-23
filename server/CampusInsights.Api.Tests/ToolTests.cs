@@ -395,7 +395,8 @@ public class ToolCalculatorTests
             typeof(IFinanceService), typeof(IAssetInvestmentService), typeof(IFacilitiesService), typeof(IExpenseService), typeof(IDevelopmentService),
             typeof(IProjectGateReader), typeof(IMarketingService), typeof(IWorkReader), typeof(IPartnershipService), typeof(ILegalService), typeof(IInvestorService),
             typeof(IDatasetReader), typeof(IReviewFactsReader), typeof(IPricingReader), typeof(ICollectionsReader), typeof(ITurnReader), typeof(IRecordService),
-            typeof(IWorkItemReader), typeof(ICaseReader), typeof(IBlockerReader), typeof(IDutyReader), typeof(IFindingReader), typeof(IKpiService), typeof(IPropertyStructureReader), typeof(IScenarioReader), typeof(IClock) };
+            typeof(IWorkItemReader), typeof(ICaseReader), typeof(IBlockerReader), typeof(IDutyReader), typeof(IFindingReader), typeof(IKpiService), typeof(IPropertyStructureReader), typeof(IScenarioReader),
+            typeof(ICrewPerformanceService), typeof(ICrewReviewReader), typeof(IProcessTimeReader), typeof(IResidentCommsReader), typeof(IClock) };
         var used = typeof(ToolService).GetConstructors().Single().GetParameters().Select(p => p.ParameterType);
         Assert.Empty(used.Except(allowed));
     }
@@ -430,6 +431,8 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         ["demo.development"] = ["DEALS.READ", "FINANCE.READ", "OPERATIONS.READ", "PORTFOLIO.READ"],
         ["demo.investor"] = ["INVESTOR.READ"],
         ["demo.dataadmin"] = ["ADMIN.DATA"],
+        ["demo.legal"] = ["INVESTOR.READ", "LEGAL.READ", "PARTNER.READ"],
+        ["demo.commsread"] = ["PORTFOLIO.READ", "RESIDENTCOMMS.READ"],
     };
 
     private static string[] Offered(string who) => ToolCatalog.For(Held[who].ToHashSet()).Select(t => t.Code).ToArray();

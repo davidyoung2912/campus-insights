@@ -5,7 +5,7 @@ namespace CampusInsights.Api.Metrics;
 /// <summary>Arithmetic of the property, finance and why-NOI tools.</summary>
 public static partial class ToolCalculators
 {
-    private static decimal Cents(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+    private static decimal HalfUp(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
 
     public static ToolResultData FunnelLeak(IReadOnlyList<PropertyFunnel> all, Guid? propertyId, ToolChooserData chooser)
     {
@@ -39,11 +39,11 @@ public static partial class ToolCalculators
         var beds = offline.Sum(x => x.Beds);
         return Insight("offline-cost", inputs,
             [Fact("beds", "Beds out of use", "BEDS", known ? beds : null), Fact("rent", "Average rent a month", "CURRENCY", rent.Value),
-                Fact("cost", "Rent not earned", "CURRENCY", known && rent.Value is { } r ? Cents(beds * r * months) : null)],
+                Fact("cost", "Rent not earned", "CURRENCY", known && rent.Value is { } r ? HalfUp(beds * r * months) : null)],
             "Offline beds times the average contractual rent shown times the months. It assumes each bed would have been leased at that rent.",
             !known ? "There is no bed count." : offline.Count == 0 ? "No bed is out of use." : $"Start with {offline[0].PropertyName}: {N0(offline[0].Beds)} beds.",
             Rows("By property", ["Rent not earned"], rent.Value is not { } each ? [] : offline.Take(InsightToolParameters.ListLimit)
-                .Select(x => new ToolTableRowData(x.PropertyId.ToString("D"), $"{x.PropertyName} ({N0(x.Beds)} beds)", "CURRENCY", [Cents(x.Beds * each * months)]))),
+                .Select(x => new ToolTableRowData(x.PropertyId.ToString("D"), $"{x.PropertyName} ({N0(x.Beds)} beds)", "CURRENCY", [HalfUp(x.Beds * each * months)]))),
             [new ToolInputValueData("months", months, !inputs.ContainsKey("months"))], currency: currency);
     }
 
@@ -111,7 +111,7 @@ public static partial class ToolCalculators
         var recent = (int)(Typed(inputs, "recentMonths") ?? InsightToolParameters.RunRateMonths);
         var actual = months.Where(m => m.Noi is not null).OrderBy(m => m.MonthStart).ToList();
         var used = actual.TakeLast(recent).ToList();
-        decimal? toDate = actual.Count == 0 ? null : actual.Sum(m => m.Noi!.Value), average = used.Count == 0 ? null : Cents(used.Sum(m => m.Noi!.Value) / used.Count);
+        decimal? toDate = actual.Count == 0 ? null : actual.Sum(m => m.Noi!.Value), average = used.Count == 0 ? null : HalfUp(used.Sum(m => m.Noi!.Value) / used.Count);
         var left = 12 - period.ToMonth.Month;
         var budget = actual.Count > 0 && actual.All(m => m.BudgetNoi is not null) ? actual.Sum(m => m.BudgetNoi!.Value) : (decimal?)null;
         return Insight("noi-run-rate", inputs,
@@ -143,7 +143,7 @@ public static partial class ToolCalculators
     public static ToolResultData AccountWhatIf(AccountRow? account, decimal? noi, string currency, ToolChooserData chooser, IReadOnlyDictionary<string, decimal> inputs)
     {
         var percent = Typed(inputs, "changePercent");
-        decimal? change = account is not null && percent is { } p ? Cents(account.Actual * p / 100m) : null;
+        decimal? change = account is not null && percent is { } p ? HalfUp(account.Actual * p / 100m) : null;
         // More revenue helps NOI; more concession or expense takes from it.
         var effect = account?.NoiClassCode == NoiClasses.Revenue ? change : -change;
         return Insight("account-whatif", inputs,
@@ -159,7 +159,7 @@ public static partial class ToolCalculators
         var with = finance.Where(f => f.HasData && f.Revenue.Value is not null && f.Noi.Value is not null && rentable.ContainsKey(f.Property.PropertyId)).ToList();
         var own = with.Where(f => f.Property.PropertyId == propertyId).ToList();
         decimal? Each(IReadOnlyList<FinancePropertyResult> of, Func<FinancePropertyResult, decimal> value) =>
-            of.Count == 0 ? null : Cents(of.Sum(value) / of.Sum(f => rentable[f.Property.PropertyId]));
+            of.Count == 0 ? null : HalfUp(of.Sum(value) / of.Sum(f => rentable[f.Property.PropertyId]));
         ToolTableRowData PerBedLine(string key, string label, Func<FinancePropertyResult, decimal> value)
         {
             decimal? here = Each(own, value), all = Each(with, value);
@@ -196,13 +196,13 @@ public static partial class ToolCalculators
     {
         var share = Typed(inputs, "sharePercent") ?? InsightToolParameters.RecoverPercent;
         var adverse = Categories(tree).Where(c => c.Impact < 0m).ToList();
-        decimal? back = tree is null ? null : adverse.Sum(c => Cents(-c.Impact * share / 100m));
+        decimal? back = tree is null ? null : adverse.Sum(c => HalfUp(-c.Impact * share / 100m));
         return Insight("noi-recover", inputs,
             [Fact("variance", "NOI less budget", "CURRENCY", tree?.Impact), Fact("adverse", "Adverse categories", "CURRENCY", tree is null ? null : -adverse.Sum(c => c.Impact)),
                 Fact("back", "Recovered", "CURRENCY", back), Fact("after", "NOI less budget after", "CURRENCY", tree?.Impact + back)],
             "The same share of every category that lowered NOI against budget. Whether any of it can be recovered is not known.",
             tree is null ? "There is no approved budget for these months." : adverse.Count == 0 ? "No category lowered NOI." : $"Most is in {adverse[0].Label}.",
-            Rows("By category", ["Adverse", "Recovered"], adverse.Take(InsightToolParameters.ListLimit).Select(c => new ToolTableRowData(c.Label, c.Label, "CURRENCY", [-c.Impact, Cents(-c.Impact * share / 100m)]))),
+            Rows("By category", ["Adverse", "Recovered"], adverse.Take(InsightToolParameters.ListLimit).Select(c => new ToolTableRowData(c.Label, c.Label, "CURRENCY", [-c.Impact, HalfUp(-c.Impact * share / 100m)]))),
             [new ToolInputValueData("sharePercent", share, !inputs.ContainsKey("sharePercent"))], currency: currency);
     }
 }

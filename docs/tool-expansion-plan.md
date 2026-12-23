@@ -13,7 +13,7 @@
 | TA4 | Campus Leasing, visitor to lease | 2 | ~23 | **built** (23 tools), waiting on `dotnet build` and `dotnet test` |
 | TA5 | Campus Leasing, team | 3 | ~31 | **built** (31 tools), waiting on `dotnet build` and `dotnet test` |
 | TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | **built** (25 tools), waiting on `dotnet build` and `dotnet test` |
-| TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | not started |
+| TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | **built** (25 tools), waiting on `dotnet build` and `dotnet test` |
 | TE6 | Insights: engines, DataScope, records, findings | 2 | ~15 | not started |
 | TE7 | Work (stop after part 3) | 6 | ~55 | not started |
 | TE8 | Me, governance, Mycroft, Winston admin | 3 | ~32 | not started |
@@ -22,7 +22,18 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE4 is built and not yet committed. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TE5 (Insights: operations, commercial, residents, partners, legal, data).
+**Resume here:** TE5 is built and committed. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TE6 (Insights: engines, DataScope, records, findings).
+
+**TE5, what shipped differently:**
+- 25 tools, all run on the server: `Domain/Tools/OfficeToolSpecs.cs`, `Services/Tools/OfficeDeskTools.cs`, `Metrics/OfficeToolCalculators.cs`, tests `OfficeToolTests.cs`. The entries marked as page tools (triage order, at-risk call list, send date, owner load) are server tools.
+- A result links to nothing and prefills nothing: triage, set vendor, propose a rate, end a concession, work a case and send a question are done on the page.
+- **Move work to the median vendor** needs finance: vendor on-time figures come from the spend analysis, so it is on Procurement and Facilities for those who may read it.
+- **Days saved by one faster step** gives the most it could give off the middle case.
+- **Next month's buckets** projects account counts, not amounts.
+- **Send date** uses the fixed template catalogue, so it reads nothing.
+- **DPI and unfunded trend** reads four quarter ends.
+- **Next freshness breaches and certification blockers** became **Freshness and certification blockers**; a measure is certified as the code that works it out records it.
+- The tool service takes four more read-only views: `ICrewPerformanceService`, `ICrewReviewReader`, `IProcessTimeReader`, `IResidentCommsReader`.
 
 **TE4, what shipped differently:**
 - 25 tools, all run on the server: `Domain/Tools/InsightToolSpecs.cs`, `Services/Tools/InsightDeskTools.cs`, `Metrics/InsightToolCalculators{,.Property,.Asset}.cs`, tests `InsightToolTests.cs`. The entries marked as page tools are server tools returning tables or text.

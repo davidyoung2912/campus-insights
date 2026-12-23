@@ -161,3 +161,18 @@ Untuned: `ToolCalculators.LtListLimit` (15), `LtWeekDays` (7), `LtStopMinutes` (
 | What changed between two dates | Leased 80% then, 90% now: +10 points |
 
 Starting values, untuned (`InsightToolParameters`): 20 rows a table; 12 trend points; 90 days ahead for expiring records; 3 months in the run rate; 25% of a gap recovered; within 2 points counts as close to the watchlist; 4 scenarios side by side; 30 days back for the dates tool.
+
+## TE5: operations, commercial, resident, partner, legal and data desks (`OfficeToolTests.cs`)
+
+| Tool | Hand-worked case |
+|---|---|
+| SLA recovery rate | 80 of 100 on time, target 90% over 100 more: 180 of 200, so all 100 |
+| Replacement plan under a yearly cap | Two items of 60 in 2026 under a cap of 100: one moves to 2027 |
+| Daily target by stage | One unit due in 4 days (0.25 a day), two due in 5 (0.4): 0.4 |
+| Split open units across vendors | One vendor has 2, the other none; 2 loose units both go to the second |
+| Spend concentration | 40, 30, 20, 10: the largest two hold 70%; two vendors make up half |
+| Chase list for your calls | A promise still to fall due is left out; one call goes to the broken promise |
+| Next month's buckets | Band 1 moved half to band 2: 10 gives 5; band 2's 4 have no history and stay, so 9 |
+| Whole-plan revenue mix | 10 beds at 500, then 550: +500 a month |
+
+Starting values, untuned (`OfficeToolParameters`): 20 rows a table; 95% on time; 5 preventive visits a week; the largest 3 vendors; 1 day faster; 10 leases; 10 calls; answers needed in 14 days; review pace over 28 days; 4 quarters of capital.
