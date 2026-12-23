@@ -8,16 +8,18 @@ An app-level card at the bottom of the desktop and large-tablet left rail. Small
 |---|---|---|---|---|
 | L1 | Pinned and recent pages | no | small | built, not yet checked in a browser |
 | L2 | As-of date and current scope | no | small | built, not yet checked in a browser |
-| L3 | Related pages | no | small | planned |
+| L3 | Related pages | no | small | built, not yet checked in a browser |
 | L4 | My open items | expected no (confirm first) | medium | planned |
 | L5 | Definitions for the page's metrics | expected no (confirm first) | medium | planned |
 | L6 | Since your last visit | likely | large | deferred |
 
-Resume at: **L3**.
+Resume at: **L4**.
 
 L1 as built: as planned. The page catalogue is loaded for every signed-in person, so titles come from it. The card shows from 1024px wide and 600px tall.
 
 L2 as built: the line is the first thing in the card. The scope is left out for a persona whose screens have no context bar, and the card then shows the date alone.
+
+L3 as built: a "Related" list under the pin button, from `src/app/routes/relatedPages.ts`, with its gate in `src/gates/relatedPages.test.ts`. It links only to pages that need no id and leaves out pages the card already lists, so it can show fewer than three.
 
 ## Summary
 

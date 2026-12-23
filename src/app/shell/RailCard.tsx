@@ -5,13 +5,14 @@ import { scopeLabel } from '../../shared/context/contextModel'
 import { deviceStore } from '../../shared/data/deviceStorage'
 import { useDemoDate } from '../../shared/demo/useDemoDate'
 import { Button } from '../../shared/ui/Button'
-import { History, Pin, PinOff } from '../../shared/ui/icons'
+import { ArrowRight, History, Pin, PinOff } from '../../shared/ui/icons'
 import { useWorkspace } from '../../shared/workspace/useWorkspace'
 import { MAX_RAIL_PINS, isRailPinned, parseRailMemory, railRows, railScopeLine, railStorageKey, toggleRailPin, withRailVisit, type RailMemory } from '../routes/railCard'
+import { relatedRows } from '../routes/relatedPages'
 
 const load = (key: string): RailMemory => parseRailMemory(deviceStore()?.getItem(key) ?? null)
 
-/** The card under the left rail (wide screens only, by CSS): the as-of date and scope, then pin the current page and jump back to pinned and recent ones. Kept on this device. */
+/** The card under the left rail (wide screens only, by CSS): the as-of date and scope, then pin the current page and jump back to pinned and recent ones, kept on this device, and go on to related pages. */
 export function RailCard({ page, pages }: { page: WinstonPageData | undefined; pages: readonly WinstonPageData[] }) {
   const { owner, usesContext, filters, selection } = useWorkspace()
   const today = useDemoDate().data?.data.today
@@ -28,6 +29,7 @@ export function RailCard({ page, pages }: { page: WinstonPageData | undefined; p
   }, [state])
 
   const rows = railRows(memory, page?.key ?? null, new Set(pages.map((p) => p.key)))
+  const related = relatedRows(page?.key ?? null, pages, new Set(rows.map((r) => r.key)))
   const hasPages = !!entry || rows.length > 0
   if (!hasPages && !line) return null
   const pinned = !!entry && isRailPinned(memory, entry.key)
@@ -54,6 +56,21 @@ export function RailCard({ page, pages }: { page: WinstonPageData | undefined; p
       )}
       {entry && <Button icon={pinned ? PinOff : Pin} variant="secondary" disabled={full} onClick={() => setState({ storageKey, memory: toggleRailPin(memory, entry) })}>{pinned ? 'Unpin this page' : 'Pin this page'}</Button>}
       {full && <p className="rail-card__note">Unpin a page to pin another.</p>}
+      {related.length > 0 && (
+        <>
+          <h2 className="rail-card__title">Related</h2>
+          <ul className="rail-card__list">
+            {related.map((r) => (
+              <li key={r.key}>
+                <Link className="rail-card__link" to={r.path}>
+                  <ArrowRight aria-hidden="true" />
+                  <span>{r.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </section>
   )
 }
