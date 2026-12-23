@@ -1,16 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
-import { Link } from 'react-router'
 import type { ChartSeriesInput } from '../logic/chart'
 import { seriesToTsv, tableToTsv } from '../logic/chartExport'
 import type { FormTable } from '../logic/forms'
-import { Compass, Copy, EllipsisVertical, ImageDown, Maximize2 } from '../../ui/icons'
+import { Copy, EllipsisVertical, ImageDown, Maximize2 } from '../../ui/icons'
 import { downloadPng, downloadSvg, findChartSvg } from './chartImage'
 
 /**
  * A chart's actions in one menu button: full screen, picture download (SVG or PNG, of what is on screen with the title and theme), and copy as a table. Opens on
  * Enter or Space, closes on Escape or when focus leaves, and says what happened in a status line. The picture items are offered only when the view is drawn as SVG.
  */
-export function ChartMenu({ title, figure, series, table, onExpand, digIn }: { title: string; figure: RefObject<HTMLElement | null>; series: readonly ChartSeriesInput[]; table?: FormTable; onExpand?: () => void; digIn?: string | null }) {
+export function ChartMenu({ title, figure, series, table, onExpand }: { title: string; figure: RefObject<HTMLElement | null>; series: readonly ChartSeriesInput[]; table?: FormTable; onExpand?: () => void }) {
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const box = useRef<HTMLDivElement>(null)
@@ -39,7 +38,6 @@ export function ChartMenu({ title, figure, series, table, onExpand, digIn }: { t
       </button>
       {open && (
         <ul className="chart-menu__list" ref={list} data-flip={flip || undefined} aria-label={`Actions for ${title}`}>
-          {digIn && <li><Link to={digIn}><Compass aria-hidden="true" /> Dig in</Link></li>}
           {onExpand && <li><button type="button" onClick={() => { setOpen(false); onExpand() }}><Maximize2 aria-hidden="true" /> Full screen</button></li>}
           {hasPicture && <li><button type="button" onClick={() => { const s = svg(); if (s) { downloadSvg(s, title); done('Picture saved as SVG.') } }}><ImageDown aria-hidden="true" /> Download SVG</button></li>}
           {hasPicture && <li><button type="button" onClick={() => { const s = svg(); if (s) void downloadPng(s, title).then((ok) => done(ok ? 'Picture saved as PNG.' : 'The picture could not be made in this browser.')) }}><ImageDown aria-hidden="true" /> Download PNG</button></li>}

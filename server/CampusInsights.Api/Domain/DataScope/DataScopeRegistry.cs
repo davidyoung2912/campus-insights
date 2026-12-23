@@ -79,7 +79,7 @@ public static class DataScopeLens
 /// <summary>The catalogue of what DataScope can explore. Change the registry version when a definition changes meaning.</summary>
 public static class DataScopeRegistry
 {
-    public const string Version = "1.5";
+    public const string Version = "1.6";
     /// <summary>Matches the "Fewer than 5" wording used elsewhere. A starting value, untuned.</summary>
     public const int MinimumGroupSize = 5;
     public const string Unassigned = "none";
@@ -325,6 +325,44 @@ public static class DataScopeRegistry
             ["RentableBeds"] = "SUM(x.RentableBeds)", ["OccupiedBeds"] = "SUM(x.OccupiedBeds)", ["Months"] = "COUNT(DISTINCT x.MonthDate)",
         },
         []) { MonthGrain = true };
+
+    /// <summary>Team datasets (DS10, see <see cref="TeamDatasets"/>): activity counted by property, with no resident in a row. Not in <see cref="Datasets"/>.</summary>
+    public static readonly DatasetDef Events = new(
+        "EVENTS", "Community events", "Events at your properties: how many, how full they were and who turned up.", PermissionCodes.LivingManageUse,
+        "sem.fnDsEvents(@userKey, @utc, @asOf)", Dates(("EVENT", "EventDate")), "EVENT",
+        [.. PlaceAndTime(), Coded("KIND", "Kind of event", "KindCode", ["type of event"])],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Events"] = "COUNT_BIG(*)", ["Places"] = "SUM(x.Capacity)", ["Going"] = "SUM(x.Going)", ["Attended"] = "SUM(x.Attended)",
+        },
+        [
+            new("EVENTS", "Events", Count, "NONE", "Events", null, null, "Events held in the period", ["events"]),
+            new("ATTENDED", "People attending", Count, "HIGHER", "Attended", null, null, "Attendances across the events", ["attendance", "turnout"]),
+            new("PER_EVENT", "Attendance per event", Count, "HIGHER", "Attended", "Events", null, "Attendances / events", ["average attendance"]),
+            new("FILL_RATE", "Places taken", Percent, "HIGHER", "Going", "Places", null, "Sign-ups / places offered", ["how full"]),
+            new("TURNOUT", "Sign-ups who came", Percent, "HIGHER", "Attended", "Going", null, "Attendances / sign-ups", ["show rate"]),
+        ]);
+
+    public static readonly DatasetDef AmenityUse = new(
+        "AMENITY", "Amenity use", "Bookable rooms by month and time of day: slots open, booked and used.", PermissionCodes.LivingManageUse,
+        "sem.fnDsAmenityUse(@userKey, @utc, @asOf)", Dates(("MONTH", "MonthDate")), "MONTH",
+        [
+            .. PlaceAndTime(),
+            Named("AMENITY", "Amenity", "v.AmenityCode", "v.AmenityName", ["amenities", "room"]),
+            Coded("TIME_BAND", "Time of day", "TimeBandCode", ["morning or evening"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Open"] = "SUM(x.SlotsOpen)", ["Booked"] = "SUM(x.SlotsBooked)", ["Unused"] = "SUM(x.SlotsBooked - x.SlotsUsed)",
+        },
+        [
+            new("BOOKED", "Slots booked", Count, "HIGHER", "Booked", null, null, "Booked slots in the months", ["bookings"]),
+            new("BOOKED_RATE", "Open slots booked", Percent, "HIGHER", "Booked", "Open", null, "Booked slots / open slots", ["use", "how busy"]),
+            new("UNUSED_RATE", "Booked and not used", Percent, "LOWER", "Unused", "Booked", null, "Booked slots nobody checked in to / booked slots", ["no show"]),
+        ])
+    {
+        MonthGrain = true,
+    };
 
     private static Dictionary<string, string> Dates(params (string Basis, string Column)[] dates) =>
         dates.ToDictionary(d => d.Basis, d => d.Column, StringComparer.Ordinal);

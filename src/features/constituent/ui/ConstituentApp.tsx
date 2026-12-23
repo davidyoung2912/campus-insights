@@ -1,4 +1,6 @@
+import { useContext } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { TeamExploreContext } from '../../../shared/datascope/teamExplore'
 import { getConstituentMe, getLeasingTeamMe } from '../../../shared/api/constituentEndpoints'
 import { useSession } from '../../../shared/auth/useSession'
 import { previewKey, useChosenPersona } from '../../../shared/constituent/personaChoice'
@@ -81,6 +83,7 @@ function PreviewPersona({ id }: { id: string }) {
 export default function ConstituentApp() {
   const id = useProduct().id as AppId
   const { pathname } = useLocation()
+  const explore = useContext(TeamExploreContext)
   // Campus Living has no constituent app of its own: only its preview personas are drawn by this frame.
   if (pathname.split('/')[2] === 'preview') return <PreviewPersona id={id} />
   const app = ALL_APPS[id]
@@ -93,6 +96,7 @@ export default function ConstituentApp() {
       <Route element={isExtension(id) ? <PreviewFrame id={id} /> : <Frame id={id} />}>
         {id === 'leasing' && <Route path="team/announcements" element={<TeamAnnouncements base="/leasing/team" />} />}
         {id === 'leasing' && <Route path="team/heads-ups" element={<TeamHeadsUps base="/leasing/team" />} />}
+        {id === 'leasing' && <Route path="team/explore" element={explore.leasing} />}
         {PAGE_ROUTES}
       </Route>
     </Routes>

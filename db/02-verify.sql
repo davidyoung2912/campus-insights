@@ -374,6 +374,15 @@ SELECT N'DsRenewalsOnePerCohort' CheckName,CASE WHEN COUNT(*)>0 AND COUNT(*)=COU
 FROM app.AppUser u CROSS APPLY sem.fnDsRenewals(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst';
 SELECT N'DsFunnelStageDays' CheckName,CASE WHEN SUM(CASE WHEN f.IsLeased=1 AND f.LeaseDays IS NULL THEN 1 WHEN f.LeaseDays<0 THEN 1 ELSE 0 END)=0 AND SUM(f.IsLeased)>0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.AppUser u CROSS APPLY sem.fnDsFunnel(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst';
+/* DataScope DS10 (seed 129): the team functions keep to the person's properties, hold every row in scope once, and the planted patterns show. Read only. */
+SELECT N'DsEventsTeamScope' CheckName,CASE WHEN COUNT(*)>0 AND COUNT(DISTINCT f.PropertyId)=4 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AppUser u CROSS APPLY sem.fnDsEvents(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.living.manager';
+SELECT N'DsAmenityEveningStudy' CheckName,CASE WHEN SUM(CASE WHEN f.TimeBandCode=N'EVENING' THEN f.SlotsBooked END)*100>=SUM(CASE WHEN f.TimeBandCode=N'EVENING' THEN f.SlotsOpen END)*75
+  AND SUM(CASE WHEN f.TimeBandCode=N'MORNING' THEN f.SlotsBooked END)*100<=SUM(CASE WHEN f.TimeBandCode=N'MORNING' THEN f.SlotsOpen END)*40 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AppUser u CROSS APPLY sem.fnDsAmenityUse(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.living.manager' AND f.AmenityCode=N'study-room';
+SELECT N'DsEventsE003Study' CheckName,CASE WHEN SUM(f.Attended)*100<SUM(f.Going)*50 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AppUser u CROSS APPLY sem.fnDsEvents(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f JOIN dw.DimProperty p ON p.PublicId=f.PropertyId AND p.PropertyCode=N'E-003'
+WHERE u.ExternalSubject=N'demo.living.manager' AND f.KindCode=N'STUDY';
 GO
 SET NOEXEC OFF;
 GO

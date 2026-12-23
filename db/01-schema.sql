@@ -6376,5 +6376,46 @@ END
 GO
 IF COL_LENGTH(N'app.ActionItem',N'AnalysisAddress') IS NULL ALTER TABLE app.ActionItem ADD AnalysisAddress NVARCHAR(2000) NULL;
 GO
+/* DataScope DS10: community activity for the Living team. Counts by property only; no resident is in a row, and the resident pages do not read these. */
+IF OBJECT_ID(N'dw.FactCommunityActivity',N'U') IS NULL CREATE TABLE dw.FactCommunityActivity(
+ CommunityActivityKey BIGINT IDENTITY PRIMARY KEY, ActivityCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, KindCode NVARCHAR(12) NOT NULL, EventDate DATE NOT NULL,
+ Capacity INT NOT NULL, Going INT NOT NULL, Attended INT NOT NULL,
+ CONSTRAINT UQ_CommunityActivity_Code UNIQUE(ActivityCode),
+ CONSTRAINT FK_CommunityActivity_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_CommunityActivity_Kind CHECK(KindCode IN(N'SOCIAL',N'STUDY',N'WELLNESS',N'CULTURE',N'FOOD')),
+ CONSTRAINT CK_CommunityActivity_Counts CHECK(Capacity>0 AND Going BETWEEN 0 AND Capacity AND Attended BETWEEN 0 AND Going));
+IF OBJECT_ID(N'dw.FactAmenityUse',N'U') IS NULL CREATE TABLE dw.FactAmenityUse(
+ AmenityUseKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, MonthStartDate DATE NOT NULL, AmenityCode NVARCHAR(20) NOT NULL, TimeBandCode NVARCHAR(12) NOT NULL,
+ SlotsOpen INT NOT NULL, SlotsBooked INT NOT NULL, SlotsUsed INT NOT NULL,
+ CONSTRAINT UQ_AmenityUse UNIQUE(PropertyKey,MonthStartDate,AmenityCode,TimeBandCode),
+ CONSTRAINT FK_AmenityUse_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_AmenityUse_Band CHECK(TimeBandCode IN(N'MORNING',N'AFTERNOON',N'EVENING')),
+ CONSTRAINT CK_AmenityUse_Counts CHECK(SlotsOpen>0 AND SlotsBooked BETWEEN 0 AND SlotsOpen AND SlotsUsed BETWEEN 0 AND SlotsBooked));
+GO
+CREATE OR ALTER FUNCTION sem.fnDsEvents(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       f.KindCode,f.EventDate,f.Capacity,f.Going,f.Attended
+FROM dw.FactCommunityActivity f
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=f.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=f.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+WHERE f.EventDate<=@AsOfDate;
+GO
+CREATE OR ALTER FUNCTION sem.fnDsAmenityUse(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       f.AmenityCode,CASE f.AmenityCode WHEN N'study-room' THEN N'Study room' WHEN N'game-room' THEN N'Game room' WHEN N'gym' THEN N'Fitness room' ELSE N'Laundry lounge' END AmenityName,
+       f.TimeBandCode,f.MonthStartDate MonthDate,f.SlotsOpen,f.SlotsBooked,f.SlotsUsed
+FROM dw.FactAmenityUse f
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=f.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=f.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+WHERE f.MonthStartDate<=@AsOfDate;
+GO
 SET NOEXEC OFF;
 GO

@@ -133,6 +133,12 @@
 .chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2rem; padding: 0 var(--space-3); background: var(--sky-tint); color: var(--text); border: 2px solid var(--primary); border-radius: var(--radius-pill); font-size: var(--fs-caption); font-weight: 500; cursor: pointer; }
 /* Compact for a mouse; a finger still gets the full target. */
 @media (pointer: coarse) { .chip { min-height: var(--target-min); } }
+a.chip { text-decoration: none; }
+/* "Dig in" on a chart stands apart, in the same yellow as the About site's What's Next (dark text on yellow, the same in every theme). */
+.chip.chip--dig { background: #fff3b0; color: #1f1a00; border-color: #f2c200; font-weight: 700; transition: box-shadow 0.15s, background-color 0.15s, transform 0.15s; }
+.chip.chip--dig:hover { background: #ffe066; box-shadow: 0 0 0 1px #f2c200, 0 0 12px 2px rgba(242, 194, 0, 0.55); transform: translateY(-1px); }
+@media (prefers-reduced-motion: reduce) { .chip.chip--dig, .chip.chip--dig:hover { transition: none; transform: none; } }
+:root[data-motion='reduced'] .chip.chip--dig { transition: none; transform: none; }
 .chip[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 700; }
 
 /* Button rollovers: a soft glow and a small lift; pressing settles back down. Off for reduced motion. */

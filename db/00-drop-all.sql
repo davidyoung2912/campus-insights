@@ -91,6 +91,8 @@ DROP FUNCTION IF EXISTS sem.fnDsRenewals;
 DROP FUNCTION IF EXISTS app.fnDutyCandidates;
 DROP FUNCTION IF EXISTS sem.fnDsService;
 DROP FUNCTION IF EXISTS sem.fnDsFeedback;
+DROP FUNCTION IF EXISTS sem.fnDsEvents;
+DROP FUNCTION IF EXISTS sem.fnDsAmenityUse;
 DROP FUNCTION IF EXISTS app.fnSimTerm;
 DROP FUNCTION IF EXISTS app.fnSimTotals;
 GO
@@ -116,6 +118,8 @@ IF OBJECT_ID(N'comm.FK_SlackBinding_Incident',N'F') IS NOT NULL ALTER TABLE comm
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS dw.FactAmenityUse;
+DROP TABLE IF EXISTS dw.FactCommunityActivity;
 DROP TABLE IF EXISTS app.AutomationDraft;
 DROP TABLE IF EXISTS ops.Automation;
 DROP TABLE IF EXISTS app.SimWatermark;

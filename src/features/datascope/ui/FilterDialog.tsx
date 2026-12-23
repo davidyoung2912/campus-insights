@@ -15,10 +15,12 @@ import { setFilter, toSpec, type Analysis } from '../logic/spec'
 import type { Dataset } from '../logic/types'
 
 /** Chooses the members of one field to keep. The members are what the data holds in the period, under the other filters and the person's own access. */
-export function FilterDialog({ d, a, dimension, apply, onClose }: { d: Dataset; a: Analysis; dimension: string; apply: (next: Analysis) => void; onClose: () => void }) {
+export function FilterDialog({ d, a, dimension, apply, onClose, run = queryDataScope }: { d: Dataset; a: Analysis; dimension: string; apply: (next: Analysis) => void; onClose: () => void
+  /** A team app reads the members through its own route. */
+  run?: typeof queryDataScope }) {
   const { owner } = useWorkspace()
   const spec = toSpec({ ...a, rows: [dimension], columns: [], measures: d.measures.slice(0, 1).map((m) => m.code), filters: a.filters.filter((f) => f.dimension !== dimension), sort: undefined })
-  const members = useQuery({ queryKey: queryKeys.team(owner, 'datascope-members', JSON.stringify(spec)), queryFn: ({ signal }) => queryDataScope(spec, signal) })
+  const members = useQuery({ queryKey: queryKeys.team(owner, 'datascope-members', JSON.stringify(spec)), queryFn: ({ signal }) => run(spec, signal) })
   const [chosen, setChosen] = useState<readonly string[]>(a.filters.find((f) => f.dimension === dimension)?.values ?? [])
   const [find, setFind] = useState('')
   const label = fieldLabel(d, dimension)

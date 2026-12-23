@@ -16,7 +16,8 @@ import { Splash } from '../shared/ui/Splash'
 import { ScrollHints } from '../shared/ui/ScrollHints'
 import { ToolsDrawerContext } from '../shared/tools/toolsSlot'
 import { EverydayToolsDrawer } from './EverydayTools'
-import { SharedOutside, Handovers, Answers, RollOuts, Season, Predictions, Automations, DecisionRequests, DecisionRequest, About, LivingAbout, PersonaIntro, Analysis, DataHealth, Mycroft, MycroftEvents, MycroftFindings, Finding, MycroftActivity, MycroftSimulator, MycroftConfig, MycroftDelivery, MycroftRule, MycroftFindingAdmin, WinstonAdmin, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, CrewReview, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, NoiTreePage, RecordPage, Planners, ProcessTimePage, ValueRecordPage, Reports, WidgetGallery, Work, Notices, Responsibilities, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, WorkCase, Places, Place, PlaceThreadPage, Announcements, Incidents, ResidentNoticesScreen, DayPage, FieldPage, Ahead, Cycles, Cycle, Commentary, Kpi, Alerts, ResidentComms, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare, Slack, SlackHealth, SlackShared, DataScope, DataScopeSavedLink } from './screens'
+import { SharedOutside, Handovers, Answers, RollOuts, Season, Predictions, Automations, DecisionRequests, DecisionRequest, About, LivingAbout, PersonaIntro, Analysis, DataHealth, Mycroft, MycroftEvents, MycroftFindings, Finding, MycroftActivity, MycroftSimulator, MycroftConfig, MycroftDelivery, MycroftRule, MycroftFindingAdmin, WinstonAdmin, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, CrewReview, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, NoiTreePage, RecordPage, Planners, ProcessTimePage, ValueRecordPage, Reports, WidgetGallery, Work, Notices, Responsibilities, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, WorkCase, Places, Place, PlaceThreadPage, Announcements, Incidents, ResidentNoticesScreen, DayPage, FieldPage, Ahead, Cycles, Cycle, Commentary, Kpi, Alerts, ResidentComms, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare, Slack, SlackHealth, SlackShared, DataScope, DataScopeSavedLink, LeasingExplore, LivingExplore } from './screens'
+import { TeamExploreContext } from '../shared/datascope/teamExplore'
 import { HomeAfterSignIn } from './HomeAfterSignIn'
 import { IntroGate } from './IntroGate'
 import { Shell } from './shell/Shell'
@@ -32,6 +33,8 @@ authProvider.subscribe(() => { if (!authProvider.current()) queryClient.clear() 
  * The root. The session is restored through the refresh cookie before anything is drawn, then the sign-in page or the app shows. Route guards
  * are for convenience only: every API call is authorised by the server.
  */
+const TEAM_EXPLORE = { leasing: <LeasingExplore />, living: <LivingExplore /> }
+
 export default function App() {
   const [restored, setRestored] = useState(false)
   // The splash stays up for at least the minimum, counted from when the page began loading, so a fast restore is not a flash.
@@ -42,6 +45,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
     <ToolsDrawerContext value={EverydayToolsDrawer}>
+      <TeamExploreContext value={TEAM_EXPLORE}>
       <BrowserRouter>
         <ProductHead />
         <HomeAfterSignIn signedIn={!!session} />
@@ -181,6 +185,7 @@ export default function App() {
           </Routes>
         )}
       </BrowserRouter>
+      </TeamExploreContext>
       <ScrollHints />
     </ToolsDrawerContext>
     </QueryClientProvider>

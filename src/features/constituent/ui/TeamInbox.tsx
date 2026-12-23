@@ -6,7 +6,7 @@ import { inAppRoute } from '../../../shared/handoffs/handoff'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ArrowRight, CalendarCheck, Bell, Flag, Megaphone, RotateCcw, Send, Siren } from '../../../shared/ui/icons'
+import { ArrowRight, CalendarCheck, Bell, Compass, Flag, Megaphone, RotateCcw, Send, Siren } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { inboxLanesPicture, inboxRowId } from '../domain/teamPictures'
 import { useTeamInbox } from '../hooks/useTeamInbox'
@@ -20,7 +20,7 @@ const LANES: readonly { field: keyof Inbox; label: string }[] = [
 ]
 
 /** One inbox on a Living or Leasing team member's Home: only this app's records and what they passed to another team (MYW-09, RSP-08). */
-export default function TeamInbox({ app }: { app: TeamApp }) {
+export default function TeamInbox({ app, explore }: { app: TeamApp; explore?: boolean }) {
   const { key, query, refresh } = useTeamInbox(app)
   const [passing, setPassing] = useState(false)
   const data = query.data?.data
@@ -29,6 +29,7 @@ export default function TeamInbox({ app }: { app: TeamApp }) {
     <Card labelledBy="cs-inbox-h">
       <h2 id="cs-inbox-h">Inbox</h2>
       <div className="work-actions">
+        {explore && <LinkButton icon={Compass} variant="secondary" to={app === 'living' ? '/living/team/explore' : '/leasing/team/explore'}>Explore your data</LinkButton>}
         {app === 'living' && <LinkButton icon={CalendarCheck} variant="secondary" to="/living/team/day">The day</LinkButton>}
         {app === 'living' && <LinkButton icon={Siren} variant="secondary" to="/living/team/incidents">Incidents</LinkButton>}
         {app === 'living' && <LinkButton icon={Bell} variant="secondary" to="/living/team/notices">Resident notices</LinkButton>}

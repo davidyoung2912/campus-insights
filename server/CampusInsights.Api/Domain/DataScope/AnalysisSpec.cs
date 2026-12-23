@@ -62,12 +62,12 @@ public static class SpecValidator
     public const string Pivot = "PIVOT";
 
     /// <summary>Checks a spec against the registry. <paramref name="today"/> is the business date: the as-of date defaults to it and never passes it.</summary>
-    public static ValidSpec Validate(AnalysisSpec spec, DateOnly today)
+    public static ValidSpec Validate(AnalysisSpec spec, DateOnly today, Func<string?, DatasetDef?>? find = null)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         void Fail(string field, string message) => errors.TryAdd(field, [message]);
 
-        var dataset = DataScopeRegistry.Dataset(spec.Dataset);
+        var dataset = (find ?? DataScopeRegistry.Dataset)(spec.Dataset);
         if (dataset is null) throw Invalid(new() { ["dataset"] = ["Unknown dataset."] });
         if (spec.Method is not null && spec.Method != Pivot) Fail("method", "Only PIVOT is available.");
 

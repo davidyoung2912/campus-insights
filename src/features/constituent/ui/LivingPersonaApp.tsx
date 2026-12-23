@@ -1,4 +1,6 @@
+import { useContext } from 'react'
 import { Route, Routes } from 'react-router'
+import { TeamExploreContext } from '../../../shared/datascope/teamExplore'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { useSession } from '../../../shared/auth/useSession'
 import { getLivingHouseholdMe, getLivingTeamMe } from '../../../shared/api/constituentEndpoints'
@@ -20,6 +22,7 @@ import '../../../styles/living.css'
 /** Campus Living's roommate and staff accounts: their own frame over their own relationship. Mounted only for a HOUSEHOLD or LIVING_STAFF session; the server refuses everything else. */
 export default function LivingPersonaApp() {
   const session = useSession()
+  const explore = useContext(TeamExploreContext)
   if (!session) return null
   const household = session.user.accessDomain === 'HOUSEHOLD'
   return (
@@ -30,6 +33,7 @@ export default function LivingPersonaApp() {
         {!household && <Route path="incidents" element={<TeamIncidents />} />}
         {!household && <Route path="notices" element={<TeamNotices />} />}
         {!household && <Route path="heads-ups" element={<TeamHeadsUps base="/living/team" />} />}
+        {!household && <Route path="team/explore" element={explore.living} />}
         {PAGE_ROUTES}
       </Route>
       <Route path="*" element={<NotFound />} />

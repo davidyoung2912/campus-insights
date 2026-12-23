@@ -154,8 +154,9 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
       <div className="chart__head">
         <Heading id={`${id}-t`} className="chart__title">{chart.title}</Heading>
         <ChartDepth metricCode={chart.metricCode} />
+        {dig && <Link className="chip chip--dig" to={dig}><Compass aria-hidden="true" focusable="false" className="btn__icon" />Dig in<span className="visually-hidden"> to {chart.title}</span></Link>}
         {!empty && <button type="button" className="chip" aria-pressed={flat} onClick={toggleFlat}><Layers aria-hidden="true" focusable="false" className="btn__icon" />Flat view</button>}
-        {!empty && <ChartMenu title={chart.title} figure={figureRef} series={series} table={table} digIn={dig} onExpand={expanded ? undefined : () => setFull(true)} />}
+        {!empty && <ChartMenu title={chart.title} figure={figureRef} series={series} table={table} onExpand={expanded ? undefined : () => setFull(true)} />}
       </div>
       {full && <Dialog title={chart.title} subtext="The same chart, larger. Press Escape to close." icon={ChartColumn} onClose={() => setFull(false)}><ChartWidget chart={chart} headingLevel={3} asOfUtc={asOfUtc} expanded /></Dialog>}
       {chart.description && <p className="muted">{chart.description}</p>}

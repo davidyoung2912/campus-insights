@@ -18,25 +18,29 @@ public static class DataScopeEndpoints
 
         v1.MapGet("/datascope/datasets", async (HttpContext http, IDataScopeService svc, IClock clock, CancellationToken ct) =>
         {
-            var datasets = await svc.DatasetsAsync(ct);
-            var data = new DataScopeCatalogData(DataScopeRegistry.Version, datasets.Select(DataScopeMapper.Map).ToList(),
-                new(DataScopeLimits.MaxRowDimensions, DataScopeLimits.MaxColumnDimensions, DataScopeLimits.MaxMeasures, DataScopeLimits.MaxRows, DataScopeLimits.MaxColumns));
-            return Results.Ok(Envelope.Of(http, clock, data));
+            return Results.Ok(Envelope.Of(http, clock, Catalogue(await svc.DatasetsAsync(ct))));
         }).RequirePermission(PermissionCodes.DataScopeUse).WithName("getDataScopeDatasets").WithTags(tag);
 
         v1.MapPost("/datascope/query", async (AnalysisSpec body, HttpContext http, ICurrentUser current, IDataScopeService svc, IClock clock, CancellationToken ct) =>
-        {
-            var user = await current.LoadAsync(ct);
-            var run = await svc.QueryAsync(user, body, ct);
-            var s = run.Spec;
-            var r = run.Result;
-            var (compareFrom, compareTo) = EarlierDates(s);
-            var data = new DataScopeResultData(s.Dataset.Code, DataScopeRegistry.Version, s.AsOfDate, s.From, s.To, s.Basis,
-                s.Rows.Select(d => d.Code).ToList(), s.Columns.Select(d => d.Code).ToList(), s.Measures.Select(m => DataScopeMapper.Map(Lenses.Describe(s.Lens, m))).ToList(),
-                r.CurrencyCode, run.PropertiesInScope, r.Columns, r.Rows, r.ColumnTotals, r.GrandTotal, r.RowsTruncated, r.ColumnsTruncated,
-                s.Compare, compareFrom, compareTo, s.ComparesPeriods ? s.Dataset.CompareNote : null, s.Lens);
-            return Results.Ok(Envelope.Of(http, clock, data, r.HasData ? DataStatuses.Illustrative : DataStatuses.Unavailable, AsOf(s)));
-        }).RequirePermission(PermissionCodes.DataScopeUse).WithName("queryDataScope").WithTags(tag);
+            Answer(http, clock, await svc.QueryAsync(await current.LoadAsync(ct), body, ct))
+        ).RequirePermission(PermissionCodes.DataScopeUse).WithName("queryDataScope").WithTags(tag);
+
+        // DS10: each team app has its own two routes over its own datasets (TeamDatasets); no staff dataset can be named on them.
+        v1.MapGet("/leasing/team/datascope/datasets", async (HttpContext http, IDataScopeService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, Catalogue(await svc.TeamDatasetsAsync(TeamDatasets.Leasing, ct))))
+        ).RequireAnyPermission(PermissionCodes.LeasingTeamManage, PermissionCodes.LeasingTeamMarketing).WithName("getLeasingTeamDataScopeDatasets").WithTags(tag);
+
+        v1.MapPost("/leasing/team/datascope/query", async (AnalysisSpec body, HttpContext http, ICurrentUser current, IDataScopeService svc, IClock clock, CancellationToken ct) =>
+            Answer(http, clock, await svc.TeamQueryAsync(await current.LoadAsync(ct), TeamDatasets.Leasing, body, ct))
+        ).RequireAnyPermission(PermissionCodes.LeasingTeamManage, PermissionCodes.LeasingTeamMarketing).WithName("queryLeasingTeamDataScope").WithTags(tag);
+
+        v1.MapGet("/living/team/datascope/datasets", async (HttpContext http, IDataScopeService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, Catalogue(await svc.TeamDatasetsAsync(TeamDatasets.Living, ct))))
+        ).RequirePermission(PermissionCodes.LivingManageUse).WithName("getLivingTeamDataScopeDatasets").WithTags(tag);
+
+        v1.MapPost("/living/team/datascope/query", async (AnalysisSpec body, HttpContext http, ICurrentUser current, IDataScopeService svc, IClock clock, CancellationToken ct) =>
+            Answer(http, clock, await svc.TeamQueryAsync(await current.LoadAsync(ct), TeamDatasets.Living, body, ct))
+        ).RequirePermission(PermissionCodes.LivingManageUse).WithName("queryLivingTeamDataScope").WithTags(tag);
 
         v1.MapPost("/datascope/draft", async (AskRequest body, HttpContext http, ICurrentUser current, IDataScopeAskService svc, IClock clock, CancellationToken ct) =>
         {
@@ -135,6 +139,21 @@ public static class DataScopeEndpoints
         }).RequirePermission(PermissionCodes.DataScopeUse).WithName("exportDataScope").WithTags(tag);
 
         return v1;
+    }
+
+    private static DataScopeCatalogData Catalogue(IReadOnlyList<DatasetDef> datasets) => new(DataScopeRegistry.Version, datasets.Select(DataScopeMapper.Map).ToList(),
+        new(DataScopeLimits.MaxRowDimensions, DataScopeLimits.MaxColumnDimensions, DataScopeLimits.MaxMeasures, DataScopeLimits.MaxRows, DataScopeLimits.MaxColumns));
+
+    private static IResult Answer(HttpContext http, IClock clock, DataScopeRun run)
+    {
+        var s = run.Spec;
+        var r = run.Result;
+        var (compareFrom, compareTo) = EarlierDates(s);
+        var data = new DataScopeResultData(s.Dataset.Code, DataScopeRegistry.Version, s.AsOfDate, s.From, s.To, s.Basis,
+            s.Rows.Select(d => d.Code).ToList(), s.Columns.Select(d => d.Code).ToList(), s.Measures.Select(m => DataScopeMapper.Map(Lenses.Describe(s.Lens, m))).ToList(),
+            r.CurrencyCode, run.PropertiesInScope, r.Columns, r.Rows, r.ColumnTotals, r.GrandTotal, r.RowsTruncated, r.ColumnsTruncated,
+            s.Compare, compareFrom, compareTo, s.ComparesPeriods ? s.Dataset.CompareNote : null, s.Lens);
+        return Results.Ok(Envelope.Of(http, clock, data, r.HasData ? DataStatuses.Illustrative : DataStatuses.Unavailable, AsOf(s)));
     }
 
     private static DateTime AsOf(ValidSpec s) => DateTime.SpecifyKind(s.AsOfDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);

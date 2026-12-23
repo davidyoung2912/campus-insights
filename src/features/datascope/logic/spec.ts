@@ -93,6 +93,8 @@ const OPENS_ON: Readonly<Record<string, { row: string; measures: string[] }>> = 
   SERVICE: { row: 'TOPIC', measures: ['REQUESTS', 'REPLY_HOURS', 'REPLIED_RATE'] },
   FEEDBACK: { row: 'PROPERTY', measures: ['SCORE', 'SERVICE_RATING', 'RESPONSES'] },
   RENEWALS: { row: 'COHORT', measures: ['ELIGIBLE', 'ACCEPT_RATE', 'SIGNED_RATE'] },
+  EVENTS: { row: 'KIND', measures: ['EVENTS', 'PER_EVENT', 'TURNOUT'] },
+  AMENITY: { row: 'AMENITY', measures: ['BOOKED_RATE', 'UNUSED_RATE', 'BOOKED'] },
 }
 
 /** What the screen opens on: a question with an answer, not an empty grid. */

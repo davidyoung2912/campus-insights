@@ -4,7 +4,9 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS9 (create action, "Watch this") is built; the web checks pass. It awaits your reset and `dotnet` run (the DS9 run list below), which also covers DS6 to DS8. Next is **DS10** (Leasing team and Living team). DS2 still awaits your review; the reads added in DS2 and DS4 to DS9, and the saved-set, saved-analysis and watch writes, have had no separate security review.
+**Resume here (23 December 2026):** DS10 (Leasing team and Living team) is built; the web checks pass. It awaits your reset and `dotnet` run (the DS10 run list below), which also covers DS6 to DS9. Next is **DS11** (Crew, Connect and the proposed apps' preview pages). DS2 still awaits your review; the reads added in DS2 and DS4 to DS10, and the saved-set, saved-analysis and watch writes, have had no separate security review.
+
+**DS10 run list** (also covers DS6 to DS9): `db\reset-db.ps1` (or `db/01-schema.sql`, seeds `126` to `129` if not yet run, then `db/02-verify.sql`); then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. The DS10 .NET code and SQL have not been compiled or run.
 
 **DS9 as built.** Two columns on `ops.Automation` (`WatchJson`, `WatchAddress`), one on `app.ActionItem` (`AnalysisAddress`), and `WATCH` added to the trigger kinds.
 
@@ -126,7 +128,7 @@ Under a method there is no Ties out, X-ray or records. Five more starter questio
 | DS7 | Ask in words, and Where to look | `dotnet` | Built; web checks pass; awaiting your `dotnet` run |
 | DS8 | Keep and tell: save, share, story, present, export | `dotnet`, SQL | Built, awaiting your run |
 | DS9 | From finding to follow-up: actions and watches | `dotnet`, SQL | Built, awaiting your run |
-| DS10 | Leasing team and Living team | `dotnet`, SQL | Proposed |
+| DS10 | Leasing team and Living team | `dotnet`, SQL | Built, awaiting your run |
 | DS11 | Crew, Connect, and preview pages in the proposed apps | `dotnet`, SQL | Proposed |
 | DS12 | What-if, outlook and capacity | `dotnet`, SQL | Proposed |
 | DS13 | Close-out, demonstration script, About pages | None | Proposed |
@@ -481,6 +483,26 @@ Every server phase keeps the OpenAPI file, API reference, generated types, KPI d
 | **DS13** | All themes, 150% text, narrow phone, screen reader pass, demonstration script, persona intros, About pages, code map | About gates pass with only built things described as Built |
 
 Not planned: maps (no coordinates), theme analysis of free text, new forecasting models, statistical anomaly detection, and joining two datasets in one query. Cross-dataset questions move along the Trail, and DataScope says which filters carried over.
+
+### DS10 design (started 23 December 2026)
+
+Owner personas: **leasing manager** and **marketing manager** (Campus Leasing), **community manager** (Campus Living). Built in their own apps, not in Insights.
+
+| Decision | Detail |
+| --- | --- |
+| Separate catalogue | `Domain/DataScope/TeamDatasets.cs`. Team datasets are never in `DataScopeRegistry.Datasets`, so the staff routes cannot name them and the team routes cannot name a staff one |
+| Audience routes | `GET datasets` and `POST query` under `/leasing/team/datascope` (`LEASINGTEAM.MANAGE` or `LEASINGTEAM.MARKETING`) and `/living/team/datascope` (`LIVINGMANAGE.USE`). No new permission or grant |
+| Datasets | Leasing: funnel (both roles), marketing spend (marketing only). Living: service requests (minimum group), community events, amenity use (both new, aggregate rows with no resident) |
+| Scope | The same `app.fnAllowedProperty` inside each `sem.fnDs*` function |
+| Focused screen | Shelf, filters, pivot, chart views and starters. No drill-through, export, saving, sharing, ask, methods, actions or watches |
+| New data | `dw.FactCommunityActivity`, `dw.FactAmenityUse`, `sem.fnDsEvents`, `sem.fnDsAmenityUse`, seed `129-datascope-community.sql`, checks in `02-verify.sql`. Resident pages are unaffected |
+
+| Part | Build | Status |
+| --- | --- | --- |
+| DS10a | SQL, seed, team catalogue, routes, tests, OpenAPI | Built |
+| DS10b | Team screen in both apps, docs | Built |
+
+As built: the screen is "Explore" at `/leasing/team/explore` and `/living/team/explore`, linked from the Home inbox for the leasing manager, marketing manager and community manager. Ready questions are buttons on the screen. Comparisons and lenses the datasets offer are there; records behind a figure, X-ray, explain, methods, saving and export are not. Also fixed: in a DataScope method result, the chart no longer sits against the figures above it.
 
 ## 5. The demonstration (about eight minutes)
 

@@ -38,6 +38,9 @@ function BrowsePage({ page }: { page: string }) {
   return <LeasingSearchPage />
 }
 
+/** The team personas with datasets of their own to explore (DataScope DS10); the server decides access. */
+const EXPLORERS: ReadonlySet<string> = new Set(['leasing_manager', 'marketing_manager', 'community_manager'])
+
 /**
  * Home: the person's relationship, then one card for every tab (a tab the relationship does not include is shown locked, so the difference between relationships is
  * visible). When the app's Home has more than one page (Campus Leasing's Browse, Campus Connect's Overview) its sub-navigation and the current page's plan follow.
@@ -56,7 +59,7 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
     <>
       <PageHeader title={home.label} subtext={profile.homeIntro ?? app.homeIntro} icon={constituentTabIcon(app.id, 'home')} tipId={current && tipKey(app, profile.code, 'home', current.key)} />
       <div className="page">
-        {team ? <TeamInbox app={team} /> : <ConstituentUpdates />}
+        {team ? <TeamInbox app={team} explore={EXPLORERS.has(profile.code)} /> : <ConstituentUpdates />}
         <HomePictures />
         {(EXTENSION_IDS as readonly string[]).includes(app.id) && <Visual id={`${app.id}-home-path`} data={tabPathFlow(app, profile)} />}
         <Card labelledBy="cs-rel-h">

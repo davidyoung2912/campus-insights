@@ -490,6 +490,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/129-datascope-community.sql",
+      "kind": "seed"
+    },
+    {
       "file": "sim-procedures.sql",
       "kind": "seed"
     },
