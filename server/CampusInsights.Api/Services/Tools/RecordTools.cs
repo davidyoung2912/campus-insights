@@ -82,7 +82,7 @@ public sealed partial class ToolService
         {
             var a = await workItems.GetActionAsync(user, actionId, ct);
             var done = a.StatusCode is Lifecycle.Completed or Lifecycle.Cancelled;
-            item = new("Action", a.Title, a.StatusCode, DateOnly.FromDateTime(a.CreatedAtUtc), a.DueDate, done, done ? [] : await On(CaseRules.ItemAction, actionId));
+            item = new("Action", a.Title, a.StatusCode, DateOnly.FromDateTime(a.CreatedAtUtc), a.DueDate, done, done ? [] : await On(BlockerRules.ItemAction, actionId));
         }
         else if (Chosen("exception") is { } exceptionId)
         {
@@ -95,7 +95,7 @@ public sealed partial class ToolService
         {
             var c = await cases.GetAsync(user, permissions, caseId, ct);
             var done = c.ClosedAtUtc is not null;
-            item = new("Case", c.Title, c.Stage, DateOnly.FromDateTime(c.OpenedAtUtc), c.NextDate, done, done ? [] : await On(CaseRules.ItemCase, caseId));
+            item = new("Case", c.Title, c.Stage, DateOnly.FromDateTime(c.OpenedAtUtc), c.NextDate, done, done ? [] : await On(BlockerRules.ItemCase, caseId));
         }
         return Recorded(ToolCalculators.RecordClock(item, clock.Today), item is not null);
     }
