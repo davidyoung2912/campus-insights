@@ -6,7 +6,7 @@
 | TE1 | Tools that follow the selection, on every list and record | 3 | 14 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA0 | App framework: the other ten apps get page-aware tools | 4 | 0 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA1 | Campus Living, residents | 3 | 38 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TA2 | Campus Living, team and roommates | 3 | ~35 | not started |
+| TA2 | Campus Living, team and roommates | 3 | 34 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TE2 | Reviews: leasing, residents, market | 4 | ~51 | not started |
 | TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | not started |
 | TA3 | Campus Family | 3 | ~27 | not started |
@@ -22,7 +22,16 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TA1 is built. Once the user's `dotnet build` and `dotnet test` pass (they cover TE1, TA0 and TA1), start TA2: Campus Living team and roommates (confirm each entry's data fields first).
+**Resume here:** TA2 is built. Once the user's `dotnet build` and `dotnet test` pass (they cover TE1, TA0, TA1 and TA2), start TE2: the leasing, resident and market reviews (confirm each entry's data fields first).
+
+**TA2, what shipped differently:**
+- 34 tools, all run on the server: `Domain/Tools/TeamToolSpecs.cs`, `Services/Tools/TeamToolService.cs`, `Metrics/TeamToolCalculators.*.cs`. 6 for the roommate, 8 desk, 8 assistant, 10 manager, 2 shared staff.
+- The team route serves three roles, so each team entry carries its role's permission: the list shows only those held and another role's tool is not found.
+- **Notice audience check** ‡ goes to the backlog: the team has no route that composes a notice.
+- **Announcement check**, **Outage script** and the drafts are server tools returning editable text, as in TA1.
+- The desk's logged resident lookup is never called. Desk results name no resident or guest.
+- A result links to the page where the step is done. Nothing is prefilled.
+- Rows are reported by the roommate's shared tasks only. The team's lists are not reported.
 
 **TA1, what shipped differently:**
 - 38 tools, all run on the server: `Domain/Tools/LivingToolSpecs.cs`, `Services/Tools/LivingToolService.cs` (the resident's own page services as "me"), `Metrics/LivingToolCalculators*.cs`. The entries marked as page tools are server tools returning editable text, so their wording is in C# and tested.

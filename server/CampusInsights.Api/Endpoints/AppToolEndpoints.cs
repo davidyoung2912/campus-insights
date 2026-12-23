@@ -22,12 +22,12 @@ public static class AppToolEndpoints
 
         v1.MapGet("/living/household-member/tools", (HttpContext http, IClock clock) => List(A.Household, http, clock))
             .RequirePermission(PermissionCodes.HouseholdUse).WithTags("Campus Living").WithName("listHouseholdTools");
-        v1.MapPost("/living/household-member/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.Household, code, body, http, clock))
+        v1.MapPost("/living/household-member/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, ICurrentUser current, ITeamToolService svc, IClock clock, CancellationToken ct) => RunHousehold(code, body, http, current, svc, clock, ct))
             .RequirePermission(PermissionCodes.HouseholdUse).WithTags("Campus Living").WithName("runHouseholdTool");
 
-        v1.MapGet("/living/team/tools", (HttpContext http, IClock clock) => List(A.LivingTeam, http, clock))
+        v1.MapGet("/living/team/tools", (HttpContext http, IAccessService access, IClock clock, CancellationToken ct) => ListTeam(http, access, clock, ct))
             .RequireAnyPermission(PermissionCodes.LivingTeamUse, PermissionCodes.LivingDeskUse, PermissionCodes.LivingAssistantUse, PermissionCodes.LivingManageUse).WithTags("Campus Living").WithName("listLivingTeamTools");
-        v1.MapPost("/living/team/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.LivingTeam, code, body, http, clock))
+        v1.MapPost("/living/team/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, ICurrentUser current, IAccessService access, ITeamToolService svc, IClock clock, CancellationToken ct) => RunTeam(code, body, http, current, access, svc, clock, ct))
             .RequireAnyPermission(PermissionCodes.LivingTeamUse, PermissionCodes.LivingDeskUse, PermissionCodes.LivingAssistantUse, PermissionCodes.LivingManageUse).WithTags("Campus Living").WithName("runLivingTeamTool");
 
         v1.MapGet("/family/tools", (HttpContext http, IClock clock) => List(A.Family, http, clock))
@@ -80,6 +80,31 @@ public static class AppToolEndpoints
     {
         var (tool, inputs, choices) = Checked(A.Living, code, body);
         var result = await svc.RunAsync(await current.LoadAsync(ct), tool.Code, inputs, choices, ct) ?? throw ApiException.NotFound();
+        return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
+    }
+
+    private static async Task<IResult> RunHousehold(string code, ToolRunRequest body, HttpContext http, ICurrentUser current, ITeamToolService svc, IClock clock, CancellationToken ct)
+    {
+        var (tool, _, _) = Checked(A.Household, code, body);
+        var result = await svc.RunHouseholdAsync(await current.LoadAsync(ct), tool.Code, ct) ?? throw ApiException.NotFound();
+        return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
+    }
+
+    /// <summary>The team route serves several roles: each tool names the permission its role holds, and a person is told of no other.</summary>
+    private static bool Holds(ToolSpec tool, IReadOnlySet<string> have) => tool.Permissions.All(have.Contains);
+
+    private static async Task<IResult> ListTeam(HttpContext http, IAccessService access, IClock clock, CancellationToken ct)
+    {
+        var have = await access.PermissionsAsync(ct);
+        return Results.Ok(Envelope.Of(http, clock, new ToolListData(AppToolCatalog.Version, AppToolCatalog.For(A.LivingTeam).Where(t => Holds(t, have)).Select(ToolMapper.Map).ToList()), DataStatuses.Illustrative));
+    }
+
+    private static async Task<IResult> RunTeam(string code, ToolRunRequest body, HttpContext http, ICurrentUser current, IAccessService access, ITeamToolService svc, IClock clock, CancellationToken ct)
+    {
+        var have = await access.PermissionsAsync(ct);
+        if (AppToolCatalog.Find(A.LivingTeam, code) is not { } found || !Holds(found, have)) throw ApiException.NotFound();
+        var (tool, inputs, choices) = Checked(A.LivingTeam, code, body);
+        var result = await svc.RunTeamAsync(await current.LoadAsync(ct), have, tool.Code, inputs, choices, ct) ?? throw ApiException.NotFound();
         return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
     }
 

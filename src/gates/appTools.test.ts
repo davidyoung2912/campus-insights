@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { APPS } from '../features/constituent/domain/apps'
+import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../features/constituent/domain/livingPersonas'
+import { TEAM_TOOL_LINKS } from '../features/tools/logic/teamLinks'
 import { LIVING_TOOL_PAGES } from '../features/tools/logic/livingLinks'
 import { APP_TOOL_ROUTES, VISITOR_TOOL_ROUTE } from '../shared/tools/appToolRoute'
 
@@ -34,6 +36,27 @@ describe('the other apps’ tools', () => {
       expect(living, code).toContain(`L("${code}"`)
       expect(stages, `${code}: ${page}`).toContain(`"${page}"`)
     }
+  })
+
+  it('puts a roommate or team tool only where an address ends, and links only to a page', () => {
+    const specs = read('server/CampusInsights.Api/Domain/Tools/TeamToolSpecs.cs')
+    const lists = [
+      { app: LIVING_HOUSEHOLD_APP, prefix: /^house-/ },
+      { app: LIVING_TEAM_APP, prefix: /^(desk|assistant|manager|team)-/ },
+    ]
+    const tools = [...specs.matchAll(/(?:H\(|D\(|A\(|M\(|Spec\(P\.LivingTeamUse, )"([a-z-]+)", "[^"]+", "[^"]+", \[([^\]]*)\]/g)]
+    expect(tools.length).toBeGreaterThan(30)
+    for (const { app, prefix } of lists) {
+      // A landing page's address ends with its tab's word; any other with its own key.
+      const words = new Set(app.tabs.flatMap((t) => [t.key, ...t.pages.slice(1).map((p) => p.key)]))
+      const routes = new Set(app.tabs.flatMap((t) => t.pages.map((p, i) => (i === 0 ? `${app.base}/${t.key}` : `${app.base}/${t.key}/${p.key}`))))
+      for (const [, code, pages] of tools.filter((m) => prefix.test(m[1]!))) {
+        for (const [, word] of pages!.matchAll(/"([^"]+)"/g)) expect(words, `${code}: ${word}`).toContain(word)
+        const link = TEAM_TOOL_LINKS[code!]
+        if (link) expect(routes, code).toContain(link.route)
+      }
+    }
+    for (const code of Object.keys(TEAM_TOOL_LINKS)) expect(tools.map((m) => m[1]), code).toContain(code)
   })
 
   it('puts a tool only on pages the app has', () => {

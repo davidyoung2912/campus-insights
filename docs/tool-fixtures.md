@@ -31,3 +31,14 @@ Today is 2 March 2026.
 | The rest | Rearrange what the resident's own pages return | Covered by the run test over every tool |
 
 Untuned: `ToolCalculators.LivingWeekDays` (7), `LivingDueByDays` (14), `QuietCheckHour` (22), `FoundListed` (15), `LivingToolSpecs.DefaultBufferMinutes` (30), the safety, category and urgency word lists, and half an hour as the length of a move-out booking.
+
+## TA2: Campus Living team and roommate tools (`TeamToolTests.cs`)
+
+| Tool | Given | Expected |
+|---|---|---|
+| Task load | Open tasks: 2 for roommate 1 (one private), 1 for roommate 2, 1 unassigned; 1 done | 3 open, 1 each |
+| Guest rule check | A 3 night pass listed; checks of 3 and 2 nights | 3 is longer than a pass covers; 1 listed pass is over |
+| Announcement check | "Please collect the box outside room 214."; "Quiet hours start tonight." | 2 points (no day or time, names a room); 0 points |
+| The rest | Rearrange what the person's own pages return | Covered by the run test over every tool, per role |
+
+Untuned: `ToolCalculators.NoShowMinutes` (15), `AssistantShiftDays` (14), `ShortRestHours` (10), `TrainingSoonDays` (60), `LongNoticeCharacters` (300).

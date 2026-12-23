@@ -9,8 +9,10 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
 import { Check, LogOut, Plus, RefreshCw, RotateCcw, Save, Send, X } from '../../../shared/ui/icons'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDay } from '../domain/familyTasks'
+import { HOUSEHOLD_TASK_COLUMNS, householdTaskRows } from '../domain/householdRows'
 import { boardSummary, orderTasks, taskOwner } from '../domain/livingHousehold'
 import {
   arrivalLanesPicture, areaRowId, boardTilesPicture, bookingCalendarPicture, bookingRowId, changeTimelinePicture, conditionTilesPicture, EXIT_FLOW, MEMBERSHIP_FLOW, noteTimelinePicture,
@@ -138,6 +140,7 @@ function Thread({ task }: { task: HouseholdTask }) {
 
 function TaskList({ d, threads }: { d: HouseholdWorkspace; threads?: boolean }) {
   const done = useHouseholdWrite(completeHouseholdTask)
+  useReportRows('Open shared tasks', HOUSEHOLD_TASK_COLUMNS, householdTaskRows(d.tasks))
   return (
     <Section title={threads ? 'Task messages' : 'Board'}>
       <p role="status">{boardSummary(d.tasks)}</p>
