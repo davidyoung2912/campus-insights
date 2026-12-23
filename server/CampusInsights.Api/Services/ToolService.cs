@@ -28,7 +28,8 @@ public sealed partial class ToolService(IForecastStore paceHistory, IForecastSer
     IMarketingService marketing, IWorkReader queues, IPartnershipService partnerships, ILegalService legal, IInvestorService investors, IDatasetReader datasets,
     IReviewFactsReader reviews, IPricingReader pricing, ICollectionsReader collections, ITurnReader turnBoard, IRecordService records, IWorkItemReader workItems, ICaseReader cases, IBlockerReader blockers, IDutyReader duties,
     IFindingReader findings, IKpiService kpis, IPropertyStructureReader structures, IScenarioReader savedScenarios,
-    ICrewPerformanceService crewPerformance, ICrewReviewReader crewReviews, IProcessTimeReader processTimes, IResidentCommsReader residentComms, IClock clock) : IToolService
+    ICrewPerformanceService crewPerformance, ICrewReviewReader crewReviews, IProcessTimeReader processTimes, IResidentCommsReader residentComms,
+    IAutomationReader automations, IPredictionReader predictions, ISeasonReader seasons, IValueRecordReader valueRecords, IClock clock) : IToolService
 {
     public Task<ToolRun> RunAsync(UserRecord user, IReadOnlySet<string> permissions, ToolSpec tool, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds,
         IReadOnlyDictionary<string, string> choices, CancellationToken ct)
@@ -68,8 +69,9 @@ public sealed partial class ToolService(IForecastStore paceHistory, IForecastSer
             "blast" => DatasetReachAsync(choices, ct),
             "addon-price" => AddOnPriceAsync(userKey, scope, inputs, choices, ct),
             "hold-sell" => AssetAsync(userKey, scope, a => ToolCalculators.HoldSell(a.CurrencyCode, a.Result.CapRate, inputs), ct),
-            _ => ReviewTool(tool.Code, userKey, permissions, scope, inputs, ct) ?? ReviewDeskTool(tool.Code, userKey, permissions, scope, inputs, choices, ct) ?? MoneyDeskTool(tool.Code, userKey, scope, inputs, choices, ct) ?? SiteDeskTool(tool.Code, userKey, scope, inputs, choices, ct) ?? RecordTool(tool.Code, user, permissions, scope, choices, ct)
-                ?? InsightTool(tool.Code, user, permissions, scope, inputs, choices, ct) ?? OfficeTool(tool.Code, user, scope, inputs, choices, ct) ?? throw ApiException.NotFound(),
+            _ => ReviewTool(tool.Code, userKey, permissions, scope, inputs, choices, ct) ?? ReviewDeskTool(tool.Code, userKey, permissions, scope, inputs, choices, ct) ?? MoneyDeskTool(tool.Code, userKey, scope, inputs, choices, ct) ?? SiteDeskTool(tool.Code, userKey, scope, inputs, choices, ct) ?? RecordTool(tool.Code, user, permissions, scope, choices, ct)
+                ?? InsightTool(tool.Code, user, permissions, scope, inputs, choices, ct) ?? OfficeTool(tool.Code, user, scope, inputs, choices, ct)
+                ?? EngineTool(tool.Code, user, permissions, choices, ct) ?? throw ApiException.NotFound(),
         };
     }
 
@@ -100,6 +102,10 @@ public sealed partial class ToolService(IForecastStore paceHistory, IForecastSer
     /// <summary>The option the person chose, else the first. A value that is not an option is a 404, whether or not it exists elsewhere.</summary>
     private static T? Pick<T>(IReadOnlyList<T> items, IReadOnlyDictionary<string, string> choices, string key, Func<T, string> value) where T : class =>
         choices.TryGetValue(key, out var chosen) ? items.FirstOrDefault(x => value(x) == chosen) ?? throw ApiException.NotFound() : items.FirstOrDefault();
+
+    /// <summary>Only the row named, when one is (a record page starts a tool on its own record); else all of them. One that is not there is a 404.</summary>
+    private static IReadOnlyList<T> Chosen<T>(IReadOnlyList<T> items, IReadOnlyDictionary<string, string> choices, string key, Func<T, string> value) where T : class =>
+        choices.TryGetValue(key, out var chosen) ? items.Where(x => value(x) == chosen).ToList() is { Count: > 0 } found ? found : throw ApiException.NotFound() : items;
 
     private static ToolChooserData Chooser<T>(string key, string label, IReadOnlyList<T> items, T? selected, Func<T, string> value, Func<T, string> name) where T : class =>
         new(key, label, selected is null ? null : value(selected), items.Select(x => new ToolOptionData(value(x), name(x))).ToList());

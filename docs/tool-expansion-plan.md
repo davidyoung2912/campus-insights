@@ -3,18 +3,18 @@
 | Phase | Scope | Parts | New tools | Status |
 |---|---|---|---|---|
 | TE0 | Framework: context, rows, handoffs, inputs, drawer for many tools | 5 | 0 | **built** |
-| TE1 | Tools that follow the selection, on every list and record | 3 | 14 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TA0 | App framework: the other ten apps get page-aware tools | 4 | 0 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TA1 | Campus Living, residents | 3 | 38 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TA2 | Campus Living, team and roommates | 3 | 34 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TE2 | Reviews: leasing, residents, market | 4 | 51 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | **built** (62 tools), waiting on `dotnet build` and `dotnet test` |
-| TA3 | Campus Family | 3 | 27 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TA4 | Campus Leasing, visitor to lease | 2 | ~23 | **built** (23 tools), waiting on `dotnet build` and `dotnet test` |
-| TA5 | Campus Leasing, team | 3 | ~31 | **built** (31 tools), waiting on `dotnet build` and `dotnet test` |
-| TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | **built** (25 tools), waiting on `dotnet build` and `dotnet test` |
-| TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | **built** (25 tools), waiting on `dotnet build` and `dotnet test` |
-| TE6 | Insights: engines, DataScope, records, findings | 2 | ~15 | not started |
+| TE1 | Tools that follow the selection, on every list and record | 3 | 14 | **built** |
+| TA0 | App framework: the other ten apps get page-aware tools | 4 | 0 | **built** |
+| TA1 | Campus Living, residents | 3 | 38 | **built** |
+| TA2 | Campus Living, team and roommates | 3 | 34 | **built** |
+| TE2 | Reviews: leasing, residents, market | 4 | 51 | **built** |
+| TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | **built** (62 tools) |
+| TA3 | Campus Family | 3 | 27 | **built** |
+| TA4 | Campus Leasing, visitor to lease | 2 | ~23 | **built** (23 tools) |
+| TA5 | Campus Leasing, team | 3 | ~31 | **built** (31 tools) |
+| TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | **built** (25 tools) |
+| TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | **built** (25 tools) |
+| TE6 | Insights: engines, DataScope, records, findings | 2 | ~15 | **built** (14 tools), waiting on `dotnet build` and `dotnet test` |
 | TE7 | Work (stop after part 3) | 6 | ~55 | not started |
 | TE8 | Me, governance, Mycroft, Winston admin | 3 | ~32 | not started |
 | TA6 | Campus Crew | 3 | ~34 | not started |
@@ -22,7 +22,18 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE5 is built and committed. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TE6 (Insights: engines, DataScope, records, findings).
+**Resume here:** TE6 is built and committed. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TE7 (Work; stop after part 3).
+
+**TE6, what shipped differently:**
+- 14 tools: 9 run on the server, 5 are DataScope page tools reading the answer on screen.
+- **Plan tally** is not a new tool: Planners report ticked lines and unmet lines, so Ticked rows and List summary do it.
+- **Current matches for a draft rule** became **Trigger check** on the listed triggers: a draft that is not saved cannot be read.
+- **Threshold finder** works on saved watches, at limits around each one's own; nothing is carried into the composer.
+- **Seeded against simulated by lever** is by property, showing its choices: the season books no lease to one lever. **Cost of chosen levers** is by property too.
+- **Days open and who was told** became **Days open and history**: who a finding was sent to is not readable by its audience (‡, backlog).
+- **Found but not acted on** raises no action itself; that is done on the finding's review.
+- The record pages fill in the three tools through the drawer's subject; no tool is added for it.
+- One phase, not split into parts.
 
 **TE5, what shipped differently:**
 - 25 tools, all run on the server: `Domain/Tools/OfficeToolSpecs.cs`, `Services/Tools/OfficeDeskTools.cs`, `Metrics/OfficeToolCalculators.cs`, tests `OfficeToolTests.cs`. The entries marked as page tools (triage order, at-risk call list, send date, owner load) are server tools.

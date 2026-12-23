@@ -5,6 +5,7 @@ import { listTools, runTool } from '../../../shared/api/endpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import type { WinstonPageData } from '../../../shared/api/types'
 import { useWide } from '../../../shared/hooks/useWide'
+import { pageReadings } from '../../../shared/tools/pageReadings'
 import { pageRows, pageTicked } from '../../../shared/tools/pageRows'
 import { pageSubject } from '../../../shared/tools/pageSubject'
 import { toolContext } from '../../../shared/tools/toolContext'
@@ -37,8 +38,9 @@ export default function ToolDrawer({ pages, memory, onClose }: { pages: readonly
   const context = toolContext({ pathname: location.pathname, pages, selection: usesContext ? selection : null, filters, subject, search: location.search, persona: activePersona })
   const hasRows = useSyncExternalStore(pageRows.subscribe, pageRows.get).length > 0
   const ticking = useSyncExternalStore(pageTicked.subscribe, pageTicked.get).length > 0
+  const readings = Object.keys(useSyncExternalStore(pageReadings.subscribe, pageReadings.get))
   const offered = toolsFor(offeredTools([...calcTools(listing.data?.data.items ?? []), ...PAGE_TOOLS], user?.permissions ?? []),
-    { rows: hasRows, row: !!subject?.row, ticking, history: !!context.pageKey?.startsWith('review-') })
+    { rows: hasRows, row: !!subject?.row, ticking, history: !!context.pageKey?.startsWith('review-'), readings })
   const open = offered.find((t) => t.code === openCode)
   const View = open ? (TOOL_VIEWS[open.code] ?? (open.kind === 'CALC' ? CALC_VIEW : undefined)) : undefined
   const ask = open ? missingNeed(open, { property: context.propertyId, academicYear: context.academicYearId, subject: context.subject }) : null

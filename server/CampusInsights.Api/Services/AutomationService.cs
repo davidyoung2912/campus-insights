@@ -8,7 +8,23 @@ using CampusInsights.Api.Domain.DataScope;
 
 namespace CampusInsights.Api.Services;
 
-public interface IAutomationService
+/// <summary>A saved watch the person may read.</summary>
+public sealed record WatchedAutomation(Guid Id, string Title, WatchDef Watch);
+
+/// <summary>A watched figure at one property in one month. Without a value it never fires.</summary>
+public sealed record WatchedValue(string PropertyKeyText, string PropertyName, DateOnly Month, decimal? Value);
+
+/// <summary>What the tools read of automations: nothing here saves, switches or drafts.</summary>
+public interface IAutomationReader
+{
+    Task<IReadOnlyList<WatchedAutomation>> WatchesAsync(IReadOnlySet<string> permissions, CancellationToken ct);
+    /// <summary>The watched figure for each property in each of the months the dry run reads.</summary>
+    Task<IReadOnlyList<WatchedValue>> WatchValuesAsync(UserRecord user, IReadOnlySet<string> permissions, WatchDef watch, CancellationToken ct);
+    /// <summary>What a listed trigger found over the dry run's days.</summary>
+    Task<IReadOnlyList<TriggerHit>> TriggerHitsAsync(UserRecord user, string kind, string code, CancellationToken ct);
+}
+
+public interface IAutomationService : IAutomationReader
 {
     Task<AutomationList> ListAsync(UserRecord user, IReadOnlySet<string> permissions, CancellationToken ct);
     Task<AutomationList> CreateAsync(UserRecord user, IReadOnlySet<string> permissions, AutomationRequest request, CancellationToken ct);
@@ -89,6 +105,25 @@ public sealed class AutomationService(IAutomationStore store, IActionService act
         return new AutomationDryRunData(AutomationRules.DryRunDays, hits.Count, hits.Select(h => h.PropertyKey).Distinct().Count(),
             hits.Take(5).Select(h => $"{h.PropertyName}: {h.SourceText}").ToList());
     }
+
+    public async Task<IReadOnlyList<WatchedAutomation>> WatchesAsync(IReadOnlySet<string> permissions, CancellationToken ct) =>
+        (await store.ListAsync(null, ct)).Select(a => (a.Id, a.Title, Watch: Watch(a.WatchJson)))
+            .Where(a => a.Watch is not null && WatchRules.Allowed(a.Watch, permissions)).Select(a => new WatchedAutomation(a.Id, a.Title, a.Watch!)).ToList();
+
+    public async Task<IReadOnlyList<WatchedValue>> WatchValuesAsync(UserRecord user, IReadOnlySet<string> permissions, WatchDef watch, CancellationToken ct)
+    {
+        if (!WatchRules.Allowed(watch, permissions)) throw ApiException.Forbidden();
+        var values = new List<WatchedValue>();
+        foreach (var month in WatchRules.Months(clock.Today, AutomationRules.DryRunDays / 30))
+        {
+            var result = await data.ReadAsAsync(user, permissions, WatchRules.Spec(watch, month), ct);
+            values.AddRange(result.Rows.Where(r => r.Depth == 1 && !r.IsOther).Select(r => new WatchedValue(r.Path[0].Key, r.Path[0].Label, month, r.Total[0].Value)));
+        }
+        return values;
+    }
+
+    public Task<IReadOnlyList<TriggerHit>> TriggerHitsAsync(UserRecord user, string kind, string code, CancellationToken ct) =>
+        store.HitsAsync(kind, code, clock.UtcNow.AddDays(-AutomationRules.DryRunDays), user.Id, clock.UtcNow, ct);
 
     /// <summary>One hit for each property past the limit in each of the latest whole months. The source code holds the month, so a month is drafted once.</summary>
     private async Task<IReadOnlyList<TriggerHit>> WatchHitsAsync(WatchDef watch, UserRecord user, IReadOnlySet<string> permissions, int months, CancellationToken ct)

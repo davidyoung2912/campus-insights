@@ -6,10 +6,14 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 
-public interface ISeasonService
+public interface ISeasonReader
+{
+    Task<SeasonData> GetAsync(UserRecord user, IReadOnlySet<string> permissions, CancellationToken ct);
+}
+
+public interface ISeasonService : ISeasonReader
 {
     Task<SeasonNoticeData> NoticeAsync(CancellationToken ct);
-    Task<SeasonData> GetAsync(UserRecord user, IReadOnlySet<string> permissions, CancellationToken ct);
     Task<SeasonData> StartAsync(UserRecord user, IReadOnlySet<string> permissions, SeasonStartRequest request, CancellationToken ct);
     Task<SeasonData> DecideAsync(UserRecord user, IReadOnlySet<string> permissions, SeasonDecisionRequest request, CancellationToken ct);
     Task<SeasonData> AdvanceAsync(UserRecord user, IReadOnlySet<string> permissions, CancellationToken ct);

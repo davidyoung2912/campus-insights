@@ -16,7 +16,8 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
 import { linkMap, momentRiver } from '../logic/pictures'
-import { isRecordId, isRecordKind, recordColumns, recordRows, recordText, type RecordKind } from '../logic/record'
+import { usePageSubject } from '../../../shared/hooks/usePageSubject'
+import { isRecordId, isRecordKind, recordColumns, recordRows, recordSubject, recordText, type RecordKind } from '../logic/record'
 
 /** One record and what the domains hold about it (industry expansion V6a). What a person may not read is not sent, so it is not shown. */
 export default function RecordScreen() {
@@ -43,6 +44,8 @@ function Record({ kind, id }: { kind: RecordKind; id: string }) {
 
 function Body({ data }: { data: RecordData }) {
   const onAsk = useAskAboutMark('Record')
+  const subject = recordSubject(data)
+  usePageSubject(subject?.type ?? 'record', subject?.id, subject?.label, subject?.choices)
   return (
     <>
       <div className="work-actions">

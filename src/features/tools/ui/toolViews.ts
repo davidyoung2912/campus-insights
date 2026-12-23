@@ -12,6 +12,7 @@ export interface ToolViewProps {
 }
 
 const rowTools = lazy(() => import('./RowTools'))
+const readingTool = lazy(() => import('./ReadingTool'))
 
 /** One chunk per tool (one for the tools that follow the selection), loaded when it is first opened. */
 export const TOOL_VIEWS: Readonly<Record<string, LazyExoticComponent<ComponentType<ToolViewProps>>>> = {
@@ -21,6 +22,7 @@ export const TOOL_VIEWS: Readonly<Record<string, LazyExoticComponent<ComponentTy
   quote: lazy(() => import('./QuoteTool')),
   brief: lazy(() => import('./BriefTool')),
   notes: lazy(() => import('./NotesTool')),
+  ...Object.fromEntries(['ds-method', 'ds-arrangement', 'ds-tie-out', 'ds-small-groups', 'ds-pivot'].map((code) => [code, readingTool])),
   ...Object.fromEntries(['row-brief', 'row-history', 'list-summary', 'ticked-rows', 'chase-list', 'sort-day', 'draft-message', 'changed-since', 'question-owner', 'one-pager'].map((code) => [code, rowTools])),
 }
 

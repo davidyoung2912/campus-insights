@@ -396,7 +396,8 @@ public class ToolCalculatorTests
             typeof(IProjectGateReader), typeof(IMarketingService), typeof(IWorkReader), typeof(IPartnershipService), typeof(ILegalService), typeof(IInvestorService),
             typeof(IDatasetReader), typeof(IReviewFactsReader), typeof(IPricingReader), typeof(ICollectionsReader), typeof(ITurnReader), typeof(IRecordService),
             typeof(IWorkItemReader), typeof(ICaseReader), typeof(IBlockerReader), typeof(IDutyReader), typeof(IFindingReader), typeof(IKpiService), typeof(IPropertyStructureReader), typeof(IScenarioReader),
-            typeof(ICrewPerformanceService), typeof(ICrewReviewReader), typeof(IProcessTimeReader), typeof(IResidentCommsReader), typeof(IClock) };
+            typeof(ICrewPerformanceService), typeof(ICrewReviewReader), typeof(IProcessTimeReader), typeof(IResidentCommsReader),
+            typeof(IAutomationReader), typeof(IPredictionReader), typeof(ISeasonReader), typeof(IValueRecordReader), typeof(IClock) };
         var used = typeof(ToolService).GetConstructors().Single().GetParameters().Select(p => p.ParameterType);
         Assert.Empty(used.Except(allowed));
     }
@@ -426,7 +427,7 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     /// <summary>The permissions the test accounts hold (FakeStores).</summary>
     private static readonly Dictionary<string, string[]> Held = new()
     {
-        ["demo.analyst"] = ["FINANCE.READ", "FORECAST.MANAGE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "SCREENING.READ", "ACCOMMODATION.READ", "CONDUCT.READ", "PLAN.WORK", "RISK.READ", "CONTROLS.READ"],
+        ["demo.analyst"] = ["FINANCE.READ", "FORECAST.MANAGE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "SCREENING.READ", "ACCOMMODATION.READ", "CONDUCT.READ", "PLAN.WORK", "RISK.READ", "CONTROLS.READ", "MYCROFT.READ", "SEASON.PLAY", "AUTOMATION.MANAGE"],
         ["demo.cfo"] = ["COLLECTIONS.WORK", "FINANCE.READ", "PORTFOLIO.READ"],
         ["demo.development"] = ["DEALS.READ", "FINANCE.READ", "OPERATIONS.READ", "PORTFOLIO.READ"],
         ["demo.investor"] = ["INVESTOR.READ"],

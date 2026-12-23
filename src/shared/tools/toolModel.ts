@@ -31,6 +31,8 @@ export interface Tool {
   /** What it cannot work without. A missing need is asked for, never guessed. */
   needs: readonly ToolNeed[]
   follows?: ToolFollows
+  /** It shows text the screen made (`useReportReading` with the tool's code), and is offered only while there is some. */
+  reading?: boolean
   /** Calculating tools only: what the form asks for, and how many properties are to be chosen. */
   inputs?: readonly ToolInputSpec[]
   minProperties?: number
@@ -58,8 +60,18 @@ export const PAGE_TOOLS: readonly Tool[] = [
   following('draft-message', 'row', 'Draft a message', 'Fixed sentences about one row, to edit and copy.'),
   following('changed-since', 'rows', 'Changed since I last looked', 'Rows new, changed or gone since you last looked this session.'),
   following('question-owner', 'row', 'Question for the owner', 'The reference, one figure, the date and your question, ready to send.'),
+  reading('ds-method', 'Show the method', 'How each figure on screen is worked out, over what period.'),
+  reading('ds-arrangement', 'Arrangement in words', 'The fields, filters and period as a sentence.'),
+  reading('ds-tie-out', 'Does it tie out', 'Whether the totals match the dashboard, as a note.'),
+  reading('ds-small-groups', 'Small-group reading', 'Why a figure is hidden, without saying what it holds.'),
+  reading('ds-pivot', 'Pivot reading', 'Largest and smallest rows, and their share of the total.'),
   { code: 'one-pager', title: 'Meeting one-pager', summary: 'Collect figures from several pages into one text.', kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },
 ]
+
+/** A page instrument over text the DataScope screen made. */
+function reading(code: string, title: string, summary: string): Tool {
+  return { code, title, summary, reading: true, kind: 'PAGE', permissions: ['DATASCOPE.USE'], personas: 'any', pages: [], needs: [] }
+}
 
 /** A page instrument that follows what is on screen. */
 function following(code: string, follows: ToolFollows, title: string, summary: string): Tool {
@@ -75,11 +87,13 @@ export interface PageHas {
   ticking: boolean
   /** Rows that keep a history (a review). */
   history: boolean
+  /** Codes of the tools the screen has made text for. */
+  readings?: readonly string[]
 }
 
 export function toolsFor(tools: readonly Tool[], has: PageHas): Tool[] {
   const available: Readonly<Record<ToolFollows, boolean>> = { rows: has.rows, row: has.rows || has.row, ticked: has.ticking, history: has.history }
-  return tools.filter((t) => !t.follows || available[t.follows])
+  return tools.filter((t) => (!t.follows || available[t.follows]) && (!t.reading || !!has.readings?.includes(t.code)))
 }
 
 /** The page instruments the apps with no Insights workspace offer: what needs no page figures, permissions or review history. */
@@ -128,7 +142,7 @@ export function groupTools(tools: readonly Tool[], { pageKey, pageTab, persona, 
     if (pinned.includes(t.code)) return 'pinned'
     if (recent.includes(t.code)) return 'recent'
     // What follows the rows belongs to the page that has them.
-    if (t.follows) return 'page'
+    if (t.follows || t.reading) return 'page'
     if (t.personas === 'any') return 'everyday'
     return persona && t.personas.includes(persona) ? 'role' : 'other'
   }

@@ -632,3 +632,11 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 
 - 25 tools: `Domain/Tools/OfficeToolSpecs.cs`, `Services/Tools/OfficeDeskTools.cs`, `Metrics/OfficeToolCalculators.cs` (`OfficeToolParameters`, untuned); tests `OfficeToolTests.cs`, which also holds the empty crew and process stores `ApiFactory` registers; fixtures in `tool-fixtures.md`.
 - Read-only views for the tool service: `ICrewReviewReader`, `IProcessTimeReader`, `IResidentCommsReader` (registered in `Program.cs`), and `ICrewPerformanceService`.
+
+## Tool expansion TE6 (engine pages, DataScope, records, findings)
+
+- 9 server tools: `Domain/Tools/EngineToolSpecs.cs`, `Services/Tools/EngineTools.cs`, `Metrics/EngineToolCalculators.cs` (`EngineToolParameters`, untuned); tests `EngineToolTests.cs`, which also holds the empty automation, prediction and season stores `ApiFactory` registers.
+- Read-only views for the tool service: `IAutomationReader`, `ISeasonReader`, `IValueRecordReader`, `IPredictionReader` (`PredictionService`, moved out of the endpoint) and `IFindingReader.DetailAsync`.
+- 5 DataScope page tools: a screen reports its text with `useReportReading(code, text)` (`shared/tools/pageReadings.ts`); a tool marked `reading` in `toolModel.ts` is offered only while there is some. Words in `features/datascope/logic/readings.ts`; the view is `features/tools/ui/ReadingTool.tsx`.
+- Record pages: `recordSubject` (`features/records/logic/record.ts`) makes equipment, vendor and deal records the drawer's subject, so `repair-replace`, `vendor-sheet` and `deal-price` start on them (`deal-price` gained a `deal` choice).
+- Planners report ticked lines and what could not be satisfied to the drawer's list tools.

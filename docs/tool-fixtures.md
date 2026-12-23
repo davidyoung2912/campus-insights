@@ -176,3 +176,17 @@ Starting values, untuned (`InsightToolParameters`): 20 rows a table; 12 trend po
 | Whole-plan revenue mix | 10 beds at 500, then 550: +500 a month |
 
 Starting values, untuned (`OfficeToolParameters`): 20 rows a table; 95% on time; 5 preventive visits a week; the largest 3 vendors; 1 day faster; 10 leases; 10 calls; answers needed in 14 days; review pace over 28 days; 4 quarters of capital.
+
+## TE6: engine pages, findings (`EngineToolTests.cs`) and DataScope (`readings.test.ts`)
+
+| Tool | Hand-worked case |
+|---|---|
+| Threshold finder | Figures 85, 105, 125 and one missing against "above 100": 2 as saved, 3 at 80 (two properties), 1 at 120 |
+| Range from the miss record | 200 with a relative miss of 10%: 180 to 220 |
+| Found but not acted on | 10 and 30 open, 99 acted on: 2 findings, 40, 30 first |
+| Days open and history | Opened 1 Mar, read 11 Mar: 10 days |
+| Distance from threshold | Actual 12 against 10: 2 |
+| Pivot reading | 25 and 75 of 100: 25% and 75% |
+| Small-group reading | A hidden row total and its cell: 2 figures |
+
+Starting values, untuned (`EngineToolParameters`): limits tried at 80, 90, 100, 110 and 120% of a watch's own; 5 examples of a trigger; 20 rows a table.

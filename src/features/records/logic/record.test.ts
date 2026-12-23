@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { isRecordKind, recordText } from './record'
+import { isRecordKind, recordSubject, recordText } from './record'
+
+describe('a record as the tool subject', () => {
+  const of = (kind: string, subtitle: string) => recordSubject({ kind, recordId: 'id-1', title: 'T', subtitle, propertyId: 'prop-1' })
+  it('picks equipment by its id with its property, and a vendor or deal by its code', () => {
+    expect(of('equipment', 'HVAC, North')).toMatchObject({ id: 'id-1', choices: { record: 'id-1', property: 'prop-1' } })
+    expect(of('vendor', 'V01')).toMatchObject({ type: 'vendor', id: 'V01' })
+    expect(of('deal', 'D7, Northfield')).toMatchObject({ type: 'deal', id: 'D7', choices: { record: 'id-1', kind: 'deal' } })
+    expect(of('lease', 'North, Fall')).toBeNull()
+  })
+})
 
 describe('record values', () => {
   it('shows a missing value as a dash, not zero', () => {

@@ -11,9 +11,13 @@ public interface IProcessTimeReader
     Task<ProcessTimeData> ProcessTimeAsync(UserRecord user, Guid? propertyId, CancellationToken ct);
 }
 
-public interface IInsightService : IProcessTimeReader
+public interface IValueRecordReader
 {
     Task<ValueRecordData> ValueRecordAsync(UserRecord user, IReadOnlySet<string> permissions, CancellationToken ct);
+}
+
+public interface IInsightService : IProcessTimeReader, IValueRecordReader
+{
     /// <summary>Looks at the sources now, keeps what is new and judges what changed, for what the person may read.</summary>
     Task<ValueRecordData> RefreshAsync(UserRecord user, IReadOnlySet<string> permissions, CancellationToken ct);
 }

@@ -39,7 +39,7 @@ public sealed record ToolSpec(string Code, string Title, string Summary, IReadOn
 /// </summary>
 public static class ToolCatalog
 {
-    public const int Version = 15;
+    public const int Version = 16;
 
     /// <summary>What each deadline source needs, the same as its own page.</summary>
     public static readonly IReadOnlyList<string> PartnershipSource = [PermissionCodes.PartnerRead];
@@ -331,7 +331,7 @@ public static class ToolCatalog
             [PermissionCodes.DealsRead],
             ["ASSET_MANAGER", "DEVELOPMENT", "EXECUTIVE", "FINANCE"],
             ["review-deals"],
-            [new("capRatePercent", "Cap rate (%)", ToolInputKinds.Number, 1m, 20m, "Starts at the quoted average.")]),
+            [new("capRatePercent", "Cap rate (%)", ToolInputKinds.Number, 1m, 20m, "Starts at the quoted average.")], choices: ["deal"]),
         T("fee-at-risk", "Fees kept", "What avoiding deductions would keep.",
             [PermissionCodes.PortfolioRead],
             ["COO", "REGIONAL_MANAGER"],
@@ -394,6 +394,7 @@ public static class ToolCatalog
         .. SiteToolSpecs.All,
         .. InsightToolSpecs.All,
         .. OfficeToolSpecs.All,
+        .. EngineToolSpecs.All,
     ];
 
     public static ToolSpec? Find(string? code) => All.FirstOrDefault(t => string.Equals(t.Code, code, StringComparison.Ordinal));

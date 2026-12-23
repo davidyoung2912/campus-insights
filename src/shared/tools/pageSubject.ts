@@ -6,7 +6,7 @@ import type { ColumnInput, Row } from '../widgets/logic/table'
 
 export type SubjectType =
   | 'project' | 'agreement' | 'vehicle' | 'vendor' | 'contract' | 'loan' | 'meter' | 'equipment' | 'account' | 'position' | 'campus' | 'plan'
-  | 'action' | 'exception' | 'case' | 'decision' | 'incident' | 'cycle' | 'rollOut' | 'announcement' | 'finding' | 'metric' | 'record' | 'reviewRow'
+  | 'action' | 'exception' | 'case' | 'decision' | 'incident' | 'cycle' | 'rollOut' | 'announcement' | 'finding' | 'metric' | 'record' | 'reviewRow' | 'deal'
 
 export interface PageSubject {
   type: SubjectType

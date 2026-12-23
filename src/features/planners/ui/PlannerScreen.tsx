@@ -4,6 +4,7 @@ import { acceptPlan, getPlanners, proposePlan } from '../../../shared/api/insigh
 import { queryKeys } from '../../../shared/api/queryKeys'
 import type { PlanData, PlannerData, PlanRequest } from '../../../shared/api/types'
 import { saveProblem } from '../../../shared/property/saveProblem'
+import { useReportRows, useReportTicked } from '../../../shared/tools/useReportRows'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
@@ -71,6 +72,11 @@ function Planner({ planner }: { planner: PlannerData }) {
   const submit = (e: FormEvent) => { e.preventDefault(); propose.mutate(body()) }
   const data: PlanData | undefined = propose.data?.data
   const keys = data?.proposal.lines.map((l) => l.key).filter((k) => !dropped.has(k)) ?? []
+  // The drawer's list tools: ticked lines are the tally, and what could not be satisfied is a list of its own.
+  const lineColumns = (data?.proposal.columns ?? []).map((label, i) => ({ key: String(i), label, dataType: 'TEXT' as const }))
+  const ticked = (data?.proposal.lines ?? []).filter((l) => !dropped.has(l.key)).map((l) => Object.fromEntries(l.cells.map((cell, i) => [String(i), cell])))
+  useReportTicked(data ? 'Plan lines' : null, lineColumns, ticked)
+  useReportRows('Could not be satisfied', [{ key: 'label', label: 'What', dataType: 'TEXT' }, { key: 'reason', label: 'Why', dataType: 'TEXT' }], (data?.proposal.unmet ?? []).map((u) => ({ label: u.label, reason: u.reason })))
   const toggle = (key: string) => setDropped((now) => { const next = new Set(now); if (!next.delete(key)) next.add(key); return next })
 
   return (

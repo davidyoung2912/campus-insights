@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router'
 import { getDataScopeDatasets, queryDataScope, tieOutDataScope } from '../../../shared/api/dataScopeEndpoints'
+import { useReportReading } from '../../../shared/tools/useReportReading'
+import { arrangementText, methodText, pivotText, smallGroupText, tieOutText } from '../logic/readings'
 import { queryKeys, type KeyOwner } from '../../../shared/api/queryKeys'
 import type { DataScopeAnalysisSpec, DataScopeLimits } from '../../../shared/api/types'
 import { useWide } from '../../../shared/hooks/useWide'
@@ -121,6 +123,13 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
   const tieQuery = useQuery({ queryKey: queryKeys.team(owner, 'datascope-tie', key), queryFn: ({ signal }) => tieOutDataScope(spec, signal), retry: false, placeholderData: keepPreviousData, enabled: !a.method })
   // A badge from the last answer is never shown against this one.
   const tie = a.method || tieQuery.isPlaceholderData ? undefined : tieQuery.data?.data
+  // What the page tools read: only the pivot's answer, and only when it is the one on screen.
+  const read = result && !query.isError && !query.isPlaceholderData ? result : undefined
+  useReportReading('ds-method', read && methodText(d, read))
+  useReportReading('ds-arrangement', read && arrangementText(d, a, read, names))
+  useReportReading('ds-tie-out', read && tie && tieOutText(d, read, tie))
+  useReportReading('ds-small-groups', read && smallGroupText(d, read))
+  useReportReading('ds-pivot', read && pivotText(read))
   const overTime = a.method === 'TREND' || a.method === 'PACE' || (!a.method && d.snapshot)
 
   const besideAddress = trail.steps.find((s) => s.id === besideStep)

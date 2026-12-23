@@ -6,7 +6,7 @@ namespace CampusInsights.Api.Services;
 /// <summary>The tools over a review's own records.</summary>
 public sealed partial class ToolService
 {
-    private Task<ToolRun>? ReviewTool(string code, long userKey, IReadOnlySet<string> permissions, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, CancellationToken ct) => code switch
+    private Task<ToolRun>? ReviewTool(string code, long userKey, IReadOnlySet<string> permissions, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct) => code switch
     {
         "lead-plan" => DeskAsync(userKey, scope, async r => ToolCalculators.LeadFollowUp((await reviews.LeadsAsync(r, ct)).Waiting, r.AsOf, inputs), ct),
         "renewal-offer" => DeskAsync(userKey, scope, async r => ToolCalculators.RenewalOffer((await reviews.RenewalsAsync(r, ct)).Leases, inputs), ct),
@@ -20,7 +20,7 @@ public sealed partial class ToolService
         "move-staffing" => DeskAsync(userKey, scope, async r => ToolCalculators.MoveWeekend((await reviews.MoveDaysAsync(r, ct)).Slots, r.AsOf, inputs), ct),
         "appeal-value" => DeskAsync(userKey, scope, async r => ToolCalculators.AppealValueCheck((await reviews.TaxAsync(r, ct)).Assessments, r.AsOf, inputs), ct),
         "cash-stress" => DeskAsync(userKey, scope, async r => ToolCalculators.CashStress((await reviews.CashAsync(r, ct)).Weeks, inputs), ct),
-        "deal-price" => DeskAsync(userKey, scope, async r => ToolCalculators.DealPrice((await reviews.DealsAsync(r, ct)).Deals, inputs), ct),
+        "deal-price" => DeskAsync(userKey, scope, async r => ToolCalculators.DealPrice(Chosen((await reviews.DealsAsync(r, ct)).Deals, choices, "deal", d => d.DealCode), inputs), ct),
         "fee-at-risk" => DeskAsync(userKey, scope, async r => ToolCalculators.FeeAtRisk((await reviews.AgreementsAsync(r, ct)).Fees, r.AsOf, inputs), ct),
         "storm-loss" => DeskAsync(userKey, scope, async r => ToolCalculators.StormLoss((await reviews.EmergenciesAsync(r, ct)).Plans, inputs), ct),
         "energy-penalty" => DeskAsync(userKey, scope, async r => ToolCalculators.EnergyPenalty((await reviews.EnergyAsync(r, ct)).Years, inputs), ct),

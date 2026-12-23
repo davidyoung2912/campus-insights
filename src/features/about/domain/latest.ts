@@ -9,7 +9,7 @@ import type { Beat } from './sections'
 /* ---------- Overview ---------- */
 
 export const PROOF: readonly Stat[] = [
-  { value: '237', label: 'tools beside the page' },
+  { value: '251', label: 'tools beside the page' },
   { value: '42', label: 'working reviews' },
   { value: '60', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
@@ -124,7 +124,7 @@ export const TOOL_POINTS: readonly Point[] = [
   { icon: 'lock', title: 'Cannot change anything', text: 'Calculating tools read only what your role may read, and a test keeps them unable to write.' },
 ]
 
-export const EVERYDAY_TOOLS: readonly string[] = ['Calculator', 'Term clock', 'Show the working', 'Can I quote this?', 'Copy a briefing', 'Notes here', 'Row brief', 'Row history', 'List summary', 'Ticked rows', 'Chase list', 'Sort my day', 'Draft a message', 'Changed since I last looked', 'Question for the owner', 'Meeting one-pager']
+export const EVERYDAY_TOOLS: readonly string[] = ['Calculator', 'Term clock', 'Show the working', 'Can I quote this?', 'Copy a briefing', 'Notes here', 'Row brief', 'Row history', 'List summary', 'Ticked rows', 'Chase list', 'Sort my day', 'Draft a message', 'Changed since I last looked', 'Question for the owner', 'Show the method', 'Arrangement in words', 'Does it tie out', 'Small-group reading', 'Pivot reading', 'Meeting one-pager']
 
 /** A shelf names its tools; once it is long, the rest are counted in `more`. Named and counted together are the whole catalogue (gates/about.test.ts). */
 export const TOOL_SHELVES: readonly { title: string; tools: readonly string[]; more?: number }[] = [
@@ -141,6 +141,7 @@ export const TOOL_SHELVES: readonly { title: string; tools: readonly string[]; m
   { title: 'Buildings, people and risk reviews', tools: ['Price, occupancy and use bridge', 'Overage split per account', 'Tariff change trial', 'Project payback with penalty avoided', 'Intensity cut needed', 'Repeat units', 'Treatment days', 'Building order for replacement', 'Credit owed by provider', 'Days to recover uptime target', 'Resident notice draft', 'Unreturned key charges', 'Patrol hours short', 'Door fault ageing', 'Coverage if vacancies fill', 'Work per person after a hire', 'Payroll effect of filling vacancies', 'Score after a mitigation', 'Claims against premium', 'Relocation capacity', 'Drill and plan calendar', 'People to train for the floor', 'Sign-off readiness', 'Central move effect', 'Queue rebalance trial', 'Hit rate at a new target', 'Sample size and pass threshold', 'Test plan for the untested'] },
   { title: 'Home, performance and property pages', tools: ['Open work by property', 'Gap to yardstick', 'What would move it', 'Trend check', 'Beds to reach the average', 'Renewal target', 'Funnel stage leak', 'Offline bed cost', 'Availability runway by floor plan', 'Capacity reconcile', 'Target sanity check', 'Expiring document records', 'Run-rate year end', 'Last closed month in brief', 'Account what-if', 'Per bed against portfolio', 'Explain this branch', 'Recover a share of the gap', 'Watchlist distance', 'Payback on an improvement', 'Underwriting variance with a change', 'Schedule slip and next gate', 'Past-error band on the baseline', 'Saved scenarios side by side', 'What changed between two dates'] },
   { title: 'Operations, commercial, resident, legal and data desks', tools: ['SLA recovery rate', 'Move work to the median vendor', 'Triage order', 'Preventive catch-up', 'Replacement plan under a yearly cap', 'Daily target by stage', 'Split open units across vendors', 'At-risk call list', 'Vendor quality sheet', 'Review queue age and pace', 'Spend concentration', 'Days saved by one faster step', 'Whole-plan revenue mix', 'Concession burn and cap date', 'Spend for N leases by channel', 'Chase list for your calls', 'Next month\'s buckets at recent roll rates', 'Acknowledgements to chase', 'Send date from due days', 'Agreement brief', 'Delivery needed per commitment', 'DPI and unfunded trend', 'Owner load by month', 'Freshness and certification blockers', 'Recovery order by screens affected'] },
+  { title: 'Engine pages and findings', tools: ['Threshold finder', 'Trigger check', 'Range from the miss record', 'Seeded against simulated', 'Cost of chosen levers', 'Quarter summary', 'Found but not acted on', 'Distance from threshold', 'Days open and history'] },
 ]
 
 /** The pictures on pages (docs/visual-pages-plan.md). Only what the kit does: see shared/visual. */
