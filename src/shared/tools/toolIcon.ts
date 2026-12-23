@@ -11,7 +11,9 @@ const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dat
   'utility-saving': Lightbulb, 'demand-check': ChartColumn, refinance: RefreshCw, 'overtime-hire': UserPlus,
   'lead-plan': Inbox, 'renewal-offer': Handshake, 'billing-fix': Coins, 'screening-queue': BadgeCheck, 'relet-value': ArrowLeftRight, 'bed-fill': DoorOpen,
   'deposit-clock': AlarmClock, 'cash-outlook': Landmark, 'addon-price': Truck, 'summer-block': CalendarRange, 'move-staffing': CalendarClock,
-  'appeal-value': Scale, 'cash-stress': PiggyBank, 'deal-price': Landmark, 'fee-at-risk': Coins, 'storm-loss': ShieldCheck, 'energy-penalty': Lightbulb, 'licence-runway': CalendarCheck, 'replace-budget': ArchiveRestore, 'opening-slip': AlarmClock, 'hold-sell': Scale, 'penalty-exposure': Siren, 'reorder-point': ArchiveRestore, 'monthly-cost': Coins }
+  'appeal-value': Scale, 'cash-stress': PiggyBank, 'deal-price': Landmark, 'fee-at-risk': Coins, 'storm-loss': ShieldCheck, 'energy-penalty': Lightbulb, 'licence-runway': CalendarCheck, 'replace-budget': ArchiveRestore, 'opening-slip': AlarmClock, 'hold-sell': Scale, 'penalty-exposure': Siren, 'reorder-point': ArchiveRestore, 'monthly-cost': Coins,
+  'where-first': MapPin, 'review-queue': Inbox, 'reply-cover': AlarmClock, 'lost-reasons': ChartColumn, 'signed-per-100': Users, 'offer-breakeven': Scale, 'offer-ladder': CalendarClock,
+  'acceptance-needed': Gauge, 'stay-quote': FileText, 'stay-overlap': CalendarRange, 'slowest-check': AlarmClock, 'document-request': StickyNote }
 
 /** The picture beside a tool's name. Decorative: the name says what it is. */
 export const ToolIcon = ({ code }: { code: string }) => createElement(TOOL_ICONS[code] ?? PencilRuler, { 'aria-hidden': true })

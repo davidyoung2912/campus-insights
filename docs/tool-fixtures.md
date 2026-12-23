@@ -15,6 +15,20 @@ One hand-worked case for each calculating tool from the tool expansion (docs/too
 
 Untuned: `ToolCalculators.ListedItems` (10 lines from each list), `ToolService.OpenItemRead` (100 items read from each list).
 
+## TE2: review tools (`ReviewToolTests.cs`)
+
+Starting values, untuned (`ReviewToolParameters`): cover 9:00 to 17:00, renewal target 60% of expiring beds, lists of 12.
+
+| Tool | Fixture |
+|---|---|
+| Where to look first, My review queue | A finished record is neither waiting nor late; a pending one of someone else counts for approval |
+| Reply cover by hour | 2 of 8 inquiries outside 9:00 to 17:00 is 25% |
+| Signed per 100 inquiries | 10 of 100 over two properties is 10, not the mean of 50 and 5.6; no inquiries, no figure |
+| Offer break-even | 1,000 up 20%: 2,400 a year, cancelled by 2 empty months |
+| Acceptance needed | 10 expiring beds, 4 accepted, target 60%, 4 open: 2 needed, 50% |
+| Turn overlap | 10 beds leaving 4 August: 30 bed nights |
+| Slowest check, Document request wording | No finished check has no average; the draft names the open check |
+
 ## TA1: Campus Living resident tools (`LivingToolTests.cs`)
 
 Today is 2 March 2026.

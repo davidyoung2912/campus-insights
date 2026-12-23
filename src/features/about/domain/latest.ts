@@ -9,7 +9,7 @@ import type { Beat } from './sections'
 /* ---------- Overview ---------- */
 
 export const PROOF: readonly Stat[] = [
-  { value: '74', label: 'tools beside the page' },
+  { value: '86', label: 'tools beside the page' },
   { value: '42', label: 'working reviews' },
   { value: '60', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
@@ -136,6 +136,7 @@ export const TOOL_SHELVES: readonly { title: string; tools: readonly string[]; m
   { title: 'The work in the middle', tools: ['Lead follow-up plan', 'Renewal offer price', 'Billing put-right', 'Screening queue', 'Re-let value', 'Bed filling', 'Deposit deadline clock', 'Add-on price', 'Summer block', 'Move weekend staffing'] },
   { title: 'Costs, capital and compliance', tools: ['Thirteen-week cash', 'Appeal value', 'Cash stress', 'Price at a cap rate', 'Fees kept', 'Storm loss', 'Energy penalty', 'Renewal runway', 'Replacement budget', 'Opening slip'] },
   { title: 'Registers and data', tools: ['Deadline radar', 'Capital position', 'Missed-date exposure', 'What does this dataset touch?'] },
+  { title: 'Leasing, residents and market reviews', tools: ['Where to look first', 'My review queue', 'Reply cover by hour', 'Lost-lead reasons', 'Signed per 100 inquiries', 'Offer break-even', 'Offer deadline ladder', 'Acceptance needed', 'Quote builder', 'Turn overlap', 'Slowest check', 'Document request wording'] },
 ]
 
 /** The pictures on pages (docs/visual-pages-plan.md). Only what the kit does: see shared/visual. */

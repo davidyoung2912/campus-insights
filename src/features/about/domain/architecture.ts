@@ -381,7 +381,7 @@ export const API_FIGURES: readonly Fig[] = [
   { value: '132', label: 'changes and removals', note: 'PUT, PATCH, DELETE' },
   { value: '122', label: 'endpoint files', note: 'one per area' },
   { value: '1,791', label: 'contract schemas' },
-  { value: '933', label: 'C# files' },
+  { value: '960', label: 'C# files' },
   { value: '2,057', label: 'automated tests' },
   { value: '12', label: 'access domains', note: 'one per audience' },
 ]
