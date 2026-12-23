@@ -214,3 +214,13 @@ Starting values, untuned (`WorkToolParameters`): rate over 28 days; due soon is 
 | Votes in and days left | 1 of 3 votes in, needed 27 Mar, read 20 Mar: 2 waiting, 7 days |
 
 Starting values, untuned: a weight starts at 1 and lies from -100 to 100; the first 4 figure names are weighed.
+
+## TE7 parts 5 and 6: the other Work pages (`WorkToolTests.cs`)
+
+| Tool | Hand-worked case |
+|---|---|
+| Working days to each date | Read Friday 20 Mar, date 24 Mar: 2 working days |
+| Plain reading check | "Water is off." and one of 21 words: 24 words, 2 sentences, 12 a sentence, 1 long |
+| Units not checked lately | 7 days, read 20 Mar, 101 checked 18 Mar, 102 on 1 Mar, 103 never: 2 listed |
+
+Starting values, untuned (`WorkToolParameters`): a unit is stale after 90 days, a place quiet after 30; the horizon is 90 days; knock-on looks 14 days on; 6 busiest weeks; a long sentence is over 20 words; 3 messages quoted.

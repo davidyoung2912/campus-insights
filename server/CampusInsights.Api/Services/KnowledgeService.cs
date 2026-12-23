@@ -5,9 +5,14 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IKnowledgeService
+/// <summary>Saved answers, read only.</summary>
+public interface IKnowledgeReader
 {
     Task<KnowledgeList> ListAsync(UserRecord user, IReadOnlySet<string> have, Guid? propertyId, string? dutyCode, string? playbookCode, Guid? noteId, CancellationToken ct);
+}
+
+public interface IKnowledgeService : IKnowledgeReader
+{
     Task<KnowledgeNoteData> SaveAsync(UserRecord user, IReadOnlySet<string> have, Guid? noteId, KnowledgeSaveRequest request, CancellationToken ct);
     Task<KnowledgeNoteData> RetireAsync(UserRecord user, IReadOnlySet<string> have, Guid noteId, CancellationToken ct);
     Task<IReadOnlyList<KnowledgeHit>> EarlierAsync(UserRecord user, IReadOnlySet<string> have, string? question, CancellationToken ct);

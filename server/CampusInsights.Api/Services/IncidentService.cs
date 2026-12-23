@@ -5,11 +5,16 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IIncidentService
+/// <summary>Incidents, read only.</summary>
+public interface IIncidentReader
 {
     Task<IncidentList> ListAsync(UserRecord user, IReadOnlySet<string> have, CancellationToken ct);
-    Task<IncidentDetail> DeclareAsync(UserRecord user, IReadOnlySet<string> have, IncidentDeclareRequest request, CancellationToken ct);
     Task<IncidentDetail> GetAsync(UserRecord user, IReadOnlySet<string> have, Guid id, CancellationToken ct);
+}
+
+public interface IIncidentService : IIncidentReader
+{
+    Task<IncidentDetail> DeclareAsync(UserRecord user, IReadOnlySet<string> have, IncidentDeclareRequest request, CancellationToken ct);
     Task<IncidentDetail> LogAsync(UserRecord user, IReadOnlySet<string> have, Guid id, IncidentTextRequest request, CancellationToken ct);
     Task<IncidentDetail> AddTaskAsync(UserRecord user, IReadOnlySet<string> have, Guid id, IncidentTaskRequest request, CancellationToken ct);
     Task<IncidentDetail> TickAsync(UserRecord user, IReadOnlySet<string> have, Guid id, Guid taskId, IncidentTickRequest request, CancellationToken ct);

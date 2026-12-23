@@ -6,9 +6,14 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IPublicationService
+/// <summary>What was shared outside, read only.</summary>
+public interface IPublicationReader
 {
     Task<PublicationTargetsData> TargetsAsync(UserRecord user, IReadOnlySet<string> have, CancellationToken ct);
+}
+
+public interface IPublicationService : IPublicationReader
+{
     Task<ExchangeData> ExchangeAsync(UserRecord user, IReadOnlySet<string> have, string? kind, Guid targetId, CancellationToken ct);
     Task<PublicationPreview> PreviewAsync(UserRecord user, IReadOnlySet<string> have, PublishRequest request, CancellationToken ct);
     Task<ExchangeData> PublishAsync(UserRecord user, IReadOnlySet<string> have, PublishRequest request, CancellationToken ct);

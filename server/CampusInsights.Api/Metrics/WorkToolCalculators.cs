@@ -19,6 +19,20 @@ public static class WorkToolParameters
     public const int ReadPages = 5;
     /// <summary>Lines listed in a tool's working before the rest are counted.</summary>
     public const int ListedLines = 15;
+    /// <summary>Days without a recorded check before a unit is listed.</summary>
+    public const int StaleCheckDays = 90;
+    /// <summary>Days without a conversation before a place counts as quiet.</summary>
+    public const int QuietDays = 30;
+    /// <summary>Days ahead read from the horizon.</summary>
+    public const int HorizonDays = 90;
+    /// <summary>Days after a date in which other dates at the same place are listed.</summary>
+    public const int KnockOnDays = 14;
+    /// <summary>Weeks listed as the busiest ones.</summary>
+    public const int CrunchWeeks = 6;
+    /// <summary>Words above which a sentence is listed as long.</summary>
+    public const int LongSentenceWords = 20;
+    /// <summary>Messages of a conversation quoted in an action draft.</summary>
+    public const int QuotedMessages = 3;
 }
 
 /// <summary>The words and counts of the Work tools. Pure; rows are already limited to the person's scope. Owners are listed by name and never ranked.</summary>

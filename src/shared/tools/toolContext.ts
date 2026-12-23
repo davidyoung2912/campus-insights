@@ -45,7 +45,7 @@ export const PAGE_TABS: Readonly<Record<string, { tabs: readonly string[]; open:
 /** Route parameters that name the record on the page. A property is scope, not a subject. */
 const ROUTE_SUBJECTS: Readonly<Record<string, SubjectType>> = {
   actionId: 'action', exceptionId: 'exception', caseId: 'case', requestId: 'decision', incidentId: 'incident', cycleId: 'cycle', rollOutId: 'rollOut',
-  announcementId: 'announcement', findingId: 'finding', metricCode: 'metric', recordId: 'record',
+  announcementId: 'announcement', placeKey: 'place', threadId: 'thread', findingId: 'finding', metricCode: 'metric', recordId: 'record',
 }
 
 /** The server takes no longer choice value. */

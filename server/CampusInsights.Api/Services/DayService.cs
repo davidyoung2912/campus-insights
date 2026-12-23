@@ -5,9 +5,14 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IDayService
+/// <summary>The day board, read only.</summary>
+public interface IDayReader
 {
     Task<DayBoard> BoardAsync(UserRecord user, IReadOnlySet<string> have, Guid? propertyId, CancellationToken ct);
+}
+
+public interface IDayService : IDayReader
+{
     Task<DayBoard> AddEntryAsync(UserRecord user, IReadOnlySet<string> have, DayEntryRequest request, CancellationToken ct);
     Task<DayBoard> PassAsync(UserRecord user, IReadOnlySet<string> have, Guid entryId, DayPassRequest request, CancellationToken ct);
     Task<DayBoard> AcknowledgeAsync(UserRecord user, IReadOnlySet<string> have, Guid entryId, CancellationToken ct);

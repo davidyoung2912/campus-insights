@@ -20,12 +20,12 @@ export const CATEGORISED: Readonly<Record<Exclude<ToolCategory, 'CALCULATE'>, re
     'purchase-approval', 'duplicate-invoice', 'contingency-burn', 'draw-room',
     'diligence-ready', 'pass-margin', 'kit-shortfall',
     'vendor-quality', 'review-age', 'owner-load', 'freshness-next', 'recovery-order', 'kpi-trend', 'capacity-check', 'target-sanity', 'watch-distance', 'intensity-cut', 'repeat-units', 'patrol-short', 'relocation-room', 'sign-off-ready', 'sample-size', 'untested-plan', 'auto-threshold', 'auto-trigger', 'finding-distance', 'ds-tie-out', 'ds-small-groups',
-    'absence-gap', 'commentary-missing', 'decision-votes', 'actions-finish', 'action-worked', 'exception-repeats', 'exception-unowned'],
+    'absence-gap', 'commentary-missing', 'decision-votes', 'announcement-gap', 'incident-roles', 'notice-coverage', 'notice-plain', 'field-stale', 'field-repeats', 'place-quiet', 'answers-review', 'answers-gaps', 'actions-finish', 'action-worked', 'exception-repeats', 'exception-unowned'],
   DRAFT: ['record-brief', 'row-brief', 'chase-list', 'sort-day', 'draft-message', 'question-owner', 'one-pager', 'brief', 'notes', 'variance-note', 'visit', 'vendor-sheet', 'payment-plan',
     'review-queue', 'lost-reasons', 'stay-quote', 'document-request', 'response-skeleton', 'event-cover', 'fee-disclosure', 'gap-months', 'statement-preview', 'work-plan', 'cover-message', 'warranty-sheet', 'network-notice', 'month-brief', 'noi-branch',
     'turn-calls', 'agreement-brief', 'dpi-trend', 'ds-method', 'ds-arrangement', 'ds-pivot', 'finding-days', 'value-quarter',
-    'week-plan', 'overdue-chase', 'status-draft', 'case-summary', 'rollout-chase', 'commentary-facts', 'decision-minute'],
-  DATES: ['record-clock', 'dates', 'deadlines', 'deposit-clock', 'licence-runway', 'opening-slip', 'offer-ladder', 'spare-slots', 'accommodation-clock', 'followup-week', 'filing-countdown', 'loan-ladder', 'notice-stake', 'critical-float', 'door-ageing', 'drill-calendar', 'record-expiry', 'plan-runway', 'schedule-slip', 'asof-change', 'date-move', 'case-stages', 'cycle-backplan', 'exception-waiting', 'pm-catch-up', 'send-date', 'concession-burn', 'delivery-needed'],
+    'week-plan', 'overdue-chase', 'status-draft', 'case-summary', 'rollout-chase', 'commentary-facts', 'decision-minute', 'announcement-questions', 'incident-handover', 'day-carry', 'day-brief', 'place-brief', 'thread-action', 'ahead-knockon'],
+  DATES: ['record-clock', 'dates', 'deadlines', 'deposit-clock', 'licence-runway', 'opening-slip', 'offer-ladder', 'spare-slots', 'accommodation-clock', 'followup-week', 'filing-countdown', 'loan-ladder', 'notice-stake', 'critical-float', 'door-ageing', 'drill-calendar', 'record-expiry', 'plan-runway', 'schedule-slip', 'asof-change', 'date-move', 'case-stages', 'cycle-backplan', 'exception-waiting', 'announcement-lead', 'incident-clock', 'ahead-crunch', 'ahead-workdays', 'share-reply-clock', 'approvals-order', 'pm-catch-up', 'send-date', 'concession-burn', 'delivery-needed'],
 }
 
 export const categoryOf = (code: string): ToolCategory =>

@@ -4,9 +4,14 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IFieldCheckService
+/// <summary>Field checks, read only.</summary>
+public interface IFieldCheckReader
 {
     Task<FieldChecksData> ListAsync(UserRecord user, IReadOnlySet<string> permissions, Guid? propertyId, CancellationToken ct);
+}
+
+public interface IFieldCheckService : IFieldCheckReader
+{
     Task<FieldChecksData> RecordAsync(UserRecord user, IReadOnlySet<string> permissions, FieldCheckRequest request, CancellationToken ct);
 }
 

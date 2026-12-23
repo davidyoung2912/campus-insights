@@ -5,9 +5,14 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IEarlyWarningService
+/// <summary>The horizon, read only.</summary>
+public interface IHorizonReader
 {
     Task<Horizon> HorizonAsync(UserRecord user, IReadOnlySet<string> have, int? days, CancellationToken ct);
+}
+
+public interface IEarlyWarningService : IHorizonReader
+{
     Task<int> RunKnockOnAsync(CancellationToken ct);
     Task<IReadOnlyList<KnockOnAlertData>> AlertsAsync(UserRecord user, CancellationToken ct);
     Task<IReadOnlyList<KnockOnAlertData>> RespondAsync(UserRecord user, Guid alertId, KnockOnResponseRequest request, CancellationToken ct);

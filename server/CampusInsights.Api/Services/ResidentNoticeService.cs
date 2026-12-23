@@ -4,9 +4,14 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IResidentNoticeService
+/// <summary>Resident notices, read only.</summary>
+public interface IResidentNoticeReader
 {
     Task<ResidentNoticeList> ListAsync(UserRecord user, CancellationToken ct);
+}
+
+public interface IResidentNoticeService : IResidentNoticeReader
+{
     Task<ResidentNoticeList> CreateAsync(UserRecord user, ResidentNoticeRequest request, CancellationToken ct);
     Task<ResidentNoticeList> DecideAsync(UserRecord user, Guid id, ResidentNoticeDecisionRequest request, CancellationToken ct);
     Task<ResidentNoticeList> WithdrawAsync(UserRecord user, Guid id, CancellationToken ct);

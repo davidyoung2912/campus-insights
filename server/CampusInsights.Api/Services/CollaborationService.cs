@@ -6,7 +6,13 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface ICollaborationService
+/// <summary>What waits for approval, read only.</summary>
+public interface IApprovalReader
+{
+    Task<ApprovalInboxData> ApprovalsAsync(UserRecord user, CancellationToken ct);
+}
+
+public interface ICollaborationService : IApprovalReader
 {
     Task<ActionCollaborationData> GetAsync(UserRecord user, Guid actionId, CancellationToken ct);
     Task<ActionCollaborationData> SetKindAsync(UserRecord user, Guid actionId, ActionKindRequest request, CancellationToken ct);
@@ -18,7 +24,6 @@ public interface ICollaborationService
     Task<ActionCollaborationData> MentionAsync(UserRecord user, Guid actionId, MentionRequest request, CancellationToken ct);
     Task<IReadOnlyList<ShareRecipientData>> ShareRecipientsAsync(UserRecord user, string? route, CancellationToken ct);
     Task<ShareResultData> ShareAsync(UserRecord user, ShareRequest request, CancellationToken ct);
-    Task<ApprovalInboxData> ApprovalsAsync(UserRecord user, CancellationToken ct);
 }
 
 /// <summary>Working an action together, sending a colleague a link and the approvals inbox. A share carries a route, never data, so the receiver sees only their own scope.</summary>

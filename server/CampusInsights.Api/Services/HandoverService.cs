@@ -5,12 +5,17 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IHandoverService
+/// <summary>Handovers, read only.</summary>
+public interface IHandoverReader
+{
+    Task<IReadOnlyList<HandoverSummary>> ListAsync(UserRecord user, IReadOnlySet<string> have, CancellationToken ct);
+    Task<HandoverDetail> GetAsync(UserRecord user, IReadOnlySet<string> have, Guid id, CancellationToken ct);
+}
+
+public interface IHandoverService : IHandoverReader
 {
     Task<HandoverOptions> OptionsAsync(UserRecord user, IReadOnlySet<string> have, CancellationToken ct);
-    Task<IReadOnlyList<HandoverSummary>> ListAsync(UserRecord user, IReadOnlySet<string> have, CancellationToken ct);
     Task<IReadOnlyList<HandoverItem>> PreviewAsync(UserRecord user, IReadOnlySet<string> have, Guid propertyId, string? dutyCode, Guid? fromUserId, CancellationToken ct);
-    Task<HandoverDetail> GetAsync(UserRecord user, IReadOnlySet<string> have, Guid id, CancellationToken ct);
     Task<HandoverDetail> OfferAsync(UserRecord user, IReadOnlySet<string> have, HandoverCreateRequest request, CancellationToken ct);
     Task<HandoverDetail> AnswerAsync(UserRecord user, IReadOnlySet<string> have, Guid id, HandoverAnswerRequest request, CancellationToken ct);
     Task<HandoverDetail> WithdrawAsync(UserRecord user, IReadOnlySet<string> have, Guid id, CancellationToken ct);

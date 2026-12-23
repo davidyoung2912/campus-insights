@@ -5,10 +5,15 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IPlaceService
+/// <summary>Places, read only.</summary>
+public interface IPlaceReader
 {
     Task<PlaceList> ListAsync(UserRecord user, IReadOnlySet<string> have, CancellationToken ct);
     Task<PlacePage> PageAsync(UserRecord user, IReadOnlySet<string> have, string? kind, Guid? id, string? dutyCode, CancellationToken ct);
+}
+
+public interface IPlaceService : IPlaceReader
+{
     Task<PlaceThreadHeader> ThreadAsync(UserRecord user, IReadOnlySet<string> have, Guid threadId, CancellationToken ct);
     Task<PlaceThreadHeader> StartThreadAsync(UserRecord user, IReadOnlySet<string> have, PlaceThreadRequest request, CancellationToken ct);
     Task<PlacePage> ArchiveAsync(UserRecord user, IReadOnlySet<string> have, PlaceArchiveRequest request, CancellationToken ct);

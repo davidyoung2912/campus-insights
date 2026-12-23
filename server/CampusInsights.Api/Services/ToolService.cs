@@ -30,7 +30,9 @@ public sealed partial class ToolService(IForecastStore paceHistory, IForecastSer
     IFindingReader findings, IKpiService kpis, IPropertyStructureReader structures, IScenarioReader savedScenarios,
     ICrewPerformanceService crewPerformance, ICrewReviewReader crewReviews, IProcessTimeReader processTimes, IResidentCommsReader residentComms,
     IAutomationReader automations, IPredictionReader predictions, ISeasonReader seasons, IValueRecordReader valueRecords,
-    IInboxReader inboxes, IOutcomeReader outcomes, ICycleReader cycles, IRollOutReader rollOuts, ICommentaryReader commentary, IDecisionReader decisions, IClock clock) : IToolService
+    IInboxReader inboxes, IOutcomeReader outcomes, ICycleReader cycles, IRollOutReader rollOuts, ICommentaryReader commentary, IDecisionReader decisions,
+    IAnnouncementReader announcements, IIncidentReader incidents, IResidentNoticeReader residentNotices, IDayReader dayBoards, IFieldCheckReader fieldChecks, IPlaceReader places, IThreadReader threads,
+    IHorizonReader horizons, IPublicationReader publications, IHandoverReader handovers, IKnowledgeReader knowledge, IApprovalReader approvals, IClock clock) : IToolService
 {
     public Task<ToolRun> RunAsync(UserRecord user, IReadOnlySet<string> permissions, ToolSpec tool, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds,
         IReadOnlyDictionary<string, string> choices, CancellationToken ct)

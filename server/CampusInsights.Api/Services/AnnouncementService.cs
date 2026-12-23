@@ -5,10 +5,15 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IAnnouncementService
+/// <summary>Announcements, read only.</summary>
+public interface IAnnouncementReader
 {
     Task<AnnouncementList> ListAsync(UserRecord user, IReadOnlySet<string> have, CancellationToken ct);
     Task<AnnouncementDetail> GetAsync(UserRecord user, IReadOnlySet<string> have, Guid id, CancellationToken ct);
+}
+
+public interface IAnnouncementService : IAnnouncementReader
+{
     Task<AnnouncementDetail> CreateAsync(UserRecord user, IReadOnlySet<string> have, AnnouncementRequest request, CancellationToken ct);
     Task<AnnouncementDetail> DecideAsync(UserRecord user, IReadOnlySet<string> have, Guid id, AnnouncementDecisionRequest request, CancellationToken ct);
     Task<AnnouncementDetail> ConfirmAsync(UserRecord user, IReadOnlySet<string> have, Guid id, CancellationToken ct);

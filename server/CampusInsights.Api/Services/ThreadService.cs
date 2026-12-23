@@ -5,9 +5,14 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IThreadService
+/// <summary>Conversations, read only.</summary>
+public interface IThreadReader
 {
     Task<ThreadView> ReadAsync(UserRecord user, IReadOnlySet<string> have, string? subjectType, Guid subjectId, string? mark, CancellationToken ct);
+}
+
+public interface IThreadService : IThreadReader
+{
     Task<IReadOnlyList<ThreadMark>> MarksAsync(UserRecord user, IReadOnlySet<string> have, Guid propertyId, CancellationToken ct);
     Task<ThreadView> PostAsync(UserRecord user, IReadOnlySet<string> have, ThreadPostRequest request, CancellationToken ct);
     Task EditAsync(UserRecord user, IReadOnlySet<string> have, Guid messageId, ThreadEditRequest request, CancellationToken ct);

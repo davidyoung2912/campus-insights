@@ -114,6 +114,36 @@ public class WorkToolTests
     }
 
     [Fact]
+    public void Working_days_leave_out_the_weekend()
+    {
+        // Friday 20 Mar to Tuesday 24 Mar: Monday and Tuesday.
+        HorizonItem item = new("TURN", "Turns to finish", null, new(2026, 3, 24), 1, null, null, "TURNS", "Turns", "READY", "", "/turns", false, null, null);
+        var data = ToolCalculators.WorkingDaysTo(new Horizon(Today, 90, [item], []));
+        Assert.Equal(2m, Value(data, "next"));
+    }
+
+    [Fact]
+    public void A_long_sentence_is_counted()
+    {
+        var longOne = string.Join(' ', Enumerable.Repeat("word", 21));
+        var notice = new ResidentNoticeData(Guid.NewGuid(), Guid.NewGuid(), "Alder", "T", "PROPERTY", null, "Water", $"Water is off. {longOne}.", false, ResidentNoticeRules.Published, "Sam", Now, 1, null, false, false);
+        var data = ToolCalculators.PlainReading(notice, NoChoice);
+        Assert.Equal(24m, Value(data, "words"));
+        Assert.Equal(12m, Value(data, "average"));
+        Assert.Equal(1m, Value(data, "long"));
+    }
+
+    [Fact]
+    public void Units_without_a_recent_check_are_listed()
+    {
+        FieldCheckData Check(string unit, int day) => new(Guid.NewGuid(), "Alder", unit, "K", "Kind", new(2026, 3, day), "Sam", []);
+        var data = ToolCalculators.StaleUnits(new FieldChecksData([], ["101", "102", "103"], [Check("101", 18), Check("102", 1)], false), "Alder", Today,
+            new Dictionary<string, decimal> { ["days"] = 7m }, 40, NoChoice);
+        Assert.Equal(2m, Value(data, "stale"));
+        Assert.Equal(["102", "103"], data.Working);
+    }
+
+    [Fact]
     public void A_roll_out_with_no_completions_has_no_forecast()
     {
         var summary = new RollOutSummary(Guid.NewGuid(), "Locks", "RO", "HIGH", new(2026, 3, 27), "Sam", true, 4, 2, 0, 0, 2, 0);

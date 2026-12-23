@@ -15,14 +15,27 @@
 | TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | **built** (25 tools) |
 | TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | **built** (25 tools) |
 | TE6 | Insights: engines, DataScope, records, findings | 2 | ~15 | **built** (14 tools), waiting on `dotnet build` and `dotnet test` |
-| TE7 | Work (stop after part 3) | 6 | ~55 | parts 1 to 4 **built** (30 tools), waiting on `dotnet build` and `dotnet test`; parts 5 and 6 not started |
+| TE7 | Work (stop after part 3) | 6 | ~55 | **built** (54 tools), waiting on `dotnet build` and `dotnet test` |
 | TE8 | Me, governance, Mycroft, Winston admin | 3 | ~32 | not started |
 | TA6 | Campus Crew | 3 | ~34 | not started |
 | TA7 | Campus Connect | 2 | ~20 | not started |
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE7 parts 1 to 4 are built. Once the user's `dotnet build` and `dotnet test` pass, do TE7 part 5 (announcements, incidents, notices, day, field), then 6.
+**Resume here:** TE7 is complete. Once the user's `dotnet build` and `dotnet test` pass, start TE8 part 1 (Me).
+
+**TE7 parts 5 and 6, what shipped differently:**
+- 24 tools, all run on the server: `Services/Tools/WorkPlaceTools.cs`, `Metrics/WorkToolCalculators.{Site,Places}.cs`. The entries marked as page tools are server tools returning text.
+- Cut: **Changed since shared** (‡): what was published is a frozen copy and nothing reads the same rows now to set beside it (backlog).
+- **Weight per receiver and due in 30 days** became **Weight per receiver**: a handover item has no date. Receivers are listed by name.
+- **Notice lead time** is days from today to the effective date: the list holds no publishing time.
+- **Unfilled roles** are those the lead still holds or has offered: a role always has a holder.
+- **Who is not yet covered** is for an incident: its properties with no published notice linked to it. Nothing opens a draft; the text is copied.
+- **Units not checked in N days** reads the last 40 checks, and says so when there are more.
+- **Thread to action** and **Knock-on to action** give words to copy; no action is raised.
+- Twelve more read-only views of the Work services; `ToolService` sees those only.
+- Place and place-conversation addresses now start the tool on that place or conversation.
+- Alongside, at the user's request: icons animate on page-link lists, pins and the link hover card, whose title now sits beside its icon.
 
 **TE7 part 4, what shipped differently:**
 - 7 tools, all run on the server; **Minute draft** is a server tool returning text.

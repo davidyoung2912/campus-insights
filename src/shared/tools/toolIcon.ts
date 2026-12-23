@@ -31,7 +31,11 @@ const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dat
   'inbox-clear': Inbox, 'week-plan': CalendarRange, 'absence-gap': UserPlus, 'actions-finish': Gauge, 'action-load': Users, 'overdue-chase': AlarmClock, 'action-worked': TrendingUp, 'date-move': CalendarClock, 'status-draft': StickyNote,
   'case-ageing': AlarmClock, 'case-stake': Coins, 'case-stages': CalendarDays, 'case-summary': FileText, 'exception-exposure': Coins, 'exception-repeats': RefreshCw, 'exception-unowned': Users, 'exception-waiting': AlarmClock, 'exception-similar': ArchiveRestore,
   'cycle-finish': CalendarCheck, 'cycle-slow': Gauge, 'cycle-backplan': CalendarRange, 'rollout-forecast': TrendingUp, 'rollout-chase': StickyNote,
-  'commentary-facts': FileText, 'commentary-missing': ListChecks, 'commentary-followed': RefreshCw, 'decision-weigh': Scale, 'decision-votes': Users, 'decision-calibration': Gauge, 'decision-minute': StickyNote }
+  'commentary-facts': FileText, 'commentary-missing': ListChecks, 'commentary-followed': RefreshCw, 'decision-weigh': Scale, 'decision-votes': Users, 'decision-calibration': Gauge, 'decision-minute': StickyNote,
+  'announcement-gap': Users, 'announcement-lead': CalendarClock, 'announcement-questions': Inbox, 'incident-clock': AlarmClock, 'incident-handover': FileText, 'incident-roles': UserPlus, 'notice-coverage': Building2, 'notice-plain': ListChecks,
+  'day-arrivals': CalendarCheck, 'day-carry': ArchiveRestore, 'day-brief': FileText, 'field-stale': AlarmClock, 'field-repeats': RefreshCw,
+  'place-brief': FileText, 'place-quiet': CalendarDays, 'thread-action': StickyNote, 'ahead-crunch': ChartColumn, 'ahead-workdays': CalendarRange, 'ahead-knockon': ArrowLeftRight,
+  'share-reply-clock': AlarmClock, 'handover-weight': Users, 'answers-review': CalendarCheck, 'answers-gaps': ListChecks, 'approvals-order': ListChecks }
 
 /** The picture beside a tool's name. Decorative: the name says what it is. */
 export const ToolIcon = ({ code }: { code: string }) => createElement(TOOL_ICONS[code] ?? PencilRuler, { 'aria-hidden': true })
