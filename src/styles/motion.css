@@ -49,7 +49,7 @@
 @keyframes ico-bar { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.45); } }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced']) :is(.btn, .chip, .subnav__link, .mk-nav__link, .context-bar__chip, .page-header__back, .task, .chart__drill summary, .chart__drill-act, .persona-card__pick, .sheet-list a, .sheet-list button, .chart-menu__list button, .chart-menu__list a, .chart__dig, .kpi__dig, .tool-tab, .topbar__btn):not(:disabled, [aria-disabled='true']) {
+  :root:not([data-motion='reduced']) :is(.btn, .chip, .subnav__link, .mk-nav__link, .context-bar__chip, .page-header__back, .task, .chart__drill summary, .chart__drill-act, .persona-card__pick, .sheet-list a, .sheet-list button, .chart-menu__list button, .chart-menu__list a, .chart__dig, .kpi__dig, .tool-tab, .topbar__btn, .page-links a, .page-links__pin, .living-tile, .living-check__head, .page-links__card-icon):not(:disabled, [aria-disabled='true']) {
     & svg { overflow: visible; transform-origin: center; animation: ico-idle 3.4s ease-in-out infinite; animation-delay: var(--ico-delay, 0s) !important; }
     & :is(.lucide-arrow-right, .lucide-inbox, .lucide-chevron-right, .lucide-send, .lucide-play, .lucide-door-open, .lucide-truck) { animation: ico-nudge 1.8s ease-in-out infinite; }
     & :is(.lucide-arrow-left, .lucide-chevron-left, .lucide-log-out) { animation: ico-nudge-back 1.9s ease-in-out infinite; }
@@ -72,7 +72,7 @@
     & .lucide-chart-column > path:nth-child(4) { animation-delay: calc(var(--ico-delay, 0s) + 0.3s) !important; }
   }
   @media (hover: hover) {
-    :root:not([data-motion='reduced']) :is(.btn, .chip, .subnav__link, .mk-nav__link, .task, .tool-tab, .topbar__btn):not(:disabled, [aria-disabled='true']):hover svg { animation-duration: 0.7s !important; }
+    :root:not([data-motion='reduced']) :is(.btn, .chip, .subnav__link, .mk-nav__link, .task, .tool-tab, .topbar__btn, .page-links a, .page-links__pin, .living-tile):not(:disabled, [aria-disabled='true']):hover svg { animation-duration: 0.7s !important; }
   }
 }
 
