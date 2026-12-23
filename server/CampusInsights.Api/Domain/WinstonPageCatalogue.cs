@@ -25,7 +25,7 @@ public static class WinstonPageCatalogue
     public static readonly IReadOnlyList<WinstonPage> All =
     [
         P("home", "Home", "/", None, null,
-            ["What needs me today?", "What is leased occupancy overall?", "Summarise my open exceptions"],
+            ["Plan my day", "What is leased occupancy overall?", "Summarise my open exceptions"],
             ["Home shows what needs you, then your quick tasks, then your figures and widgets.", "Use Edit under Quick tasks to pin and order your own.", "Use Arrange my widgets to add, hide, resize and reorder; the arrangement is kept for you."]),
         P("alerts", "Alerts", "/alerts", None, null,
             ["What needs me today?", "How do I use this?"],

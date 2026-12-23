@@ -18,6 +18,7 @@ import { formatDate, formatValue } from '../../../shared/widgets/logic/format'
 import { cellText, type ColumnInput } from '../../../shared/widgets/logic/table'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { rowDraft } from '../logic/rowDraft'
 import { ReviewActionButtons } from './ReviewActionButtons'
 
 interface Props {
@@ -53,6 +54,10 @@ export function ReviewRowPanel({ reviewCode, list, row, at, of, onStep, onAct, o
       {problem && <Banner kind="danger" title="That was not saved"><p>{problem}</p></Banner>}
       <dl className="review-row">{columns.map((c) => <div key={c.key}><dt>{c.label}</dt><dd>{cellText(c, row.cells)}</dd></div>)}</dl>
       {row.actions.length > 0 && <div className="work-actions"><ReviewActionButtons actions={row.actions} subject={subject} busy={busy} onPick={(a) => onAct(a, subject)} /></div>}
+      <details key={row.rowRef}>
+        <summary>Winston's draft note</summary>
+        <textarea className="field__input" rows={4} aria-label="Draft note, edit before using" defaultValue={rowDraft(list.title, columns, row.cells, row.actions)} />
+      </details>
       {propertyId && <div className="work-actions"><AskFigureButton anchor={{ propertyId, anchorKind: 'REVIEW', anchorCode: reviewCode, rowRef: row.rowRef.slice(0, 100), label: subject }} /></div>}
       {query.isPending && <PageLoading label="Loading the record" />}
       {query.isError && <Banner kind="warning" title="The history could not be loaded"><p>{saveProblem(query.error)}</p></Banner>}

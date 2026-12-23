@@ -8,7 +8,8 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { Check, ExternalLink, Gavel, MessageCircleQuestion, Send, Trash2 } from '../../../shared/ui/icons'
+import { FlaskConical, Check, ExternalLink, Gavel, MessageCircleQuestion, Send, Trash2 } from '../../../shared/ui/icons'
+import { RelatedPages } from '../../../shared/property/RelatedPages'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
@@ -60,6 +61,7 @@ function Request({ d }: { d: DecisionAskDetail }) {
         {d.reason && <p><strong>{d.decidedByName} decided{d.coveringForName ? `, covering for ${d.coveringForName}` : ''}:</strong> {d.reason}</p>}
         {d.reviewOutcome && <p>Looked back: {OUTCOMES.find((o) => o.value === d.reviewOutcome)?.label}. {d.reviewNote}</p>}
         {!d.reviewOutcome && d.reviewDate && <p className="muted">To be looked at again on {formatDate(d.reviewDate)}.</p>}
+        {d.summary.status === 'OPEN' && <RelatedPages pages={[{ to: '/season', label: 'Rehearse in a season', icon: FlaskConical, permission: 'SEASON.PLAY' }]} />}
         {d.caseId && <LinkButton icon={ExternalLink} variant="tertiary" to={`/work/cases/${d.caseId}`}>Open the case</LinkButton>}
       </Card>
 

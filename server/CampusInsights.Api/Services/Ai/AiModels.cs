@@ -252,6 +252,8 @@ public sealed class OfflineAiModel : IAiModel
         bool Has(params string[] words) => words.Any(w => q.Contains(" " + w));
         if (Has(Refused)) return [];
         static Dictionary<string, object> D(string key, object value) => new() { [key] = value };
+        // Asked on any page, these mean the same thing.
+        if (Has("plan my day", "plan today", "plan out my day", "rehearse")) return Plan(question);
         List<(string Tool, Dictionary<string, object> Args)> One(string tool, Dictionary<string, object> args) => [(tool, args)];
 
         if (Has("what can you do", "what do you do", "who are you")) return One(AiToolNames.HowDoI, D("page", "assistant"));
@@ -302,6 +304,11 @@ public sealed class OfflineAiModel : IAiModel
         bool Has(params string[] words) => words.Any(w => q.Contains(" " + w));
         if (Has(Refused)) return [];
         static Dictionary<string, object> D(string key, object value) => new() { [key] = value };
+
+        // Winston as a working partner (industry expansion V7e): fixed phrases over the same read-only tools.
+        if (Has("plan my day", "plan today", "plan out my day"))
+            return [(AiToolNames.WaitingOn, D("side", "needs_me")), (AiToolNames.WorkQueue, D("kind", "actions")), (AiToolNames.ExceptionSummary, new Dictionary<string, object>())];
+        if (Has("rehearse")) return [(AiToolNames.HowDoI, D("page", "season"))];
 
         // Coordination questions (collaboration C10): fixed phrases, fixed arguments.
         if (Has("waiting on me", "waiting for me")) return [(AiToolNames.WaitingOn, D("side", "needs_me"))];
