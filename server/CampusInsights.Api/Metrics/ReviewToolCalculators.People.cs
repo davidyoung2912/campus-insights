@@ -52,7 +52,7 @@ public static partial class ToolCalculators
             var positions = facts.Positions.Where(x => x.PropertyCode == p.PropertyCode).ToList();
             var filled = positions.Sum(x => x.FilledFte);
             var vacant = Math.Max(0m, positions.Sum(x => x.BudgetedFte) - filled);
-            return (p.PropertyCode, p.Actual, p.Budget, Vacant: vacant, Extra: filled > 0m ? Cents(p.Actual / filled * vacant) : (decimal?)null);
+            return (p.PropertyCode, p.Actual, p.Budget, Vacant: vacant, Extra: filled > 0m ? ReviewCents(p.Actual / filled * vacant) : (decimal?)null);
         }).Where(x => x.Extra is not null).OrderByDescending(x => x.Extra).ThenBy(x => x.PropertyCode, StringComparer.Ordinal).ToList();
         return ReviewResult("payroll-effect", new Dictionary<string, decimal>(),
             [Fact("vacant", "Vacant posts", "NUMBER", rows.Sum(x => x.Vacant)), Fact("extra", "Added a year, estimate", "CURRENCY", rows.Count == 0 ? null : rows.Sum(x => x.Extra!.Value)),

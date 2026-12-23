@@ -20,7 +20,7 @@ public static class SiteToolParameters
 /// <summary>Arithmetic of the utility, energy, condition, network and access review tools. Nothing is billed, ordered or sent.</summary>
 public static partial class ToolCalculators
 {
-    private static decimal Cents(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+    private static decimal ReviewCents(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
 
     /// <summary>The last complete month before the as-of date.</summary>
     private static DateOnly LastMonth(DateOnly asOf) => new DateOnly(asOf.Year, asOf.Month, 1).AddMonths(-1);
@@ -47,8 +47,8 @@ public static partial class ToolCalculators
             bridge is null ? "Two years of readings and occupancy are needed." : null,
             Rows("What changed the cost", ["Amount"], bridge is not { } b ? [] :
             [
-                new ToolTableRowData("price", "Price", "CURRENCY", [Cents(b.Price)]), new ToolTableRowData("occupancy", "Occupancy", "CURRENCY", [Cents(b.Occupancy)]),
-                new ToolTableRowData("use", "Use", "CURRENCY", [Cents(b.Use)]),
+                new ToolTableRowData("price", "Price", "CURRENCY", [ReviewCents(b.Price)]), new ToolTableRowData("occupancy", "Occupancy", "CURRENCY", [ReviewCents(b.Occupancy)]),
+                new ToolTableRowData("use", "Use", "CURRENCY", [ReviewCents(b.Use)]),
             ]), choosers: [chooser]);
     }
 
@@ -56,7 +56,7 @@ public static partial class ToolCalculators
     {
         var (item, chooser) = Chosen(overage.OrderByDescending(o => o.MonthStartDate).ThenByDescending(o => o.OverageAmount).ToList(), choices, "Overage",
             o => o.OverageCode, o => $"{ReviewCatalog.Words(o.UtilityCode)}, {o.BuildingCode} {name(o.PropertyCode)}, {o.MonthStartDate.ToString("MMM yy", CultureInfo.InvariantCulture)}");
-        decimal? each = item is null || item.AccountCount <= 0 ? null : Cents(item.OverageAmount / item.AccountCount);
+        decimal? each = item is null || item.AccountCount <= 0 ? null : ReviewCents(item.OverageAmount / item.AccountCount);
         return ReviewResult("overage-split", new Dictionary<string, decimal>(),
             [Fact("amount", "Overage", "CURRENCY", item?.OverageAmount), Fact("accounts", "Accounts", "COUNT", item?.AccountCount), Fact("each", "Each account", "CURRENCY", each)],
             "Divided equally, rounded to the cent, so the parts may differ from the total by a few cents. Billing is proposed on the review and needs approval; no charge is posted.",
@@ -71,7 +71,7 @@ public static partial class ToolCalculators
         decimal? cost = year.Count == 0 ? null : year.Sum(r => r.Cost);
         var change = Typed(inputs, "changePercent");
         var tariff = facts.Tariffs.Where(t => t.UtilityCode == utility && t.EffectiveFromDate <= asOf).OrderByDescending(t => t.EffectiveFromDate).FirstOrDefault();
-        decimal? extra = cost is { } c && change is { } p ? Cents(c * p / 100m) : null;
+        decimal? extra = cost is { } c && change is { } p ? ReviewCents(c * p / 100m) : null;
         return ReviewResult("tariff-trial", inputs,
             [Fact("cost", "Cost, last 12 months", "CURRENCY", cost), Fact("extra", "Change a year", "CURRENCY", extra), Fact("new", "A year at the new rate", "CURRENCY", cost + extra),
                 Fact("low", "Current low rate", "NUMBER", tariff?.LowRate), Fact("high", "Current high rate", "NUMBER", tariff?.HighRate)],

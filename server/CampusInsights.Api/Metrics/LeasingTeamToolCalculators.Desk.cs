@@ -79,7 +79,7 @@ public static partial class ToolCalculators
         var (lead, chooser) = LtLead(inbox, wanted);
         const string basis = "The published listing as it stands. Not a quote; nothing is sent. Record the share on the card itself.";
         if (lead is null || share is null) return LsgResult("leasing-desk-price-answer", [], [], basis, "There is no lead or published plan to answer about.", choosers: [chooser]);
-        var plans = new ToolChooserData("plan", "Floor plan", share.PlanCode, [.. share.Plans.Select(p => new ToolOptionData(p.Code, p.Name))]);
+        var plans = new ToolChooserData("plan", "Floor plan", share.PlanCode, [.. share.Plans.Select(p => new ToolOptionData(p.Code, p.Label))]);
         var draft = Lines(
             [$"Hello {lead.GivenName},", $"{share.PlanName} at {share.PropertyName}, {share.TermLabel}:",
              share.MonthlyRatePerBed is { } r ? $"Rent {Money(r)} a bed a month{(share.RateAsOf is { } d ? $", checked {Day(d)}" : "")}." : "No rent is published for this plan yet.",

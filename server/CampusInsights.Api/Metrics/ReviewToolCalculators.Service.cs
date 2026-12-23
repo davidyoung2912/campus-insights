@@ -32,7 +32,7 @@ public static partial class ToolCalculators
         var cost = Each(site, w => w.Cost) - Each(central, w => w.Cost);
         return ReviewResult("central-effect", new Dictionary<string, decimal>(),
             [Fact("volume", "Items done at sites", "COUNT", volume), Fact("hours", "Elapsed hours less, an item", "NUMBER", hours is { } h ? Math.Round(h, 1, MidpointRounding.AwayFromZero) : null),
-                Fact("cost", "Cost less a month", "CURRENCY", cost is { } c ? Cents(c * volume) : null)],
+                Fact("cost", "Cost less a month", "CURRENCY", cost is { } c ? ReviewCents(c * volume) : null)],
             "The latest month, per item at sites less per item centrally, on the site volume. Elapsed hours are waiting and working together, not effort saved. Central figures may not hold with more work.",
             site.Count == 0 || central.Count == 0 ? "This work is not done in both places, so there is nothing to compare." : hours < 0m || cost < 0m ? "A figure below zero means central takes more." : null,
             choosers: [chooser]);
@@ -59,7 +59,7 @@ public static partial class ToolCalculators
     public static ToolResultData TargetHitRate(IReadOnlyList<ServiceWorkRow> work, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices)
     {
         var (latest, chooser) = ChosenWork(work, choices);
-        var type = chooser.Value;
+        var type = chooser.Selected;
         var current = latest.Count == 0 ? (decimal?)null : latest.Max(w => w.TargetHours);
         var target = Typed(inputs, "targetHours") ?? current;
         var months = work.Where(w => w.WorkTypeCode == type).GroupBy(w => (w.PropertyCode, w.MonthStartDate)).Where(g => g.Sum(w => w.Volume) > 0)

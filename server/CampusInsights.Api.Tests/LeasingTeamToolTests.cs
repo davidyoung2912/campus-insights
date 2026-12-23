@@ -122,9 +122,9 @@ public class LeasingTeamToolTests(ApiFactory factory) : IClassFixture<ApiFactory
     }
 
     [Fact]
-    public void A_call_brief_carries_no_address()
+    public async Task A_call_brief_carries_no_address()
     {
-        var card = ((ILeasingDeskService)new FakeLeasingTeam()).CardAsync(null!, FakeLeasingTeam.Lead, default).Result;
+        var card = await ((ILeasingDeskService)new FakeLeasingTeam()).CardAsync(null!, FakeLeasingTeam.Lead, default);
         Assert.DoesNotContain("@", ToolCalculators.LtCallBrief(FakeLeasingTeam.Inbox(), card, null).Draft!);
     }
 }

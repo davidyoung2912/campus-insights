@@ -4,6 +4,7 @@ using CampusInsights.Api.Data;
 using CampusInsights.Api.Metrics;
 using CampusInsights.Api.Mycroft.Capture;
 using CampusInsights.Api.Mycroft.Hosting;
+using CampusInsights.Api.Services;
 using CampusInsights.Api.Services.Ai;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
