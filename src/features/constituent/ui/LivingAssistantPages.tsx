@@ -14,7 +14,13 @@ import { Check, LogIn, Plus, RefreshCw, Save, Send, X } from '../../../shared/ui
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDay } from '../domain/familyTasks'
 import { canComplete, discardDraft, dutyState, inspectionBody, readDraft, saveDraft, unanswered, type InspectionDraft } from '../domain/livingAssistant'
+import {
+  announcementRowId, announcementStepsPicture, answeredRingPicture, assignmentSpanPicture, attendancePicture, certificateSpanPicture, concernTilesPicture, courseRowId, dutyRailPicture,
+  dutyRingPicture, dutyRowId, eventPlacesPicture, eventRowId, handoffRowId, handoffTimelinePicture, inspectionRowId, inspectionTimelinePicture, offboardingRailPicture, setupRingPicture,
+  shiftCalendarPicture, shiftRowId,
+} from '../domain/livingAssistantPictures'
 import { useAssistantWorkspace, useAssistantWrite } from '../hooks/useLivingAssistant'
+import { Visual } from './Visual'
 import { Failed, Line, List, Section } from './staffParts'
 
 /** The community assistant's twelve pages (LVP5). One server workspace feeds them all. */
@@ -39,11 +45,14 @@ function Page({ children }: { children: (d: AssistantWorkspace) => ReactNode }) 
 const ModePage = () => (
   <Page>
     {(d) => (
+      <>
+        <Visual id="assistant-assignment" data={assignmentSpanPicture(d)} />
       <Section title="Your staff account">
         <Line title={`${d.staffName}, ${d.assignment.role.toLowerCase()}`} detail={`${d.propertyName}. Appointed ${day(d.assignment.start)} to ${day(d.assignment.end)}. ${d.assignment.onDuty ? 'On duty now.' : 'Off duty now.'}`} />
         <p>This account is for staff work only and is kept apart from any resident account. To act as a resident, sign out and sign in with that account.</p>
         <p className="row"><LinkButton icon={LogIn} variant="secondary" to="/living/team/me">Sign out from Me</LinkButton></p>
       </Section>
+      </>
     )}
   </Page>
 )
@@ -77,8 +86,9 @@ const ShiftsPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="assistant-shifts" data={shiftCalendarPicture(d)} />
         <Section title="Your shifts">
-          <List items={d.shifts} empty="No shifts are scheduled." row={(s) => ({ key: s.id, node: <Shift s={s} /> })} />
+          <List items={d.shifts} empty="No shifts are scheduled." row={(s) => ({ key: s.id, id: shiftRowId(s.id), node: <Shift s={s} /> })} />
           <p className="muted">A swap or absence request does not change the schedule until a supervisor approves it.</p>
         </Section>
         <Section title="Team coverage">
@@ -124,7 +134,7 @@ function Duty({ t }: { t: AssistantDuty }) {
   )
 }
 
-const DutiesPage = () => <Page>{(d) => <>{d.duties.length === 0 && <Card><p>No duties are assigned to you.</p></Card>}{d.duties.map((t) => <Duty key={t.id} t={t} />)}</>}</Page>
+const DutiesPage = () => <Page>{(d) => <>{d.duties.length === 0 && <Card><p>No duties are assigned to you.</p></Card>}<Visual id="assistant-duty-steps" data={dutyRingPicture(d)} /><Visual id="assistant-duty-dates" data={dutyRailPicture(d)} />{d.duties.map((t) => <div key={t.id} id={dutyRowId(t.id)}><Duty t={t} /></div>)}</>}</Page>
 
 function EventSetup({ e }: { e: AssistantEvent }) {
   const set = useAssistantWrite((v: { code: string; done: boolean; exception: string | null }) => setAssistantEventStep(e.id, v.code, { done: v.done, exception: v.exception }))
@@ -148,7 +158,7 @@ function EventSetup({ e }: { e: AssistantEvent }) {
   )
 }
 
-const SetupPage = () => <Page>{(d) => <>{d.events.length === 0 && <Card><p>No events are coming up.</p></Card>}{d.events.map((e) => <EventSetup key={e.id} e={e} />)}</>}</Page>
+const SetupPage = () => <Page>{(d) => <>{d.events.length === 0 && <Card><p>No events are coming up.</p></Card>}<Visual id="assistant-places" data={eventPlacesPicture(d)} />{d.events[0] && <Visual id="assistant-setup" data={setupRingPicture(d.events[0])} />}{d.events.map((e) => <div key={e.id} id={eventRowId(e.id)}><EventSetup e={e} /></div>)}</>}</Page>
 
 function CheckInEvent({ e }: { e: AssistantEvent }) {
   const make = useAssistantWrite(newAssistantCheckInCode)
@@ -172,7 +182,8 @@ const CheckInPage = () => (
     {(d) => (
       <>
         {d.events.length === 0 && <Card><p>No events are coming up.</p></Card>}
-        {d.events.map((e) => <CheckInEvent key={e.id} e={e} />)}
+        <Visual id="assistant-attendance" data={attendancePicture(d)} />
+        {d.events.map((e) => <div key={e.id} id={eventRowId(e.id)}><CheckInEvent e={e} /></div>)}
         <p className="muted">Residents enter the code on their Events page. Staff see counts only, never names.</p>
       </>
     )}
@@ -210,6 +221,7 @@ function Inspect({ d }: { d: AssistantWorkspace }) {
     <Section title="New inspection">
       <div className="form-flow">
         <SelectField label="Area" value={draft.area} options={options(d.areas)} onChange={(code) => { setDraft({ area: code, listVersion: d.listVersion, answers: {} }); setSaved(null) }} />
+        <Visual id="assistant-answered" data={answeredRingPicture(area.items, draft.answers)} />
         <Checklist area={area} draft={draft} onAnswer={(code, a) => { setDraft({ ...draft, answers: { ...draft.answers, [code]: a } }); setSaved(null) }} />
         <Field label="What you saw (optional, not kept in a draft)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
         <SelectField label="Sample picture" value={photo} emptyLabel="None" options={options(d.photos)} onChange={setPhoto} />
@@ -229,9 +241,10 @@ const InspectionPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="assistant-inspections" data={inspectionTimelinePicture(d)} />
         <Inspect d={d} />
         <Section title="Your recent inspections">
-          <List items={d.inspections} empty="None yet." row={(i) => ({ key: i.id, node: <Line title={`${i.area}, ${day(i.atUtc)}`} detail={`${i.failed.length === 0 ? 'No problems.' : `Problems: ${i.failed.join(', ')}.`}${i.note ? ` ${i.note}` : ''}${i.filedReference ? ` Filed to maintenance as ${i.filedReference}.` : ''}`} /> })} />
+          <List items={d.inspections} empty="None yet." row={(i) => ({ key: i.id, id: inspectionRowId(i.id), node: <Line title={`${i.area}, ${day(i.atUtc)}`} detail={`${i.failed.length === 0 ? 'No problems.' : `Problems: ${i.failed.join(', ')}.`}${i.note ? ` ${i.note}` : ''}${i.filedReference ? ` Filed to maintenance as ${i.filedReference}.` : ''}`} /> })} />
           <p className="muted">Private homes are not inspected.</p>
         </Section>
       </>
@@ -256,6 +269,7 @@ function Draft({ d }: { d: AssistantWorkspace }) {
   const stale = draft.listVersion !== d.listVersion
   return (
     <Section title="Saved draft">
+      <Visual id="assistant-draft" data={answeredRingPicture(area.items, draft.answers)} />
       <Line title={area.label} detail={`${area.items.length - left} of ${area.items.length} items answered.${stale ? ' The checklist has changed, so this draft cannot be sent.' : ''}`} />
       <div className="row">
         <Button icon={Send} disabled={stale || left > 0 || send.isPending}
@@ -301,9 +315,10 @@ const AnnouncementsPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="assistant-announcements" data={announcementStepsPicture(d)} />
         <Announce d={d} />
         <Section title="Your announcements">
-          <List items={d.announcements} empty="None yet." row={(a) => ({ key: a.id, node: <Line title={`${a.title}: ${a.state}`} detail={`${a.audience}. ${day(a.atUtc)}.`} /> })} />
+          <List items={d.announcements} empty="None yet." row={(a) => ({ key: a.id, id: announcementRowId(a.id), node: <Line title={`${a.title}: ${a.state}`} detail={`${a.audience}. ${day(a.atUtc)}.`} /> })} />
         </Section>
       </>
     )}
@@ -338,6 +353,7 @@ const ConcernsPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="assistant-concerns" data={concernTilesPicture(d)} />
         <Concern d={d} />
         <Section title="Routed by you">
           <List items={d.concerns} empty="None yet." row={(c) => ({ key: c.id, node: <Line title={`${c.category} to ${c.routeTo}`} detail={`${c.place}. ${c.urgency}.${c.danger ? ' Danger reported.' : ''} ${day(c.atUtc)}.`} /> })} />
@@ -355,6 +371,7 @@ function Handoffs({ d }: { d: AssistantWorkspace }) {
   const open = d.duties.filter((t) => t.state === 'Open')
   return (
     <>
+      <Visual id="assistant-handoffs" data={handoffTimelinePicture(d)} />
       <Section title="Still open at your shift">
         <List items={open} empty="No duties are open." row={(t) => ({ key: t.id, node: <Line title={t.title} detail={`${dutyState(t)}. Due ${day(t.due)}, ${t.dueTime}.`} /> })} />
       </Section>
@@ -370,6 +387,7 @@ function Handoffs({ d }: { d: AssistantWorkspace }) {
       <Section title="Handoffs at your property">
         <List items={d.handoffs} empty="Nothing has been handed over." row={(h) => ({
           key: h.id,
+          id: handoffRowId(h.id),
           node: (
             <div className="item-row">
               <Line title={`${h.priority === 'High' ? 'High: ' : ''}From ${h.from}`} detail={`${h.text} ${h.acknowledgedBy ? `Acknowledged by ${h.acknowledgedBy}.` : 'Not yet acknowledged.'}`} />
@@ -388,13 +406,17 @@ const HandoffPage = () => <Page>{(d) => <Handoffs d={d} />}</Page>
 const TrainingPage = () => (
   <Page>
     {(d) => (
+      <>
+        <Visual id="assistant-training" data={certificateSpanPicture(d)} />
       <Section title="Training and eligibility">
         <List items={d.training} empty="No courses." row={(t) => ({
           key: t.course,
+          id: courseRowId(t.course),
           node: <Line title={`${t.course}: ${t.state}`} detail={`${t.certification ? 'A certificate is needed. ' : ''}${t.completed ? `Version ${t.version}, completed ${day(t.completed)}. ` : ''}${t.expires ? `Expires ${day(t.expires)}. ` : ''}${t.validatedBy ? `Checked by ${t.validatedBy}.` : ''}`} />,
         })} />
         <p className="muted">A duty that needs a course stays blocked until it is current. Ask your supervisor about exceptions.</p>
       </Section>
+      </>
     )}
   </Page>
 )
@@ -403,6 +425,7 @@ const OffboardingPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="assistant-offboarding" data={offboardingRailPicture(d)} />
         <Section title="Your appointment">
           <p>Ends {day(d.assignment.end)}, in {d.assignment.daysLeft} {d.assignment.daysLeft === 1 ? 'day' : 'days'}.</p>
           <ul>{d.assignment.endsWith.map((e) => <li key={e}>{e}</li>)}</ul>

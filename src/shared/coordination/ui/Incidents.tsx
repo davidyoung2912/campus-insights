@@ -7,7 +7,9 @@ import { Button } from '../../ui/Button'
 import { ShieldCheck } from '../../ui/icons'
 import { PageLoading } from '../../ui/Skeleton'
 import { formatDate } from '../../widgets/logic/format'
+import { Picture } from '../../visual/ui/Picture'
 import { coordinationProblem } from '../logic/coordination'
+import { teamIncidentRiver } from '../logic/pictures'
 import { incidentState, severityTone } from '../logic/incidents'
 
 export const EMERGENCY_NOTE = 'This is not an alarm system. If anyone is in danger, call the emergency services first.'
@@ -25,7 +27,7 @@ export function IncidentRows({ items, base }: { items: readonly IncidentSummary[
       {safe.isError && <Banner kind="danger" title="Your answer was not saved"><p>{coordinationProblem(safe.error)}</p></Banner>}
       <ul>
         {items.map((i) => (
-          <li className="item" key={i.id}>
+          <li className="item" key={i.id} id={`incident-${i.id}`}>
             <p className="item__title">{base ? i.title : <Link to={`/work/incidents/${i.id}`}>{i.title}</Link>}</p>
             <p className="item__meta">
               <span className={`badge badge--${severityTone(i.severity)}`}>{i.severity.toLowerCase()}</span>
@@ -51,6 +53,7 @@ export function TeamIncidentList() {
       <p className="muted">{EMERGENCY_NOTE}</p>
       {query.isPending && <PageLoading label="Loading incidents" />}
       {query.isError && <Banner kind="warning" title="Incidents could not be loaded"><p>{coordinationProblem(query.error)}</p></Banner>}
+      {query.data && <Picture id="team-incidents" data={teamIncidentRiver(query.data.data.items)} />}
       {query.data && <IncidentRows items={query.data.data.items} base="/living/team" />}
     </>
   )

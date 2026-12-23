@@ -486,6 +486,10 @@ Plan: `visual-pages-plan.md` (VP8 as built). Front end only. Consultant pictures
 
 Plan: `visual-pages-plan.md` (VP9 as built). Front end only. The manager's recovery pictures map in `constituent/domain/leasingRecoveryPictures.ts` and marketing ones in `leasingMarketingPictures.ts` (row ids exported in each); fixtures in `gates/leasingManagerPictures.test.ts`. The nine measure pages wait for VP13.
 
+## Visual pages VP11 (Living roommate and staff, team pages)
+
+Plan: `visual-pages-plan.md` (VP11 as built). Front end only. Mappings are in `constituent/domain/`: `livingHouseholdPictures.ts`, `livingAssistantPictures.ts`, `livingManagerPictures.ts`, `livingDeskPictures.ts` and `teamPictures.ts` (inbox), with row ids exported in each; incidents, heads-ups and announcement dates are in `shared/coordination/logic/pictures.ts`. The apps draw them with `ui/Visual.tsx`; a server count written as text goes through `domain/serverCounts.ts`. Fixtures in `gates/staffPictures.test.ts`.
+
 ## Visual pages VP10 (Campus Connect)
 
 Plan: `visual-pages-plan.md` (VP10 as built). Front end only. The `/connect/me` section pictures and the preview pages' paths (`ui/ConnectFlowPicture.tsx`, mounted by `ConstituentHome` and `ConstituentTabPage`) map in `constituent/domain/connectPictures.ts` (row ids exported there); fixtures in `gates/connectPictures.test.ts`.

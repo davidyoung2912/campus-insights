@@ -31,7 +31,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VP8 | Leasing: consultant and tour coordinator | None | Built (not yet looked at) |
 | VP9 | Leasing: manager and marketing | None | Built (not yet looked at) |
 | VP10 | Connect | None | Built (not yet looked at) |
-| VP11 | Living roommate and staff, and the new team pages | None | Proposed |
+| VP11 | Living roommate and staff, and the new team pages | None | Built (not yet looked at) |
 | VP12 | Home pages, shared frame, proposed apps, placeholders | None | Proposed |
 | VP13 | Pictures that need new fields | `dotnet` | Proposed |
 | VP14 | Close-out and showcase tour | None | Proposed |
@@ -1252,6 +1252,21 @@ Changes from the plan:
 | Split, Bars | Shaded blocks | Deposit, rent compare, spend |
 | Lanes | Day theatre | Amenities, arrivals, tours |
 | Ring | Raised dial | Checklists, readiness |
+
+#### VP11 as built (23 December 2026)
+
+The roommate, community assistant, community manager and front desk pages and the team pages have pictures. No server or seed change. Tests: `src/gates/staffPictures.test.ts`.
+
+Changes from the plan. Several planned splits and bars would have needed the client to count rows, so they draw one mark per record instead:
+
+- Staff tasks are tiles by state and a rail of open ones; Mycroft findings are tiles, handed on and not; concerns and routed questions are tiles by place and category.
+- The desk queue and callbacks are lanes (by kind, by state). Callback age is the date on each card: the desk response has no as-of date, so no age is worked out.
+- Event check-in is a bar of attended against expected, not a ring: the response has counts, not people. Event setup is places-taken bars and a ring for the soonest event only.
+- Counts the server writes as text (issue patterns, desk topics) draw a bar only when the text is a number; anything else is hatched.
+- The team day board and resident notices keep their VI4 pictures, and announcements keep the coverage bars with a rail of effective and expiry dates added (Insights shows it too). No ring was added to incidents: the list carries no check-in counts.
+- Heads-ups have their rail in the team apps only; Campus Insights' Ahead page already has pictures.
+
+**Resume here (after VP11):** VP12 next (Home pages, shared frame, placeholders and proposed apps).
 
 ### VP12 Home pages, shared frame, placeholders and proposed apps
 

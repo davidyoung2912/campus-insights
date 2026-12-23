@@ -16,7 +16,12 @@ import { ThreadToggle } from '../../../shared/threads/ui/ThreadPanel'
 import { formatDay } from '../domain/familyTasks'
 import { handoffState, orderPackages, queueSummary } from '../domain/livingDesk'
 import { useDeskDelegatePickups, useReleaseDelegatePickup } from '../hooks/useFamilyDelegate'
+import {
+  bookingLanesPicture, bookingRowId, callbackLanesPicture, callbackRowId, delegateRailPicture, directoryTilesPicture, guestRingPicture, handoffRowId, handoffTimelinePicture, noticeRowId,
+  outageTimelinePicture, parcelBarsPicture, parcelRowId, queueLanesPicture, questionTilesPicture, requestStepsPicture, topicBarsPicture,
+} from '../domain/livingDeskPictures'
 import { useDeskWorkspace, useDeskWrite } from '../hooks/useLivingDesk'
+import { Visual } from './Visual'
 import { Failed, Line, List, Section } from './staffParts'
 
 /** The front desk's twelve pages (LVP4). One server workspace feeds them all; a resident is looked up only when a page needs one. */
@@ -67,10 +72,13 @@ function ResidentFinder({ children }: { children: (r: DeskResident) => ReactNode
 const QueuePage = () => (
   <Page>
     {(d) => (
+      <>
+        <Visual id="desk-queue" data={queueLanesPicture(d)} />
       <Section title="Start of shift">
         <p role="status">{queueSummary(d.queue)}</p>
         <List items={d.queue.map((q, i) => ({ ...q, i }))} empty="Nothing is waiting." row={(q) => ({ key: String(q.i), node: <Line title={`${q.priority === 'High' ? 'High: ' : ''}${q.kind}. ${q.title}`} detail={`${q.detail}. Owner: ${q.owner}.`} /> })} />
       </Section>
+      </>
     )}
   </Page>
 )
@@ -126,6 +134,7 @@ function DelegatePickups() {
   if (!d) return null
   return (
     <Section title="Delegate pickups">
+      <Visual id="desk-delegates" data={delegateRailPicture(d)} />
       <List items={d.waiting} empty="No delegate pickup is waiting."
         row={(p) => ({ key: p.id, node: <Line title={`${p.itemLabel} for ${p.resident}, unit ${p.unit}`} detail={`To ${p.delegate}, until ${day(p.expiresAtUtc)}`} /> })} />
       <form className="form-flow" onSubmit={(e) => { e.preventDefault(); release.mutate(code, { onSuccess: () => setCode('') }) }}>
@@ -142,8 +151,9 @@ const PackagesPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="desk-parcels" data={parcelBarsPicture(d)} />
         <Section title="Waiting and reported parcels">
-          <List items={orderPackages(d.packages)} empty="No parcels are waiting." row={(p) => ({ key: p.id, node: <Parcel p={p} /> })} />
+          <List items={orderPackages(d.packages)} empty="No parcels are waiting." row={(p) => ({ key: p.id, id: parcelRowId(p.id), node: <Parcel p={p} /> })} />
         </Section>
         <DelegatePickups />
         <ResidentFinder>{(r) => <Intake d={d} resident={r} />}</ResidentFinder>
@@ -169,6 +179,7 @@ const GuestsPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="desk-guests" data={guestRingPicture(d)} />
         <Section title="Check a pass"><GuestCheck /></Section>
         <Section title="Expected today">
           <List items={d.guests.map((g, i) => ({ ...g, i }))} empty="No guests are expected today." row={(g) => ({ key: String(g.i), node: <Line title={g.guest} detail={`${g.nights} ${g.nights === 1 ? 'night' : 'nights'}. ${g.arrived ? 'Arrived.' : 'Not arrived.'}`} /> })} />
@@ -215,7 +226,7 @@ function Questions({ d }: { d: DeskWorkspace }) {
   )
 }
 
-const TriagePage = () => <Page>{(d) => <><Question d={d} /><Questions d={d} /></>}</Page>
+const TriagePage = () => <Page>{(d) => <><Visual id="desk-questions" data={questionTilesPicture(d)} /><Question d={d} /><Questions d={d} /></>}</Page>
 
 function RequestHelp({ d, request }: { d: DeskWorkspace; request: DeskRequest }) {
   const send = useDeskWrite((body: { text: string; contact: string | null }) => addDeskRequestComment(request.id, body))
@@ -241,7 +252,7 @@ const RequestsPage = () => (
     {(d) => (
       <>
         <ResidentFinder>
-          {(r) => r.requests.length === 0 ? <p>No open repair requests.</p> : r.requests.map((q) => <RequestHelp key={q.id} d={d} request={q} />)}
+          {(r) => r.requests.length === 0 ? <p>No open repair requests.</p> : <><Visual id={`desk-request-${r.ref}`} data={requestStepsPicture(r.requests)} />{r.requests.map((q) => <RequestHelp key={q.id} d={d} request={q} />)}</>}
         </ResidentFinder>
         <p className="muted">The desk cannot close a request or change what the technician wrote.</p>
       </>
@@ -274,8 +285,9 @@ const NoticesPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="desk-notices" data={outageTimelinePicture(d)} />
         <Section title="Building notices">
-          <List items={d.notices} empty="No current notices." row={(n) => ({ key: n.id, node: <Line title={`${n.category}: ${n.title}`} detail={`${n.body} Posted ${day(n.posted)}.${n.flagged ? ' Flagged by the desk.' : ''}`} /> })} />
+          <List items={d.notices} empty="No current notices." row={(n) => ({ key: n.id, id: noticeRowId(n.id), node: <Line title={`${n.category}: ${n.title}`} detail={`${n.body} Posted ${day(n.posted)}.${n.flagged ? ' Flagged by the desk.' : ''}`} /> })} />
           <p className="muted">Give a restoration time only if a notice states one.</p>
         </Section>
         <Flag d={d} />
@@ -291,6 +303,7 @@ function Bookings({ d }: { d: DeskWorkspace }) {
     <Section title="Today's bookings">
       <List items={d.bookings} empty="Nothing is booked today." row={(b) => ({
         key: b.id,
+        id: bookingRowId(b.id),
         node: (
           <>
             <Line title={`${b.amenity}, ${b.time}`} detail={`${b.resident}. Room for ${b.capacity}.${b.rules ? ` ${b.rules}` : ''} ${b.released ? 'Released.' : b.arrived ? 'Arrived.' : 'Expected.'}`} />
@@ -308,12 +321,13 @@ function Bookings({ d }: { d: DeskWorkspace }) {
   )
 }
 
-const AmenitiesPage = () => <Page>{(d) => <><Bookings d={d} /><p className="muted">Send exceptions to the community manager.</p></>}</Page>
+const AmenitiesPage = () => <Page>{(d) => <><Visual id="desk-amenities" data={bookingLanesPicture(d)} /><Bookings d={d} /><p className="muted">Send exceptions to the community manager.</p></>}</Page>
 
 const DirectoryPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="desk-open" data={directoryTilesPicture(d)} />
         {d.directory.map((r) => (
           <Card key={r.title}>
             <h2>{r.kind === 'EMERGENCY' ? 'Emergency: ' : r.kind === 'ON_CALL' ? 'On call: ' : 'Routine: '}{r.title}</h2>
@@ -351,6 +365,7 @@ function Callbacks({ d }: { d: DeskWorkspace }) {
     <Section title="Callbacks">
       <List items={d.callbacks} empty="No callbacks." row={(c) => ({
         key: c.id,
+        id: callbackRowId(c.id),
         node: (
           <>
             <Line title={`${c.resident}, unit ${c.unit}: ${c.topic}`} detail={`${c.method}, ${c.window.toLowerCase()}, ${c.urgency.toLowerCase()}. ${c.state}. Owner: ${c.owner}.`} />
@@ -367,7 +382,7 @@ function Callbacks({ d }: { d: DeskWorkspace }) {
   )
 }
 
-const CallbacksPage = () => <Page>{(d) => <><Callbacks d={d} /><ResidentFinder>{(r) => <CallbackForm d={d} resident={r} />}</ResidentFinder></>}</Page>
+const CallbacksPage = () => <Page>{(d) => <><Visual id="desk-callbacks" data={callbackLanesPicture(d)} /><Callbacks d={d} /><ResidentFinder>{(r) => <CallbackForm d={d} resident={r} />}</ResidentFinder></>}</Page>
 
 function Handoffs({ d }: { d: DeskWorkspace }) {
   const add = useDeskWrite(addDeskHandoff)
@@ -379,6 +394,7 @@ function Handoffs({ d }: { d: DeskWorkspace }) {
       <Section title="Handoffs">
         <List items={d.handoffs} empty="Nothing has been handed over." row={(h) => ({
           key: h.id,
+          id: handoffRowId(h.id),
           node: (
             <div className="item-row">
               <Line title={`${h.priority === 'High' ? 'High: ' : ''}From ${h.from}`} detail={`${h.text} ${handoffState(h)}.`} />
@@ -401,12 +417,13 @@ function Handoffs({ d }: { d: DeskWorkspace }) {
   )
 }
 
-const HandoffPage = () => <Page>{(d) => <Handoffs d={d} />}</Page>
+const HandoffPage = () => <Page>{(d) => <><Visual id="desk-handoffs" data={handoffTimelinePicture(d)} /><Handoffs d={d} /></>}</Page>
 
 const SummaryPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="desk-topics" data={topicBarsPicture(d)} />
         <Section title="Questions by topic">
           <List items={d.summary.questions} empty="None." row={(q) => ({ key: q.label, node: <Line title={q.label} detail={q.count} /> })} />
         </Section>

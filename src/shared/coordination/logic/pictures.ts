@@ -1,6 +1,6 @@
-import type { AnnouncementCoverage, DayBoard, ResidentNoticeList } from '../../api/types'
+import type { AnnouncementCoverage, AnnouncementSummary, DayBoard, HeadsUpData, IncidentSummary, ResidentNoticeList } from '../../api/types'
 import type { Mark, PictureData } from '../../visual/logic/model'
-import { noticeState } from './incidents'
+import { incidentState, noticeState } from './incidents'
 
 /** The pictures of the day board, announcements and resident notices (docs/visual-pages-plan.md, VI4). Used by Insights and the Living team pages. */
 export const NOTICE_CARDS = 8
@@ -35,5 +35,34 @@ export function noticeLanes(items: ResidentNoticeList['items']): PictureData {
     marks: ['RETURNED', 'PENDING', 'PUBLISHED', 'WITHDRAWN'].flatMap((state) => items.filter((n) => n.state === state).slice(0, NOTICE_CARDS).map((n): Mark => ({
       id: n.id, label: n.title, lane: noticeState(state), date: n.createdAtUtc.slice(0, 10), detail: [n.propertyName], row: `notice-${n.id}`,
     }))),
+  }
+}
+
+export function announcementDatesPicture(a: Pick<AnnouncementSummary, 'effectiveDate' | 'expiryDate'>): PictureData {
+  return {
+    kind: 'rail', title: 'When the announcement applies',
+    marks: [{ id: 'effective', label: 'Takes effect', date: a.effectiveDate.slice(0, 10) }, { id: 'expiry', label: 'Expires', date: a.expiryDate.slice(0, 10), state: 'later' }],
+  }
+}
+
+/** Expected dates of what was raised, with who has it and how it came out. */
+export function headsUpRail(items: readonly HeadsUpData[]): PictureData {
+  return {
+    kind: 'rail', title: 'Heads-ups by expected date',
+    marks: items.map((h): Mark => ({
+      id: h.id, label: h.text, date: h.expectedDate.slice(0, 10), state: h.outcome ? 'done' : 'watch', stateText: h.outcome ? 'Closed' : 'Open',
+      detail: [h.propertyName, h.ownerName ?? 'Nobody named'], row: `heads-up-${h.id}`,
+    })),
+  }
+}
+
+/** The Living team's incidents by when they were declared. Not an alarm system. */
+export function teamIncidentRiver(items: readonly IncidentSummary[]): PictureData {
+  return {
+    kind: 'river', title: 'Incidents by when they were declared',
+    marks: [...items].sort((a, b) => a.declaredAtUtc.localeCompare(b.declaredAtUtc)).map((i): Mark => ({
+      id: i.id, label: i.title, date: i.declaredAtUtc.slice(0, 10), state: i.reportLate ? 'bad' : i.state === 'OPEN' ? 'current' : 'done',
+      stateText: i.reportLate ? 'Report late' : incidentState(i.state), detail: [i.reference], row: `incident-${i.id}`,
+    })),
   }
 }

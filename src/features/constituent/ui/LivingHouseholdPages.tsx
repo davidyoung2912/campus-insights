@@ -12,7 +12,12 @@ import { Check, LogOut, Plus, RefreshCw, RotateCcw, Save, Send, X } from '../../
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDay } from '../domain/familyTasks'
 import { boardSummary, orderTasks, taskOwner } from '../domain/livingHousehold'
+import {
+  arrivalLanesPicture, areaRowId, boardTilesPicture, bookingCalendarPicture, bookingRowId, changeTimelinePicture, conditionTilesPicture, EXIT_FLOW, MEMBERSHIP_FLOW, noteTimelinePicture,
+  noticeRowId, noticeTimelinePicture, requestRowId, requestStepsPicture, sharedDueRailPicture, sharedRingPicture, taskRowId,
+} from '../domain/livingHouseholdPictures'
 import { useHouseholdWorkspace, useHouseholdWrite } from '../hooks/useLivingHousehold'
+import { Visual } from './Visual'
 
 /** The roommate's twelve pages (LVP3). One server workspace feeds them all; it holds only what the household chose to share. */
 
@@ -48,9 +53,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return <Card><h2>{title}</h2>{children}</Card>
 }
 
-function Rows({ rows, empty }: { rows: readonly { key: string; title: string; detail: string }[]; empty: string }) {
+function Rows({ rows, empty }: { rows: readonly { key: string; id?: string; title: string; detail: string }[]; empty: string }) {
   if (rows.length === 0) return <p>{empty}</p>
-  return <ul className="family-tasks">{rows.map((r) => <li key={r.key}><strong>{r.title}</strong><br />{r.detail}</li>)}</ul>
+  return <ul className="family-tasks">{rows.map((r) => <li key={r.key} id={r.id}><strong>{r.title}</strong><br />{r.detail}</li>)}</ul>
 }
 
 const members = (d: HouseholdWorkspace) => d.members.map((m) => ({ key: String(m.no), title: m.isMe ? `${m.name} (you)` : m.name, detail: m.intro ? `${m.role}. ${m.intro}` : m.role }))
@@ -59,6 +64,7 @@ const MembershipPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="household-membership" data={MEMBERSHIP_FLOW} />
         <Section title={`${d.homeLabel}, ${d.propertyName}`}><p>{d.basis}</p><p>Since {day(d.since)}.</p></Section>
         <Section title="People in the home"><Rows rows={members(d)} empty="No one is listed." /></Section>
       </>
@@ -70,6 +76,8 @@ const SharedViewPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="household-shared" data={sharedRingPicture(d)} />
+        <Visual id="household-due" data={sharedDueRailPicture(d)} />
         <Section title="Shared with the household">
           <Rows empty="Nothing has been shared yet." rows={[
             ...d.requests.map((r) => ({ key: r.id, title: `Repair: ${r.category}`, detail: `Shared by ${r.sharedBy}. ${r.status}.` })),
@@ -135,7 +143,7 @@ function TaskList({ d, threads }: { d: HouseholdWorkspace; threads?: boolean }) 
       <p role="status">{boardSummary(d.tasks)}</p>
       <ul className="family-tasks">
         {orderTasks(d.tasks).map((t) => (
-          <li key={t.id}>
+          <li key={t.id} id={taskRowId(t.id)}>
             <div className="item-row">
               <p><strong>{t.title}</strong><br />{t.done ? 'Done' : taskOwner(t)}{t.due && !t.done ? `, due ${day(t.due)}` : ''}</p>
               {!threads && !t.done && t.mine && <Button icon={Check} variant="secondary" disabled={done.isPending} onClick={() => done.mutate(t.id)}>Done</Button>}
@@ -149,18 +157,21 @@ function TaskList({ d, threads }: { d: HouseholdWorkspace; threads?: boolean }) 
   )
 }
 
-const BoardPage = () => <Page>{(d) => <><TaskList d={d} /><AddTask d={d} /></>}</Page>
+const BoardPage = () => <Page>{(d) => <><Visual id="household-board" data={boardTilesPicture(d)} /><TaskList d={d} /><AddTask d={d} /></>}</Page>
 const MessagesPage = () => (
-  <Page>{(d) => <><Banner kind="info" title="One thread per task"><p>Messages belong to a shared task. There is no household feed.</p></Banner><TaskList d={d} threads /></>}</Page>
+  <Page>{(d) => <><Banner kind="info" title="One thread per task"><p>Messages belong to a shared task. There is no household feed.</p></Banner><Visual id="household-messages" data={noteTimelinePicture(d)} /><TaskList d={d} threads /></>}</Page>
 )
 
 const RequestsPage = () => (
   <Page>
     {(d) => (
+      <>
+        <Visual id="household-repairs" data={requestStepsPicture(d)} />
       <Section title="Repairs shared with you">
-        <Rows empty="No one has shared a repair request." rows={d.requests.map((r) => ({ key: r.id, title: r.category, detail: `${r.status}. Reported ${day(r.reported)} by ${r.sharedBy}.` }))} />
+        <Rows empty="No one has shared a repair request." rows={d.requests.map((r) => ({ key: r.id, id: requestRowId(r.id), title: r.category, detail: `${r.status}. Reported ${day(r.reported)} by ${r.sharedBy}.` }))} />
         <p>You see the kind of problem and where it stands, not the description or the replies.</p>
       </Section>
+      </>
     )}
   </Page>
 )
@@ -172,7 +183,7 @@ function Bookings({ d }: { d: HouseholdWorkspace }) {
       {d.bookings.length === 0 && <p>No booking names you.</p>}
       <ul className="family-tasks">
         {d.bookings.map((b) => (
-          <li key={b.id}>
+          <li key={b.id} id={bookingRowId(b.id)}>
             <p><strong>{b.amenity}</strong><br />{day(b.date)}, {b.time}. Booked by {b.sharedBy}. {b.reply === 'COMING' ? 'You are coming.' : b.reply === 'NOT_COMING' ? 'You are not coming.' : 'You have not answered.'}</p>
             <p className="button-row">
               <Button icon={Check} variant="secondary" disabled={reply.isPending} onClick={() => reply.mutate({ id: b.id, coming: true })}>I am coming</Button>
@@ -185,7 +196,7 @@ function Bookings({ d }: { d: HouseholdWorkspace }) {
     </Section>
   )
 }
-const BookingsPage = () => <Page>{(d) => <Bookings d={d} />}</Page>
+const BookingsPage = () => <Page>{(d) => <><Visual id="household-bookings" data={bookingCalendarPicture(d)} /><Bookings d={d} /></>}</Page>
 
 function ArrivalForm({ d }: { d: HouseholdWorkspace }) {
   const save = useHouseholdWrite(saveHouseholdArrival)
@@ -209,6 +220,7 @@ const ArrivalPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="household-arrivals" data={arrivalLanesPicture(d)} />
         <ArrivalForm d={d} />
         <Section title="Others who shared">
           <Rows empty="No one else has shared an arrival." rows={d.arrivals.filter((a) => !a.isMe).map((a, i) => ({ key: `${a.name}${i}`, title: a.name, detail: a.date ? `${day(a.date)}, ${a.when}` : 'Has not booked an arrival time yet.' }))} />
@@ -245,7 +257,8 @@ const ConditionPage = () => (
     {(d) => (
       <>
         <Banner kind="info" title="Your own observations"><p>These are marked as reported by a resident. They are not an inspection and change no one’s deposit.</p></Banner>
-        {d.observations.map((o) => <AreaForm key={o.areaCode} area={o} photos={d.photos} />)}
+        <Visual id="household-condition" data={conditionTilesPicture(d)} />
+        {d.observations.map((o) => <div key={o.areaCode} id={areaRowId(o.areaCode)}><AreaForm area={o} photos={d.photos} /></div>)}
       </>
     )}
   </Page>
@@ -265,9 +278,12 @@ const GuidePage = () => (
 const NoticesPage = () => (
   <Page>
     {(d) => (
+      <>
+        <Visual id="household-notices" data={noticeTimelinePicture(d)} />
       <Section title="Building notices">
-        <Rows empty="There are no current notices." rows={d.notices.map((n) => ({ key: n.title + n.posted, title: n.title, detail: `${n.category}, ${day(n.posted)}. ${n.body}` }))} />
+        <Rows empty="There are no current notices." rows={d.notices.map((n, i) => ({ key: n.title + n.posted, id: noticeRowId(i), title: n.title, detail: `${n.category}, ${day(n.posted)}. ${n.body}` }))} />
       </Section>
+      </>
     )}
   </Page>
 )
@@ -292,6 +308,7 @@ const PrivacyPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="household-changes" data={changeTimelinePicture(d)} />
         <CardForm d={d} />
         <Section title="What you can see">
           <p>Shared repairs ({d.requests.length}), bookings that name you ({d.bookings.length}), household tasks, building notices and the property guide. Never a lease, balance, repair description or message.</p>
@@ -319,7 +336,7 @@ function Exit() {
   )
 }
 const ExitPage = () => (
-  <Page>{(d) => <><Section title="Your access"><p>{d.basis} Since {day(d.since)}. It ends when you leave or when your place in the home ends.</p></Section><Exit /></>}</Page>
+  <Page>{(d) => <><Visual id="household-exit" data={EXIT_FLOW} /><Section title="Your access"><p>{d.basis} Since {day(d.since)}. It ends when you leave or when your place in the home ends.</p></Section><Exit /></>}</Page>
 )
 
 /** By the feature each page stands for (LV02-01 to LV02-12). */

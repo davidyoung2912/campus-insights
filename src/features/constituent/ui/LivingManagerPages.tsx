@@ -14,7 +14,13 @@ import { Ban, Check, Download, Pause, Play, Plus, RefreshCw, RotateCcw, Send, X 
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDay } from '../domain/familyTasks'
 import { capacityOf, long, minuteOf, percentText } from '../domain/livingManager'
+import {
+  amenityDemandPicture, audienceBarsPicture, closureSpanPicture, dutyRailPicture, dutyRowId, dutyTilesPicture, entryRowId, eventCalendarPicture, eventPlacesPicture, eventRowId, findingTilesPicture,
+  lifecycleJourneyPicture, lowRatingDotsPicture, measureTilesPicture, patternBarsPicture, pulseRatingPicture, pulseResponsePicture, recoveryAgePicture, recoveryRowId, reviewDateRailPicture,
+  sendTimelinePicture, updateTilesPicture,
+} from '../domain/livingManagerPictures'
 import { useLivingManagerProperty, useLivingManagerWorkspace, useLivingManagerWrite } from '../hooks/useLivingManager'
+import { Visual } from './Visual'
 import { Failed, Line, List, Section } from './staffParts'
 
 /** The community manager's twelve pages (LVP6). One server workspace per property feeds them all. */
@@ -68,7 +74,7 @@ function DirectoryList({ d }: { d: LivingManagerWorkspace }) {
   const approve = useLivingManagerWrite(approveLivingManagerEntry)
   return (
     <Section title="Content and services">
-      <List items={d.directory} empty="No entries yet." row={(e) => ({ key: e.id, node: (
+      <List items={d.directory} empty="No entries yet." row={(e) => ({ key: e.id, id: entryRowId(e.id), node: (
         <>
           <Line title={e.title} detail={`${e.detail} Owner: ${e.owner}. From ${day(e.effective)}, review by ${day(e.review)}${e.reviewDue ? ' (review due)' : ''}. ${e.state}.`} />
           {e.state === 'Draft' && <Button icon={Check} variant="secondary" disabled={approve.isPending} onClick={() => approve.mutate(e.id)}>Approve</Button>}
@@ -79,7 +85,7 @@ function DirectoryList({ d }: { d: LivingManagerWorkspace }) {
   )
 }
 
-const DirectoryPage = () => <Page>{(d) => <><DirectoryList d={d} /><EntryForm /></>}</Page>
+const DirectoryPage = () => <Page>{(d) => <><Visual id="manager-reviews" data={reviewDateRailPicture(d)} /><DirectoryList d={d} /><EntryForm /></>}</Page>
 
 function EventForm({ d }: { d: LivingManagerWorkspace }) {
   const add = useLivingManagerWrite(addLivingManagerEvent)
@@ -117,7 +123,7 @@ function EventList({ d }: { d: LivingManagerWorkspace }) {
   const cancel = useLivingManagerWrite(cancelLivingManagerEvent)
   return (
     <Section title="Coming events">
-      <List items={d.events} empty="No events are scheduled." row={(e) => ({ key: e.id, node: (
+      <List items={d.events} empty="No events are scheduled." row={(e) => ({ key: e.id, id: eventRowId(e.id), node: (
         <>
           <Line title={`${e.title}${e.cancelled ? ' (cancelled)' : ''}`} detail={`${day(e.date)}, ${e.time}. ${e.place}. ${e.going} going${e.capacity ? ` of ${e.capacity}` : ''}.`} />
           {!e.cancelled && <Button icon={Ban} variant="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate(e.id)}>Cancel event</Button>}
@@ -128,7 +134,7 @@ function EventList({ d }: { d: LivingManagerWorkspace }) {
   )
 }
 
-const CalendarPage = () => <Page>{(d) => <><EventList d={d} /><EventForm d={d} /></>}</Page>
+const CalendarPage = () => <Page>{(d) => <><Visual id="manager-events" data={eventCalendarPicture(d)} /><Visual id="manager-places" data={eventPlacesPicture(d)} /><EventList d={d} /><EventForm d={d} /></>}</Page>
 
 function Amenity({ a, reasons }: { a: LivingManagerAmenity; reasons: LivingManagerWorkspace['closureReasons'] }) {
   const close = useLivingManagerWrite(addLivingManagerClosure)
@@ -160,7 +166,7 @@ function Amenity({ a, reasons }: { a: LivingManagerAmenity; reasons: LivingManag
 }
 
 const AmenitiesPage = () => (
-  <Page>{(d) => (d.amenities.length === 0 ? <p>This property has no bookable amenity.</p> : <>{d.amenities.map((a) => <Amenity key={a.id} a={a} reasons={d.closureReasons} />)}</>)}</Page>
+  <Page>{(d) => (d.amenities.length === 0 ? <p>This property has no bookable amenity.</p> : <><Visual id="manager-closures" data={closureSpanPicture(d)} /><Visual id="manager-demand" data={amenityDemandPicture(d)} />{d.amenities.map((a) => <Amenity key={a.id} a={a} reasons={d.closureReasons} />)}</>)}</Page>
 )
 
 function Recovery({ k }: { k: LivingManagerRecovery }) {
@@ -203,8 +209,10 @@ const RecoveryPage = () => (
   <Page>
     {(d) => (
       <>
+        <Visual id="manager-recovery-age" data={recoveryAgePicture(d)} />
+        <Visual id="manager-ratings" data={lowRatingDotsPicture(d)} />
         <Section title="Still not fixed">
-          <List items={d.recovery} empty="No recovery case has been opened." row={(k) => ({ key: k.id, node: <Recovery k={k} /> })} />
+          <List items={d.recovery} empty="No recovery case has been opened." row={(k) => ({ key: k.id, id: recoveryRowId(k.id), node: <Recovery k={k} /> })} />
         </Section>
         <Section title="Low repair ratings">
           <List items={d.lowRatings.map((r, i) => ({ ...r, i }))} empty="No low ratings in the last 90 days." row={(r) => ({ key: String(r.i), node: <Line title={`${r.category}: ${r.rating} of 5`} detail={`${day(r.reported)}.${r.note ? ` "${r.note}"` : ''}`} /> })} />
@@ -239,7 +247,7 @@ function Pulse({ d }: { d: LivingManagerWorkspace }) {
   )
 }
 
-const PulsePage = () => <Page>{(d) => <Pulse d={d} />}</Page>
+const PulsePage = () => <Page>{(d) => <><Visual id="manager-response" data={pulseResponsePicture(d)} /><Visual id="manager-rating" data={pulseRatingPicture(d)} /><Pulse d={d} /></>}</Page>
 
 function Staff({ d }: { d: LivingManagerWorkspace }) {
   const add = useLivingManagerWrite(addLivingManagerDuty)
@@ -273,7 +281,7 @@ function Staff({ d }: { d: LivingManagerWorkspace }) {
         )}
       </Section>
       <Section title="Tasks">
-        <List items={d.duties} empty="No tasks." row={(t) => ({ key: t.id, node: <Line title={t.title} detail={`${t.state}. Due ${day(t.due)}, ${t.dueTime}. ${t.place}.${t.escalationNote ? ` Escalated: ${t.escalationNote}` : ''}${t.evidence ? ` Evidence ${t.evidence}.` : ''}`} /> })} />
+        <List items={d.duties} empty="No tasks." row={(t) => ({ key: t.id, id: dutyRowId(t.id), node: <Line title={t.title} detail={`${t.state}. Due ${day(t.due)}, ${t.dueTime}. ${t.place}.${t.escalationNote ? ` Escalated: ${t.escalationNote}` : ''}${t.evidence ? ` Evidence ${t.evidence}.` : ''}`} /> })} />
       </Section>
       <Section title="Swap and absence requests">
         <List items={d.shiftRequests} empty="No requests." row={(s) => ({ key: s.shiftId, node: (
@@ -306,7 +314,7 @@ function Staff({ d }: { d: LivingManagerWorkspace }) {
   )
 }
 
-const StaffPage = () => <Page>{(d) => <Staff d={d} />}</Page>
+const StaffPage = () => <Page>{(d) => <><Visual id="manager-duties" data={dutyTilesPicture(d)} /><Visual id="manager-duty-dates" data={dutyRailPicture(d)} /><Staff d={d} /></>}</Page>
 
 function Communications({ d }: { d: LivingManagerWorkspace }) {
   const decide = useLivingManagerWrite((p, v: { id: string; approve: boolean }) => decideLivingManagerAnnouncement(p, v.id, v.approve))
@@ -337,7 +345,7 @@ function Communications({ d }: { d: LivingManagerWorkspace }) {
   )
 }
 
-const CommunicationsPage = () => <Page>{(d) => <Communications d={d} />}</Page>
+const CommunicationsPage = () => <Page>{(d) => <><Visual id="manager-sends" data={sendTimelinePicture(d)} /><Visual id="manager-audience" data={audienceBarsPicture(d)} /><Communications d={d} /></>}</Page>
 
 function Lifecycle({ d }: { d: LivingManagerWorkspace }) {
   const toggle = useLivingManagerWrite((p, v: { code: string; paused: boolean }) => setLivingManagerLifecycleRule(p, v.code, v.paused))
@@ -355,15 +363,18 @@ function Lifecycle({ d }: { d: LivingManagerWorkspace }) {
   )
 }
 
-const LifecyclePage = () => <Page>{(d) => <Lifecycle d={d} />}</Page>
+const LifecyclePage = () => <Page>{(d) => <><Visual id="manager-lifecycle" data={lifecycleJourneyPicture(d)} /><Lifecycle d={d} /></>}</Page>
 
 const PatternsPage = () => (
   <Page>
     {(d) => (
+      <>
+        <Visual id="manager-patterns" data={patternBarsPicture(d)} />
       <Section title="Last 90 days">
         <List items={d.patterns} empty="Nothing has been recorded." row={(p) => ({ key: `${p.source}:${p.label}`, node: <Line title={`${p.source}: ${p.label}`} detail={`Count: ${p.count}`} /> })} />
         <p className="muted">Small groups are not shown as numbers. A pattern does not say why it happens.</p>
       </Section>
+      </>
     )}
   </Page>
 )
@@ -387,7 +398,7 @@ function Findings({ d }: { d: LivingManagerWorkspace }) {
   )
 }
 
-const FindingsPage = () => <Page>{(d) => <Findings d={d} />}</Page>
+const FindingsPage = () => <Page>{(d) => <><Visual id="manager-findings" data={findingTilesPicture(d)} /><Findings d={d} /></>}</Page>
 
 function Updates({ d }: { d: LivingManagerWorkspace }) {
   const add = useLivingManagerWrite(addLivingManagerUpdate)
@@ -422,7 +433,7 @@ function Updates({ d }: { d: LivingManagerWorkspace }) {
   )
 }
 
-const UpdatesPage = () => <Page>{(d) => <Updates d={d} />}</Page>
+const UpdatesPage = () => <Page>{(d) => <><Visual id="manager-updates" data={updateTilesPicture(d)} /><Updates d={d} /></>}</Page>
 
 function Measures({ d }: { d: LivingManagerWorkspace }) {
   const { propertyId } = useLivingManagerProperty()
@@ -448,7 +459,7 @@ function Measures({ d }: { d: LivingManagerWorkspace }) {
   )
 }
 
-const PerformancePage = () => <Page>{(d) => <Measures d={d} />}</Page>
+const PerformancePage = () => <Page>{(d) => <><Visual id="manager-measures" data={measureTilesPicture(d)} /><Measures d={d} /></>}</Page>
 
 /** By the feature each page stands for (LV04-01 to LV04-12). */
 const BY_FEATURE: Record<string, () => ReactElement> = {

@@ -10,7 +10,9 @@ import { Field, SelectField } from '../../ui/Field'
 import { CircleSlash, Check, Flag, ShieldCheck, Send } from '../../ui/icons'
 import { PageLoading } from '../../ui/Skeleton'
 import { formatDate } from '../../widgets/logic/format'
+import { Picture } from '../../visual/ui/Picture'
 import { coordinationProblem } from '../logic/coordination'
+import { headsUpRail } from '../logic/pictures'
 
 type Act = (run: () => Promise<{ data: HeadsUpBoard }>) => void
 
@@ -38,6 +40,8 @@ export function HeadsUps({ base }: { base: TeamBase }) {
       {change.isError && <p role="alert" className="field__error">{coordinationProblem(change.error)}</p>}
       {raising && <NewHeadsUp board={b} base={base} busy={change.isPending} act={act} />}
       {b.items.length === 0 && <p className="muted">Nothing raised.</p>}
+      {/* Campus Insights shows these beside its own horizon pictures, so only the team apps draw this one. */}
+      {base && <Picture id="heads-ups" data={headsUpRail(b.items)} />}
       <section className="item-list" aria-label="Heads-ups">
         <ul>{b.items.map((h) => <Row key={h.id} item={h} base={base} busy={change.isPending} act={act} />)}</ul>
       </section>
@@ -47,7 +51,7 @@ export function HeadsUps({ base }: { base: TeamBase }) {
 
 function Row({ item: h, base, busy, act }: { item: HeadsUpData; base: TeamBase; busy: boolean; act: Act }) {
   return (
-    <li className="item">
+    <li className="item" id={`heads-up-${h.id}`}>
       <p className="item__title">{h.text}</p>
       <p className="item__meta">
         {h.outcome && <span className="badge badge--info">{OUTCOMES.find((o) => o.code === h.outcome)?.label ?? h.outcome}</span>}

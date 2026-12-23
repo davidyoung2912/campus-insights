@@ -12,7 +12,7 @@ import { formatDate } from '../../widgets/logic/format'
 import { announcementState, audienceLabel, coordinationProblem } from '../logic/coordination'
 import { Picture } from '../../visual/ui/Picture'
 import { useAskAboutMark } from '../../winston/useAskAboutMark'
-import { coveragePicture } from '../logic/pictures'
+import { announcementDatesPicture, coveragePicture } from '../logic/pictures'
 
 /** The rows of announcements. The title opens one: by address in Campus Insights, in place in the team apps. */
 export function AnnouncementRows({ items, onOpen }: { items: readonly AnnouncementSummary[]; onOpen?: (id: string) => void }) {
@@ -79,6 +79,7 @@ export function AnnouncementView({ base, announcementId }: { base: TeamBase; ann
         {d.canRemind && <Button icon={Bell} variant="secondary" disabled={act.isPending} onClick={() => act.mutate(() => remindAnnouncement(announcementId))}>Remind the outstanding</Button>}
         {d.canWithdraw && <Button icon={Trash2} variant="tertiary" disabled={act.isPending} onClick={() => act.mutate(() => withdrawAnnouncement(announcementId))}>Withdraw</Button>}
       </div>
+      <Picture id="announcement-dates" data={announcementDatesPicture(a)} onAsk={base === '' ? onAsk : undefined} />
       <Picture id="announcement-coverage" data={coveragePicture(d.coverage, a.needsConfirm)} onAsk={base === '' ? onAsk : undefined} />
       {d.coverage.length > 0 && (
         <section aria-label="Confirmed by property">

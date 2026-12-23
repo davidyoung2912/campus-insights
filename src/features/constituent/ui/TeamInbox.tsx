@@ -8,7 +8,9 @@ import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { ArrowRight, CalendarCheck, Bell, Flag, Megaphone, RotateCcw, Send, Siren } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { inboxLanesPicture, inboxRowId } from '../domain/teamPictures'
 import { useTeamInbox } from '../hooks/useTeamInbox'
+import { Visual } from './Visual'
 
 const LANES: readonly { field: keyof Inbox; label: string }[] = [
   { field: 'needsMe', label: 'Needs me' },
@@ -40,6 +42,7 @@ export default function TeamInbox({ app }: { app: TeamApp }) {
         </Banner>
       )}
       {data && lanes.length === 0 && <p className="muted">Nothing needs you, and you are not waiting on anyone.</p>}
+      {data && <Visual id={`team-inbox-${app}`} data={inboxLanesPicture(data)} />}
       {data && lanes.map((lane) => (
         <section className="item-list" key={lane.field} aria-label={lane.label}>
           <h3>{lane.label} ({data[lane.field].length})</h3>
@@ -47,7 +50,7 @@ export default function TeamInbox({ app }: { app: TeamApp }) {
             {data[lane.field].map((row) => {
               const route = inAppRoute(row.route)
               return (
-                <li className="item" key={`${row.sourceCode}:${row.rowId}`}>
+                <li className="item" key={`${row.sourceCode}:${row.rowId}`} id={inboxRowId(row.sourceCode, String(row.rowId))}>
                   <p className="item__title">{row.title}</p>
                   <p className="item__meta"><span>{row.reason}</span>{row.place && <span className="muted">{row.place}</span>}</p>
                   {row.actions.includes('OPEN') && route && <div className="work-actions"><LinkButton icon={ArrowRight} variant="secondary" to={route} aria-label={`Open: ${row.title}`}>Open</LinkButton></div>}
