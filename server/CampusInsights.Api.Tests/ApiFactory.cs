@@ -54,6 +54,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeFamilyDelegateStore FamilyDelegate { get; } = new();
     public FakeFamilyPayerStore FamilyPayer { get; } = new();
     public FakeFamilyOwnStores FamilyOwn { get; } = new();
+    public FakeLeasingPages LeasingPages { get; } = new();
     public FakeTouchpointStore Touchpoints { get; } = new();
     public FakeMoveInStore MoveIn { get; } = new();
     public FakeDailyStore Daily { get; } = new();
@@ -233,6 +234,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ITargetStore, NoTargets>();
             services.RemoveAll<IReportCollabStore>();
             services.AddSingleton<IReportCollabStore, EmptyReportCollabStore>();
+            services.RemoveAll<ILeasingPublicService>();
+            services.AddSingleton<ILeasingPublicService>(LeasingPages);
+            services.RemoveAll<ILeasingProspectService>();
+            services.AddSingleton<ILeasingProspectService>(LeasingPages);
+            services.RemoveAll<ILeasingApplicationService>();
+            services.AddSingleton<ILeasingApplicationService>(LeasingPages);
+            services.RemoveAll<ILeasingPartyService>();
+            services.AddSingleton<ILeasingPartyService>(LeasingPages);
+            services.RemoveAll<ILeasingSupportService>();
+            services.AddSingleton<ILeasingSupportService>(LeasingPages);
             services.RemoveAll<IConstituentStore>();
             services.AddSingleton<IConstituentStore>(Constituents);
             services.RemoveAll<IFamilyMoneyStore>();

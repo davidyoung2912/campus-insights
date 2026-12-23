@@ -113,3 +113,18 @@ Untuned: `SiteToolParameters.TestsPerWeek` (5), the sample sizes (40, 25, 15), r
 Untuned: `SiteToolParameters.VisitsPerDay` (4), `CreditDays` (30), `PatrolWeeks` (4).
 
 Untuned: `MoneyToolParameters.CoverWeeks` (8), `MoneyToolParameters.PunchWeeks` (8), `MoneyToolParameters.RateShiftPercent` (1), `MoneyToolParameters.Instalments` (3). The approval limit is `SupplyParameters.PurchaseApprovalLimit` and the autopay target `PaymentReviews.AutopayTarget`.
+
+## Campus Leasing (TA4, `LeasingToolTests.cs`)
+
+One property, one two-bed plan at 1,000 a bed a month with 10 or 12 month leases, a 150 one-off fee, a 50 monthly parking permit and a 300 deposit.
+
+| Tool | Input | Result |
+|---|---|---|
+| Lease cost estimate | 10 months with parking | 10,650; 1,065 a month; deposit 300 apart |
+| Lease cost estimate | 6 months, not offered | The longest, 12 months: 12,150 |
+| Roommate split | Bills 90, two beds | 45 each; 1,045 a month |
+| Plans within a budget | 900 | None |
+| Tour slot finder | Morning, only a 14:00 time | None |
+| Callback draft | A note with an email address | No draft |
+
+Untuned: `ToolCalculators.LsgListLimit` (12) and the 12 months used when none are typed.

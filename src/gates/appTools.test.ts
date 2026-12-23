@@ -4,6 +4,7 @@ import { APPS } from '../features/constituent/domain/apps'
 import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../features/constituent/domain/livingPersonas'
 import { FAMILY_TOOL_LINKS } from '../features/tools/logic/familyLinks'
 import { TEAM_TOOL_LINKS } from '../features/tools/logic/teamLinks'
+import { LEASING_TOOL_LINKS } from '../features/tools/logic/leasingLinks'
 import { LIVING_TOOL_PAGES } from '../features/tools/logic/livingLinks'
 import { APP_TOOL_ROUTES, VISITOR_TOOL_ROUTE } from '../shared/tools/appToolRoute'
 
@@ -75,8 +76,23 @@ describe('the other apps’ tools', () => {
     }
   })
 
+  it('puts a leasing tool only where an address ends, and links only to a page', () => {
+    const specs = read('server/CampusInsights.Api/Domain/Tools/LeasingToolSpecs.cs')
+    const words = new Set(['home', ...APPS.leasing.tabs.flatMap((t) => [t.key, ...t.pages.slice(1).map((p) => p.key)])])
+    const routes = new Set(APPS.leasing.tabs.flatMap((t) => t.pages.map((p, i) => (i === 0 ? `/leasing/${t.key}` : `/leasing/${t.key}/${p.key}`))))
+    const tools = [...specs.matchAll(/L\("(lease-[a-z-]+)", "[^"]+", "[^"]+", (?:\w+|\[[^\]]*\]), \[([^\]]*)\]/g)]
+    expect(tools).toHaveLength(23)
+    for (const [, code, pages] of tools) {
+      for (const [, word] of pages!.matchAll(/"([^"]+)"/g)) expect(words, `${code}: ${word}`).toContain(word)
+    }
+    for (const [code, link] of Object.entries(LEASING_TOOL_LINKS)) {
+      expect(tools.map((m) => m[1]), code).toContain(code)
+      expect(routes, code).toContain(link.route)
+    }
+  })
+
   it('puts a tool only on pages the app has', () => {
-    const lists = [...catalogue.matchAll(/\[AppToolAudiences\.(\w+)\] = \[Shared\("[^"]+", \[([^\]]*)\]\)\]/g)]
+    const lists = [...catalogue.matchAll(/\[AppToolAudiences\.(\w+)\] = \[Shared\("[^"]+", \[([^\]]*)\]\)/g)]
     expect(lists.length).toBeGreaterThan(0)
     const pages = new Set(APPS.leasing.tabs.flatMap((t) => t.pages.map((p) => p.key)))
     for (const [, audience, keys] of lists) {

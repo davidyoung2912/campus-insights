@@ -9,7 +9,7 @@ namespace CampusInsights.Api.Endpoints;
 
 /// <summary>
 /// The tool drawer of the apps with no Insights workspace (docs/tool-expansion-plan.md, TA0). Each audience has its own list and run routes behind its own permission; the visitor's are
-/// anonymous and rate limited and read no data. Running changes nothing and stores nothing. The routes are written out so `npm run api:check` can read them.
+/// anonymous and rate limited and read only the public pages' data. Running changes nothing and stores nothing. The routes are written out so `npm run api:check` can read them.
 /// </summary>
 public static class AppToolEndpoints
 {
@@ -37,12 +37,12 @@ public static class AppToolEndpoints
 
         v1.MapGet("/leasing/public/tools-calc", (HttpContext http, IClock clock) => List(A.LeasingVisitor, http, clock))
             .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithTags("Campus Leasing").WithName("listLeasingVisitorTools");
-        v1.MapPost("/leasing/public/tools-calc/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.LeasingVisitor, code, body, http, clock))
+        v1.MapPost("/leasing/public/tools-calc/{code}/run", (string code, ToolRunRequest body, HttpContext http, ILeasingToolService svc, IClock clock, CancellationToken ct) => RunVisitor(code, body, http, svc, clock, ct))
             .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithTags("Campus Leasing").WithName("runLeasingVisitorTool");
 
-        v1.MapGet("/leasing/me/tools", (HttpContext http, IClock clock) => List(A.Leasing, http, clock))
+        v1.MapGet("/leasing/me/tools", (HttpContext http, ICurrentUser current, ILeasingToolService svc, IClock clock, CancellationToken ct) => ListLeasing(http, current, svc, clock, ct))
             .RequirePermission(PermissionCodes.LeasingUse).WithTags("Campus Leasing").WithName("listLeasingMeTools");
-        v1.MapPost("/leasing/me/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.Leasing, code, body, http, clock))
+        v1.MapPost("/leasing/me/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, ICurrentUser current, ILeasingToolService svc, IClock clock, CancellationToken ct) => RunLeasing(code, body, http, current, svc, clock, ct))
             .RequirePermission(PermissionCodes.LeasingUse).WithTags("Campus Leasing").WithName("runLeasingMeTool");
 
         v1.MapGet("/leasing/team/tools", (HttpContext http, IClock clock) => List(A.LeasingTeam, http, clock))
@@ -122,6 +122,31 @@ public static class AppToolEndpoints
         if (AppToolCatalog.Find(A.Family, code) is not { } found || !found.Personas.Contains(role)) throw ApiException.NotFound();
         var (tool, inputs, choices) = Checked(A.Family, code, body);
         var result = await svc.RunAsync(user, role, tool.Code, inputs, choices, ct) ?? throw ApiException.NotFound();
+        return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
+    }
+
+    /// <summary>The visitor's calculator needs only what was typed; the rest read the public pages.</summary>
+    private static async Task<IResult> RunVisitor(string code, ToolRunRequest body, HttpContext http, ILeasingToolService svc, IClock clock, CancellationToken ct)
+    {
+        var (tool, inputs, choices) = Checked(A.LeasingVisitor, code, body);
+        var result = AppToolRunner.Run(tool.Code, inputs) ?? await svc.RunAsync(null, null, tool.Code, inputs, choices, ct) ?? throw ApiException.NotFound();
+        return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
+    }
+
+    /// <summary>The prospects' route serves five relationships, as Family's does.</summary>
+    private static async Task<IResult> ListLeasing(HttpContext http, ICurrentUser current, ILeasingToolService svc, IClock clock, CancellationToken ct)
+    {
+        var role = await svc.RoleAsync(await current.LoadAsync(ct), ct);
+        return Results.Ok(Envelope.Of(http, clock, new ToolListData(AppToolCatalog.Version, AppToolCatalog.For(A.Leasing).Where(t => t.Personas.Contains(role)).Select(ToolMapper.Map).ToList()), DataStatuses.Illustrative));
+    }
+
+    private static async Task<IResult> RunLeasing(string code, ToolRunRequest body, HttpContext http, ICurrentUser current, ILeasingToolService svc, IClock clock, CancellationToken ct)
+    {
+        var user = await current.LoadAsync(ct);
+        var role = await svc.RoleAsync(user, ct);
+        if (AppToolCatalog.Find(A.Leasing, code) is not { } found || !found.Personas.Contains(role)) throw ApiException.NotFound();
+        var (tool, inputs, choices) = Checked(A.Leasing, code, body);
+        var result = AppToolRunner.Run(tool.Code, inputs) ?? await svc.RunAsync(user, role, tool.Code, inputs, choices, ct) ?? throw ApiException.NotFound();
         return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
     }
 

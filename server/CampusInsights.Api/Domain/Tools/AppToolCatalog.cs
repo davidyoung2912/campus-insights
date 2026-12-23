@@ -18,12 +18,12 @@ public static class AppToolAudiences
 
 /// <summary>
 /// The calculating tools of the apps with no Insights workspace, one list per audience. The audience's own permission on the route decides access, so an entry carries no personas, and no
-/// permissions except on the Living team's list, whose route serves several roles; Family's entries name the relationships that get them as personas. Pages are keys of that app's page
-/// registry. A tool that reads data (Campus Living's and Family's, TA1 to TA3) does so through its app's own services as "me"; the other lists hold calculators that work on typed values.
+/// permissions except on the Living team's list, whose route serves several roles; Family's and Leasing's entries name the relationships that get them as personas. Pages are keys of that app's page
+/// registry. A tool that reads data (Campus Living's, Family's and Leasing's, TA1 to TA4) does so through its app's own services; the other lists hold calculators that work on typed values.
 /// </summary>
 public static class AppToolCatalog
 {
-    public const int Version = 4;
+    public const int Version = 5;
 
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<ToolSpec>> Lists = new Dictionary<string, IReadOnlyList<ToolSpec>>
     {
@@ -31,8 +31,8 @@ public static class AppToolCatalog
         [AppToolAudiences.Household] = TeamToolSpecs.Household,
         [AppToolAudiences.LivingTeam] = TeamToolSpecs.Team,
         [AppToolAudiences.Family] = FamilyToolSpecs.All,
-        [AppToolAudiences.LeasingVisitor] = [Shared("monthly-cost", ["property", "pricing", "compare"])],
-        [AppToolAudiences.Leasing] = [Shared("monthly-cost", ["property", "pricing", "compare"])],
+        [AppToolAudiences.LeasingVisitor] = [Shared("monthly-cost", ["property", "pricing", "compare"]), .. LeasingToolSpecs.Visitor],
+        [AppToolAudiences.Leasing] = [Shared("monthly-cost", ["property", "pricing", "compare"]) with { Personas = [LeasingToolSpecs.Verified, LeasingToolSpecs.Applicant, LeasingToolSpecs.Supporter] }, .. LeasingToolSpecs.All],
         [AppToolAudiences.LeasingTeam] = [Shared("monthly-cost", [])],
     };
 

@@ -11,6 +11,7 @@ import { Card } from '../../../shared/ui/Card'
 import { ArrowRight, CalendarPlus, MessageCircleQuestion, Search } from '../../../shared/ui/icons'
 import { Logo } from '../../../shared/ui/Logo'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { StandaloneTools } from '../../../shared/tools/ToolsButtons'
 import { landingPropertyRoute } from '../domain/leasingMarketing'
 
 /** A published campaign landing page (LSG16), open to anyone. Fixed blocks over the published listing words; the links carry the campaign code so an interest form keeps it. */
@@ -24,6 +25,7 @@ export default function LeasingLanding() {
   return (
     <main className="page" id="main" tabIndex={-1}>
       <Logo product="leasing" />
+      <StandaloneTools />
       {q.isPending && <Skeleton height="12rem" />}
       {q.isError && <Banner kind="warning" title="This page is not available"><p>The campaign may have ended. You can still look at the properties.</p></Banner>}
       {d && (

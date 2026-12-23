@@ -1,4 +1,5 @@
 using System.Globalization;
+using CampusInsights.Api.Contracts;
 
 namespace CampusInsights.Api.Domain;
 
@@ -105,6 +106,16 @@ public static class LeasingSupportRules
         lines.AddRange(monthly.Select(f => new CostLine(f.Label, f.Amount * months, Times(f.Amount, months))));
         return (lines, lines.Sum(l => l.Amount));
     }
+
+    /// <summary>The estimate from a property's published facts: every one-time fee, and the parking or pet fee where asked for.</summary>
+    public static (IReadOnlyList<CostLine> Lines, decimal Total) Published(IReadOnlyList<LeasingFactData> facts, decimal monthlyRate, int months, bool parking, bool pet) =>
+        Estimate(monthlyRate, months,
+            [.. facts.Where(f => f.Topic == "FEE" && f.Period == "ONCE" && f.Amount is not null).Select(f => (f.Label, f.Amount!.Value))],
+            [.. facts.Where(f => f.Amount is not null && f.Period == "MONTHLY" && ((parking && f.Code == "PARKING_PERMIT") || (pet && f.Code == "PETS_ALLOWED"))).Select(f => (f.Label, f.Amount!.Value))]);
+
+    /// <summary>Utilities the estimate leaves out because they are billed apart.</summary>
+    public static IReadOnlyList<string> BilledSeparately(IReadOnlyList<LeasingFactData> facts) =>
+        [.. facts.Where(f => f.Topic == "UTILITY" && f.Detail.StartsWith("Billed", StringComparison.Ordinal)).Select(f => f.Label + ": " + f.Detail)];
 
     private static string Times(decimal amount, int months) => "$" + amount.ToString("0.##", CultureInfo.InvariantCulture) + " a month for " + months.ToString(CultureInfo.InvariantCulture) + " months";
 }

@@ -10,7 +10,7 @@
 | TE2 | Reviews: leasing, residents, market | 4 | 51 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | **built** (62 tools), waiting on `dotnet build` and `dotnet test` |
 | TA3 | Campus Family | 3 | 27 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TA4 | Campus Leasing, visitor to lease | 2 | ~23 | not started |
+| TA4 | Campus Leasing, visitor to lease | 2 | ~23 | **built** (23 tools), waiting on `dotnet build` and `dotnet test` |
 | TA5 | Campus Leasing, team | 3 | ~31 | not started |
 | TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | not started |
 | TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | not started |
@@ -22,7 +22,21 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TA3 is built. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TA4 (Campus Leasing, visitor to lease).
+**Resume here:** TA4 is built. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TA5 (Campus Leasing, team).
+
+**TA4, what shipped differently:**
+- 23 tools, all run on the server: `Domain/Tools/LeasingToolSpecs.cs`, `Services/Tools/LeasingToolService.cs`, `Metrics/LeasingToolCalculators*.cs`, tests `LeasingToolTests.cs`. The entries marked as page tools are server tools returning text, as in TA1.
+- A visitor gets the ten search, plan and tour tools and the monthly cost calculator; they read public data only. The prospects' route serves five relationships, and the list shows only each one's own.
+- Tools is now on the Leasing sign-in page and the campaign landing page.
+- One commit for the phase, not two.
+- **Walk and transit ranking** ranks properties by the published minutes to one kind of place.
+- **Short or summer lease compare** became **Lease length compare**: no separate summer rent is published.
+- **Plans within a budget** lists plans; saving one is done on Compare and shortlist.
+- **Move-in money timeline** gives fees by state and the lowest published rent: no fee has a date.
+- **Waiting on whom** counts a document in review and screening as held by others.
+- **Family budget split** uses the lowest published rent of a shared place.
+- No rows are reported by the Leasing lists.
+- TA3's `FamilyToolService.cs` was missing `using CampusInsights.Api.Data;` and would not have compiled; fixed with this phase.
 
 **TA3, what shipped differently:**
 - 27 tools, all run on the server: `Domain/Tools/FamilyToolSpecs.cs`, `Services/Tools/FamilyToolService.cs`, `Metrics/FamilyToolCalculators*.cs`, tests `FamilyToolTests.cs`. The entries marked as page tools are server tools returning text, as in TA1.

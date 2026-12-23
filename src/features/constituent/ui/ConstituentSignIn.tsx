@@ -21,6 +21,7 @@ import { ArrowLeft, BookOpen, Eye, KeyRound, LogIn, RotateCcw } from '../../../s
 import { PersonaCard } from '../../../shared/ui/PersonaCard'
 import { useExpandedGroups } from '../../../shared/hooks/useExpandedGroups'
 import { Logo } from '../../../shared/ui/Logo'
+import { StandaloneTools } from '../../../shared/tools/ToolsButtons'
 import { WaitDialog } from '../../../shared/ui/WaitDialog'
 import type { AppDef } from '../domain/apps'
 
@@ -85,6 +86,7 @@ export function ConstituentSignIn({ app }: { app: AppDef }) {
           {app.publicEntry && <LinkButton icon={Eye} to={product.homePath} variant="secondary">Look around as a visitor</LinkButton>}
           <LinkButton icon={ArrowLeft} to="/" variant="secondary">Choose another app</LinkButton>
         </p>
+        {app.id === 'leasing' && <StandaloneTools />}
         {(app.groups ?? []).map((g) => {
           const inGroup = g.codes.flatMap((code) => accounts.filter((a) => a.profile === code))
           if (inGroup.length === 0) return null

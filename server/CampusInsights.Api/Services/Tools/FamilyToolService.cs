@@ -1,6 +1,7 @@
 using System.Globalization;
 using CampusInsights.Api.Auth;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 using F = CampusInsights.Api.Domain.FamilyToolSpecs;

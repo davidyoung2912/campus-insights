@@ -615,3 +615,9 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 - The first line of every About header box is `<app> - <menu button>`, built by `SiteLayout` and `ui/heroContext.ts`; `Hero` takes no kicker.
 - The Ecosystem page is on the Campus One site (`/one/ecosystem`, after One Platform); `/about/ecosystem` redirects there.
 - "Still ahead" on `/one/apps` is derived from each app's What's Next data (`about/suite/domain/stillAhead.ts`, unbuilt items only); change the plan, not the Apps page. Gate in `gates/aboutSuite.test.ts`.
+
+## Tool expansion TA4 (Campus Leasing tools, visitor to lease)
+
+- `Domain/Tools/LeasingToolSpecs.cs` (entries, who gets them, the visitor's subset), `Services/Tools/LeasingToolService.cs` (reads through the public, prospect, application, party and support services), `Metrics/LeasingToolCalculators.cs` and `.Apply.cs`. The published estimate rule is `LeasingSupportRules.Published`, shared with the supporter's cost page.
+- Routes (unchanged): `/leasing/public/tools-calc` (anonymous, rate limited, public data only) and `/leasing/me/tools` (list and run filter by relationship).
+- Client: `features/tools/logic/leasingLinks.ts`, `ui/LeasingNext.tsx`; `StandaloneTools` (`shared/tools/ToolsButtons.tsx`) puts Tools on the Leasing sign-in and landing pages. Gate `gates/appTools.test.ts`; tests `LeasingToolTests.cs` with `FakeLeasingServices.cs` (service-level fakes); fixtures in `tool-fixtures.md`.

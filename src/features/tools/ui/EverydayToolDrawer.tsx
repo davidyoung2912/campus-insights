@@ -18,6 +18,7 @@ import { DockPanel } from '../../../shared/ui/DockPanel'
 import { PencilRuler } from '../../../shared/ui/icons'
 import { CopyResult } from './CopyResult'
 import { FamilyNext } from './FamilyNext'
+import { LeasingNext } from './LeasingNext'
 import { LivingNext } from './LivingNext'
 import { TeamNext } from './TeamNext'
 import { ToolBrowser, ToolTop } from './ToolBrowser'
@@ -26,7 +27,7 @@ import { CALC_VIEW, TOOL_VIEWS } from './toolViews'
 import { useOpenTool } from './useOpenTool'
 
 /** Accounts whose results lead on to a page; everyone else only copies. */
-const NEXT_STEPS: Readonly<Record<string, typeof CopyResult>> = { RESIDENT: LivingNext, HOUSEHOLD: TeamNext, LIVING_STAFF: TeamNext, FAMILY: FamilyNext }
+const NEXT_STEPS: Readonly<Record<string, typeof CopyResult>> = { RESIDENT: LivingNext, HOUSEHOLD: TeamNext, LIVING_STAFF: TeamNext, FAMILY: FamilyNext, PROSPECT: LeasingNext }
 
 /**
  * The tools drawer of the apps that have no Insights workspace (Living, Family, Crew, Leasing, Connect and the proposed apps): the calculator, the term clock, the tools that work on
@@ -59,7 +60,7 @@ export default function EverydayToolDrawer({ memory, onClose }: ToolsDrawerProps
   const View = open ? (TOOL_VIEWS[open.code] ?? (open.kind === 'CALC' ? CALC_VIEW : undefined)) : undefined
 
   return (
-    <ToolHostContext value={{ owner, run: (code, body, signal) => runAppTool(route!, code, body, signal), Next: NEXT_STEPS[session?.user.accessDomain ?? ''] ?? CopyResult }}>
+    <ToolHostContext value={{ owner, run: (code, body, signal) => runAppTool(route!, code, body, signal), Next: NEXT_STEPS[session?.user.accessDomain ?? ''] ?? (!session && app === 'leasing' ? LeasingNext : CopyResult) }}>
       <Frame title="Tools" icon={PencilRuler} compact onClose={onClose}>
         <div className="stack tool-drawer">
           {open && View ? (

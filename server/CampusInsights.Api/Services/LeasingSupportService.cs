@@ -187,10 +187,8 @@ public sealed class LeasingSupportService(ILeasingSupportStore store, ILeasingPr
         var plan = Plans(detail).FirstOrDefault(p => p.Code == planCode) ?? throw ApiException.Invalid(errors: new Dictionary<string, string[]> { ["planCode"] = ["Choose a floor plan."] });
         if (months is null || !plan.LeaseMonths.Contains(months.Value)) throw ApiException.Invalid(errors: new Dictionary<string, string[]> { ["months"] = ["Choose a lease length this plan offers."] });
         if (plan.MonthlyRatePerBed is not { } rate) throw ApiException.Conflict("No published rent for this plan. Ask a person.");
-        var oneTime = detail.Facts.Where(f => f.Topic == "FEE" && f.Period == "ONCE" && f.Amount is not null).Select(f => (f.Label, f.Amount!.Value)).ToList();
-        var monthly = detail.Facts.Where(f => f.Amount is not null && f.Period == "MONTHLY" && ((parking && f.Code == "PARKING_PERMIT") || (pet && f.Code == "PETS_ALLOWED"))).Select(f => (f.Label, f.Amount!.Value)).ToList();
-        var (lines, total) = R.Estimate(rate, months.Value, oneTime, monthly);
-        var excluded = detail.Facts.Where(f => f.Topic == "UTILITY" && f.Detail.StartsWith("Billed", StringComparison.Ordinal)).Select(f => f.Label + ": " + f.Detail).ToList();
+        var (lines, total) = R.Published(detail.Facts, rate, months.Value, parking, pet);
+        var excluded = R.BilledSeparately(detail.Facts);
         return new CostEstimateData(detail.Name, plan.Name, months.Value, rate, plan.RateAsOf, lines.Select(l => new CostLineData(l.Label, l.Amount, l.Basis)).ToList(), total,
             detail.Facts.FirstOrDefault(f => f.Topic == "DEPOSIT")?.Amount, excluded, CostNote);
     }
