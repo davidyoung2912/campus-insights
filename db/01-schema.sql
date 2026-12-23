@@ -5962,6 +5962,40 @@ IF OBJECT_ID(N'app.RollOut',N'U') IS NULL CREATE TABLE app.RollOut(
  CONSTRAINT UQ_RollOut_PublicId UNIQUE(PublicId), CONSTRAINT UQ_RollOut_Code UNIQUE(InitiativeCode),
  CONSTRAINT FK_RollOut_Lead FOREIGN KEY(LeadUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT FK_RollOut_CreatedBy FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey));
+/* V6 (industry expansion): accepted plans, vendor quotes, process steps and changes, and the value record. */
+IF OBJECT_ID(N'app.AcceptedPlan',N'U') IS NULL CREATE TABLE app.AcceptedPlan(
+ AcceptedPlanKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PlannerCode NVARCHAR(16) NOT NULL, PropertyKey BIGINT NULL, GoalText NVARCHAR(300) NOT NULL,
+ AcceptedByUserKey BIGINT NOT NULL, BusinessDate DATE NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_AcceptedPlan_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_AcceptedPlan_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_AcceptedPlan_User FOREIGN KEY(AcceptedByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.AcceptedPlanLine',N'U') IS NULL CREATE TABLE app.AcceptedPlanLine(
+ AcceptedPlanLineKey BIGINT IDENTITY PRIMARY KEY, AcceptedPlanKey BIGINT NOT NULL, SortOrder INT NOT NULL, SubjectCode NVARCHAR(60) NOT NULL, DetailText NVARCHAR(600) NOT NULL,
+ CONSTRAINT UQ_AcceptedPlanLine UNIQUE(AcceptedPlanKey,SortOrder),
+ CONSTRAINT FK_AcceptedPlanLine_Plan FOREIGN KEY(AcceptedPlanKey) REFERENCES app.AcceptedPlan(AcceptedPlanKey));
+IF OBJECT_ID(N'app.VendorQuote',N'U') IS NULL CREATE TABLE app.VendorQuote(
+ VendorQuoteKey BIGINT IDENTITY PRIMARY KEY, WorkOrderKey BIGINT NOT NULL, VendorKey BIGINT NOT NULL,
+ Amount DECIMAL(19,4) NOT NULL, QuotedDate DATE NOT NULL, ValidUntilDate DATE NOT NULL, LeadDays INT NOT NULL,
+ CONSTRAINT UQ_VendorQuote UNIQUE(WorkOrderKey,VendorKey),
+ CONSTRAINT FK_VendorQuote_WorkOrder FOREIGN KEY(WorkOrderKey) REFERENCES dw.FactWorkOrder(WorkOrderKey),
+ CONSTRAINT FK_VendorQuote_Vendor FOREIGN KEY(VendorKey) REFERENCES dw.DimVendor(VendorKey),
+ CONSTRAINT CK_VendorQuote_Values CHECK(Amount>0 AND LeadDays>=0));
+IF OBJECT_ID(N'dw.FactProcessStep',N'U') IS NULL CREATE TABLE dw.FactProcessStep(
+ ProcessStepKey BIGINT IDENTITY PRIMARY KEY, ProcessCode NVARCHAR(10) NOT NULL, PropertyKey BIGINT NOT NULL, CaseRef NVARCHAR(40) NOT NULL, StepSequence SMALLINT NOT NULL,
+ StepCode NVARCHAR(24) NOT NULL, TeamCode NVARCHAR(24) NOT NULL, EnteredDate DATE NOT NULL, LeftDate DATE NULL, IsReturn BIT NOT NULL DEFAULT(0),
+ CONSTRAINT UQ_ProcessStep UNIQUE(ProcessCode,CaseRef,StepSequence),
+ CONSTRAINT FK_ProcessStep_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_ProcessStep_Dates CHECK(LeftDate IS NULL OR LeftDate>=EnteredDate));
+IF OBJECT_ID(N'dw.FactProcessChange',N'U') IS NULL CREATE TABLE dw.FactProcessChange(
+ ProcessChangeKey BIGINT IDENTITY PRIMARY KEY, ProcessCode NVARCHAR(10) NOT NULL, ChangeDate DATE NOT NULL, DescriptionText NVARCHAR(200) NOT NULL,
+ CONSTRAINT UQ_ProcessChange UNIQUE(ProcessCode,ChangeDate));
+IF OBJECT_ID(N'app.ValueFinding',N'U') IS NULL CREATE TABLE app.ValueFinding(
+ ValueFindingKey BIGINT IDENTITY PRIMARY KEY, KindCode NVARCHAR(24) NOT NULL, SubjectCode NVARCHAR(60) NOT NULL, PropertyKey BIGINT NOT NULL,
+ ReviewCode NVARCHAR(16) NOT NULL, Title NVARCHAR(200) NOT NULL, FoundAmount DECIMAL(19,4) NOT NULL, FoundDate DATE NOT NULL, ActedDate DATE NULL, ClosedDate DATE NULL,
+ BasisCode NVARCHAR(10) NOT NULL DEFAULT N'UNKNOWN', ValueAmount DECIMAL(19,4) NULL, BasisText NVARCHAR(300) NULL,
+ CONSTRAINT UQ_ValueFinding UNIQUE(KindCode,SubjectCode,PropertyKey),
+ CONSTRAINT FK_ValueFinding_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_ValueFinding_Basis CHECK((BasisCode IN(N'MEASURED',N'ESTIMATED') AND ValueAmount IS NOT NULL) OR (BasisCode=N'UNKNOWN' AND ValueAmount IS NULL)));
 GO
 SET NOEXEC OFF;
 GO

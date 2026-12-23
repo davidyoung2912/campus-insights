@@ -454,6 +454,18 @@
       "kind": "seed"
     },
     {
+      "file": "seed/120-v6-planners.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/121-v6-process.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/122-v6-value.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

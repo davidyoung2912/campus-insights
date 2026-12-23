@@ -324,6 +324,10 @@ services.AddScoped<IResidentCollectionsService, ResidentCollectionsService>();
 services.AddScoped<ITurnStore, DapperTurnStore>();
 services.AddScoped<IRecordStore, DapperRecordStore>();
 services.AddScoped<IRecordService, RecordService>();
+services.AddScoped<IPlannerStore, DapperPlannerStore>();
+services.AddScoped<IPlannerService, PlannerService>();
+services.AddScoped<IInsightStore, DapperInsightStore>();
+services.AddScoped<IInsightService, InsightService>();
 services.AddScoped<ITurnService, TurnService>();
 services.AddScoped<IReviewStore, DapperReviewStore>();
 services.AddScoped<IReviewFactsReader>(sp => sp.GetRequiredService<IReviewStore>());
@@ -652,6 +656,8 @@ v1.MapLivingRenewalEndpoints();
 v1.MapMoveOutEndpoints();
 v1.MapResidentCommsEndpoints();
 v1.MapRecordEndpoints();
+v1.MapPlannerEndpoints();
+v1.MapInsightEndpoints();
 
 // A start-up line written straight to the console rather than through the logger, so it always shows whatever the log level is (logging is Warning and above).
 app.Lifetime.ApplicationStarted.Register(() =>

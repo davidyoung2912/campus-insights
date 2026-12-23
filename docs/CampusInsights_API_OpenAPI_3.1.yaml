@@ -31908,6 +31908,80 @@ paths:
         '401': { description: Sign in is required }
         '403': { description: The kind needs a permission the caller does not hold }
         '404': { description: Not found or out of scope }
+  /planners:
+    get:
+      tags: [Planners]
+      operationId: listPlanners
+      summary: Planners the caller may use, and recent accepted plans
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/PlannerListEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+  /planners/{plannerCode}/propose:
+    post:
+      tags: [Planners]
+      operationId: proposePlan
+      summary: A proposal with its goal, constraints and what it could not satisfy
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: plannerCode, in: path, required: true, schema: { type: string, enum: [rooms, turns, movedays, technician, capital, vendor] } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PlanRequest' } } } }
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/PlanDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+  /planners/{plannerCode}/accept:
+    post:
+      tags: [Planners]
+      operationId: acceptPlan
+      summary: Saves the kept lines of the proposal as the server works it out again
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: plannerCode, in: path, required: true, schema: { type: string, enum: [rooms, turns, movedays, technician, capital, vendor] } }
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/PlanAcceptRequest' } } } }
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/PlanAcceptDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+  /process-time:
+    get:
+      tags: [Process]
+      operationId: getProcessTime
+      summary: Days by step and team, with waiting and returns
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: propertyId, in: query, required: false, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/ProcessTimeDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+  /value-record:
+    get:
+      tags: [Value]
+      operationId: getValueRecord
+      summary: Findings and what they came to
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/ValueRecordDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
+  /value-record/refresh:
+    post:
+      tags: [Value]
+      operationId: refreshValueRecord
+      summary: Looks at the sources now and records what is new or changed
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/ValueRecordDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
+        '404': { description: Not found or out of scope }
 components:
   securitySchemes:
     bearerAuth:
@@ -32381,6 +32455,29 @@ components:
         minimum: 1
         maximum: 6
   schemas:
+    PlannerListEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/PlannerList"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    PlanDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/PlanData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    PlanAcceptDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/PlanAcceptData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    ProcessTimeDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/ProcessTimeData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    ValueRecordDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/ValueRecordData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    PlannerInputData: {"type":"object","properties":{"name":{"type":"string"},"label":{"type":"string"},"value":{"type":"integer"},"min":{"type":"integer"},"max":{"type":"integer"}},"required":["name","label","value","min","max"]}
+    PlannerData: {"type":"object","properties":{"plannerCode":{"type":"string"},"title":{"type":"string"},"owner":{"type":"string"},"description":{"type":"string"},"needsProperty":{"type":"boolean"},"canAccept":{"type":"boolean"},"inputs":{"type":"array","items":{"$ref":"#/components/schemas/PlannerInputData"}}},"required":["plannerCode","title","owner","description","needsProperty","canAccept","inputs"]}
+    SavedPlanData: {"type":"object","properties":{"planId":{"type":"string","format":"uuid"},"plannerCode":{"type":"string"},"title":{"type":"string"},"propertyName":{"type":"string","nullable":true},"goal":{"type":"string"},"byName":{"type":"string"},"businessDate":{"type":"string","format":"date"},"lines":{"type":"integer"}},"required":["planId","plannerCode","title","goal","byName","businessDate","lines"]}
+    PlannerList: {"type":"object","properties":{"planners":{"type":"array","items":{"$ref":"#/components/schemas/PlannerData"}},"recent":{"type":"array","items":{"$ref":"#/components/schemas/SavedPlanData"}}},"required":["planners","recent"]}
+    PlanRequest: {"type":"object","properties":{"propertyId":{"type":"string","format":"uuid","nullable":true},"values":{"type":"object","additionalProperties":{"type":"string","nullable":true},"nullable":true}},"required":[]}
+    PlanAcceptRequest: {"type":"object","properties":{"propertyId":{"type":"string","format":"uuid","nullable":true},"values":{"type":"object","additionalProperties":{"type":"string","nullable":true},"nullable":true},"keys":{"type":"array","items":{"type":"string"}}},"required":["keys"]}
+    PlanLineProposal: {"type":"object","properties":{"key":{"type":"string"},"cells":{"type":"array","items":{"type":"string"}}},"required":["key","cells"]}
+    PlanUnmet: {"type":"object","properties":{"label":{"type":"string"},"reason":{"type":"string"}},"required":["label","reason"]}
+    PlanProposal: {"type":"object","properties":{"goal":{"type":"string"},"constraints":{"type":"array","items":{"type":"string"}},"columns":{"type":"array","items":{"type":"string"}},"lines":{"type":"array","items":{"$ref":"#/components/schemas/PlanLineProposal"}},"unmet":{"type":"array","items":{"$ref":"#/components/schemas/PlanUnmet"}}},"required":["goal","constraints","columns","lines","unmet"]}
+    PlanData: {"type":"object","properties":{"plannerCode":{"type":"string"},"proposal":{"$ref":"#/components/schemas/PlanProposal"},"canAccept":{"type":"boolean"},"note":{"type":"string"}},"required":["plannerCode","proposal","canAccept","note"]}
+    PlanAcceptData: {"type":"object","properties":{"planId":{"type":"string","format":"uuid"},"saved":{"type":"integer"},"raised":{"type":"integer"},"messages":{"type":"array","items":{"type":"string"}}},"required":["planId","saved","raised","messages"]}
+    ProcessStepView: {"type":"object","properties":{"step":{"type":"string"},"team":{"type":"string"},"completed":{"type":"integer"},"medianDays":{"type":"number","nullable":true},"waiting":{"type":"integer"},"oldestWaitingDays":{"type":"integer","nullable":true},"returns":{"type":"integer"}},"required":["step","team","completed","waiting","returns"]}
+    ProcessChangeView: {"type":"object","properties":{"changeDate":{"type":"string","format":"date"},"description":{"type":"string"},"beforeCases":{"type":"integer"},"beforeMedianDays":{"type":"number","nullable":true},"afterCases":{"type":"integer"},"afterMedianDays":{"type":"number","nullable":true}},"required":["changeDate","description","beforeCases","afterCases"]}
+    ProcessView: {"type":"object","properties":{"process":{"type":"string"},"title":{"type":"string"},"cases":{"type":"integer"},"finishedCases":{"type":"integer"},"medianCaseDays":{"type":"number","nullable":true},"returnShare":{"type":"number","nullable":true},"steps":{"type":"array","items":{"$ref":"#/components/schemas/ProcessStepView"}},"change":{"allOf":[{"$ref":"#/components/schemas/ProcessChangeView"}],"nullable":true}},"required":["process","title","cases","finishedCases","steps"]}
+    ProcessTimeData: {"type":"object","properties":{"asOfDate":{"type":"string","format":"date"},"propertyId":{"type":"string","format":"uuid","nullable":true},"processes":{"type":"array","items":{"$ref":"#/components/schemas/ProcessView"}},"basis":{"type":"string"}},"required":["asOfDate","processes","basis"]}
+    ValueQuarter: {"type":"object","properties":{"quarter":{"type":"string"},"found":{"type":"integer"},"acted":{"type":"integer"},"measuredCount":{"type":"integer"},"measuredAmount":{"type":"number"},"estimatedCount":{"type":"integer"},"estimatedAmount":{"type":"number"},"notKnown":{"type":"integer"}},"required":["quarter","found","acted","measuredCount","measuredAmount","estimatedCount","estimatedAmount","notKnown"]}
+    ValueFindingData: {"type":"object","properties":{"kind":{"type":"string"},"subject":{"type":"string"},"propertyName":{"type":"string"},"title":{"type":"string"},"foundAmount":{"type":"number"},"foundDate":{"type":"string","format":"date"},"actedDate":{"type":"string","format":"date","nullable":true},"closedDate":{"type":"string","format":"date","nullable":true},"basis":{"type":"string"},"value":{"type":"number","nullable":true},"basisText":{"type":"string","nullable":true},"route":{"type":"string"}},"required":["kind","subject","propertyName","title","foundAmount","foundDate","basis","route"]}
+    ValueRecordData: {"type":"object","properties":{"quarters":{"type":"array","items":{"$ref":"#/components/schemas/ValueQuarter"}},"findings":{"type":"array","items":{"$ref":"#/components/schemas/ValueFindingData"}},"totalFindings":{"type":"integer"},"canRefresh":{"type":"boolean"},"basis":{"type":"string"}},"required":["quarters","findings","totalFindings","canRefresh","basis"]}
     NoiTreeDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/NoiTreeData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     NoiTreeData: {"type":"object","properties":{"basis":{"$ref":"#/components/schemas/FinanceBasisData"},"root":{"allOf":[{"$ref":"#/components/schemas/NoiTreeNode"}],"nullable":true},"reconciles":{"type":"boolean"},"unexplained":{"type":"number"}},"required":["basis","reconciles","unexplained"]}
     NoiTreeNode: {"type":"object","properties":{"level":{"type":"string"},"label":{"type":"string"},"actual":{"type":"number"},"budget":{"type":"number"},"impact":{"type":"number"},"favorability":{"type":"string"},"ownerRole":{"type":"string","nullable":true},"propertyId":{"type":"string","format":"uuid","nullable":true},"children":{"type":"array","items":{"$ref":"#/components/schemas/NoiTreeNode"}},"related":{"type":"array","items":{"$ref":"#/components/schemas/NoiRelated"}}},"required":["level","label","actual","budget","impact","favorability","children","related"]}

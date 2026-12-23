@@ -1,5 +1,5 @@
 import { contextSummary } from '../../../shared/context/contextModel'
-import { Coins, Landmark, CalendarCheck, Workflow } from '../../../shared/ui/icons'
+import { Coins, Landmark, CalendarCheck, Workflow, Lightbulb } from '../../../shared/ui/icons'
 import { CollectionsForecastCard } from './CollectionsForecastCard'
 import { ForecastQualityCards } from './ForecastQualityCards'
 import { RelatedPages } from '../../../shared/property/RelatedPages'
@@ -23,7 +23,7 @@ export default function FinanceScreen() {
     <>
       <PageHeader title="Finance" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Landmark} />
       <div className="page">
-        <RelatedPages pages={[{ to: '/finance/why', label: 'Why NOI moved', icon: Workflow, permission: 'FINANCE.READ' }, { to: '/collections', label: 'Resident collections', icon: Coins, permission: 'COLLECTIONS.WORK' }, { to: '/reviews/capital', label: 'Capital and debt', icon: Landmark, permission: 'FINANCE.READ' }, { to: '/reviews/close', label: 'Budget and close', icon: CalendarCheck, permission: 'PLAN.WORK' }]} />
+        <RelatedPages pages={[{ to: '/finance/why', label: 'Why NOI moved', icon: Workflow, permission: 'FINANCE.READ' }, { to: '/planners', label: 'Planners', icon: Lightbulb, permission: 'FINANCE.READ' }, { to: '/collections', label: 'Resident collections', icon: Coins, permission: 'COLLECTIONS.WORK' }, { to: '/reviews/capital', label: 'Capital and debt', icon: Landmark, permission: 'FINANCE.READ' }, { to: '/reviews/close', label: 'Budget and close', icon: CalendarCheck, permission: 'PLAN.WORK' }]} />
         <DashboardBody exportPage="finance" result={result} label="the finance workspace" extras={{ receivables: <CollectionsForecastCard />, forecast: <ForecastQualityCards />, scenarios: <ScenarioSwitcher area="finance" /> }} />
         {selection?.propertyId && <NotesPanel anchor={{ propertyId: selection.propertyId }} heading="Notes on this property" />}
       </div>

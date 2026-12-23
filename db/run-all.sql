@@ -119,6 +119,9 @@
 :r $(DbFolder)/seed/109-sl5-connect.sql
 :r $(DbFolder)/seed/110-v5-field.sql
 :r $(DbFolder)/seed/111-c10-handover-knowledge.sql
+:r $(DbFolder)/seed/120-v6-planners.sql
+:r $(DbFolder)/seed/121-v6-process.sql
+:r $(DbFolder)/seed/122-v6-value.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

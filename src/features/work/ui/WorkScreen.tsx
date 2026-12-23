@@ -5,7 +5,7 @@ import { useActions, useExceptions, useWorkMutation } from '../hooks/useWork'
 import { ACTION_VIEWS, actionViewFrom, applyActionView, type ActionViewKey } from '../logic/workRules'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ClipboardCheck, CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus, ArrowLeftRight, BookOpen, Grid3x3, Inbox, FolderOpen, CalendarCheck, Megaphone, MapPin, Radar, RefreshCw, StickyNote, Siren, Gavel, Handshake } from '../../../shared/ui/icons'
+import { ClipboardCheck, CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus, ArrowLeftRight, BookOpen, Grid3x3, Inbox, FolderOpen, CalendarCheck, Megaphone, MapPin, Radar, RefreshCw, StickyNote, Siren, Gavel, Handshake, Workflow, Gauge, Target } from '../../../shared/ui/icons'
 import { FileDownload } from '../../../shared/ui/FileDownload'
 import { getActionCalendar } from '../../../shared/api/reviewEndpoints'
 import { RelatedPages } from '../../../shared/property/RelatedPages'
@@ -88,6 +88,9 @@ export default function WorkScreen() {
           { to: '/work/cycles', label: 'Cycles', icon: RefreshCw, permission: 'PORTFOLIO.READ' },
           { to: '/work/commentary', label: 'Commentary', icon: StickyNote, permission: 'PORTFOLIO.READ' },
           { to: '/work/field', label: 'Field checks', icon: ClipboardCheck, permission: 'OPERATIONS.READ' },
+          { to: '/planners', label: 'Planners', icon: Workflow, permission: 'OPERATIONS.READ' },
+          { to: '/process', label: 'Where time goes', icon: Gauge, permission: 'OPERATIONS.READ' },
+          { to: '/value', label: 'Value record', icon: Target, permission: 'PORTFOLIO.READ' },
           { to: '/work/incidents', label: 'Incidents', icon: Siren, permission: 'PORTFOLIO.READ' },
           { to: '/work/notices', label: 'Resident notices', icon: Bell, permission: 'RESIDENTCOMMS.READ' },
           { to: '/work/announcements', label: 'Announcements', icon: Megaphone, permission: 'PORTFOLIO.READ' },

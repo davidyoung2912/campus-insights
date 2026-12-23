@@ -363,4 +363,11 @@ V5f: Winston page entries for every review; briefing kinds `BOARD_AT_RISK` and `
 
 V6a record pages: `GET /records/{kind}/{recordId}` for nine kinds. `Domain/RecordCatalog.cs` (kinds, permissions, route), `Data/RecordQueries.cs` (one declarative SQL set per kind: header, facts, sections, timeline; the header applies property scope), `Data/RecordStore.cs` (open items), `Services/RecordService.cs`. `PublicId` added to `DimBuilding`, `DimUnit`, `FactLeaseAgreement`, `DimVendor`, `FactDeal`. Thread subjects BUILDING, UNIT, LEASE, VENDOR, EQUIPMENT, CAMPUS, DEAL; search returns the same kinds. Client: `features/records`, route `/records/:kind/:recordId`. Tests: `RecordTests`, `features/records/logic/record.test.ts`.
 
+V6c planners: `Metrics/Planners.cs` (pure: turns, move days, technician, capital, vendor; rooms reuses
+the assignments review), `Domain/PlannerCatalog.cs`, `PlannerService/Store`, `/planners`; accepted plans in
+`app.AcceptedPlan(Line)`, quotes in `app.VendorQuote` (seed 120). V6d where time goes: `Metrics/ProcessTime.cs`,
+`GET /process-time`, `/process`; lead and deposit from facts, the rest `dw.FactProcessStep` (seed 121). V6e value
+record: `Metrics/ValueRecord.cs` (judging rules), `InsightService.Changes`, `app.ValueFinding` (seed 122), `/value`;
+refreshed by a person from the opportunity board. Tests: `PlannerTests.cs`.
+
 V6b why NOI moved: `Metrics/NoiTree.cs` (pure; category owners and related links are constants), carried on `FinanceResult.Tree`, `GET /analytics/finance/noi-tree`. Client `/finance/why` (`features/finance/ui/NoiTreeScreen.tsx`, `logic/noiTree.ts`). Tests `NoiTreeTests`, `noiTree.test.ts`.

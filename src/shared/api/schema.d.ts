@@ -18555,10 +18555,277 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/planners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Planners the caller may use, and recent accepted plans */
+        get: operations["listPlanners"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/planners/{plannerCode}/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A proposal with its goal, constraints and what it could not satisfy */
+        post: operations["proposePlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/planners/{plannerCode}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Saves the kept lines of the proposal as the server works it out again */
+        post: operations["acceptPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/process-time": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Days by step and team, with waiting and returns */
+        get: operations["getProcessTime"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/value-record": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Findings and what they came to */
+        get: operations["getValueRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/value-record/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Looks at the sources now and records what is new or changed */
+        post: operations["refreshValueRecord"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PlannerListEnvelope: {
+            data: components["schemas"]["PlannerList"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        PlanDataEnvelope: {
+            data: components["schemas"]["PlanData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        PlanAcceptDataEnvelope: {
+            data: components["schemas"]["PlanAcceptData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ProcessTimeDataEnvelope: {
+            data: components["schemas"]["ProcessTimeData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ValueRecordDataEnvelope: {
+            data: components["schemas"]["ValueRecordData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        PlannerInputData: {
+            name: string;
+            label: string;
+            value: number;
+            min: number;
+            max: number;
+        };
+        PlannerData: {
+            plannerCode: string;
+            title: string;
+            owner: string;
+            description: string;
+            needsProperty: boolean;
+            canAccept: boolean;
+            inputs: components["schemas"]["PlannerInputData"][];
+        };
+        SavedPlanData: {
+            /** Format: uuid */
+            planId: string;
+            plannerCode: string;
+            title: string;
+            propertyName?: string | null;
+            goal: string;
+            byName: string;
+            /** Format: date */
+            businessDate: string;
+            lines: number;
+        };
+        PlannerList: {
+            planners: components["schemas"]["PlannerData"][];
+            recent: components["schemas"]["SavedPlanData"][];
+        };
+        PlanRequest: {
+            /** Format: uuid */
+            propertyId?: string | null;
+            values?: {
+                [key: string]: string | null;
+            } | null;
+        };
+        PlanAcceptRequest: {
+            /** Format: uuid */
+            propertyId?: string | null;
+            values?: {
+                [key: string]: string | null;
+            } | null;
+            keys: string[];
+        };
+        PlanLineProposal: {
+            key: string;
+            cells: string[];
+        };
+        PlanUnmet: {
+            label: string;
+            reason: string;
+        };
+        PlanProposal: {
+            goal: string;
+            constraints: string[];
+            columns: string[];
+            lines: components["schemas"]["PlanLineProposal"][];
+            unmet: components["schemas"]["PlanUnmet"][];
+        };
+        PlanData: {
+            plannerCode: string;
+            proposal: components["schemas"]["PlanProposal"];
+            canAccept: boolean;
+            note: string;
+        };
+        PlanAcceptData: {
+            /** Format: uuid */
+            planId: string;
+            saved: number;
+            raised: number;
+            messages: string[];
+        };
+        ProcessStepView: {
+            step: string;
+            team: string;
+            completed: number;
+            medianDays?: number | null;
+            waiting: number;
+            oldestWaitingDays?: number | null;
+            returns: number;
+        };
+        ProcessChangeView: {
+            /** Format: date */
+            changeDate: string;
+            description: string;
+            beforeCases: number;
+            beforeMedianDays?: number | null;
+            afterCases: number;
+            afterMedianDays?: number | null;
+        };
+        ProcessView: {
+            process: string;
+            title: string;
+            cases: number;
+            finishedCases: number;
+            medianCaseDays?: number | null;
+            returnShare?: number | null;
+            steps: components["schemas"]["ProcessStepView"][];
+            change?: components["schemas"]["ProcessChangeView"] | null;
+        };
+        ProcessTimeData: {
+            /** Format: date */
+            asOfDate: string;
+            /** Format: uuid */
+            propertyId?: string | null;
+            processes: components["schemas"]["ProcessView"][];
+            basis: string;
+        };
+        ValueQuarter: {
+            quarter: string;
+            found: number;
+            acted: number;
+            measuredCount: number;
+            measuredAmount: number;
+            estimatedCount: number;
+            estimatedAmount: number;
+            notKnown: number;
+        };
+        ValueFindingData: {
+            kind: string;
+            subject: string;
+            propertyName: string;
+            title: string;
+            foundAmount: number;
+            /** Format: date */
+            foundDate: string;
+            /** Format: date */
+            actedDate?: string | null;
+            /** Format: date */
+            closedDate?: string | null;
+            basis: string;
+            value?: number | null;
+            basisText?: string | null;
+            route: string;
+        };
+        ValueRecordData: {
+            quarters: components["schemas"]["ValueQuarter"][];
+            findings: components["schemas"]["ValueFindingData"][];
+            totalFindings: number;
+            canRefresh: boolean;
+            basis: string;
+        };
         NoiTreeDataEnvelope: {
             data: components["schemas"]["NoiTreeData"];
             meta: components["schemas"]["ResponseMeta"];
@@ -141447,6 +141714,266 @@ export interface operations {
                 content?: never;
             };
             /** @description The kind needs a permission the caller does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listPlanners: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlannerListEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    proposePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plannerCode: "rooms" | "turns" | "movedays" | "technician" | "capital" | "vendor";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    acceptPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                plannerCode: "rooms" | "turns" | "movedays" | "technician" | "capital" | "vendor";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanAcceptRequest"];
+            };
+        };
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanAcceptDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProcessTime: {
+        parameters: {
+            query?: {
+                propertyId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProcessTimeDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getValueRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValueRecordDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    refreshValueRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValueRecordDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
             403: {
                 headers: {
                     [name: string]: unknown;

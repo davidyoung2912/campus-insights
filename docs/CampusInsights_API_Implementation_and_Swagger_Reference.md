@@ -2137,3 +2137,16 @@ Health: `GET /communications/health?days=` (`RESPONSIBILITY.MANAGE`): process me
 Winston tools added: `waiting_on`, `case_catch_up`, `who_handles`, `saved_answers`, `draft_note`. All read-only; none returns text people wrote about a case or conversation.
 
 Starting values (untuned): answer title 120, question 300, answer 1500, review after 180 days; handover note 500; 25 search hits, 5 earlier answers, 5 seen-before cases.
+
+## Planners, process times and the value record (industry expansion V6c to V6e)
+
+| Route | Permission | What it does |
+| --- | --- | --- |
+| `GET /planners` | any planner's read permission | Planners the caller may use and recent accepted plans |
+| `POST /planners/{plannerCode}/propose` | that planner's read permission | A proposal: goal, constraints, lines and what could not be satisfied |
+| `POST /planners/{plannerCode}/accept` | that planner's accept permission | Works the proposal out again and saves only the kept keys; no line content is taken from the client |
+| `GET /process-time` | OPERATIONS.READ | Days by step and team, waiting and returns, and two figures around a recorded change. No person |
+| `GET /value-record` | PORTFOLIO.READ | Findings from the reviews the caller may read, by quarter. Measured, estimated and not known are kept apart |
+| `POST /value-record/refresh` | PORTFOLIO.READ and ACTIONS.WRITE | Records new findings from the opportunity board and judges changed ones |
+
+Planner starting values are named constants in `Metrics/Planners.cs` (`PlannerDefaults`) and are untuned. The history behind process times, and the earlier value record, are invented seed data.

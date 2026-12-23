@@ -6,9 +6,9 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 7.3 to 7.7). This file 
 |---|---|---|---|
 | V6a | Record pages for ten kinds, search and conversation on them | public IDs on five tables, new thread subjects | built, awaiting your database step and `dotnet` run |
 | V6b | Why did it move: the NOI tree | none | built, awaiting your `dotnet` run |
-| V6c | Planners that propose | plans and vendor quotes | not started |
-| V6d | Where the company's time goes | process steps and process changes, seeded | not started |
-| V6e | What the app was worth: value record | findings, seeded | not started |
+| V6c | Planners that propose | plans and vendor quotes | built, awaiting your `dotnet` run |
+| V6d | Where the company's time goes | process steps and process changes, seeded | built, awaiting your `dotnet` run |
+| V6e | What the app was worth: value record | findings, seeded | built, awaiting your `dotnet` run |
 | V6f | Winston entries, introductions, demo lines, About labels, code map | none | not started |
 
 All schema changes are additive and make one database step, handed over after V6f.
@@ -105,3 +105,9 @@ V6a to V6f back to back, one commit each. Stop after V6f for the database step a
 
 - V6a: a lead has no `/records` page; it stays on the leasing desk, and Insights gets no new way to read one. Review rows and chart marks do not link to records yet; search, the property page and the record pages do.
 - V6b: related measures are links without values. A node asks a figure question (on `FIN-007` at a property); it does not open a case, which has no link type for a part of a tree.
+- V6c: the technician planner belongs to facilities, not the crew audience, which is a vendor. Accepting
+  raises records only where a matching review action exists (beds, capital requests, staffing).
+- V6d and V6e: standalone pages with their own endpoints, not reviews.
+- V6e: the record is updated by a person with "Update the Record", not by the exception rule run, so it
+  reads exactly what that person may read.
+- V6c to V6e share one commit.

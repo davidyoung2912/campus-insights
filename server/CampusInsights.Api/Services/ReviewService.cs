@@ -10,6 +10,8 @@ public interface IReviewService
 {
     Task<IReadOnlyList<ReviewSummary>> ListAsync(CancellationToken ct);
     Task<ReviewData> GetAsync(UserRecord user, string reviewCode, Guid? propertyId, CancellationToken ct, string? measure = null);
+    /// <summary>Every finding on the opportunity board the person may read, unranked and uncut, for the value record.</summary>
+    Task<(IReadOnlyList<Opportunity> Found, IReadOnlyList<ReviewPropertyRow> Properties)> OpportunitiesAsync(UserRecord user, CancellationToken ct);
     Task<ReviewData> ActAsync(UserRecord user, string reviewCode, string actionCode, ReviewActionRequest request, CancellationToken ct);
     Task<ReviewBulkData> BulkAsync(UserRecord user, string reviewCode, string actionCode, ReviewBulkRequest request, CancellationToken ct);
     Task<ReviewRowDetail> DetailAsync(UserRecord user, string reviewCode, string rowRef, Guid? propertyId, CancellationToken ct);
@@ -168,6 +170,16 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
     }
 
     private static ApiException Gone() => ApiException.Conflict("That is no longer offered. Reload and try again.");
+
+    public async Task<(IReadOnlyList<Opportunity> Found, IReadOnlyList<ReviewPropertyRow> Properties)> OpportunitiesAsync(UserRecord user, CancellationToken ct)
+    {
+        var permissions = await access.PermissionsAsync(ct);
+        var scope = new ReviewScope(user.Id, clock.UtcNow, clock.Today, null);
+        var properties = await store.PropertiesAsync(scope, ct);
+        var names = properties.ToDictionary(p => p.PropertyCode, p => p.PropertyName, StringComparer.Ordinal);
+        var facts = await OpportunitySourcesAsync(scope, permissions, ct);
+        return (OpportunityReviews.Find(facts, scope.AsOf, code => names.GetValueOrDefault(code) ?? code), properties);
+    }
 
     private sealed record Page(BuiltReview Built, ReviewScope Scope, IReadOnlyList<ReviewPropertyRow> Properties, IReadOnlyList<ReviewRecordRow> Records);
 
