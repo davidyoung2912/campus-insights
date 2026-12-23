@@ -133,6 +133,9 @@ public static class CommCatalog
         E("INCIDENT_STOOD_DOWN", "An incident was stood down", "INCIDENT", Attention.Info),
         E("RESIDENT_SAFETY", "An urgent resident report during an incident", "INCIDENT", Attention.Now, source: Living),
         E("RESIDENT_NOTICE_APPROVAL", "A resident notice is waiting for approval", "RESIDENT_NOTICE", Attention.ByDate),
+        E("HANDOVER_OFFERED", "Work is being handed over to you", "HANDOVER", Attention.ByDate),
+        E("HANDOVER_ANSWERED", "Your handover was answered", "HANDOVER", Attention.Info),
+        E("KNOWLEDGE_REVIEW_DUE", "A saved answer of yours is due for review", "KNOWLEDGE", Attention.ByDate, Redaction.InAppOnly),
         E("ACCESS_DELEGATION", "Delegated access", "ACCESS", Attention.Info, Redaction.InAppOnly),
     ];
 

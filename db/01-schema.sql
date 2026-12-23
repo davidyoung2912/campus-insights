@@ -5904,5 +5904,49 @@ IF OBJECT_ID(N'app.FieldCheckItem',N'U') IS NULL CREATE TABLE app.FieldCheckItem
  CONSTRAINT FK_FieldCheckItem_Check FOREIGN KEY(FieldCheckKey) REFERENCES app.FieldCheck(FieldCheckKey),
  CONSTRAINT CK_FieldCheckItem_Condition CHECK(ConditionCode IN(N'GOOD',N'WORN',N'DAMAGED',N'MISSING',N'CLEAR',N'SIGNS',N'ACTIVE',N'NOT_CHECKED')));
 GO
+/* Handover, saved answers, saved case templates and roll-outs (collaboration C10, docs/collaboration-c10-plan.md). A handover moves ownership, never access. Saved answers are free text read only by staff
+   who see the place; they never go into a notice, Slack or the audit log. A roll-out's progress is read from its actions, which carry its initiative code. */
+IF OBJECT_ID(N'app.HandoverPack',N'U') IS NULL CREATE TABLE app.HandoverPack(
+ HandoverPackKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, DutyCode NVARCHAR(20) NULL, FromUserKey BIGINT NOT NULL, ToUserKey BIGINT NOT NULL,
+ NoteText NVARCHAR(500) NULL, StatusCode NVARCHAR(10) NOT NULL, ReasonText NVARCHAR(300) NULL, CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, AnsweredAtUtc DATETIME2(3) NULL,
+ MovedDutyCount INT NOT NULL DEFAULT(0), MovedExceptionCount INT NOT NULL DEFAULT(0), MovedCaseCount INT NOT NULL DEFAULT(0), MovedChannelCount INT NOT NULL DEFAULT(0), MovedNoteCount INT NOT NULL DEFAULT(0),
+ CONSTRAINT UQ_HandoverPack_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_HandoverPack_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_HandoverPack_From FOREIGN KEY(FromUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_HandoverPack_To FOREIGN KEY(ToUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_HandoverPack_CreatedBy FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_HandoverPack_People CHECK(FromUserKey<>ToUserKey),
+ CONSTRAINT CK_HandoverPack_Status CHECK(StatusCode IN(N'OFFERED',N'ACCEPTED',N'RETURNED',N'WITHDRAWN')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_HandoverPack_To' AND object_id=OBJECT_ID(N'app.HandoverPack')) CREATE INDEX IX_HandoverPack_To ON app.HandoverPack(ToUserKey,StatusCode);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_HandoverPack_From' AND object_id=OBJECT_ID(N'app.HandoverPack')) CREATE INDEX IX_HandoverPack_From ON app.HandoverPack(FromUserKey,StatusCode);
+IF OBJECT_ID(N'app.KnowledgeNote',N'U') IS NULL CREATE TABLE app.KnowledgeNote(
+ KnowledgeNoteKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), Title NVARCHAR(120) NOT NULL, QuestionText NVARCHAR(300) NOT NULL, AnswerText NVARCHAR(1500) NOT NULL,
+ PropertyKey BIGINT NULL, DutyCode NVARCHAR(20) NULL, PlaybookCode NVARCHAR(40) NULL, SourceTypeCode NVARCHAR(16) NOT NULL, SourcePublicId UNIQUEIDENTIFIER NULL,
+ OwnerUserKey BIGINT NOT NULL, ReviewDate DATE NOT NULL, StatusCode NVARCHAR(8) NOT NULL, CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL, ReviewAskedDate DATE NULL,
+ CONSTRAINT UQ_KnowledgeNote_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_KnowledgeNote_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_KnowledgeNote_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_KnowledgeNote_CreatedBy FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_KnowledgeNote_Source CHECK(SourceTypeCode IN(N'SCRATCH',N'FIGURE_QUESTION',N'CASE')),
+ CONSTRAINT CK_KnowledgeNote_Status CHECK(StatusCode IN(N'CURRENT',N'RETIRED')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_KnowledgeNote_Property' AND object_id=OBJECT_ID(N'app.KnowledgeNote')) CREATE INDEX IX_KnowledgeNote_Property ON app.KnowledgeNote(PropertyKey,StatusCode);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_KnowledgeNote_Owner' AND object_id=OBJECT_ID(N'app.KnowledgeNote')) CREATE INDEX IX_KnowledgeNote_Owner ON app.KnowledgeNote(OwnerUserKey,StatusCode);
+IF OBJECT_ID(N'app.CaseTemplateSaved',N'U') IS NULL CREATE TABLE app.CaseTemplateSaved(
+ CaseTemplateSavedKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), CaseFileKey BIGINT NOT NULL, Label NVARCHAR(80) NOT NULL, TitleText NVARCHAR(160) NOT NULL, DutyCodesText NVARCHAR(200) NOT NULL,
+ StateCode NVARCHAR(10) NOT NULL, ProposedByUserKey BIGINT NOT NULL, ProposedAtUtc DATETIME2(3) NOT NULL, DecidedByUserKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL, ReasonText NVARCHAR(300) NULL,
+ CONSTRAINT UQ_CaseTemplateSaved_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_CaseTemplateSaved_Case FOREIGN KEY(CaseFileKey) REFERENCES app.CaseFile(CaseFileKey),
+ CONSTRAINT FK_CaseTemplateSaved_Proposer FOREIGN KEY(ProposedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_CaseTemplateSaved_Decider FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_CaseTemplateSaved_State CHECK(StateCode IN(N'PROPOSED',N'APPROVED',N'RETURNED')),
+ CONSTRAINT CK_CaseTemplateSaved_SecondPerson CHECK(DecidedByUserKey IS NULL OR DecidedByUserKey<>ProposedByUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CaseTemplateSaved_Case' AND object_id=OBJECT_ID(N'app.CaseTemplateSaved')) CREATE INDEX IX_CaseTemplateSaved_Case ON app.CaseTemplateSaved(CaseFileKey);
+IF OBJECT_ID(N'app.RollOut',N'U') IS NULL CREATE TABLE app.RollOut(
+ RollOutKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), Title NVARCHAR(200) NOT NULL, DescriptionText NVARCHAR(1000) NULL, PriorityCode NVARCHAR(20) NOT NULL, DueDate DATE NULL,
+ InitiativeCode NVARCHAR(60) NOT NULL, LeadUserKey BIGINT NOT NULL, CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_RollOut_PublicId UNIQUE(PublicId), CONSTRAINT UQ_RollOut_Code UNIQUE(InitiativeCode),
+ CONSTRAINT FK_RollOut_Lead FOREIGN KEY(LeadUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_RollOut_CreatedBy FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
 SET NOEXEC OFF;
 GO

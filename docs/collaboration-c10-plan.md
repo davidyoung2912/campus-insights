@@ -4,7 +4,7 @@ Parent plan: `docs/collaboration-requirements-plan.md` (section 9, row C10; requ
 
 | Part | Scope | Status |
 |---|---|---|
-| C10a | Schema (`app.HandoverPack`, `.KnowledgeNote`, `.CaseTemplateSaved`, `.RollOut`), pure rules and tests, events | not started |
+| C10a | Schema (`app.HandoverPack`, `.KnowledgeNote`, `.CaseTemplateSaved`, `.RollOut`), pure rules and tests, events | built (C# not run); `db:check` passes |
 | C10b | Handover: store, service, endpoints (MEM-01) | not started |
 | C10c | Knowledge: saved answers, earlier answers, search, seen before, saved case templates, playbook page (KNW-01..04, MEM-02, MEM-03) | not started |
 | C10d | Roll-out across properties with a progress grid (CAS-09, G10) | not started |
