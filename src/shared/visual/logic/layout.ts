@@ -40,6 +40,21 @@ export function railExtent(at: number): { from: number; to: number } {
   return { from: Math.round(start * 1000), to: Math.round((start + RAIL_LABEL) * 1000) }
 }
 
+/** Roughly how wide a letter of the small picture text is, in the drawing's units, with the space wanted between words (starting values, untuned). */
+const LETTER = 5.8
+const WORD_GAP = 6
+
+/** Words under points, centred on each: where each sits so it stays inside the drawing, and the row that keeps it off its neighbours. */
+export function placeNames(names: readonly { x: number; text: string }[], width: number): { x: number; row: number }[] {
+  const spans = names.map(({ x, text }) => {
+    const half = (text.length * LETTER) / 2
+    const centre = Math.min(Math.max(x, half), width - half)
+    return { centre, from: centre - half, to: centre + half + WORD_GAP }
+  })
+  const rows = packLanes(spans)
+  return spans.map((s, i) => ({ x: s.centre, row: rows[i]! }))
+}
+
 export function packLanes(intervals: readonly { from: number; to: number }[]): number[] {
   const order = intervals.map((_, i) => i).sort((a, b) => intervals[a]!.from - intervals[b]!.from || a - b)
   const ends: number[] = []

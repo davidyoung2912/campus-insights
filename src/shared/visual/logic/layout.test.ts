@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arcPath, barScale, flowLevels, groupBy, packLanes, railExtent, ringFraction, splitShares, HIDDEN_SHARE, MIN_SHARE } from './layout'
+import { arcPath, barScale, flowLevels, groupBy, packLanes, placeNames, railExtent, ringFraction, splitShares, HIDDEN_SHARE, MIN_SHARE } from './layout'
 
 const total = (a: number[]) => a.reduce((x, y) => x + y, 0)
 
@@ -37,6 +37,11 @@ describe('layout', () => {
     // The second is flipped to run leftwards, over the first, though its date is later.
     expect(packLanes([0.5, 0.95].map(railExtent))).toEqual([0, 1])
     expect(packLanes([0.1, 0.55].map(railExtent))).toEqual([0, 0])
+  })
+  it('drops a name to the next row when it would run into the one before, and keeps it inside', () => {
+    const placed = placeNames([{ x: 230, text: 'Listing information' }, { x: 300, text: 'The property' }], 320)
+    expect(placed.map((p) => p.row)).toEqual([0, 1])
+    expect(placed[1]!.x).toBeLessThan(300)
   })
   it('groups in first-seen order', () => {
     expect(groupBy(['b1', 'a1', 'b2'], (s) => s[0]!)).toEqual([['b', ['b1', 'b2']], ['a', ['a1']]])

@@ -124,7 +124,7 @@
 /* Status badge: always carries a text label (and an icon) so status never relies on colour alone. */
 .badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-3); min-height: 1.75rem; border: 2px solid currentColor; border-radius: var(--radius-pill); font-size: var(--fs-caption); font-weight: 700; white-space: nowrap; }
 /* A badge after a bold name stands off it: the word space alone reads as touching. */
-strong + .badge { margin-inline-start: var(--space-2); }
+strong + .badge, strong + .family-badge { margin-inline-start: var(--space-3); }
 .badge--good { color: var(--success); background: var(--success-tint); }
 .badge--watch { color: var(--warning); background: var(--warning-tint); }
 .badge--bad { color: var(--danger); background: var(--danger-tint); }

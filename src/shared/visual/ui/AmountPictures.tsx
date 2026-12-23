@@ -1,6 +1,6 @@
 import { dateAxis } from '../logic/dates'
 import { dayText, stateWords, valueWords } from '../logic/model'
-import { arcPath, barScale, percent, ringFraction, splitShares } from '../logic/layout'
+import { arcPath, barScale, placeNames, percent, ringFraction, splitShares } from '../logic/layout'
 import { glyph, type RenderProps } from './context'
 
 /** Done of total: an arc and the items themselves. */
@@ -74,12 +74,15 @@ export function Dots({ ctx }: RenderProps) {
   const hasValue = marks.some((m) => typeof m.value === 'number')
   const values = hasValue && marks.length <= VALUE_LABELS
   const names = marks.length <= NAME_LABELS
+  const xs = marks.map((m, i) => 20 + (axis?.at(m.date) ?? (i + 0.5) / marks.length) * (DOT_W - 40))
+  // Points close in date put their names on further rows, so none run together.
+  const placed = names ? placeNames(marks.map((m, i) => ({ x: xs[i]!, text: m.label })), DOT_W) : []
+  const nameRows = Math.max(1, ...placed.map((p) => p.row + 1))
   return (
-    <svg viewBox={`0 0 ${DOT_W} ${DOT_H + (names ? 34 : 22)}`} className="vis-dots" role="group" aria-label={ctx.data.title}>
+    <svg viewBox={`0 0 ${DOT_W} ${DOT_H + (names ? 21 + 13 * nameRows : 22)}`} className="vis-dots" role="group" aria-label={ctx.data.title}>
       <line x1="8" x2={DOT_W - 8} y1={DOT_H} y2={DOT_H} className="vis-axis" />
       {marks.map((m, i) => {
-        const at = axis?.at(m.date) ?? (i + 0.5) / marks.length
-        const x = 20 + at * (DOT_W - 40)
+        const x = xs[i]!
         const y = hasValue ? DOT_H - 10 - (m.hidden ? 0 : scale(m.value)) * (DOT_H - 34) : DOT_H / 2
         return (
           <g key={m.id} role="button" {...ctx.props(m, 'vis-dot')}>
@@ -88,7 +91,7 @@ export function Dots({ ctx }: RenderProps) {
             <text x={x} y={y + 4} textAnchor="middle" className="vis-dot__glyph" aria-hidden="true">{glyph(m)}</text>
             <text x={x} y={DOT_H + 16} textAnchor="middle" className="vis-small" aria-hidden="true">{m.date ? dayText(m.date) : stateWords(m)}</text>
             {values && !m.hidden && <text x={x} y={y - 13} textAnchor="middle" className="vis-small vis-small--strong" aria-hidden="true">{valueWords(m)}</text>}
-            {names && <text x={x} y={DOT_H + 29} textAnchor="middle" className="vis-small" aria-hidden="true">{m.label}</text>}
+            {names && <text x={placed[i]!.x} y={DOT_H + 29 + 13 * placed[i]!.row} textAnchor="middle" className="vis-small" aria-hidden="true">{m.label}</text>}
           </g>
         )
       })}
