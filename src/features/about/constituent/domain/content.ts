@@ -5,6 +5,7 @@ import { isVisionApp, visionAppPage } from '../../suite/domain/vision'
 import { APP_PLANS, intelligenceAppPage } from '../../domain/agents'
 import { collaborationAppPage, COLLAB_PLANS } from '../../domain/collaboration'
 import type { SitePage } from '../../domain/content'
+import { dataScopeAppPage, SCOPE_PLANS } from '../../domain/datascope'
 import type { SiteConfig } from '../../domain/siteConfig'
 import { PRODUCT_PAGES } from './pages'
 
@@ -183,6 +184,7 @@ export function constituentPages(id: AppId): readonly SitePage[] {
   return [
     { ...overview!, title: p.tagline.charAt(0) + p.tagline.slice(1).toLowerCase(), summary: OVERVIEWS[id].summary },
     intelligenceAppPage(p.name, APP_PLANS[id]),
+    ...(id === 'family' ? [] : [dataScopeAppPage(p.name, SCOPE_PLANS[id])]),
     collaborationAppPage(p.name, COLLAB_PLANS[id]),
     suiteRolePage(id, p.name),
     ...PRODUCT_PAGES[id].map(({ path, label, title, summary }) => ({ path, label, title, summary })),

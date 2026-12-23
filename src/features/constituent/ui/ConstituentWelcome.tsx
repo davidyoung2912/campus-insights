@@ -7,7 +7,9 @@ import { Companion } from '../../../shared/ui/Companion'
 import { CircleHelp, Handshake, House, LayoutGrid, Rocket } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PRODUCTS } from '../../../shared/product/product'
-import { appBase, tabsFor } from '../domain/apps'
+import { appBase, pagesFor, tabsFor } from '../domain/apps'
+import { canExplore, EXPLORE_QUESTIONS } from '../domain/explorers'
+import { DataScopePromo } from '../../../shared/datascope/DataScopePromo'
 import { IntroSections } from '../../../shared/persona/IntroSections'
 import { WorkingTogether } from '../../../shared/persona/WorkingTogether'
 import { PROFILE_TOGETHER, PROPOSED_COLLAB } from '../domain/introCollaboration'
@@ -26,6 +28,8 @@ export default function ConstituentWelcome() {
   const product = PRODUCTS[app.id]
   const go = () => { markConstituentIntroSeen(app.id, profile.code); void navigate(appBase(app), { replace: true }) }
   const tabs = tabsFor(app, profile).filter((t) => t.key !== 'home' && t.key !== 'me')
+  const exploring = canExplore(app.id, profile.code)
+  const proposedScope = tabs.some((t) => pagesFor(profile, t).some((p) => p.key === 'datascope'))
   const together = PROFILE_TOGETHER[app.id + ':' + profile.code]
   return (
     <>
@@ -44,6 +48,12 @@ export default function ConstituentWelcome() {
             <Companion pose="wave" size={200} className="persona__art" />
           </div>
         </Card>
+        {(exploring || proposedScope) && app.id !== 'family' && (
+          <DataScopePromo to={product.aboutPath + '/datascope'} action={proposedScope ? 'See the idea' : 'See what DataScope does'}
+            title={proposedScope ? 'Proposed for you: DataScope' : 'New for you: DataScope'}
+            text={proposedScope ? 'Not built for this app yet. These are questions it could answer for you.' : 'Explore your own figures: start from a ready question, then turn the answer round. Look for “Explore your data” on Home.'}
+            questions={EXPLORE_QUESTIONS[app.id]} />
+        )}
         <IntroSections key={app.id + profile.code} sections={[
           { label: 'Getting Started', icon: Rocket, content: (<>
         <Visual id="welcome-steps" data={firstStepsFlow(profile)} />

@@ -49,16 +49,16 @@
 @keyframes ico-bar { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.45); } }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion='reduced']) :is(.btn, .chip, .subnav__link, .mk-nav__link, .context-bar__chip, .page-header__back, .task, .chart__drill summary, .chart__drill-act, .persona-card__pick, .sheet-list a, .sheet-list button, .chart-menu__list button, .chart-menu__list a, .chart__dig, .kpi__dig):not(:disabled, [aria-disabled='true']) {
+  :root:not([data-motion='reduced']) :is(.btn, .chip, .subnav__link, .mk-nav__link, .context-bar__chip, .page-header__back, .task, .chart__drill summary, .chart__drill-act, .persona-card__pick, .sheet-list a, .sheet-list button, .chart-menu__list button, .chart-menu__list a, .chart__dig, .kpi__dig, .tool-tab, .topbar__btn):not(:disabled, [aria-disabled='true']) {
     & svg { overflow: visible; transform-origin: center; animation: ico-idle 3.4s ease-in-out infinite; animation-delay: var(--ico-delay, 0s) !important; }
     & :is(.lucide-arrow-right, .lucide-inbox, .lucide-chevron-right, .lucide-send, .lucide-play, .lucide-door-open, .lucide-truck) { animation: ico-nudge 1.8s ease-in-out infinite; }
     & :is(.lucide-arrow-left, .lucide-chevron-left, .lucide-log-out) { animation: ico-nudge-back 1.9s ease-in-out infinite; }
     & :is(.lucide-arrow-up, .lucide-chevron-up, .lucide-arrow-down, .lucide-chevron-down, .lucide-copy, .lucide-pin, .lucide-map-pin, .lucide-message-circle-question-mark, .lucide-message-square, .lucide-archive-arrow-up, .lucide-circle-question-mark) { animation: ico-bob 1.8s ease-in-out infinite; }
     & :is(.lucide-refresh-cw) { animation: ico-spin 3.2s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
     & :is(.lucide-rotate-ccw, .lucide-rotate-ccw-clock) { animation: ico-spin-back 3.2s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
-    & :is(.lucide-plus, .lucide-x, .lucide-settings, .lucide-compass) { animation: ico-turn 2.6s ease-in-out infinite; }
+    & :is(.lucide-plus, .lucide-x, .lucide-settings, .lucide-compass, .lucide-telescope) { animation: ico-turn 2.6s ease-in-out infinite; }
     & :is(.lucide-check, .lucide-check-check, .lucide-circle-check, .lucide-badge-check, .lucide-clipboard-check, .lucide-shield-check, .lucide-calendar-check, .lucide-thumbs-up, .lucide-star, .lucide-target, .lucide-save, .lucide-user-plus, .lucide-circle-user) { animation: ico-pop 2.4s ease-in-out infinite; }
-    & :is(.lucide-bell, .lucide-flag, .lucide-bell-off, .lucide-alarm-clock, .lucide-megaphone, .lucide-triangle-exclamation-point, .lucide-ban, .lucide-key-round, .lucide-pin-off, .lucide-pencil, .lucide-square-pen, .lucide-wrench, .lucide-paperclip, .lucide-search, .lucide-funnel, .lucide-flask-conical) { animation: ico-wiggle 2.8s ease-in-out infinite; }
+    & :is(.lucide-bell, .lucide-flag, .lucide-bell-off, .lucide-alarm-clock, .lucide-megaphone, .lucide-triangle-exclamation-point, .lucide-ban, .lucide-key-round, .lucide-pin-off, .lucide-pencil, .lucide-square-pen, .lucide-wrench, .lucide-paperclip, .lucide-search, .lucide-funnel, .lucide-flask-conical, .lucide-pencil-ruler) { animation: ico-wiggle 2.8s ease-in-out infinite; }
     /* Part of the icon moves: the bin lid, the arrow into a tray or door, the columns of a chart. */
     & :is(.lucide-trash, .lucide-download, .lucide-upload, .lucide-log-in, .lucide-chart-column) { animation: none; }
     & .lucide-trash > path:nth-child(n + 4) { transform-origin: 3px 6px; animation: ico-lid 2.4s ease-in-out infinite; }
@@ -66,13 +66,21 @@
     & .lucide-upload > path:nth-child(-n + 2) { animation: ico-bob 1.6s ease-in-out infinite; }
     & .lucide-log-in > path:nth-child(-n + 2) { animation: ico-nudge 1.7s ease-in-out infinite; }
     & .lucide-chart-column > path:nth-child(n + 2) { transform-origin: 12px 17px; animation: ico-bar 1.8s ease-in-out infinite; }
-    & .lucide-chart-column > path:nth-child(3) { animation-delay: 0.15s; }
-    & .lucide-chart-column > path:nth-child(4) { animation-delay: 0.3s; }
+    /* Each icon starts at its own random point (shared/design/iconPhase.ts), so like icons never move as one; a moving part takes its icon's. */
+    & :is(.lucide-trash, .lucide-download, .lucide-upload, .lucide-log-in, .lucide-chart-column) > path { animation-delay: var(--ico-delay, 0s) !important; }
+    & .lucide-chart-column > path:nth-child(3) { animation-delay: calc(var(--ico-delay, 0s) + 0.15s) !important; }
+    & .lucide-chart-column > path:nth-child(4) { animation-delay: calc(var(--ico-delay, 0s) + 0.3s) !important; }
   }
-  /* Neighbours start at different moments, so a row of buttons does not move as one. */
-  :is(li, .chip, .subnav__link, .btn):nth-child(3n + 2) { --ico-delay: 0.45s; }
-  :is(li, .chip, .subnav__link, .btn):nth-child(3n) { --ico-delay: 0.9s; }
   @media (hover: hover) {
-    :root:not([data-motion='reduced']) :is(.btn, .chip, .subnav__link, .mk-nav__link, .task):not(:disabled, [aria-disabled='true']):hover svg { animation-duration: 0.7s !important; }
+    :root:not([data-motion='reduced']) :is(.btn, .chip, .subnav__link, .mk-nav__link, .task, .tool-tab, .topbar__btn):not(:disabled, [aria-disabled='true']):hover svg { animation-duration: 0.7s !important; }
+  }
+}
+
+/* Navigation rail and tab bar: the icon hops while its item is pointed at or focused from the keyboard, and is otherwise still. */
+@keyframes ico-hop { 0%, 100% { transform: translateY(0) rotate(0) scale(1); } 30% { transform: translateY(-3px) rotate(-10deg) scale(1.15); } 60% { transform: translateY(0) rotate(8deg) scale(1.05); } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) .tabs__item:focus-visible svg { overflow: visible; animation: ico-hop 0.7s ease-in-out infinite; }
+  @media (hover: hover) {
+    :root:not([data-motion='reduced']) .tabs__item:hover svg { overflow: visible; animation: ico-hop 0.7s ease-in-out infinite; }
   }
 }

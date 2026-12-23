@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { DataScopePromo } from '../datascope/DataScopePromo'
 import { Card } from '../ui/Card'
 import { CircleHelp, CircleUser, Handshake, LayoutGrid, ThumbsUp } from '../ui/icons'
 import { Mascot } from '../ui/Mascot'
@@ -24,6 +25,12 @@ export function PersonaIntroBody({ intro, action }: { intro: PersonaIntro; actio
           <Mascot pose={intro.pose} size={200} className="persona__art" />
         </div>
       </Card>
+
+      {intro.features.some((f) => f.title === 'DataScope') && (
+        <DataScopePromo to="/about/datascope" title="New for you: DataScope" action="See what DataScope does"
+          text={`Take any figure you work with apart: break it down, compare it, explain it and open the records behind it, under your own access. It is in Home quick tasks, or press Break Down beside a figure.`}
+          questions={['Why did this figure change?', 'Which property is out of line?', 'What is behind this number?']} />
+      )}
 
       <IntroSections key={intro.code} sections={[
         { label: 'Your Role', icon: CircleUser, content: (<>

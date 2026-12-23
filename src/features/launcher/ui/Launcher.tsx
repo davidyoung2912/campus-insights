@@ -4,6 +4,7 @@ import { LinkButton } from '../../../shared/ui/Button'
 import { BookOpen, ChevronDown, ChevronUp } from '../../../shared/ui/icons'
 import { PRODUCTS } from '../../../shared/product/product'
 import { Logo } from '../../../shared/ui/Logo'
+import { DataScopePromo } from '../../../shared/datascope/DataScopePromo'
 import { loadCollapsedSections, saveCollapsedSections } from '../domain/collapsedSections'
 import { LAUNCHER_HIDDEN_HEADING, LAUNCHER_PROMPT, LAUNCHER_SECTIONS } from '../domain/launcher'
 import '../../../styles/launcher.css'
@@ -27,6 +28,7 @@ export default function Launcher({ top }: { /** The suite header and its page li
     <main className="page launcher" id="main" tabIndex={-1}>
       {top ?? <h1 className="visually-hidden">{LAUNCHER_HIDDEN_HEADING}</h1>}
       <p className="launcher__prompt">{LAUNCHER_PROMPT}</p>
+      <DataScopePromo to="/one/datascope" title="New across Campus One: DataScope" text="See the figure, then take it apart: ask a question, turn the answer, explain it and act on it." />
       {LAUNCHER_SECTIONS.map((section) => {
         const open = !closed.has(section.id)
         const Chevron = open ? ChevronUp : ChevronDown

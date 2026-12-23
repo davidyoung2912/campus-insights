@@ -131,7 +131,7 @@ Under a method there is no Ties out, X-ray or records. Five more starter questio
 | DS10 | Leasing team and Living team | `dotnet`, SQL | Built, awaiting your run |
 | DS11 | Crew, Connect, and preview pages in the proposed apps | `dotnet`, SQL | Built |
 | DS12 | What-if, outlook and capacity | `dotnet`, SQL | Built, awaiting your run |
-| DS13 | Close-out, demonstration script, About pages | None | Done except About pages: web checks pass |
+| DS13 | Close-out, demonstration script, About pages | None | Done; About pages added later (`about-datascope-plan.md`) |
 
 **DS0 run list:** `db/01-schema.sql`, `db/seed/126-datascope-stories.sql` (if not yet run), `db/seed/127-datascope-access.sql`, `db/02-verify.sql`; then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. A reset with `db/reset-db.ps1` does the SQL steps in order.
 

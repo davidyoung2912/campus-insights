@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Compass } from '../ui/icons'
+import { Telescope } from '../ui/icons'
 import type { DigPlace } from './digIn'
 import { useDigIn } from './useDigIn'
 
@@ -9,7 +9,7 @@ export function DigInLink({ metricCode, place, about, className }: { metricCode:
   if (!to) return null
   return (
     <Link className={className} to={to}>
-      <Compass aria-hidden="true" focusable="false" className="btn__icon" />Break Down<span className="visually-hidden"> {about}</span>
+      <Telescope aria-hidden="true" focusable="false" className="btn__icon" />Break Down<span className="visually-hidden"> {about}</span>
     </Link>
   )
 }

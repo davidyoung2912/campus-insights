@@ -24,12 +24,16 @@ const TECHNICAL: readonly SitePage[] = SITE_PAGES.filter((p) => p.group === 'tec
 /** Intelligence sits in the top row, beside the Overview, and Campus One tells its own suite-wide version of it (suite/domain/intelligence.ts). */
 const INTELLIGENCE: SitePage = { path: 'intelligence', label: 'Intelligence', title: 'Intelligence across one community', summary: 'Why Campus One adds intelligence, the principles it keeps, and how each app’s version is shaped for the people who use it.' }
 
+/** DataScope sits right of Intelligence (suite/domain/datascope.ts). */
+const DATASCOPE: SitePage = { path: 'datascope', label: 'DataScope', title: 'DataScope: see the figure, then take it apart', summary: 'Governed exploration across Campus One: ask, turn, compare, explain and act, with each audience kept to its own data.' }
+
 /** Collaboration sits beside Intelligence: a core feature of Campus One (suite/domain/collaboration.ts). */
 const COLLABORATION: SitePage = { path: 'collaboration', label: 'Collaboration', title: 'Collaboration is a core feature of Campus One', summary: 'One record, one owner and one conversation, from the resident to the regional manager, with each audience kept to its own side.' }
 
 export const SUITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: 'One platform. Multiple experiences. Every stakeholder.', summary: 'Campus One is one platform for student housing: eleven apps, six working and five proposed, so each person gets an app of their own and every app tells the same truth.' },
   INTELLIGENCE,
+  DATASCOPE,
   COLLABORATION,
   { path: 'work', label: 'What You Can Do', title: 'From reading the numbers to running the work', summary: 'Reviews that act, an opportunity board, planners, a season to rehearse in, predictions that show their record and automations that only draft.' },
   { path: 'together', label: 'Across the Apps', title: 'One event, many apps', summary: 'Follow an arrival, a fee, a treatment, a building opening and more as each crosses from one app to the next.' },

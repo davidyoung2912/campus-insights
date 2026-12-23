@@ -1,6 +1,6 @@
 /** The icons the app uses, in one place (lucide). Components import from here, so the set stays small and visible. */
 export {
-  ArrowDown, Share2, CalendarDays, Download, HardHat, ShoppingCart, Handshake, PiggyBank, Scale, FileText, Printer, Building2, ArrowLeft, ArrowRight, ArrowUp, Bell, ChartColumn, Circle, CircleAlert, CircleCheck, CircleHelp, Minus, CircleUser, Compass, Eye, EyeOff, House, Info, Landmark, ListChecks, Megaphone, Plus, LogOut, Wrench,
+  ArrowDown, Telescope, Share2, CalendarDays, Download, HardHat, ShoppingCart, Handshake, PiggyBank, Scale, FileText, Printer, Building2, ArrowLeft, ArrowRight, ArrowUp, Bell, ChartColumn, Circle, CircleAlert, CircleCheck, CircleHelp, Minus, CircleUser, Compass, Eye, EyeOff, House, Info, Landmark, ListChecks, Megaphone, Plus, LogOut, Wrench,
   Flag, OctagonAlert, RefreshCw, Search, Settings, SlidersHorizontal, TriangleAlert, Wifi, WifiOff, X,
   EllipsisVertical, PencilRuler, Calculator, Sigma, StickyNote, Lightbulb, Maximize2, ImageDown, Copy, Play, Pause, ChevronLeft, ChevronRight, Presentation,
   ChevronsDownUp, ChevronsUpDown, Link2, ListOrdered, Receipt, Banknote, Wallet,

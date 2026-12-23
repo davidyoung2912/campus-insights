@@ -2,6 +2,8 @@ import { Link } from 'react-router'
 import { PRODUCTS, type ProductId } from '../../../shared/product/product'
 import { BookOpen, Handshake, Rocket, ShieldCheck, Users, Workflow } from '../../../shared/ui/icons'
 import { COLLAB_PLANS } from '../domain/collaboration'
+import { COLLAB_FUTURE } from '../domain/future/collaboration'
+import { FutureBands } from './FutureBands'
 import type { CollabPlan, Theme, Walkthrough } from '../domain/collaboration/types'
 import type { SitePage } from '../domain/content'
 import { Cards } from './AgentViews'
@@ -86,6 +88,7 @@ export function AppCollaborationPage({ id, page }: { id: ProductId; page: SitePa
                 <BuildKey />
                 <ul className="mk-grid mk-grid--3">{plan.next.map((n) => <li key={n.title} className="mk-tile"><BuildBadge status={n.status} /><h3>{n.title}</h3><p>{n.text}</p></li>)}</ul>
               </Band>
+              <FutureBands id="co-future" title={'Where working together could take ' + app} plan={COLLAB_FUTURE[id]} />
               <Band id="co-faq" tone="warm" title="Questions people ask"><FaqList items={plan.faq} /></Band>
             </>
           ),

@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { LAUNCHER_ACCENTS, PRODUCTS } from '../../../../shared/product/product'
 import { LinkButton } from '../../../../shared/ui/Button'
-import { ClipboardCheck, Compass, Handshake, House, Layers, LogIn, Rocket, Users, type LucideIcon } from '../../../../shared/ui/icons'
+import { ClipboardCheck, Compass, Handshake, Telescope, House, Layers, LogIn, Rocket, Users, type LucideIcon } from '../../../../shared/ui/icons'
 import type { SitePage } from '../../domain/content'
 import { Band, Checklist, Hero, SiteTable, StepList } from '../../ui/Blocks'
 import { Tabs } from '../../ui/Tabs'
@@ -15,6 +15,7 @@ import whatsNext from '../../../../assets/logos/whats-next-logo.webp'
 import {
   PLATFORM_RULES, SIX_FACES, SUITE_APPS, SUITE_FIGURES, SUITE_FUTURE, SUITE_LEDE, SUITE_NAME, SUITE_NEW, SUITE_NEXT, SUITE_NEXT_ROUND, SUITE_ONE_RECORD, SUITE_PILLARS, SUITE_PROMISES, SUITE_STORY, type SuiteApp,
 } from '../domain/content'
+import { DataScopePromo } from '../../../../shared/datascope/DataScopePromo'
 import { SUITE_COLLAB_PRINCIPLES } from '../domain/collaboration'
 
 const SECTION_ICONS: Readonly<Record<string, LucideIcon>> = { team: Users, residents: House, partners: Handshake }
@@ -56,6 +57,9 @@ export function SuiteOverview({ page }: { page: SitePage }) {
       </Hero>
       <Band id="suite-pillars" title="One community. Every experience." lead="Four ideas behind every app.">
         <ul className="mk-grid mk-grid--3">{SUITE_PILLARS.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
+      </Band>
+      <Band id="suite-scope" title="New: DataScope" lead="Take any figure apart: ask a question, turn the answer, explain it and act on it.">
+        <DataScopePromo to="/one/datascope" title="See the figure. Then take it apart." text="Twenty-one governed datasets and eleven analytical methods, with staff, teams, vendors and partners each seeing only their own." questions={['Why did expense differ from budget?', 'Which vendor is slow, and on which trade?', 'Whose renewals have slipped?']} />
       </Band>
       <Band id="suite-collab" tone="info" title="Collaboration is a core feature" lead="One record, one owner and one conversation, from the resident to the regional manager.">
         <ul className="mk-grid mk-grid--3">{SUITE_COLLAB_PRINCIPLES.slice(0, 3).map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
@@ -154,6 +158,7 @@ export function SuitePlatform({ page }: { page: SitePage }) {
         <div className="row">
           <LinkButton icon={Layers} to="/one/architecture" variant="secondary">Architecture</LinkButton>
           <LinkButton icon={Compass} to="/one/intelligence" variant="secondary">Intelligence</LinkButton>
+          <LinkButton icon={Telescope} to="/one/datascope" variant="secondary">DataScope</LinkButton>
           <LinkButton icon={Handshake} to="/one/collaboration" variant="secondary">Collaboration</LinkButton>
           <LinkButton icon={LogIn} to="/one/security" variant="secondary">Security</LinkButton>
         </div>

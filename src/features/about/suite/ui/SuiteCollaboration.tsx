@@ -2,6 +2,8 @@ import { PRODUCTS, CHOOSE_ORDER } from '../../../../shared/product/product'
 import { BookOpen, Handshake, LogIn, Rocket, MessageSquare, ShieldCheck, Users, Workflow } from '../../../../shared/ui/icons'
 import { LinkButton } from '../../../../shared/ui/Button'
 import { COLLAB_PLANS } from '../../domain/collaboration'
+import { COLLAB_FUTURE, SUITE_COLLAB_FUTURE } from '../../domain/future/collaboration'
+import { FutureBands } from '../../ui/FutureBands'
 import type { SitePage } from '../../domain/content'
 import { Cards } from '../../ui/AgentViews'
 import { Band, Checklist, FaqList, Hero, SiteTable, StepList } from '../../ui/Blocks'
@@ -65,6 +67,10 @@ export function SuiteCollaboration({ page }: { page: SitePage }) {
               <Band id="sc-next" title="Still to come" lead="Labelled against what the demonstration does today.">
                 <BuildKey />
                 <ul className="mk-grid mk-grid--3">{SUITE_COLLAB_NEXT.map((n) => <li key={n.title} className="mk-tile"><BuildBadge status={n.status} /><h3>{n.title}</h3><p>{n.text}</p></li>)}</ul>
+              </Band>
+              <FutureBands id="sc-future" title="Design thoughts for Campus One" plan={SUITE_COLLAB_FUTURE} />
+              <Band id="sc-future-apps" title="What it could do for each app" lead="One idea from each. Every app’s own Collaboration page has the rest.">
+                <SiteTable caption="A future idea for each app" head={['App', 'Idea', 'What it would help']} rows={CHOOSE_ORDER.map((id) => [PRODUCTS[id].name, COLLAB_FUTURE[id].ideas[0]!.title, COLLAB_FUTURE[id].ideas[0]!.helps])} />
               </Band>
               <Band id="sc-faq" tone="warm" title="Questions people ask"><FaqList items={SUITE_COLLAB_FAQ} /></Band>
             </>

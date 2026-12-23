@@ -8,10 +8,12 @@ import { SUITE_PAGES } from '../features/about/suite/domain/content'
 import { APP_IDS, PRODUCT_IDS } from '../shared/product/product'
 
 describe('the Collaboration pages', () => {
-  it('puts Collaboration right after Intelligence on every About site', () => {
+  it('puts Collaboration in the top row, after Intelligence and DataScope', () => {
     for (const pages of [SITE_PAGES, SUITE_PAGES, LIVING_SITE_PAGES, ...APP_IDS.map((id) => constituentPages(id))]) {
-      expect(pages[2]?.path).toBe('collaboration')
-      expect(pages[2]?.group).toBeUndefined()
+      const at = pages.findIndex((p) => p.path === 'collaboration')
+      // Campus Family has no DataScope page.
+      expect(at).toBe(pages.some((p) => p.path === 'datascope') ? 3 : 2)
+      expect(pages[at]?.group).toBeUndefined()
     }
   })
   it('gives every app a detailed page of its own', () => {

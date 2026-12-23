@@ -14,7 +14,7 @@ import { ChartDepth } from './ChartDepth'
 import { ChartFindings } from './ChartFindings'
 import { ChartRecommendations } from './ChartRecommendations'
 import { Dialog } from '../../ui/Dialog'
-import { ChartColumn, CalendarRange, History, Funnel as FunnelIcon, ChartLine, ChartArea, ChartColumnStacked, Layers, ChartBar, ChartPie, Grid3x3, LayoutDashboard, Workflow, ChartScatter, Target, TrendingUp, LayoutGrid, Radar, CalendarDays, type LucideIcon, SlidersHorizontal, ArrowLeftRight, Columns2, CalendarCheck, Minus, MapPin, DoorOpen, ListOrdered, CalendarClock, Building2, Gauge, Compass } from '../../ui/icons'
+import { Telescope, ChartColumn, CalendarRange, History, Funnel as FunnelIcon, ChartLine, ChartArea, ChartColumnStacked, Layers, ChartBar, ChartPie, Grid3x3, LayoutDashboard, Workflow, ChartScatter, Target, TrendingUp, LayoutGrid, Radar, CalendarDays, type LucideIcon, SlidersHorizontal, ArrowLeftRight, Columns2, CalendarCheck, Minus, MapPin, DoorOpen, ListOrdered, CalendarClock, Building2, Gauge } from '../../ui/icons'
 import { useFlat } from '../../visual/ui/useFlat'
 import '../../../styles/visuals.css'
 import { ChartFilterBar } from './ChartFilterBar'
@@ -154,7 +154,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
       <div className="chart__head">
         <Heading id={`${id}-t`} className="chart__title">{chart.title}</Heading>
         <ChartDepth metricCode={chart.metricCode} />
-        {dig && <Link className="chip chip--dig" to={dig}><Compass aria-hidden="true" focusable="false" className="btn__icon" />Break Down<span className="visually-hidden"> {chart.title}</span></Link>}
+        {dig && <Link className="chip chip--dig" to={dig}><Telescope aria-hidden="true" focusable="false" className="btn__icon" />Break Down<span className="visually-hidden"> {chart.title}</span></Link>}
         {!empty && <button type="button" className="chip" aria-pressed={flat} onClick={toggleFlat}><Layers aria-hidden="true" focusable="false" className="btn__icon" />Flat view</button>}
         {!empty && <ChartMenu title={chart.title} figure={figureRef} series={series} table={table} onExpand={expanded ? undefined : () => setFull(true)} />}
       </div>
@@ -217,7 +217,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
                   <li key={d.route} className="chart__drill-item">
                     <Link to={d.route} className="chart__drill-link">{d.label}</Link>
                     {f && <button type="button" className="chart__drill-act" onClick={f} title="Filter this page"><FunnelIcon aria-hidden="true" focusable="false" /><span className="visually-hidden">Filter page to {d.label}</span></button>}
-                    {there && <Link to={there} className="chart__drill-act" title="Break Down"><Compass aria-hidden="true" focusable="false" /><span className="visually-hidden">Break Down {d.label}</span></Link>}
+                    {there && <Link to={there} className="chart__drill-act" title="Break Down"><Telescope aria-hidden="true" focusable="false" /><span className="visually-hidden">Break Down {d.label}</span></Link>}
                   </li>
                 )
               })}</ul>
@@ -398,7 +398,7 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
           <ul>{readout.rows.map((r) => <li key={r.seriesId}><span>{r.name}</span> <strong>{r.value}</strong>{r.target && <span className="muted"> target {r.target}</span>}{r.delta && <span className="chart__delta"> {r.delta} from {readout.compareTitle}</span>}</li>)}</ul>
           {readout.asOf && <span className="muted">As of {readout.asOf}</span>}
           {pinned !== null && <span className="muted"> Kept. Tap the same point to clear.</span>}
-          {pinned !== null && digMonth?.(String(cats[pinned])) && <Link className="chart__dig" to={digMonth(String(cats[pinned]))!}><Compass aria-hidden="true" focusable="false" className="btn__icon" />Break Down {labels[pinned]}</Link>}
+          {pinned !== null && digMonth?.(String(cats[pinned])) && <Link className="chart__dig" to={digMonth(String(cats[pinned]))!}><Telescope aria-hidden="true" focusable="false" className="btn__icon" />Break Down {labels[pinned]}</Link>}
         </>
       ) : hint}
     </div>

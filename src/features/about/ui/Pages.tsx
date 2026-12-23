@@ -9,6 +9,8 @@ import { WinstonPreview } from './Previews'
 import { TopicCards } from './ExpansionPages'
 import { EXPANSION_GAPS, TOPICS } from '../domain/expansion'
 import { LOOP, NEW_DOORS, PREPARED_STEPS, PROOF, WINSTON_MOMENTS } from '../domain/latest'
+import { DataScopePromo } from '../../../shared/datascope/DataScopePromo'
+import { SCOPE_PLANS } from '../domain/datascope'
 import { Band, Checklist, FaqList, Hero, PointGrid, SiteTable, StepList } from './Blocks'
 import { Link } from 'react-router'
 import { Ban, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Columns2, Compass, Database, Grid3x3, Info, KeyRound, Landmark, Layers, Lock, LogIn, MessageCircleQuestion, MessageSquare, Play, ShieldCheck, SquarePen, TrendingUp, TriangleAlert, Users, Workflow, Wrench, type LucideIcon } from '../../../shared/ui/icons'
@@ -43,6 +45,9 @@ export function Overview({ page }: { page: SitePage }) {
           {STATS.map((s) => <li key={s.label}><strong>{s.value}</strong><span>{s.label}</span></li>)}
         </ul>
       </section>
+      <Band id="scope" title="New: DataScope" lead="The dashboard answers the first question. This is for the next one.">
+        <DataScopePromo to="/about/datascope" title="See the figure. Then take it apart." text={SCOPE_PLANS.insights.lead} questions={SCOPE_PLANS.insights.questions.slice(0, 3)} />
+      </Band>
       <Band id="you" title="What brings you here?" lead="Pick one and we will put it first. Everything else stays where it is.">
         <InterestPicker />
       </Band>

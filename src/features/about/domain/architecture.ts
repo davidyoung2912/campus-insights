@@ -493,7 +493,7 @@ export const UX_FIGURES: readonly Fig[] = [
   { value: '18', label: 'owl poses' },
   { value: '55', label: 'chart views' },
   { value: '349', label: 'web test files' },
-  { value: '63', label: 'guard tests', note: 'that read the whole source tree' },
+  { value: '64', label: 'guard tests', note: 'that read the whole source tree' },
 ]
 
 export const BREAKPOINTS: DetailTable = {

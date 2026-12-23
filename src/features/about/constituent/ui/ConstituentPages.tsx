@@ -3,6 +3,8 @@ import { LinkButton } from '../../../../shared/ui/Button'
 import { ArrowLeft, LogIn } from '../../../../shared/ui/icons'
 import { Band, Checklist, FaqList, Hero } from '../../ui/Blocks'
 import type { SitePage } from '../../domain/content'
+import { DataScopePromo } from '../../../../shared/datascope/DataScopePromo'
+import { SCOPE_PLANS } from '../../domain/datascope'
 import { HERO_LOGOS } from '../../ui/heroLogos'
 import { OVERVIEWS, TECHNICAL, type Item } from '../domain/content'
 
@@ -31,6 +33,11 @@ export function Overview({ id, page }: { id: AppId; page: SitePage }) {
           <LinkButton icon={ArrowLeft} to="/" variant="secondary" className="mk-hero__btn">Choose another app</LinkButton>
         </div>
       </Hero>
+      {id !== 'family' && (
+        <Band id="scope" title={isExtension(id) ? 'Proposed: DataScope' : 'New: DataScope'} lead={isExtension(id) ? 'Not built for this app yet. This is what it could answer.' : 'For the roles that run the work: explore your own figures.'}>
+          <DataScopePromo to={product.aboutPath + '/datascope'} title={SCOPE_PLANS[id].headline} text={SCOPE_PLANS[id].lead} questions={SCOPE_PLANS[id].questions.slice(0, 3)} />
+        </Band>
+      )}
       <Band id="slogan" title={product.slogan} lead="Three ideas behind every page.">
         <ul className="mk-grid">{o.points.map((p) => <li key={p.title} className="mk-tile"><h3>{p.title}</h3><p>{p.text}</p></li>)}</ul>
       </Band>

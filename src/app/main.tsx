@@ -6,6 +6,7 @@ import '@fontsource/figtree/latin-600.css'
 import '@fontsource/figtree/latin-700.css'
 import '@fontsource/figtree/latin-800.css'
 import '../index.css'
+import { scatterIconPhases } from '../shared/design/iconPhase'
 import { applySettings, watchDeviceTheme } from '../shared/settings/store'
 import App from './App.tsx'
 import { ErrorBoundary } from './ErrorBoundary'
@@ -14,6 +15,7 @@ import { markUpdateReady } from '../shared/runtime/update'
 // Settings go onto <html> before the first render, so there is no flash of the wrong theme or text size. Fonts load with font-display: swap.
 applySettings()
 watchDeviceTheme()
+scatterIconPhases()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

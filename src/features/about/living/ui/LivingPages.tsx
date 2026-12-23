@@ -7,6 +7,8 @@ import { BookOpen, CalendarDays, CircleUser, ClipboardCheck, Compass, KeyRound, 
 import { Band, Checklist, FaqList, Hero } from '../../ui/Blocks'
 import { SiteTable } from '../../ui/Blocks'
 import { Tabs } from '../../ui/Tabs'
+import { DataScopePromo } from '../../../../shared/datascope/DataScopePromo'
+import { SCOPE_PLANS } from '../../domain/datascope'
 import { NextPlanPage } from '../../constituent/ui/NextPlanPage'
 import type { SitePage } from '../../domain/content'
 import { LIVING_ACCOUNTS, LIVING_ROLE_ACCOUNTS } from '../../../../shared/living/livingAccounts'
@@ -48,6 +50,9 @@ export function Overview({ page }: { page: SitePage }) {
           <LinkButton icon={CalendarDays} to="/living/about/journey" variant="secondary" className="mk-hero__btn">See the journey</LinkButton>
         </div>
       </Hero>
+      <Band id="scope" title="For the building team: DataScope" lead="Residents do not have it. The community manager uses it to plan from what happened.">
+        <DataScopePromo to="/living/about/datascope" title={SCOPE_PLANS.living.headline} text={SCOPE_PLANS.living.lead} questions={SCOPE_PLANS.living.questions} />
+      </Band>
       <Band id="tsr" title={living.slogan} lead="Three ideas behind every page.">
         <ul className="mk-grid">
           {OVERVIEW_POINTS.map((p) => <li key={p.title} className="mk-tile"><h3>{p.title}</h3><p>{p.text}</p></li>)}

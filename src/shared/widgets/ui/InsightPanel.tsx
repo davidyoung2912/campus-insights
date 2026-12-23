@@ -1,6 +1,6 @@
 import { Button } from '../../ui/Button'
 import { Link } from 'react-router'
-import { ArrowRight, Compass, Eye, X } from '../../ui/icons'
+import { ArrowRight, Telescope, Eye, X } from '../../ui/icons'
 import { Mascot } from '../../ui/Mascot'
 import type { ReactNode } from 'react'
 import type { Insight } from '../logic/chartInsight'
@@ -36,7 +36,7 @@ export function InsightPanel({ insights, spot, fallback, detail, dig, about, onS
                   <Button variant="tertiary" icon={X} onClick={onClear}>Clear</Button>
                 </>
               )}
-            {dig && <Link className="chip chip--dig chart__hint-dig" to={dig}><Compass aria-hidden="true" focusable="false" className="btn__icon" />Break Down<span className="visually-hidden"> {about}</span></Link>}
+            {dig && <Link className="chip chip--dig chart__hint-dig" to={dig}><Telescope aria-hidden="true" focusable="false" className="btn__icon" />Break Down<span className="visually-hidden"> {about}</span></Link>}
           </div>
         )}
         {fallback && <span className={insights.length > 0 ? 'muted' : undefined}>{fallback}</span>}
