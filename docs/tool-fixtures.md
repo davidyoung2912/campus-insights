@@ -31,6 +31,9 @@ Starting values, untuned (`ReviewToolParameters`): cover 9:00 to 17:00, renewal 
 | Cost of an empty week, Waiver cost | 1,300 a month: 300 a week; 2 months waived is 2,600 |
 | Projects against enrolment, Deliveries by distance | 500 beds on 10,000 (the latest year) is 5%, all near |
 | Stars needed, Reply workload | Three 3-star reviews need three of 5 to reach 4; 3 at 5 a day is 1 day |
+| Deposit lag in beds | Half deposited last year, 40 of 100 now: 10 behind; no like day, no figure |
+| Extra slots needed, Spare-slot finder | 3 over and 3 added, 1 free, slots of 4: 2 slots; 1 place free |
+| Cost per attendee | 200 over 100 people is 2.00, not the mean of 100 and 1.01 |
 
 ## TA1: Campus Living resident tools (`LivingToolTests.cs`)
 

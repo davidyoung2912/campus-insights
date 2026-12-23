@@ -118,4 +118,32 @@ public class ReviewToolTests
         Assert.Equal(3m, Fact(ToolCalculators.StarsNeeded(reviews, None), "needed"));
         Assert.Equal(1m, Fact(ToolCalculators.ReplyWorkload(reviews, AsOf, None), "days"));
     }
+
+    [Fact]
+    public void A_deposit_lag_uses_last_years_rate_on_the_same_day()
+    {
+        // Half deposited last year; 100 admitted now and 40 deposited is 10 behind.
+        var signals = new[] { new AdmissionSignalRow { CampusName = "C", FallYear = 2026, AsOfDate = AsOf, Admitted = 100, Deposited = 40 },
+            new AdmissionSignalRow { CampusName = "C", FallYear = 2025, AsOfDate = AsOf.AddYears(-1), Admitted = 80, Deposited = 40 } };
+        Assert.Equal(10m, Fact(ToolCalculators.DepositLag(signals), "behind"));
+        Assert.Null(Fact(ToolCalculators.DepositLag(signals.Take(1).ToList()), "behind"));
+    }
+
+    [Fact]
+    public void Arrivals_over_capacity_fill_free_places_first()
+    {
+        var at = AsOf.AddDays(5).ToDateTime(TimeOnly.MinValue);
+        var slots = new[] { new ArrivalSlotRow { PropertyCode = "A", SlotStart = at, Capacity = 4, Booked = 7 }, new ArrivalSlotRow { PropertyCode = "A", SlotStart = at.AddHours(1), Capacity = 4, Booked = 3 } };
+        var r = ToolCalculators.SlotsNeeded(slots, AsOf, Name, new Dictionary<string, decimal> { ["extra"] = 3m });
+        Assert.Equal(2m, Fact(r, "needed"));
+        Assert.Equal(1m, Fact(ToolCalculators.SpareSlots(slots, AsOf, Name), "places"));
+    }
+
+    [Fact]
+    public void Cost_per_attendee_is_a_ratio_of_sums()
+    {
+        var events = new[] { new ProgrammeEventRow { EventCode = "1", TypeCode = "SOCIAL", EventDate = AsOf, ActualCost = 100m, Attendance = 1 },
+            new ProgrammeEventRow { EventCode = "2", TypeCode = "SOCIAL", EventDate = AsOf, ActualCost = 100m, Attendance = 99 } };
+        Assert.Equal(2m, Fact(ToolCalculators.AttendeeCost(events, AsOf), "per"));
+    }
 }

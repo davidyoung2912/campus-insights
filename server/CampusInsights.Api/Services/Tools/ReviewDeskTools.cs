@@ -38,6 +38,31 @@ public sealed partial class ToolService
         "stars-needed" => DeskAsync(userKey, scope, async r => ToolCalculators.StarsNeeded((await reviews.ReputationAsync(r, ct)).Reviews, inputs), ct),
         "reply-workload" => DeskAsync(userKey, scope, async r => ToolCalculators.ReplyWorkload((await reviews.ReputationAsync(r, ct)).Reviews, r.AsOf, inputs), ct),
         "response-skeleton" => DeskAsync(userKey, scope, async r => ToolCalculators.ResponseSkeleton((await reviews.ReputationAsync(r, ct)).Reviews, await NamesAsync(r, ct), choices), ct),
+        "rule-beds" => DeskAsync(userKey, scope, async r =>
+        {
+            var f = await reviews.CampusSignalAsync(r, ct);
+            return ToolCalculators.RuleBeds(f.Rules, f.Beds, choices);
+        }, ct),
+        "event-cover" => DeskAsync(userKey, scope, async r => ToolCalculators.EventCover((await reviews.CampusSignalAsync(r, ct)).Events, r.AsOf, choices), ct),
+        "deposit-lag" => DeskAsync(userKey, scope, async r => ToolCalculators.DepositLag((await reviews.CampusSignalAsync(r, ct)).Signals), ct),
+        "fee-disclosure" => DeskAsync(userKey, scope, async r =>
+        {
+            var f = await reviews.FeeAsync(r, ct);
+            return ToolCalculators.FeeDisclosure(f.Checks, f.Fees, await NamesAsync(r, ct), choices);
+        }, ct),
+        "retire-fee" => DeskAsync(userKey, scope, async r => ToolCalculators.RetireFee((await reviews.FeeAsync(r, ct)).Fees, await NamesAsync(r, ct), choices), ct),
+        "arrival-cover" => DeskAsync(userKey, scope, async r => ToolCalculators.ArrivalCover((await reviews.RequestAsync(r, ct)).Requests, r.AsOf, inputs), ct),
+        "clear-down" => DeskAsync(userKey, scope, async r => ToolCalculators.ClearDown((await reviews.RequestAsync(r, ct)).Requests, r.AsOf, inputs), ct),
+        "topic-usual" => DeskAsync(userKey, scope, async r => ToolCalculators.TopicUsual((await reviews.RequestAsync(r, ct)).Requests, r.AsOf), ct),
+        "attendee-cost" => DeskAsync(userKey, scope, async r => ToolCalculators.AttendeeCost((await reviews.ProgrammeAsync(r, ct)).Events, r.AsOf), ct),
+        "gap-months" => DeskAsync(userKey, scope, async r => ToolCalculators.GapMonths((await reviews.ProgrammeAsync(r, ct)).Events, r.AsOf, await NamesAsync(r, ct)), ct),
+        "turnout-renewal" => DeskAsync(userKey, scope, async r =>
+        {
+            var f = await reviews.ProgrammeAsync(r, ct);
+            return ToolCalculators.TurnoutRenewal(f.Events, f.Renewals, r.AsOf, await NamesAsync(r, ct));
+        }, ct),
+        "spare-slots" => DeskAsync(userKey, scope, async r => ToolCalculators.SpareSlots((await reviews.MoveDaysAsync(r, ct)).Slots, r.AsOf, await NamesAsync(r, ct)), ct),
+        "slots-needed" => DeskAsync(userKey, scope, async r => ToolCalculators.SlotsNeeded((await reviews.MoveDaysAsync(r, ct)).Slots, r.AsOf, await NamesAsync(r, ct), inputs), ct),
         _ => null,
     };
 

@@ -184,7 +184,7 @@ public static partial class ToolCalculators
     public static ToolResultData StayOverlap(IReadOnlyList<ShortStayRow> stays, DateOnly asOf, Func<string, string> name)
     {
         var summer = asOf.Month >= 9 ? asOf.Year + 1 : asOf.Year;
-        int Days(ShortStayRow s) => s.DepartureDate.DayNumber - new DateOnly(s.ArrivalDate.Year, ResidenceParameters.TurnStartsMonth, 1).DayNumber;
+        int Days(ShortStayRow s) => s.DepartureDate.DayNumber - new DateOnly(s.ArrivalDate.Year, ResidenceReviews.TurnStartsMonth, 1).DayNumber;
         var over = stays.Where(s => s.ArrivalDate.Year == summer && s.HeldDate <= asOf && ResidenceReviews.Conflicts(s)).OrderByDescending(s => s.DepartureDate).ThenBy(s => s.BookingCode, StringComparer.Ordinal).ToList();
         return ReviewResult("stay-overlap", new Dictionary<string, decimal>(),
             [Fact("stays", "Held stays in the turn", "COUNT", over.Count), Fact("beds", "Beds", "BEDS", over.Sum(s => s.Beds)), Fact("nights", "Bed nights after 1 August", "COUNT", over.Sum(s => s.Beds * Days(s)))],
