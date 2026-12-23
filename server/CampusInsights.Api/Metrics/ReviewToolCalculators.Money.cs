@@ -9,6 +9,8 @@ public static class MoneyToolParameters
 {
     public const int Instalments = 3;
     public const decimal RateShiftPercent = 1m;
+    public const decimal CoverWeeks = 8m;
+    public const int PunchWeeks = 8;
 }
 
 /// <summary>Arithmetic of the money review tools (revenue assurance, payments, add-ons, contracts), over records the scoped readers returned. Nothing is written or sent.</summary>

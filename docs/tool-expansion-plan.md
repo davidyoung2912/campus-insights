@@ -8,7 +8,7 @@
 | TA1 | Campus Living, residents | 3 | 38 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA2 | Campus Living, team and roommates | 3 | 34 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TE2 | Reviews: leasing, residents, market | 4 | 51 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | part 2 of 3 built |
+| TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | **parts 1 to 3 built**, waiting on `dotnet build` and `dotnet test`; parts 4 to 6 not started |
 | TA3 | Campus Family | 3 | ~27 | not started |
 | TA4 | Campus Leasing, visitor to lease | 2 | ~23 | not started |
 | TA5 | Campus Leasing, team | 3 | ~31 | not started |
@@ -22,7 +22,15 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE3 parts 1 and 2 are built. Next is part 3: deals, agreements, openings, stores and warranties. Earlier note: TE2 is built. Once the user's `dotnet build` and `dotnet test` pass, start TE3: the money, buildings, people and risk reviews, stopping after part 3 (confirm each entry's data fields first).
+**Resume here:** TE3 parts 1 to 3 are built (34 tools). Once the user's `dotnet build` and `dotnet test` pass, the next work is the user's choice: TE3 parts 4 to 6 (utilities, energy, condition, network, access; staffing, risk, emergencies, licences; shared services and controls) or TA3.
+
+**TE3 parts 1 to 3, what shipped differently:**
+- 34 tools, all run on the server: `Domain/Tools/MoneyToolSpecs.cs`, `Services/Tools/MoneyDeskTools.cs`, `Metrics/ReviewToolCalculators.{Money,Plan,Build}.cs`, tests `MoneyToolTests.cs`.
+- The arrows in the catalogue are done on the review; no tool prefills them.
+- **Lease month-by-month bridge** became **Lease bridge**: months are not exposed by lease.
+- **Missing cover by move-in date** became **Missing cover message**, by property: the review holds no move-in date.
+- **Autopay target** counts payments, not residents.
+- **Past appeal success applied** uses the value cut across all decided appeals, lost ones included.
 
 **TE2, what shipped differently:**
 - 51 tools, all run on the server: `Domain/Tools/ReviewToolSpecs.cs`, `Services/Tools/ReviewDeskTools.cs`, `Metrics/ReviewToolCalculators*.cs`, tests `ReviewToolTests.cs`. The entries marked as page tools are server tools returning a table or editable text.

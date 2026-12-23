@@ -577,6 +577,10 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 - Server: `Domain/Tools/RecordToolSpecs.cs`, `Services/Tools/RecordTools.cs`, `Metrics/RecordToolCalculators.cs` (`open-items`, `who-to-ask`, `record-clock`, `record-brief`), fixtures in `docs/tool-fixtures.md`. They read through `IWorkItemReader`, `ICaseReader`, `IBlockerReader`, `IDutyReader`, `IFindingReader` and `IRecordService`.
 - A record page sends choices `record` and `kind` (`toolContext.ts`).
 
+## Tool expansion TE3 (money, building, people and risk reviews)
+
+- Server: `Domain/Tools/MoneyToolSpecs.cs`, `Services/Tools/MoneyDeskTools.cs` (reads through `IReviewFactsReader`), `Metrics/ReviewToolCalculators.{Money,Plan,Build}.cs`, tests `MoneyToolTests.cs`, fixtures `docs/tool-fixtures.md`. Parts 1 to 3 cover assurance, payments, add-ons, contracts, capital, close, tax, cash, deals, agreements, openings and supplychain.
+
 ## Tool expansion TE2 (leasing, resident and market reviews)
 
 - Server: `Domain/Tools/ReviewToolSpecs.cs` (51 entries on `review-<code>` and `reviews` pages), `Services/Tools/ReviewDeskTools.cs` (reads through `IReviewFactsReader`; records and board findings only for reviews the person may read; a benchmark measure keeps its own permission), `Metrics/ReviewToolCalculators{,.Market,.Campus,.Portfolio}.cs`. A row tool declares the choice `reviewRow`, which the drawer fills from the selected row. Tests `ReviewToolTests.cs`, fixtures `docs/tool-fixtures.md`.

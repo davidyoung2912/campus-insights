@@ -107,4 +107,30 @@ public class MoneyToolTests
         Assert.Equal(0.1m, Fact(ToolCalculators.AppealHistory(rows, AsOf, Name, NoChoice), "cut"));
         Assert.Equal(5m, Fact(ToolCalculators.FilingCountdown(rows, AsOf, Name), "next"));
     }
+
+    [Fact]
+    public void A_deal_is_set_against_sales_as_a_ratio_of_sums()
+    {
+        var facts = new DealFacts([new DealRow { DealCode = "D", CampusName = "C", StageCode = "SCREENING", Beds = 100, Price = 9000m, CapRate = 0.06m }], [],
+            [new ComparableSaleRow { CampusName = "C", Beds = 10, Price = 1000m }, new ComparableSaleRow { CampusName = "C", Beds = 90, Price = 7000m }], []);
+        Assert.Equal(80m, Fact(ToolCalculators.DealComps(facts, NoChoice), "comps"));
+    }
+
+    [Fact]
+    public void A_punch_list_that_is_not_falling_has_no_date()
+    {
+        PunchWeekRow Week(int n, int open) => new() { WeekStart = AsOf.AddDays(7 * n), OpenItems = open };
+        Assert.Equal(3m, Fact(ToolCalculators.PunchBurn(new OpeningFacts([], [], [Week(0, 50), Week(1, 40), Week(2, 30)]), AsOf), "needed"));
+        Assert.Null(Fact(ToolCalculators.PunchBurn(new OpeningFacts([], [], [Week(0, 30), Week(1, 30)]), AsOf), "needed"));
+    }
+
+    [Fact]
+    public void An_order_reaches_the_reorder_level_and_the_cover()
+    {
+        StockItemRow Item(string code, string property, int onHand) => new() { ItemCode = code, PropertyCode = property, PartCode = "P", OnHand = onHand, ReorderLevel = 10, WeeklyUse = 2m, UnitCost = 3m };
+        var r = ToolCalculators.OrderTransfer([Item("1", "A", 4), Item("2", "B", 17)], "A", Name, None, NoChoice);
+        Assert.Equal(22m, Fact(r, "quantity"));
+        Assert.Equal(66m, Fact(r, "cost"));
+        Assert.Equal(7m, Fact(r, "spare"));
+    }
 }

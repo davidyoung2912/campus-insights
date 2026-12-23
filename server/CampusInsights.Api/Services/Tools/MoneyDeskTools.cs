@@ -38,6 +38,23 @@ public sealed partial class ToolService
         "transfer-finder" => DeskAsync(userKey, scope, async r => ToolCalculators.TransferFinder(await reviews.CashAsync(r, ct), await NamesAsync(r, ct)), ct),
         "draw-room" => DeskAsync(userKey, scope, async r => ToolCalculators.DrawRoom((await reviews.CashAsync(r, ct)).Reserves, await NamesAsync(r, ct)), ct),
         "rate-rise" => DeskAsync(userKey, scope, async r => ToolCalculators.RateRise((await reviews.CashAsync(r, ct)).Hedges, await NamesAsync(r, ct), inputs), ct),
+        "deal-comps" => DeskAsync(userKey, scope, async r => ToolCalculators.DealComps(await reviews.DealsAsync(r, ct), choices), ct),
+        "diligence-ready" => DeskAsync(userKey, scope, async r => ToolCalculators.DiligenceReady(await reviews.DealsAsync(r, ct), r.AsOf), ct),
+        "notice-stake" => DeskAsync(userKey, scope, async r => ToolCalculators.NoticeStake(await reviews.AgreementsAsync(r, ct), r.AsOf, await NamesAsync(r, ct)), ct),
+        "pass-margin" => DeskAsync(userKey, scope, async r => ToolCalculators.PassMargin(await reviews.AgreementsAsync(r, ct), await NamesAsync(r, ct)), ct),
+        "punch-burn" => DeskAsync(userKey, scope, async r => ToolCalculators.PunchBurn(await reviews.OpeningsAsync(r, ct), r.AsOf), ct),
+        "critical-float" => DeskAsync(userKey, scope, async r => ToolCalculators.CriticalFloat((await reviews.OpeningsAsync(r, ct)).Items), ct),
+        "fallback-cost" => DeskAsync(userKey, scope, async r => ToolCalculators.FallbackCost(await reviews.OpeningsAsync(r, ct), inputs), ct),
+        "order-transfer" => DeskAsync(userKey, scope, async r =>
+        {
+            // A transfer may come from any property the person may see, so all are read.
+            var all = r with { PropertyId = null };
+            var page = r.PropertyId is { } id ? (await reviews.PropertiesAsync(all, ct)).FirstOrDefault(p => p.PropertyId == id)?.PropertyCode : null;
+            return ToolCalculators.OrderTransfer((await reviews.SupplyChainAsync(all, ct)).Stock, page, await NamesAsync(all, ct), inputs, choices);
+        }, ct),
+        "kit-shortfall" => DeskAsync(userKey, scope, async r => ToolCalculators.KitShortfall((await reviews.SupplyChainAsync(r, ct)).Kits, r.AsOf), ct),
+        "warranty-sheet" => DeskAsync(userKey, scope, async r => ToolCalculators.WarrantySheet((await reviews.SupplyChainAsync(r, ct)).Warranties, r.AsOf, await NamesAsync(r, ct)), ct),
+        "bulk-saving" => DeskAsync(userKey, scope, async r => ToolCalculators.BulkSaving(await reviews.SupplyChainAsync(r, ct), r.AsOf), ct),
         _ => null,
     };
 }

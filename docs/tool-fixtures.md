@@ -80,4 +80,8 @@ Untuned: `ToolCalculators.NoShowMinutes` (15), `AssistantShiftDays` (14), `Short
 | Budget driver trial | 1,000 revenue; no rates, then rent up 10% | 0, then 100 |
 | Past appeal results, Filing countdown | One won 1,000 to 800, one lost; deadline in 5 days | 10% cut; 5 days |
 
-Untuned: `MoneyToolParameters.RateShiftPercent` (1), `MoneyToolParameters.Instalments` (3). The approval limit is `SupplyParameters.PurchaseApprovalLimit` and the autopay target `PaymentReviews.AutopayTarget`.
+| Deal against comparable sales | 10 beds for 1,000 and 90 for 7,000 | 80 a bed, not the mean of 100 and 77.8 |
+| Punch burn-down | 50, 40, 30; then 30, 30 | 3 weeks; Unavailable |
+| Order quantity and transfer source | 4 on hand, level 10, 2 a week for 8; 17 elsewhere | 22 to order (66), 7 spare |
+
+Untuned: `MoneyToolParameters.CoverWeeks` (8), `MoneyToolParameters.PunchWeeks` (8), `MoneyToolParameters.RateShiftPercent` (1), `MoneyToolParameters.Instalments` (3). The approval limit is `SupplyParameters.PurchaseApprovalLimit` and the autopay target `PaymentReviews.AutopayTarget`.
