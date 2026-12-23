@@ -71,7 +71,7 @@ export function AppCollaborationPage({ id, page }: { id: ProductId; page: SitePa
   const plan = COLLAB_PLANS[id]
   return (
     <>
-      <Hero page={page} pose="presenting" kicker={app + ' · Collaboration'} logo={HERO_LOGOS.together}>
+      <Hero page={page} pose="presenting" kicker={app + ' · Collaboration'} logo={HERO_LOGOS.collaboration}>
         <p className="mk-hero__lead">Working together is part of Campus One.</p>
         <p className="mk-hero__link"><Link to="/one/collaboration">See how it works across the whole suite</Link></p>
       </Hero>

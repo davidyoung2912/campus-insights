@@ -5,7 +5,6 @@ import { markPhaseSeen } from '../../../shared/api/livingEndpoints'
 import { markLivingIntroSeen } from '../../../shared/welcome/livingIntro'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { Companion } from '../../../shared/ui/Companion'
 import { CalendarDays, CircleHelp, Handshake, House, LayoutGrid } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { findPage } from '../domain/livingNav'
@@ -16,6 +15,7 @@ import { useLiving } from '../hooks/livingContext'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
 import { journeyPicture, journeyPoints } from '../domain/pictures'
+import welcomeLogo from '../../../assets/logos/welcome-logo.webp'
 
 const STATUS = { LIVE: null, PREVIEW: 'Preview', PLANNED: 'Planned' } as const
 
@@ -62,7 +62,7 @@ export default function LivingWelcome() {
               <p className="muted">Everything you will see is fictional and synthetic: the buildings, people and dates.{unfinished && ' Pages marked Preview or Planned are not working yet.'}</p>
               <Button icon={House} onClick={() => void proceed()}>Go to my Home</Button>
             </div>
-            <Companion pose={me.phaseChanged ? 'celebrate' : intro.pose} size={200} className="persona__art" />
+            <img src={welcomeLogo} alt="" width={200} height={200} className="persona__art" />
           </div>
         </Card>
 

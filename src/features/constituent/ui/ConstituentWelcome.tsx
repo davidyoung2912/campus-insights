@@ -3,7 +3,6 @@ import { HelperIntroCards } from '../../../shared/helper/HelperIntroCards'
 import { markConstituentIntroSeen } from '../../../shared/welcome/constituentIntro'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { Companion } from '../../../shared/ui/Companion'
 import { CircleHelp, Handshake, House, LayoutGrid, Rocket } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PRODUCTS } from '../../../shared/product/product'
@@ -17,6 +16,7 @@ import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
 import { firstStepsFlow } from '../domain/homePictures'
 import { Visual } from './Visual'
+import welcomeLogo from '../../../assets/logos/welcome-logo.webp'
 
 /**
  * The first-visit introduction for one app as one relationship: what the app is, who the person is in it, what that includes and leaves out, and where to go. Continuing
@@ -45,7 +45,7 @@ export default function ConstituentWelcome() {
               <p className="muted">This is a demonstration: every person and figure is fictional.{preview ? ' The pages are placeholders until the functionality is added.' : ''}</p>
               <Button icon={House} onClick={go}>{signedIn || preview ? 'Go to my Home' : 'Start browsing'}</Button>
             </div>
-            <Companion pose="wave" size={200} className="persona__art" />
+            <img src={welcomeLogo} alt="" width={200} height={200} className="persona__art" />
           </div>
         </Card>
         {(exploring || proposedScope) && app.id !== 'family' && (

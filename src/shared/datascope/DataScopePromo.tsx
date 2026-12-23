@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import logo from '../../assets/logos/datascope-logo.svg'
+import logo from '../../assets/logos/datascope-logo.webp'
 import { LinkButton } from '../ui/Button'
 import { Telescope } from '../ui/icons'
 

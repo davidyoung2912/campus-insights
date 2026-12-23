@@ -1,5 +1,5 @@
 import type { AppId } from '../../../shared/product/product'
-import dataScopeLogo from '../../../assets/logos/datascope-logo.svg'
+import dataScopeLogo from '../../../assets/logos/datascope-logo.webp'
 import overviewLogo from '../../../assets/logos/campus-insights-overview-logo.webp'
 import storyLogo from '../../../assets/logos/story-logo.webp'
 import architectureLogo from '../../../assets/logos/architecture-logo.webp'
@@ -74,10 +74,12 @@ import safetyPrepare from '../../../assets/logos/safety-prepare-logo.webp'
 import safetyReport from '../../../assets/logos/safety-report-logo.webp'
 import safetyRespond from '../../../assets/logos/safety-respond-logo.webp'
 import safetyPrevent from '../../../assets/logos/safety-prevent-learn-logo.webp'
+import collaborationLogo from '../../../assets/logos/collaboration-logo.webp'
 
 /** The badge each About page shows in its banner, chosen by page. Campus Living pages with no matching badge keep Hudson in a pose. */
 export const HERO_LOGOS = {
   datascope: dataScopeLogo,
+  collaboration: collaborationLogo,
   overview: overviewLogo, story: storyLogo, architecture: architectureLogo, intelligence: intelligenceLogo, entrata: entrataLogo, product: products, tools, mycroft, charts: insightCharts, assistant: winston, together: teamwork, roles, value, demo: tryIt, next: whatsNext, trust, security, status: insightsStatus,
   livingOverview: welcomeHome, livingJourney: moveIn, livingFix: maintenance, livingLoop: mailPackages,
   family: hereForYou, crew: readyToRoll, leasing: findYourPlace, connect: betterTogether,

@@ -2,11 +2,11 @@ import type { ReactNode } from 'react'
 import { DataScopePromo } from '../datascope/DataScopePromo'
 import { Card } from '../ui/Card'
 import { CircleHelp, CircleUser, Handshake, LayoutGrid, ThumbsUp } from '../ui/icons'
-import { Mascot } from '../ui/Mascot'
 import { PERSONA_TOGETHER } from './collaboration'
 import { IntroSections } from './IntroSections'
 import { WorkingTogether } from './WorkingTogether'
 import { featureGroups, personaFitFor, toolsFor, winstonFor, type PersonaIntro } from './personaIntros'
+import welcomeLogo from '../../assets/logos/welcome-logo.webp'
 
 /** The introduction's content for one role, drawn the same on the first-sign-in screen and in the About site's Roles dialog. `action` is the button under the opening text. */
 export function PersonaIntroBody({ intro, action }: { intro: PersonaIntro; action?: ReactNode }) {
@@ -22,7 +22,7 @@ export function PersonaIntroBody({ intro, action }: { intro: PersonaIntro; actio
             <p className="muted">Everything you will see is fictional and synthetic: the properties, universities, people and figures. Nothing describes a real company.</p>
             {action}
           </div>
-          <Mascot pose={intro.pose} size={200} className="persona__art" />
+          <img src={welcomeLogo} alt="" width={200} height={200} className="persona__art" />
         </div>
       </Card>
 

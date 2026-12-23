@@ -16,7 +16,7 @@ DataScope has the same depth of About coverage as Collaboration, with worked exa
 ## What the code does today
 
 - Page data: `features/about/domain/datascope/` (`insights.ts`, `teams.ts`, `proposed.ts`, `showcase.ts`), `suite/domain/datascope.ts`, ideas in `domain/future/`.
-- Views: `about/ui/DataScopeViews.tsx`, `ScopeShowcase.tsx`, `FutureBands.tsx`, `suite/ui/SuiteDataScope.tsx`. Badge: `assets/logos/datascope-logo.svg`.
+- Views: `about/ui/DataScopeViews.tsx`, `ScopeShowcase.tsx`, `FutureBands.tsx`, `suite/ui/SuiteDataScope.tsx`. Badge: `assets/logos/datascope-logo.webp`.
 - Introductions: `shared/datascope/DataScopePromo.tsx`; who sees it on a welcome page: `features/constituent/domain/explorers.ts`.
 - Gate: `src/gates/aboutDataScope.test.ts`.
 
