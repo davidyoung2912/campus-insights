@@ -1,4 +1,5 @@
 import type { ChartWidgetData, FloorPlanPricing, PricingData } from '../../../shared/api/types'
+import type { PictureData } from '../../../shared/visual/logic/model'
 import { formatDate, formatValue, fromPercent } from '../../../shared/widgets/logic/format'
 
 export const REASONS: readonly { value: string; label: string }[] = [
@@ -46,4 +47,13 @@ export const rateChart = (d: PricingData): ChartWidgetData => ({
     { seriesId: 'ours', name: 'Our rate', unit: 'CURRENCY', points: d.floorPlans.flatMap((f) => (typeof f.nextRate === 'number' ? [{ x: f.floorPlanName, y: f.nextRate }] : [])) },
     { seriesId: 'market', name: 'Surveyed average', unit: 'CURRENCY', points: d.floorPlans.flatMap((f) => (typeof f.compAverage === 'number' ? [{ x: f.floorPlanName, y: f.compAverage }] : [])) },
   ],
+})
+
+/** Beds used against each programme's cap (docs/visual-pages-plan.md, VI2). Over cap is the server's flag. */
+export const capGauge = (d: Pick<PricingData, 'concessions'>): PictureData => ({
+  kind: 'gauge', title: 'Concession beds used against the cap', limitWord: 'cap',
+  marks: d.concessions.map((c) => ({
+    id: c.concessionId, label: c.programName, value: c.bedsUsed, valueText: `${c.bedsUsed} beds used`, target: c.bedCap, targetText: String(c.bedCap),
+    ...(c.overCap ? { state: 'bad' as const, stateText: 'Over cap' } : c.statusCode === 'ENDED' ? { state: 'done' as const, stateText: 'Ended' } : { state: 'current' as const, stateText: 'Running' }),
+  })),
 })

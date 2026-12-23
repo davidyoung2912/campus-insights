@@ -16,7 +16,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VP0D | Fuller demonstration data | SQL seed (you run it) | Built, not yet run |
 | VP1 | Showcase in Insights, Living, Family, Crew and Leasing. **Stops for your review** | None | Built; VI1 started after it with no changes asked |
 | VI1 | Insights: executive and property pages | None | Built (not yet looked at) |
-| VI2 | Insights: finance, asset, pricing and collections | None | Proposed |
+| VI2 | Insights: finance, asset, pricing and collections | None | Built (not yet looked at) |
 | VI3 | Insights: operations | None | Proposed |
 | VI4 | Insights: Work and coordination | None | Proposed |
 | VI5 | Insights: oversight functions and personal pages | None | Proposed |
@@ -437,6 +437,28 @@ Changes from the plan:
 | Pricing | Gauge | Concession used against cap, per plan |
 | Asset | None new | Already charted; depth only |
 | Planners | Swimlanes, Gauge | Proposed lines between their min and max; constraints met and unmet |
+
+#### VI2 as built (22 December 2026)
+
+| Page | Picture | Mapping |
+| --- | --- | --- |
+| Finance | Stairs: cash received, the method tested on earlier months, forecast. Three flights, never added | `finance/logic/forecastPictures.ts` |
+| Property finance | The same stairs for the property, three months ahead | `finance/ui/PropertyForecastStairs.tsx` |
+| Why NOI moved | Nothing new: the impact tree and bridge were built in VP1 | |
+| Collections | Flow diagram of the 30-day roll (chart widget, beside the grid); calendar of promised payments | `collections/logic/collectionsModel.ts` |
+| Pricing | Gauge of concession beds used against the cap | `pricing/logic/pricingModel.ts` |
+| Asset | None new; charts already have depth | |
+| Planners | Lanes: proposed, left out, not satisfied | `planners/logic/pictures.ts` |
+
+Tests: `src/gates/insightPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- The planner gauge (lines between their min and max) is left for VP13: a proposed line carries only text cells.
+- Planner lanes show up to 8 cards each (`PLAN_LANE_CARDS`, untuned); the list below has every line.
+- The promise calendar covers the accounts in the list to chase, and its title says when those are only the largest.
+
+**Resume here (after VI2):** VI3 next.
 
 ### VI3 Operations
 

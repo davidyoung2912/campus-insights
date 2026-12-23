@@ -373,7 +373,7 @@ export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageV
     'collections': show('VI2', 'calendar existing'),
     'pricing': show('VI2', 'gauge'),
     'asset': show('VI2', 'existing'),
-    'planners': show('VI2', 'swimlanes gauge'),
+    'planners': show('VI2', 'swimlanes'),
     'turns': show('VI3', 'building terrain calendar'),
     'maintenance': show('VI3', 'swimlanes existing'),
     'crew-review': show('VI3', 'ring daytheatre'),

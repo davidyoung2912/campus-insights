@@ -5,6 +5,7 @@ import { queryKeys } from '../../../shared/api/queryKeys'
 import { SelectField } from '../../../shared/ui/Field'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { ForecastStairs } from './ForecastStairs'
 import { accuracyText, HORIZONS, monthText, percentText } from '../logic/collections'
 import { TableWrap } from '../../../shared/ui/TableWrap'
 
@@ -24,6 +25,7 @@ export function CollectionsForecastCard() {
       {q.isError && <p role="alert">The collections forecast could not be loaded.</p>}
       {q.isPending && <p>Loading the collections forecast…</p>}
       {d && d.baselineMonthly == null && <p>There is not enough cash history in this scope to forecast. At least three of the last six closed months need cash applied.</p>}
+      {d && d.baselineMonthly != null && <ForecastStairs data={d} />}
       {d && d.baselineMonthly != null && (
         <TableWrap>
           <table className="table">

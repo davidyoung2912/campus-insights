@@ -12,7 +12,9 @@ import { ShareButton } from '../../../shared/share/ShareButton'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { formatValue } from '../../../shared/widgets/logic/format'
-import { agingChart, BUCKET_LABEL, BUCKETS, curveChart, rollGrid, stageLabel, STAGES, WRITE_OFF_REASONS } from '../logic/collectionsModel'
+import { agingChart, BUCKET_LABEL, BUCKETS, curveChart, promisePicture, rollChart, rollGrid, stageLabel, STAGES, WRITE_OFF_REASONS } from '../logic/collectionsModel'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
 import { TableWrap } from '../../../shared/ui/TableWrap'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { formatDate } from '../../../shared/widgets/logic/format'
@@ -45,6 +47,7 @@ const headlines = (d: ResidentCollectionsData) => [
 
 function Body({ d, save, busy }: { d: ResidentCollectionsData; save: (w: Write) => void; busy: boolean }) {
   const [open, setOpen] = useState<CollectionAccountData | null>(null)
+  const onAsk = useAskAboutMark('Collections')
   return (
     <>
       <SectionedPage page="collections" items={[
@@ -84,6 +87,8 @@ function Body({ d, save, busy }: { d: ResidentCollectionsData; save: (w: Write) 
 
         ) }] : []),
         { id: 'chase', title: 'Accounts to chase', icon: 'queue', bare: true, badge: d.worklistTotal > 0 ? { count: d.worklistTotal, noun: 'accounts behind', attention: d.brokenPromises > 0 } : undefined, node: (
+          <>
+      <Picture id="collections-promises" data={promisePicture(d)} onAsk={onAsk} />
       <Card>
         {d.worklist.length === 0 && <><h3>Accounts to chase</h3><p className="muted">Nothing is past due.</p></>}
         {d.worklistTotal > d.worklist.length && <p className="muted">The largest {d.worklist.length} of {d.worklistTotal}.</p>}
@@ -106,10 +111,12 @@ function Body({ d, save, busy }: { d: ResidentCollectionsData; save: (w: Write) 
           />
         )}
       </Card>
+          </>
         ) },
         { id: 'movement', title: 'Balance movement', icon: 'movement', node: (
           <>
       <RollGrid d={d} />
+      <ChartWidget chart={rollChart(d)} headingLevel={3} />
       <ChartWidget chart={curveChart(d)} headingLevel={3} />
       {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={3} />)}
           </>

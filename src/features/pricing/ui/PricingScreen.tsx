@@ -12,7 +12,9 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { formatValue, fromPercent } from '../../../shared/widgets/logic/format'
-import { positionChart, positionLabel, rateChart, reasonLabel, sellOutText, REASONS } from '../logic/pricingModel'
+import { capGauge, positionChart, positionLabel, rateChart, reasonLabel, sellOutText, REASONS } from '../logic/pricingModel'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 
@@ -136,6 +138,7 @@ function Concessions({ d, save, busy }: { d: PricingData; save: Save; busy: bool
   const [name, setName] = useState('')
   const [amount, setAmount] = useState('')
   const [cap, setCap] = useState('')
+  const onAsk = useAskAboutMark('Concessions')
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim() || !amount || !cap) return
@@ -143,6 +146,8 @@ function Concessions({ d, save, busy }: { d: PricingData; save: Save; busy: bool
     setName(''); setAmount(''); setCap('')
   }
   return (
+    <>
+    <Picture id="pricing-caps" data={capGauge(d)} onAsk={onAsk} />
     <Card>
       <h3>Concessions</h3>
       {d.concessions.length === 0 && <p className="muted">None running.</p>}
@@ -164,5 +169,6 @@ function Concessions({ d, save, busy }: { d: PricingData; save: Save; busy: bool
         </form>
       )}
     </Card>
+    </>
   )
 }

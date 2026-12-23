@@ -12,6 +12,9 @@ import { Check, Lightbulb, Workflow } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { planPicture } from '../logic/pictures'
 
 /** Planners that propose (industry expansion V6c): each says its goal and what it could not satisfy; a person unticks lines and accepts. Nothing applies itself. */
 export default function PlannerScreen() {
@@ -53,6 +56,7 @@ function Planner({ planner }: { planner: PlannerData }) {
   const [propertyId, setPropertyId] = useState(selection?.propertyId ?? '')
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(planner.inputs.map((i) => [i.name, String(i.value)])))
   const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set())
+  const onAsk = useAskAboutMark('Planners')
   const body = (): PlanRequest => ({ propertyId: propertyId || null, values })
 
   const accept = useMutation({
@@ -83,6 +87,7 @@ function Planner({ planner }: { planner: PlannerData }) {
         </form>
         {propose.isError && <Banner kind="warning" title="No proposal"><p>{saveProblem(propose.error)}</p></Banner>}
       </Card>
+      {data && <Picture id="planner-proposal" data={planPicture(data.proposal, dropped)} onAsk={onAsk} />}
       {data && (
         <Card>
           <h2>{data.proposal.goal}</h2>

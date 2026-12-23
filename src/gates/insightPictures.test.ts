@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest'
+import { promisePicture, rollChart } from '../features/collections/logic/collectionsModel'
+import { forecastStairs } from '../features/finance/logic/forecastPictures'
+import { PLAN_LANE_CARDS, planPicture } from '../features/planners/logic/pictures'
+import { capGauge } from '../features/pricing/logic/pricingModel'
 import { noticePicture } from '../features/alerts/logic/pictures'
 import { myWeekPicture } from '../features/home/logic/myWeek'
 import { targetGauge } from '../features/kpi/logic/pictures'
@@ -7,7 +11,7 @@ import { expiryPicture, lifecyclePicture, sharesPicture } from '../features/port
 import { compareChart } from '../features/studio/logic/compareChart'
 import { weekPicture } from '../features/teamwork/logic/weekPicture'
 import { countStairs, moneyStairs } from '../features/value/logic/pictures'
-import type { ActionItem, DashboardData, InventoryMixData, KpiDetailData, LeasingFunnelWorkData, Notification, PropertyStructureData, ValueQuarter } from '../shared/api/types'
+import type { ActionItem, DashboardData, InventoryMixData, KpiDetailData, LeasingFunnelWorkData, Notification, PropertyStructureData, ValueQuarter, CollectionsForecastData, PlanData, PricingData, ResidentCollectionsData } from '../shared/api/types'
 
 type KpiCard = DashboardData['kpis'][number]
 
@@ -81,5 +85,40 @@ describe('Measure, compare, alerts and value', () => {
     const q = [{ quarter: 'Q1', found: 3, acted: 1, measuredCount: 0, measuredAmount: 0, estimatedCount: 2, estimatedAmount: 500, notKnown: 1 }] as ValueQuarter[]
     expect(countStairs(q).marks.map((m) => m.value)).toEqual([3, 1])
     expect(moneyStairs(q).marks.map((m) => m.group)).toEqual(['Estimated'])
+  })
+})
+
+// The VI2 mappings.
+
+describe('Finance, collections, pricing and planners', () => {
+  it('keeps received, tested and forecast apart and skips a month with no cash', () => {
+    const d = {
+      history: [{ month: '2026-09-01', netReceived: 0, hasData: false }, { month: '2026-10-01', netReceived: 10, hasData: true }],
+      backtests: [{ month: '2026-10-01', predicted: 9, actual: 10 }], forecast: [{ month: '2026-12-01', amount: 11 }],
+    } as CollectionsForecastData
+    expect(forecastStairs(d).marks.map((m) => [m.group, m.value])).toEqual([['Received', 10], ['Tested forecast', 9], ['Forecast', 11]])
+    expect(forecastStairs({ ...d, forecast: [] }).marks).toEqual([])
+  })
+  const collections = {
+    asOfDate: '2026-12-22', worklistTotal: 3,
+    rollRates: [{ fromBucketCode: 'CURRENT', toBucketCode: '1_30', accounts: 4 }, { fromBucketCode: '1_30', toBucketCode: '1_30', accounts: 0 }],
+    worklist: [{ accountId: 'a', accountCode: 'A', unitCode: '1', promiseDate: '2026-12-20', promiseBroken: true }, { accountId: 'b', accountCode: 'B', unitCode: '2', promiseBroken: false }],
+  } as unknown as ResidentCollectionsData
+  it('flows only the moves that happened and dates only the promises', () => {
+    expect(rollChart(collections).series.map((s) => [s.seriesId, s.points.length])).toEqual([['1_30', 1]])
+    const p = promisePicture(collections)
+    expect(p.marks.map((m) => [m.id, m.state])).toEqual([['a', 'bad']])
+    expect(p.title).toContain('largest')
+  })
+  it('gauges beds used against the cap', () => {
+    const d = { concessions: [{ concessionId: 'c', programName: 'N', bedsUsed: 12, bedCap: 10, overCap: true, statusCode: 'ACTIVE' }] } as unknown as PricingData
+    expect(capGauge(d).marks[0]).toMatchObject({ value: 12, target: 10, state: 'bad' })
+  })
+  it('lanes a proposal by what is ticked and caps each lane', () => {
+    const lines = Array.from({ length: PLAN_LANE_CARDS + 2 }, (_, i) => ({ key: `k${i}`, cells: [`L${i}`] }))
+    const p = planPicture({ goal: 'g', constraints: [], columns: ['Unit'], lines, unmet: [{ label: 'U', reason: 'Why' }] } as PlanData['proposal'], new Set(['k0']))
+    expect(p.marks.filter((m) => m.lane === 'Proposed')).toHaveLength(PLAN_LANE_CARDS)
+    expect(p.marks.filter((m) => m.lane === 'Left out').map((m) => m.id)).toEqual(['k0'])
+    expect(p.marks.at(-1)?.detail).toEqual(['Why'])
   })
 })

@@ -420,3 +420,10 @@ Plan: `visual-pages-plan.md` (VI1 as built). Front end only.
 
 - Each feature maps its own response in `logic/` (`home/myWeek`, `performance/pictures`, `portfolio/pictures`, `kpi/pictures`, `teamwork/weekPicture`, `studio/compareChart`, `alerts/pictures`, `value/pictures`); fixtures in `gates/insightPictures.test.ts`.
 - Shared: `shared/widgets/ui/RankingSkyline.tsx` (Home, Performance), `shared/winston/useAskAboutMark.ts` ("Ask about this" for a picture).
+
+## Visual pages VI2 (finance, pricing, collections, planners)
+
+Plan: `visual-pages-plan.md` (VI2 as built). Front end only.
+
+- Mappings: `finance/logic/forecastPictures` (stairs), `collections/logic/collectionsModel` (`rollChart` SANKEY, `promisePicture`), `pricing/logic/pricingModel` (`capGauge`), `planners/logic/pictures` (`planPicture`, `PLAN_LANE_CARDS`); fixtures in `gates/insightPictures.test.ts`.
+- `finance/ui/ForecastStairs.tsx` draws the forecast stairs on Finance (inside the forecast card) and on the property drill-down (`PropertyForecastStairs.tsx`).
