@@ -249,7 +249,7 @@
 .work-actions { justify-content: flex-start; margin: var(--space-3) 0; }
 /* Buttons above a table or card inside a card: the block below lifts 6px on hover, so it needs more room than the usual gap. */
 .card > .work-actions:not(:last-child) { margin-bottom: var(--space-5); }
-.work-actions > .work-actions { margin: 0; } /* a nested group (PinButton inside the property page's row) adds no margin of its own, or its siblings stretch to fill it */
+.work-actions > .work-actions, .phone-menu__panel > .work-actions { margin: 0; } /* a nested group (PinButton inside the property page's row) adds no margin of its own, or its siblings stretch to fill it */
 /* Work: the other pages, folded behind one button and set out in groups. */
 .work-pages h2 { margin: 0 0 var(--space-2); font-size: var(--fs-caption); color: var(--text-muted); }
 .work-pages .work-actions { margin: 0; }
