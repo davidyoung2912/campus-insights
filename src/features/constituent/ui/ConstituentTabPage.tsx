@@ -13,7 +13,6 @@ import { appBase, canReachTab, findTab, homeTab, pagesFor, type TabDef } from '.
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
 import ConstituentHome from './ConstituentHome'
-import { isLivePage } from '../domain/familyTasks'
 import { LeasingPersonPage, LeasingQuestionsPage } from './LeasingAsk'
 import { LeasingTourPage } from './LeasingTour'
 import { LeasingApplyPage, LeasingSavedPage } from './LeasingProspect'
@@ -117,6 +116,7 @@ import { CrewBatchesPage, CrewSchedulePage } from './CrewBatches'
 import { FamilyArrivalPage, FamilyChecklistPage, FamilyNoticesPage } from './FamilyMoveIn'
 import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../domain/livingPersonas'
 import { PagePlan } from './PagePlan'
+import { isWorkingPage } from '../domain/homePictures'
 import { FamilySharingPage } from './FamilySharing'
 import { sharingViewOf } from '../domain/familySharing'
 import { FamilySupporterPage } from './FamilySupporter'
@@ -263,7 +263,7 @@ export default function ConstituentTabPage() {
         <SubNav app={app} tab={tab} pages={pages} current={page.key} />
         {app.id === 'crew' && <CrewFlowPicture page={page.key} />}
         {app.id === 'connect' && <ConnectFlowPicture page={page.key} />}
-        {app.base === LIVING_HOUSEHOLD_APP.base ? <HouseholdPage source={page.source} /> : app.base === LIVING_TEAM_APP.base && page.source.startsWith('LV05-') ? <DeskPage feature={page.source} /> : app.base === LIVING_TEAM_APP.base && page.source.startsWith('LV03-') ? <AssistantPage feature={page.source} /> : app.base === LIVING_TEAM_APP.base && page.source.startsWith('LV04-') ? <LivingManagerPage feature={page.source} /> : !app.base && isLivePage(app.id, tab.key, page.key) && (tab.key !== 'application' || profile.code === 'applicant' || PARTY_PROFILES.has(profile.code)) ? <LivePage page={page.key} app={app.id as AppId} party={PARTY_PROFILES.has(profile.code)} /> : <PagePlan page={page} />}
+        {app.base === LIVING_HOUSEHOLD_APP.base ? <HouseholdPage source={page.source} /> : app.base === LIVING_TEAM_APP.base && page.source.startsWith('LV05-') ? <DeskPage feature={page.source} /> : app.base === LIVING_TEAM_APP.base && page.source.startsWith('LV03-') ? <AssistantPage feature={page.source} /> : app.base === LIVING_TEAM_APP.base && page.source.startsWith('LV04-') ? <LivingManagerPage feature={page.source} /> : !app.base && isWorkingPage(app, profile, tab, page) ? <LivePage page={page.key} app={app.id as AppId} party={PARTY_PROFILES.has(profile.code)} /> : <PagePlan app={app.id} page={page} />}
       </div>
     </>
   )

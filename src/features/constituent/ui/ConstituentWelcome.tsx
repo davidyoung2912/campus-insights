@@ -10,6 +10,8 @@ import { PRODUCTS } from '../../../shared/product/product'
 import { appBase, tabsFor } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
+import { firstStepsFlow } from '../domain/homePictures'
+import { Visual } from './Visual'
 
 /**
  * The first-visit introduction for one app as one relationship: what the app is, who the person is in it, what that includes and leaves out, and where to go. Continuing
@@ -38,6 +40,7 @@ export default function ConstituentWelcome() {
             <Companion pose="wave" size={200} className="persona__art" />
           </div>
         </Card>
+        <Visual id="welcome-steps" data={firstStepsFlow(profile)} />
         {profile.goals && profile.goals.length > 0 && (
           <Card labelledBy="cs-w-goals"><h2 id="cs-w-goals">What you are working towards</h2><ul>{profile.goals.map((x) => <li key={x}>{x}</li>)}</ul></Card>
         )}

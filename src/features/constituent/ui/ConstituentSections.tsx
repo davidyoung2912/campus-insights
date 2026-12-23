@@ -6,6 +6,8 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { appBase, pagesFor, tabRoute, tabsFor } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
+import { sectionTiles } from '../domain/homePictures'
+import { Visual } from './Visual'
 
 /** Every page this relationship may open, grouped by tab, with whether it works yet, so nothing is out of reach. */
 export default function ConstituentSections() {
@@ -14,6 +16,7 @@ export default function ConstituentSections() {
     <>
       <PageHeader title="All sections" subtext={`Every page open to ${profile.name}`} icon={ListChecks} back tipId={tipKey(app, profile.code, 'me', 'sections')} />
       <div className="page">
+        <Visual id="sections-pages" data={sectionTiles(app, profile)} />
         {tabsFor(app, profile).map((tab) => (
           <Card key={tab.key} labelledBy={`cs-sect-${tab.key}`}>
             <h2 id={`cs-sect-${tab.key}`}>{tab.label}</h2>

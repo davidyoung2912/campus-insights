@@ -15,6 +15,10 @@ import { ConnectFlowPicture } from './ConnectFlowPicture'
 import { PagePlan } from './PagePlan'
 import { SubNav } from './SubNav'
 import TeamInbox from './TeamInbox'
+import { HomePictures } from './HomePictures'
+import { Visual } from './Visual'
+import { tabPathFlow } from '../domain/homePictures'
+import { EXTENSION_IDS } from '../../../shared/product/product'
 import ConstituentUpdates from './ConstituentUpdates'
 
 function BrowsePage({ page }: { page: string }) {
@@ -43,6 +47,8 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
       <PageHeader title={home.label} subtext={profile.homeIntro ?? app.homeIntro} icon={constituentTabIcon(app.id, 'home')} tipId={current && tipKey(app, profile.code, 'home', current.key)} />
       <div className="page">
         {team ? <TeamInbox app={team} /> : <ConstituentUpdates />}
+        <HomePictures />
+        {(EXTENSION_IDS as readonly string[]).includes(app.id) && <Visual id={`${app.id}-home-path`} data={tabPathFlow(app, profile)} />}
         <Card labelledBy="cs-rel-h">
           <h2 id="cs-rel-h">{profile.name}</h2>
           <p>{profile.story}</p>
@@ -90,7 +96,7 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
           <>
             <SubNav app={app} tab={home} pages={pages} current={current.key} />
             {app.id === 'connect' && <ConnectFlowPicture page={current.key} />}
-            {isLivePage(app.id, 'home', current.key) ? <BrowsePage page={current.key} /> : <PagePlan page={current} />}
+            {isLivePage(app.id, 'home', current.key) ? <BrowsePage page={current.key} /> : <PagePlan app={app.id} page={current} />}
           </>
         )}
       </div>

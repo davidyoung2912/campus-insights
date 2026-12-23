@@ -21,7 +21,7 @@ export const PREVIEW_PERSONA_VISUAL: PageVisual = show('VP12', 'flow')
 
 export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageVisual>>>> = {
   'family': {
-    'home': show('VP12', 'ring rail'),
+    'home': show('VP12', 'ring rail split'),
     'charges': show('VP4', 'rail split'),
     'pay': show('VP4', 'rail split'),
     'authority': show('VP4', 'span'),
@@ -248,7 +248,7 @@ export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageV
     'me': none('VP12', 'profile and settings'),
   },
   'living-household': {
-    'home': show('VP12', 'rail split'),
+    'home': show('VP12', 'rail ring'),
     'verified-household-association': show('VP11', 'flow'),
     'granular-shared-household-view': show('VP11', 'ring rail'),
     'household-messaging-and-handoff': show('VP11', 'timeline'),
@@ -264,7 +264,7 @@ export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageV
     'me': none('VP12', 'role and display settings'),
   },
   'living-team': {
-    'home': show('VP12', 'rail split'),
+    'home': show('VP12', 'rail ring tiles lanes'),
     'explicit-staff-mode-and-context-switch': show('VP11', 'span'),
     'shift-schedule-and-on-duty-status': show('VP11', 'calendar'),
     'assigned-duty-task-center': show('VP11', 'ring rail'),

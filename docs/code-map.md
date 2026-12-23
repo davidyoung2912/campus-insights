@@ -493,3 +493,7 @@ Plan: `visual-pages-plan.md` (VP11 as built). Front end only. Mappings are in `c
 ## Visual pages VP10 (Campus Connect)
 
 Plan: `visual-pages-plan.md` (VP10 as built). Front end only. The `/connect/me` section pictures and the preview pages' paths (`ui/ConnectFlowPicture.tsx`, mounted by `ConstituentHome` and `ConstituentTabPage`) map in `constituent/domain/connectPictures.ts` (row ids exported there); fixtures in `gates/connectPictures.test.ts`.
+
+## Visual pages VP12 (Home pages and shared frame)
+
+Plan: `visual-pages-plan.md` (VP12 as built). Front end only. `constituent/domain/homePictures.ts` holds the flows, the All sections tiles, `isWorkingPage` (shared with `ConstituentTabPage`) and the route-of-a-page helpers; `ui/HomePictures.tsx` picks each role's two pictures by app and profile code and reuses the tab pages' queries and mappings; `ui/PagePlan.tsx` draws the placeholder path. Gate: `gates/homePictures.test.ts`. A new role with a Home picture is an entry in `BY_ROLE`.

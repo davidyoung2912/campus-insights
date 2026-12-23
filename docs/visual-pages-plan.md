@@ -32,7 +32,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VP9 | Leasing: manager and marketing | None | Built (not yet looked at) |
 | VP10 | Connect | None | Built (not yet looked at) |
 | VP11 | Living roommate and staff, and the new team pages | None | Built (not yet looked at) |
-| VP12 | Home pages, shared frame, proposed apps, placeholders | None | Proposed |
+| VP12 | Home pages, shared frame, proposed apps, placeholders | None | Built (not yet looked at) |
 | VP13 | Pictures that need new fields | `dotnet` | Proposed |
 | VP14 | Close-out and showcase tour | None | Proposed |
 
@@ -1266,7 +1266,19 @@ Changes from the plan. Several planned splits and bars would have needed the cli
 - The team day board and resident notices keep their VI4 pictures, and announcements keep the coverage bars with a rail of effective and expiry dates added (Insights shows it too). No ring was added to incidents: the list carries no check-in counts.
 - Heads-ups have their rail in the team apps only; Campus Insights' Ahead page already has pictures.
 
-**Resume here (after VP11):** VP12 next (Home pages, shared frame, placeholders and proposed apps).
+#### VP12 as built (23 December 2026)
+
+The constituent apps' Home, Welcome, All sections and placeholder pages have pictures. No server or seed change. Tests: `src/gates/homePictures.test.ts`.
+
+Changes from the plan:
+
+- A Home picture is the tab page's own picture with every mark leading to that page. So the kinds follow the page: a supporter and delegate get a ring and rail, a roommate a rail and ring, the community manager a rail and tiles, the front desk two sets of lanes.
+- The Home of an emergency contact, a visitor, a verified prospect and a leasing family supporter has no picture: there is no task read of their own behind it. Campus Living residents' Home already had its journey and lease bar (VP2).
+- All sections draws one tile for each page (working or preview), not a split, so nothing is counted in the client.
+- A placeholder page with only two points starts its path from its purpose sentence, so every path has at least three steps. Crew and Connect pages that already had their own path (VP6, VP10) keep that one only.
+- Campus Connect's Home pictures draw the first agreement that carries obligations, and lead to Me, where the agreements are.
+
+**Resume here (after VP12):** VP13 next (pictures that need new fields; you run `dotnet`).
 
 ### VP12 Home pages, shared frame, placeholders and proposed apps
 
