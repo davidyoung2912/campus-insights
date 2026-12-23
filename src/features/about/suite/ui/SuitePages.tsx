@@ -4,6 +4,7 @@ import { LinkButton } from '../../../../shared/ui/Button'
 import { ClipboardCheck, Compass, Handshake, Telescope, House, Layers, LogIn, Rocket, Users, type LucideIcon } from '../../../../shared/ui/icons'
 import type { SitePage } from '../../domain/content'
 import { Band, Checklist, Hero, SiteTable, StepList } from '../../ui/Blocks'
+import { BuildBadge } from '../../ui/NextPages'
 import { Tabs } from '../../ui/Tabs'
 import { bySection } from '../../domain/appGroups'
 import { NextView } from '../../ui/EnginePages'
@@ -117,7 +118,7 @@ export function SuiteApps({ page }: { page: SitePage }) {
                   <h3 className="mk-h3">What it does today</h3>
                   <Checklist items={a.today} />
                   <h3 className="mk-h3">Still ahead</h3>
-                  <ul className="mk-grid mk-grid--3">{stillAhead(a.id).map((s) => <li key={s.title} className="mk-tile"><h4>{s.title}</h4><Checklist items={s.items} /></li>)}</ul>
+                  <ul className="mk-grid mk-grid--3">{stillAhead(a.id).map((s) => <li key={s.title} className="mk-tile"><h4>{s.title}</h4><ul className="mk-checks mk-checks--wide">{s.items.map((i) => <li key={i.title}>{i.title} <BuildBadge status={i.status} /></li>)}</ul></li>)}</ul>
                   <p className="mk-quote">{p.closing}</p>
                   <div className="row">
                     <LinkButton icon={Compass} to={p.aboutPath} variant="secondary">About {p.shortName}</LinkButton>

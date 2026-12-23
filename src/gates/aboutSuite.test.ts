@@ -26,7 +26,7 @@ describe('the Campus One About site', () => {
       const listed = stillAhead(id).flatMap((g) => g.items)
       const plan = id === 'insights' ? CONCEPTS.flatMap((c) => c.capabilities) : NEXT_PLANS[id].horizons.flatMap((h) => h.items)
       expect(listed.length, id).toBeGreaterThan(0)
-      expect(listed, id).toEqual(plan.filter((i) => i.status !== 'Built').map((i) => `${i.title} (${i.status})`))
+      expect(listed, id).toEqual(plan.filter((i) => i.status !== 'Built').map((i) => ({ title: i.title, status: i.status })))
     }
   })
   it('has Overview, Intelligence, DataScope, Collaboration, two middle pages, The Apps, One Platform, Ecosystem, What’s Next and the North Star, then the other Campus Insights technical pages unchanged', () => {
