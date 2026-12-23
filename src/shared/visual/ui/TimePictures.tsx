@@ -3,7 +3,7 @@ import { Button } from '../../ui/Button'
 import { CalendarDays, CalendarRange } from '../../ui/icons'
 import { covers, dateAxis, monthGrid, monthText, partialGrid } from '../logic/dates'
 import { dayText, valueWords, stateWords, type Mark } from '../logic/model'
-import { packLanes, percent, groupBy } from '../logic/layout'
+import { packLanes, percent, groupBy, railExtent, RAIL_FLIP } from '../logic/layout'
 import { glyph, type RenderProps } from './context'
 
 /** A vertical list of dated events. */
@@ -26,22 +26,20 @@ export function Timeline({ ctx }: RenderProps) {
 }
 
 /** The width a rail label takes, as a share of the rail: marks closer than this go on another row, so none overlap. */
-const RAIL_LABEL = 0.22
-
 /** A horizontal line with a today marker and dated marks. */
 export function Rail({ ctx }: RenderProps) {
   const { data } = ctx
   const axis = dateAxis([...data.marks.map((m) => m.date), ctx.showToday ? data.today : undefined])
   if (!axis) return null
   const placed = data.marks.flatMap((m) => { const at = axis.at(m.date); return at === null ? [] : [{ m, at }] })
-  const rows = packLanes(placed.map((p) => ({ from: Math.round(p.at * 1000), to: Math.round((p.at + RAIL_LABEL) * 1000) })))
+  const rows = packLanes(placed.map((p) => railExtent(p.at)))
   const today = ctx.showToday ? axis.at(data.today) : null
   return (
     <div className="vis-rail" style={{ ['--rows' as string]: Math.max(1, ...rows.map((r) => r + 1)) }}>
       <div className="vis-rail__line" aria-hidden="true" />
       {today !== null && <div className="vis-rail__today" style={{ left: percent(today) }} aria-hidden="true"><span>Today</span></div>}
       {placed.map(({ m, at }, i) => (
-        <button key={m.id} type="button" style={{ left: percent(at), ['--row' as string]: rows[i] }} {...ctx.props(m, `vis-rail__mark${at > 0.6 ? ' vis-rail__mark--end' : ''}`)}>
+        <button key={m.id} type="button" style={{ left: percent(at), ['--row' as string]: rows[i] }} {...ctx.props(m, `vis-rail__mark${at > RAIL_FLIP ? ' vis-rail__mark--end' : ''}`)}>
           <span aria-hidden="true">{glyph(m) || '■'}</span> <span className="vis-rail__label">{m.label}</span>
           <span className="vis-rail__date">{dayText(m.date!)}</span>
         </button>

@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { Compass, Lock, Sparkles } from '../../../shared/ui/icons'
+import { Lock, Sparkles, Telescope } from '../../../shared/ui/icons'
 import { tipKey } from '../../../domain/constituentApps/tipKey'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { newForProfile } from '../domain/newForProfile'
@@ -58,7 +58,7 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
       <PageHeader title={home.label} subtext={profile.homeIntro ?? app.homeIntro} icon={constituentTabIcon(app.id, 'home')} tipId={current && tipKey(app, profile.code, 'home', current.key)} />
       <div className="page">
         {team ? <TeamInbox app={team} explore={TEAM_EXPLORERS.has(profile.code)} /> : <ConstituentUpdates />}
-        {signedIn && OUTSIDE_EXPLORERS.has(`${app.id}:${profile.code}`) && <p className="row"><LinkButton icon={Compass} variant="secondary" to={`/${app.id}/explore`}>Explore your data</LinkButton></p>}
+        {signedIn && OUTSIDE_EXPLORERS.has(`${app.id}:${profile.code}`) && <p className="row"><LinkButton icon={Telescope} variant="secondary" to={`/${app.id}/explore`}>Explore your data</LinkButton></p>}
         <HomePictures />
         {(EXTENSION_IDS as readonly string[]).includes(app.id) && <Visual id={`${app.id}-home-path`} data={tabPathFlow(app, profile)} />}
         <Card labelledBy="cs-rel-h">

@@ -30,6 +30,16 @@ export function ringFraction(marks: readonly { state?: string }[], limit?: numbe
 }
 
 /** Greedy lane packing: the row for each interval so that none in a row overlap. Touching ends do not overlap. */
+/** A timeline label is at most this share of the line (`.vis-rail__mark` in visuals.css holds the same number). */
+export const RAIL_LABEL = 0.4
+
+/** Where a timeline label sits, in thousandths of the line. One past `RAIL_FLIP` runs back from its date, so it cannot leave the line on the right. */
+export const RAIL_FLIP = 0.6
+export function railExtent(at: number): { from: number; to: number } {
+  const start = at > RAIL_FLIP ? at - RAIL_LABEL : at
+  return { from: Math.round(start * 1000), to: Math.round((start + RAIL_LABEL) * 1000) }
+}
+
 export function packLanes(intervals: readonly { from: number; to: number }[]): number[] {
   const order = intervals.map((_, i) => i).sort((a, b) => intervals[a]!.from - intervals[b]!.from || a - b)
   const ends: number[] = []

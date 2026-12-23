@@ -1,6 +1,6 @@
 import { CHOOSE_ORDER, PRODUCTS } from '../../../../shared/product/product'
 import { LinkButton } from '../../../../shared/ui/Button'
-import { BookOpen, ChartColumn, LogIn, Rocket, ShieldCheck, Telescope, Users, Workflow } from '../../../../shared/ui/icons'
+import { BookOpen, ChartColumn, Rocket, ShieldCheck, Telescope, Users, Workflow } from '../../../../shared/ui/icons'
 import { SCOPE_PLANS, type ScopeAppId } from '../../domain/datascope'
 import { INSIGHTS_SCOPE } from '../../domain/datascope/insights'
 import { DEMOS, METHODS } from '../../domain/datascope/showcase'
@@ -47,7 +47,7 @@ function AcrossApps() {
       </Band>
       <Band id="sd-apps" tone="warm" title="How each app uses it" lead="Every app with DataScope, built or proposed, has its own page. Campus Family has none: families do not get DataScope.">
         <SiteTable caption="DataScope in each app" head={['App', 'What it means there']} rows={APPS.map((id) => [PRODUCTS[id].name, SCOPE_PLANS[id].headline])} />
-        <div className="row">{APPS.map((id) => <LinkButton key={id} icon={LogIn} to={PRODUCTS[id].aboutPath + '/datascope'} variant="secondary">{PRODUCTS[id].name}</LinkButton>)}</div>
+        <div className="row">{APPS.map((id) => <LinkButton key={id} icon={Telescope} to={PRODUCTS[id].aboutPath + '/datascope'} variant="secondary">{PRODUCTS[id].name}</LinkButton>)}</div>
       </Band>
     </>
   )

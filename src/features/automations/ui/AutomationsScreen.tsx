@@ -9,7 +9,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { Check, Compass, FlaskConical, Power, PowerOff, Save, Workflow, X } from '../../../shared/ui/icons'
+import { Check, FlaskConical, Power, PowerOff, Save, Workflow, X, Telescope } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { Picture } from '../../../shared/visual/ui/Picture'
@@ -64,7 +64,7 @@ export default function AutomationsScreen() {
                     {a.canSwitchOff && <Button icon={PowerOff} variant="secondary" disabled={change.isPending} onClick={() => change.mutate(() => switchAutomation(a.id, false))}>Switch Off</Button>}
                   </div>
                   <p className="muted">When {a.triggerLabel.toLowerCase()}: draft "{a.actionTitle}" and tell the {a.notifyRoleLabel}. By {a.createdByName}{a.switchedByName ? `, switched by ${a.switchedByName}` : ''}.</p>
-                  {a.analysisAddress && <LinkButton icon={Compass} variant="secondary" to={`/datascope?${a.analysisAddress}`}>Open the analysis</LinkButton>}
+                  {a.analysisAddress && <LinkButton icon={Telescope} variant="secondary" to={`/datascope?${a.analysisAddress}`}>Open the analysis</LinkButton>}
                 </li>
               ))}
             </ul>

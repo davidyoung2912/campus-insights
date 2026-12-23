@@ -12,7 +12,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { SelectField } from '../../../shared/ui/Field'
-import { ChartColumn, Check, CircleHelp, Compass, Grid3x3, RotateCcw, SlidersHorizontal } from '../../../shared/ui/icons'
+import { ChartColumn, Check, CircleHelp, Grid3x3, RotateCcw, SlidersHorizontal, Telescope } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
@@ -38,7 +38,7 @@ function TeamDataScope({ app }: { app: TeamDataScopeApp }) {
   const d = data?.datasets.find((x) => x.code === params.get('d')) ?? data?.datasets[0]
   return (
     <WorkspaceContext.Provider value={workspace}>
-      <PageHeader title="Explore" subtext={d ? d.description : 'Rearrange your own data and dig in'} icon={Compass} back />
+      <PageHeader title="Explore" subtext={d ? d.description : 'Rearrange your own data and dig in'} icon={Telescope} back />
       <div className="page ds-page">
         {catalogue.isPending && <Skeleton height="12rem" />}
         {catalogue.isError && <Banner kind="danger" title="Explore could not be opened"><p>{saveProblem(catalogue.error)}</p></Banner>}

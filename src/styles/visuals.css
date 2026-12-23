@@ -10,7 +10,11 @@
 .vis-tone--bad { --vis-tone: var(--danger); --vis-tint: var(--danger-tint); }
 .vis-tone--neutral { --vis-tone: var(--primary); --vis-tint: var(--sky-tint); }
 
-.vis { margin: 0 0 var(--space-4); padding: var(--space-3); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); box-shadow: var(--elev-1); min-width: 0; }
+/* The margin has no specificity, so the page's gap above a block still applies to a picture. */
+:where(.vis) { margin: 0 0 var(--space-4); }
+/* Inside a card too, where the page's gap does not reach. A container that spaces with `gap` resets it (widgets.css). */
+:where(* + .vis) { margin-block-start: var(--space-4); }
+.vis { padding: var(--space-3); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); box-shadow: var(--elev-1); min-width: 0; }
 .vis--full, .vis.vis-bare { border: 0; box-shadow: none; margin: 0; padding: 0; }
 .vis-bare .vis__body { max-height: none; }
 .vis__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
@@ -72,7 +76,7 @@ button.vis-timeline__item { display: grid; grid-template-columns: auto auto 1fr 
 .vis-rail__line { position: absolute; left: 0; right: 0; top: 1.5rem; border-top: 3px solid var(--border-strong); }
 .vis-rail__today { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--primary); font-size: var(--fs-caption); }
 .vis-rail__today span { padding-left: 4px; }
-button.vis-rail__mark { position: absolute; top: calc(2rem + var(--row) * (var(--target-min) + 4px)); max-width: 46%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.vis-rail__mark { position: absolute; top: calc(2rem + var(--row) * (var(--target-min) + 4px)); max-width: 40%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 button.vis-rail__mark--end { transform: translateX(-100%); }
 .vis-rail__date { font-size: var(--fs-caption); margin-left: var(--space-1); }
 
@@ -122,7 +126,8 @@ button.vis-day__card { box-shadow: var(--elev-2); }
 .vis-split__key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
 .vis-swatch { display: inline-block; min-width: 1.25rem; text-align: center; background-color: var(--vis-tint); border: var(--border-width) solid var(--vis-tone); border-radius: 4px; }
 .vis-bars, .vis-gauges { margin: 0; padding: 4px; list-style: none; }
-.vis-bars li + li, .vis-gauges li + li { margin-top: var(--space-1); }
+/* Bordered rows need air between them, and the lit row's outline sits outside its border. */
+.vis-bars li + li, .vis-gauges li + li { margin-top: var(--space-2); }
 button.vis-bars__row, button.vis-gauge { display: grid; grid-template-columns: minmax(5rem, 28%) 1fr auto; gap: var(--space-2); align-items: center; width: 100%; text-align: left; background: var(--bg); }
 .vis-bars__track, .vis-gauge__track { position: relative; display: block; height: 0.9rem; background: var(--surface-warm); border-radius: 4px; }
 .vis-bars__fill, .vis-gauge__fill { display: block; height: 100%; background-color: var(--vis-tone); border-radius: 4px; box-shadow: var(--elev-1); }
@@ -130,11 +135,13 @@ button.vis-bars__row, button.vis-gauge { display: grid; grid-template-columns: m
 .vis-bars__value, .vis-gauge__value { font-variant-numeric: tabular-nums; font-size: var(--fs-caption); }
 
 /* Tiles, arrows, swimlanes */
-.vis-tiles { padding: 4px; }
-.vis-tiles__row { display: flex; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-1); }
-.vis-tiles__name { min-width: 5rem; font-weight: 600; font-size: var(--fs-caption); }
+/* Names share one column across the rows, so every row's tiles start at the same place. */
+.vis-tiles { display: grid; grid-template-columns: fit-content(12rem) minmax(0, 1fr); gap: var(--space-1) var(--space-2); padding: 4px; }
+.vis-tiles__row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; }
+.vis-tiles__name { font-weight: 600; font-size: var(--fs-caption); }
 .vis-tiles__grid { display: flex; flex-wrap: wrap; gap: var(--space-1); }
-button.vis-tile { display: flex; flex-direction: column; align-items: center; min-width: 4.5rem; }
+.vis-tiles__grid:only-child { grid-column: 1 / -1; }
+button.vis-tile { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-1); text-align: left; }
 .vis-tile__glyph { font-weight: 700; color: var(--vis-tone); }
 .vis-tile__state { font-size: var(--fs-caption); }
 .vis-arrows { margin: 0; padding: 4px; list-style: none; }

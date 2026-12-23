@@ -312,6 +312,8 @@ textarea.tool-brief { max-width: 100%; font-size: var(--fs-caption); }
 /* Buttons that sit side by side in a plain block (a card, a list item, a table cell) get a gap; groups in a flex wrapper (.row, .button-row, .work-actions) already have one. */
 :is(.card, li, .data-table__actions) > .btn + .btn { margin-inline-start: var(--space-3); }
 .data-table__actions > .btn { margin-block: var(--space-1); }
+/* Nor does a button sit against the line or link above it. */
+:is(.card, li, .family-task > div) > p + .btn { margin-block-start: var(--space-2); }
 
 /* Mycroft's live toast (M5): one short line above the phone tab bar (bottom left on a desktop), with a link to the finding. Colours are the shell's own tokens. */
 .live-toast {
