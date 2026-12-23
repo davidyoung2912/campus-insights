@@ -10,7 +10,9 @@ public sealed class FakeIdentityStore(InMemoryUserStore users) : IIdentityStore
 {
     private static readonly Dictionary<string, string[]> PermissionsByRole = new()
     {
-        ["ANALYST"] = ["DATASCOPE.USE", "ACTIONS.WRITE", "AI.USE", "FINANCE.READ", "FORECAST.MANAGE", "LEASING.READ", "MYCROFT.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "REPORTS.EXPORT", "SCREENING.READ"],
+        // The last three are test-only, so one account can run the tools that need them.
+        ["ANALYST"] = ["DATASCOPE.USE", "ACTIONS.WRITE", "AI.USE", "FINANCE.READ", "FORECAST.MANAGE", "LEASING.READ", "MYCROFT.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "REPORTS.EXPORT", "SCREENING.READ",
+            "ACCOMMODATION.READ", "CONDUCT.READ", "PLAN.WORK"],
         ["COO"] = ["DATASCOPE.USE", "ACTIONS.WRITE", "DEALS.READ", "LEASING.READ", "MYCROFT.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
         ["CFO"] = ["DATASCOPE.USE", "COLLECTIONS.WORK", "FINANCE.READ", "FORECAST.PUBLISH", "PORTFOLIO.READ"],
         ["DATA_ADMIN"] = ["ADMIN.ACCESS", "ADMIN.DATA", "ADMIN.DEMO", "MYCROFT.ADMIN", "MYCROFT.SIMULATE"],
