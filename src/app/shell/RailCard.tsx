@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import type { WinstonPageData } from '../../shared/api/types'
+import { scopeLabel } from '../../shared/context/contextModel'
 import { deviceStore } from '../../shared/data/deviceStorage'
+import { useDemoDate } from '../../shared/demo/useDemoDate'
 import { Button } from '../../shared/ui/Button'
 import { History, Pin, PinOff } from '../../shared/ui/icons'
 import { useWorkspace } from '../../shared/workspace/useWorkspace'
-import { MAX_RAIL_PINS, isRailPinned, parseRailMemory, railRows, railStorageKey, toggleRailPin, withRailVisit, type RailMemory } from '../routes/railCard'
+import { MAX_RAIL_PINS, isRailPinned, parseRailMemory, railRows, railScopeLine, railStorageKey, toggleRailPin, withRailVisit, type RailMemory } from '../routes/railCard'
 
 const load = (key: string): RailMemory => parseRailMemory(deviceStore()?.getItem(key) ?? null)
 
-/** The card under the left rail (wide screens only, by CSS): pin the current page and jump back to pinned and recent ones. Kept on this device. */
+/** The card under the left rail (wide screens only, by CSS): the as-of date and scope, then pin the current page and jump back to pinned and recent ones. Kept on this device. */
 export function RailCard({ page, pages }: { page: WinstonPageData | undefined; pages: readonly WinstonPageData[] }) {
-  const { owner } = useWorkspace()
+  const { owner, usesContext, filters, selection } = useWorkspace()
+  const today = useDemoDate().data?.data.today
+  const line = railScopeLine(today, usesContext && filters && selection ? scopeLabel(selection, filters) : undefined)
   const { pathname } = useLocation()
   const storageKey = railStorageKey(owner.userId ?? '', owner.persona ?? '')
   const entry = page ? { key: page.key, title: page.title, path: pathname } : null
@@ -24,12 +28,14 @@ export function RailCard({ page, pages }: { page: WinstonPageData | undefined; p
   }, [state])
 
   const rows = railRows(memory, page?.key ?? null, new Set(pages.map((p) => p.key)))
-  if (!entry && rows.length === 0) return null
+  const hasPages = !!entry || rows.length > 0
+  if (!hasPages && !line) return null
   const pinned = !!entry && isRailPinned(memory, entry.key)
   const full = !pinned && memory.pins.length >= MAX_RAIL_PINS
   return (
-    <section className="rail-card" aria-labelledby="rail-card-title">
-      <h2 id="rail-card-title" className="rail-card__title">Pinned and recent</h2>
+    <section className="rail-card" aria-label={hasPages ? 'Pinned and recent' : 'Current view'}>
+      {line && <p className="rail-card__scope">{line}</p>}
+      {hasPages && <h2 className="rail-card__title">Pinned and recent</h2>}
       {rows.length > 0 && (
         <ul className="rail-card__list">
           {rows.map((r) => {

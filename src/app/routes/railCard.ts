@@ -1,4 +1,5 @@
-/** Pure rules for the card under the left rail: the pages a person pinned and the ones visited lately (docs/left-rail-card-plan.md, L1). */
+/** Pure rules for the card under the left rail: the date and scope on screen, and the pages a person pinned and visited lately (docs/left-rail-card-plan.md, L1 and L2). */
+import { formatDate } from '../../shared/widgets/logic/format'
 
 export interface RailEntry { key: string; title: string; path: string }
 export interface RailMemory { pins: readonly RailEntry[]; recent: readonly RailEntry[] }
@@ -13,6 +14,11 @@ export const RECENT_KEPT = 8
 export const EMPTY_RAIL: RailMemory = { pins: [], recent: [] }
 
 export const railStorageKey = (userId: string, persona: string): string => `rail-card:${userId}:${persona}`
+
+/** The card's first line, from whichever of the as-of date and the scope in words is known. */
+export function railScopeLine(today: string | undefined, scope: string | undefined): string | null {
+  return [today ? `As of ${formatDate(today)}` : undefined, scope].filter(Boolean).join(' · ') || null
+}
 
 const isEntry = (v: unknown): v is RailEntry => {
   const e = v as Partial<Record<keyof RailEntry, unknown>> | null

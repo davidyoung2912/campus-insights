@@ -96,7 +96,7 @@
   .rail-card__link { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); color: var(--text); font-size: var(--fs-caption); text-decoration: none; }
   .rail-card__link:hover span, .rail-card__link[aria-current='page'] span { text-decoration: underline; }
   .rail-card__link svg { flex: none; width: 1rem; height: 1rem; }
-  .rail-card__note { margin: 0; font-size: var(--fs-caption); }
+  .rail-card__scope, .rail-card__note { margin: 0; font-size: var(--fs-caption); }
 }
 
 .shell__main { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); outline: none; }

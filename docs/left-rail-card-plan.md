@@ -7,15 +7,17 @@ An app-level card at the bottom of the desktop and large-tablet left rail. Small
 | Phase | Scope | Needs .NET or SQL | Size | Status |
 |---|---|---|---|---|
 | L1 | Pinned and recent pages | no | small | built, not yet checked in a browser |
-| L2 | As-of date and current scope | no | small | planned |
+| L2 | As-of date and current scope | no | small | built, not yet checked in a browser |
 | L3 | Related pages | no | small | planned |
 | L4 | My open items | expected no (confirm first) | medium | planned |
 | L5 | Definitions for the page's metrics | expected no (confirm first) | medium | planned |
 | L6 | Since your last visit | likely | large | deferred |
 
-Resume at: **L2**.
+Resume at: **L3**.
 
 L1 as built: as planned. The page catalogue is loaded for every signed-in person, so titles come from it. The card shows from 1024px wide and 600px tall.
+
+L2 as built: the line is the first thing in the card. The scope is left out for a persona whose screens have no context bar, and the card then shows the date alone.
 
 ## Summary
 
@@ -28,7 +30,7 @@ The rail below the tabs is empty from 1024px up. L1 alone gives a demonstration:
 - `src/app/shell/Shell.tsx:76` with `src/shared/pages/pageFor.ts:18`: the current page is matched to a catalogue entry with `key`, `title` and `route`.
 - `src/shared/winston/useRecordTrail.ts`: a page trail exists, in memory only and meant for Winston. The card keeps its own list and leaves that one alone.
 - `src/shared/ui/LinkList.tsx:18-31`: pins are per list and per device. There is no app-wide page pin.
-- `src/shared/demo/useDemoDate.ts`: the as-of date (L2).
+- `src/shared/demo/useDemoDate.ts`: the as-of date (used by L2).
 
 ## Proposals
 

@@ -667,3 +667,5 @@ Parts 5 and 6 (24 tools, catalogue version 19): `Services/Tools/WorkPlaceTools.c
 ## Left-rail card (plan `docs/left-rail-card-plan.md`)
 
 L1 (front end only, not checked in a browser): `app/shell/RailCard.tsx` sits under the rail's tabs (`Shell.tsx`) with rules and tests in `app/routes/railCard.ts`. Up to 3 pinned and then recent pages, 5 rows, titles from the Winston page catalogue, kept in `deviceStorage` per user and persona. Styles in `styles/layout.css` (`.rail-card`, 1024px wide and 600px tall or more).
+
+L2 (front end only, not checked in a browser): the card opens with "As of <demonstration date> · <scope>" (`railScopeLine` in `railCard.ts`; `useDemoDate`, and `scopeLabel` when the persona uses the context bar).
