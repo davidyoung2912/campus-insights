@@ -4,7 +4,19 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS6 is built; the web checks pass. It awaits your SQL and `dotnet` run (the DS6 run list below, which also covers DS2, DS4 and DS5). DS6 is the stopping point; next is **DS7** (ask in words, Where to look). DS2 still awaits your review; the reads added in DS2 and DS4 to DS6, and the saved-set writes, have had no separate security review.
+**Resume here (23 December 2026):** DS7 (ask in words, Where to look) is built; the web checks pass. It awaits your `dotnet` run (the DS7 run list below), and DS6 still awaits your SQL run. Next is **DS8** (keep and tell). DS2 still awaits your review; the reads added in DS2 and DS4 to DS7, and the saved-set writes, have had no separate security review.
+
+**DS7 as built.** No SQL change.
+
+| Item | As built |
+| --- | --- |
+| Ask in words | `POST /datascope/draft`, the "Ask in words" card above the answer. The reading is applied at once and listed as chips; Back undoes it |
+| Grammar | `Domain/DataScope/Ask.cs`: registry labels and synonyms, member names in the caller's scope, periods, comparisons, top and bottom N. Unknown words are listed. A question naming no figure refines the current analysis; a word two figures or datasets share is offered back as choices |
+| Model | `draft_analysis` in its own call (`Services/Ai/AnalysisDrafter.cs`), not added to Winston's chat tools. Needs a key, `AI.USE`, Winston switched on and budget; an unusable draft falls back to the grammar. Recorded in `ops.AiUsage` as `AI-UC-07`, without the question text |
+| Where to look | `POST /datascope/look`, under each result: the property furthest from the middle, the largest part of the change on the year before, the longest run. Properties only; minimum 5 records behind a rate, 3 peers, 3 moves (untuned) |
+| Not built | Winston summarising a result (3.3, item 4); a DataScope home for the cards |
+
+**DS7 run list** (after DS6's SQL): `dotnet build server/CampusInsights.sln`, `dotnet test server/CampusInsights.sln`. Not tried against SQL Server, a running API, a model key or a browser, and the .NET code has not been compiled.
 
 **DS6 in four parts** (started 23 December 2026; stop after DS6d):
 
@@ -69,7 +81,7 @@ Under a method there is no Ties out, X-ray or records. Five more starter questio
 | DS4 | Datasets for the Insights showcase | `dotnet`, SQL | Built; web checks pass; awaiting your SQL and `dotnet` run |
 | DS5 | Methods: compare, trend and pace, bridge, contribution, funnel | `dotnet` | Built; web checks pass; awaiting your `dotnet` run |
 | DS6 | Methods: cohort, distribution, relationship and sets | `dotnet`, SQL | Built; web checks pass; awaiting your SQL and `dotnet` run |
-| DS7 | Ask in words, and Where to look | `dotnet` | Proposed |
+| DS7 | Ask in words, and Where to look | `dotnet` | Built; web checks pass; awaiting your `dotnet` run |
 | DS8 | Keep and tell: save, share, story, present, export | `dotnet`, SQL | Proposed |
 | DS9 | From finding to follow-up: actions and watches | `dotnet`, SQL | Proposed |
 | DS10 | Leasing team and Living team | `dotnet`, SQL | Proposed |

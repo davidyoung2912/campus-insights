@@ -38,6 +38,22 @@ public static class DataScopeEndpoints
             return Results.Ok(Envelope.Of(http, clock, data, r.HasData ? DataStatuses.Illustrative : DataStatuses.Unavailable, AsOf(s)));
         }).RequirePermission(PermissionCodes.DataScopeUse).WithName("queryDataScope").WithTags(tag);
 
+        v1.MapPost("/datascope/draft", async (AskRequest body, HttpContext http, ICurrentUser current, IDataScopeAskService svc, IClock clock, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var run = await svc.DraftAsync(user, body, ct);
+            var r = run.Result;
+            var data = new DataScopeDraftData(r.Spec, r.Understood, r.NotUnderstood, r.Choices, run.Mode, r.Message, run.Notice);
+            return Results.Ok(Envelope.Of(http, clock, data));
+        }).RequirePermission(PermissionCodes.DataScopeUse).WithName("draftDataScopeAnalysis").WithTags(tag);
+
+        v1.MapPost("/datascope/look", async (AnalysisSpec body, HttpContext http, ICurrentUser current, IDataScopeAskService svc, IClock clock, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var cards = await svc.LookAsync(user, body, ct);
+            return Results.Ok(Envelope.Of(http, clock, new DataScopeLookData(cards), cards.Count > 0 ? DataStatuses.Illustrative : DataStatuses.Unavailable));
+        }).RequirePermission(PermissionCodes.DataScopeUse).WithName("lookDataScope").WithTags(tag);
+
         v1.MapPost("/datascope/explain", async (ExplainRequest body, HttpContext http, ICurrentUser current, IDataScopeService svc, IClock clock, CancellationToken ct) =>
         {
             var user = await current.LoadAsync(ct);

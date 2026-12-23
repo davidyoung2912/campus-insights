@@ -20,6 +20,10 @@ public sealed record DataScopeResultData(string Dataset, string RegistryVersion,
 
 public sealed record DataScopeExplainData(string Dataset, string RegistryVersion, DateOnly AsOfDate, DateOnly FromDate, DateOnly ToDate, string Compare,
     DateOnly? CompareFromDate, DateOnly? CompareToDate, string? CompareNote, DataScopeMeasureData Measure, string? CurrencyCode, Cell Total, IReadOnlyList<ExplainCut> Cuts, int CutsTried);
+/// <summary>A question read into a spec, which the screen then runs like any other. <c>Mode</c> says whether a model or the grammar read it.</summary>
+public sealed record DataScopeDraftData(AnalysisSpec? Spec, IReadOnlyList<AskChip> Understood, IReadOnlyList<string> NotUnderstood, IReadOnlyList<AskChoice> Choices,
+    string Mode, string? Message, string? Notice);
+public sealed record DataScopeLookData(IReadOnlyList<LookCard> Cards);
 public sealed record DataScopeTieData(string Status, string? Source, string? Reason, IReadOnlyList<TieItem> Items, string? CurrencyCode);
 
 /// <summary>One method's answer: headline figures, charts, a table and notes.</summary>

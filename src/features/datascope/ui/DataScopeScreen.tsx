@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
 import { getDataScopeDatasets, queryDataScope, tieOutDataScope } from '../../../shared/api/dataScopeEndpoints'
 import { queryKeys, type KeyOwner } from '../../../shared/api/queryKeys'
-import type { DataScopeLimits, DataScopeResult } from '../../../shared/api/types'
+import type { DataScopeAnalysisSpec, DataScopeLimits, DataScopeResult } from '../../../shared/api/types'
 import { useWide } from '../../../shared/hooks/useWide'
 import { saveProblem } from '../../../shared/property/saveProblem'
 import { Banner } from '../../../shared/ui/Banner'
@@ -18,10 +18,13 @@ import { formatDate } from '../../../shared/widgets/logic/format'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { METHOD_LABELS, methodsFor, type MethodCode } from '../logic/method'
+import { fromSpec } from '../logic/ask'
 import { describeAnalysis, rememberNames, toChart } from '../logic/result'
 import { carry, COMPARE_LABELS, compareChoices, LENS_LABELS, lensChoices, readAnalysis, setShown, shownValue, toSpec, writeAnalysis, type Analysis, type ViewKind } from '../logic/spec'
 import { currentStep, emptyTrail, stepLabel, visit, type Step, type Trail } from '../logic/trail'
 import type { Dataset } from '../logic/types'
+import { AskBar } from './AskBar'
+import { WhereToLook } from './WhereToLook'
 import { FilterDialog } from './FilterDialog'
 import { ExplainPanel } from './ExplainPanel'
 import { Pivot, type PickedCell } from './Pivot'
@@ -113,12 +116,20 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
     setOpen(null)
     change(moved.analysis)
   }
+  const applySpec = (next: DataScopeAnalysisSpec) => {
+    const analysis = fromSpec(next, datasets, limits)
+    if (!analysis) return
+    setCarried('')
+    setOpen(null)
+    change(analysis)
+  }
   const shelf = <Shelf d={d} a={a} limits={limits} period={result ? { from: result.fromDate, to: result.toDate } : undefined} change={change} onFilter={(code) => { setSheet(false); setFiltering(code) }} />
 
   return (
     <div className="ds">
       {wide && <aside className="ds__shelf" aria-label="Fields and figures">{shelf}</aside>}
       <div className="ds__main">
+        <AskBar current={spec} apply={applySpec} />
         <Card labelledBy="ds-q">
           {datasets.length > 1 && <SelectField label="Dataset" value={d.code} options={datasets.map((x) => ({ value: x.code, label: x.label }))} onChange={pick} />}
           {carried && <p className="muted" role="status">{carried}</p>}
@@ -164,6 +175,7 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
             </Card>
           </div>
         )}
+        {result && !query.isError && <WhereToLook spec={spec} open={applySpec} />}
         {result && records?.key === key && result.measures[records.picked.measure] && <RecordsCard spec={spec} measure={result.measures[records.picked.measure]!} picked={records.picked} onClose={() => setRecords(null)} />}
         {besideAddress && <Beside step={besideAddress} datasets={datasets} limits={limits} names={names} change={change} go={(to) => { setBesideStep(null); setParams(to) }} onClose={() => setBesideStep(null)} />}
       </div>

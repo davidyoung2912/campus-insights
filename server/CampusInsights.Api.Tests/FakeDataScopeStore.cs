@@ -97,7 +97,7 @@ public sealed class FakeDataScopeStore : IDataScopeStore
         "PROPERTY" => (o.PropertyId.ToString(), o.Property),
         "CATEGORY" => (o.Category, o.Category),
         "MONTH" => (o.Opened.ToString("yyyy-MM"), o.Opened.ToString("yyyy-MM")),
-        _ => throw new NotSupportedException(d.Code),
+        _ => (DataScopeRegistry.Unassigned, "Unassigned"),
     };
 
     private static decimal Part(string part, List<FixtureOrder> orders) => part switch
@@ -107,6 +107,6 @@ public sealed class FakeDataScopeStore : IDataScopeStore
         "Open" => orders.Count(o => o.DaysToComplete is null),
         "Cost" => orders.Sum(o => o.Cost),
         "CompletionDays" => orders.Sum(o => o.DaysToComplete ?? 0),
-        _ => throw new NotSupportedException(part),
+        _ => 0,
     };
 }

@@ -18943,6 +18943,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/datascope/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a question as an analysis
+         * @description Reads a question in words into an analysis spec of registry codes; it runs no analysis. Without a model key, or without AI.USE, a grammar over the registry names, synonyms and the members in the caller's scope reads it; otherwise the model is asked through one tool, draft_analysis, and an unusable draft falls back to the grammar. Unknown words are listed, ambiguous ones offered back as choices, and a question naming no figure refines the current analysis. At most 500 characters. The question text is not stored.
+         */
+        post: operations["draftDataScopeAnalysis"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datascope/look": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Where to look
+         * @description Up to three things worth a look in the analysis's first figure: the property furthest from the middle, the property holding the largest part of the change on the year before and the longest run of months moving one way. Fixed rules (thresholds untuned). It says where, never why. The spec's rows, columns, comparison and lens are not read. Same permissions as a query.
+         */
+        post: operations["lookDataScope"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datascope/tieout": {
         parameters: {
             query?: never;
@@ -34957,6 +34997,53 @@ export interface components {
         SpecSort: {
             measure?: string | null;
             direction?: string | null;
+        };
+        AskRequest: {
+            question: string;
+            current?: components["schemas"]["AnalysisSpec"];
+        };
+        AskChip: {
+            kind: string;
+            label: string;
+        };
+        AskChoice: {
+            label: string;
+            spec: components["schemas"]["AnalysisSpec"];
+        };
+        DataScopeDraftData: {
+            spec?: components["schemas"]["AnalysisSpec"];
+            understood: components["schemas"]["AskChip"][];
+            notUnderstood: string[];
+            choices: components["schemas"]["AskChoice"][];
+            mode: string;
+            message?: string | null;
+            notice?: string | null;
+        };
+        DataScopeDraftEnvelope: {
+            data: components["schemas"]["DataScopeDraftData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        LookCard: {
+            kind: string;
+            measure: string;
+            measureLabel: string;
+            unit: string;
+            key: string;
+            label: string;
+            value: number;
+            other: number;
+            direction?: string | null;
+            months?: number | null;
+            fromMonth?: string | null;
+            toMonth?: string | null;
+            spec: components["schemas"]["AnalysisSpec"];
+        };
+        DataScopeLookData: {
+            cards: components["schemas"]["LookCard"][];
+        };
+        DataScopeLookEnvelope: {
+            data: components["schemas"]["DataScopeLookData"];
+            meta: components["schemas"]["ResponseMeta"];
         };
         AnalysisSpec: {
             dataset: string;
@@ -143935,6 +144022,216 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataScopeExplainEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    draftDataScopeAnalysis: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScopeDraftEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    lookDataScope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalysisSpec"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScopeLookEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

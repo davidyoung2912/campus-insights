@@ -34,6 +34,8 @@ public interface IDataScopeService
     /// <summary>The datasets the caller's permissions allow, each with only the figures they may see.</summary>
     Task<IReadOnlyList<DatasetDef>> DatasetsAsync(CancellationToken ct);
     Task<DataScopeRun> QueryAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct);
+    /// <summary>A query for another service's own use: checked and suppressed as any other, not audited. The caller records what it did.</summary>
+    Task<(ValidSpec Spec, ShapedResult Result)> ReadAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct);
     /// <summary>Ranks the cuts of the data by how concentrated a change in one figure is.</summary>
     Task<ExplainRun> ExplainAsync(UserRecord user, ExplainRequest request, CancellationToken ct);
     /// <summary>The rows behind one figure, with the record page each opens where the caller may open it.</summary>
@@ -96,6 +98,12 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         // The spec is kept, never the results.
         await audit.WriteAsync(user.ExternalSubject, "DATASCOPE_QUERY", "DATASCOPE_DATASET", null, AuditOutcome.Success, new { spec }, ct);
         return new(valid, result, inScope);
+    }
+
+    public async Task<(ValidSpec Spec, ShapedResult Result)> ReadAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct)
+    {
+        var valid = await CheckAsync(spec, ct);
+        return (valid, await RunAsync(user, valid, ct));
     }
 
     public async Task<ExplainRun> ExplainAsync(UserRecord user, ExplainRequest request, CancellationToken ct)

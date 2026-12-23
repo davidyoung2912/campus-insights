@@ -206,11 +206,11 @@ export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '11', label: 'apps', note: 'six working and five proposed, on one platform' },
   { value: '12', label: 'access domains', note: 'so each audience can reach only its own endpoints' },
   { value: '1,039', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
-  { value: '1,066', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
+  { value: '1,068', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
   { value: '115', label: 'screens', note: 'each loaded only when opened' },
   { value: '47', label: 'feature areas', note: 'one folder each in the web app' },
   { value: '16', label: 'role workspaces', note: 'each with its own Home' },
-  { value: '2,011', label: 'automated .NET tests', note: 'plus 339 web test files' },
+  { value: '2,011', label: 'automated .NET tests', note: 'plus 347 web test files' },
   { value: '100,537', label: 'lines of C#', note: 'hand-written SQL, no ORM' },
   { value: '91,689', label: 'lines of hand-written TypeScript', note: 'plain CSS, no framework' },
   { value: '55', label: 'chart views', note: 'our own SVG, no charting library' },
@@ -375,9 +375,9 @@ export const LIFECYCLE: readonly Tile[] = [
 /* ============================== API ============================== */
 
 export const API_FIGURES: readonly Fig[] = [
-  { value: '1,066', label: 'operations', note: 'in one OpenAPI 3.1 file' },
+  { value: '1,068', label: 'operations', note: 'in one OpenAPI 3.1 file' },
   { value: '471', label: 'reads (GET)' },
-  { value: '465', label: 'creates and actions (POST)' },
+  { value: '467', label: 'creates and actions (POST)' },
   { value: '130', label: 'changes and removals', note: 'PUT, PATCH, DELETE' },
   { value: '121', label: 'endpoint files', note: 'one per area' },
   { value: '1,791', label: 'contract schemas' },
@@ -390,7 +390,7 @@ export const API_FIGURES: readonly Fig[] = [
 export interface ApiArea { name: string; text: string; permission: string; prefixes: readonly string[]; count: number }
 
 export const API_AREAS: readonly ApiArea[] = [
-  { name: 'DataScope', text: 'Self-service exploration: the datasets a person may open and the analysis they ask for, built from registry codes and limited to their own properties.', permission: 'DATASCOPE.USE and the dataset’s own permission', prefixes: ['datascope'], count: 9 },
+  { name: 'DataScope', text: 'Self-service exploration: the datasets a person may open and the analysis they ask for, built from registry codes and limited to their own properties.', permission: 'DATASCOPE.USE and the dataset’s own permission', prefixes: ['datascope'], count: 11 },
   { name: 'Measures', text: 'Leasing, occupancy, finance, renewals, receivables, marketing, facilities, expenses, vendors and the KPI page. Every figure arrives with its definition, as-of date, freshness and quality.', permission: 'The measure’s own read permission, plus scope', prefixes: ['analytics', 'kpis', 'metric-definitions', 'recommendations'], count: 45 },
   { name: 'Dashboards', text: 'One composed page per role: executive, regional, property, leasing, finance, facilities, marketing, development, partnerships, investor, legal, procurement, asset, platform and more.', permission: 'The dashboard’s own read permission', prefixes: ['dashboards'], count: 61 },
   { name: 'Worklists and reviews', text: 'Pricing, resident collections, unit turns, maintenance, resident communications, the review pages and the calculating tools.', permission: 'Per area', prefixes: ['reviews', 'tools', 'pricing', 'collections', 'turns', 'maintenance', 'resident-comms'], count: 35 },
@@ -492,7 +492,7 @@ export const UX_FIGURES: readonly Fig[] = [
   { value: '4', label: 'layout steps', note: 'phone, tablet, desktop, wide' },
   { value: '18', label: 'owl poses' },
   { value: '55', label: 'chart views' },
-  { value: '339', label: 'web test files' },
+  { value: '347', label: 'web test files' },
   { value: '63', label: 'guard tests', note: 'that read the whole source tree' },
 ]
 
@@ -744,7 +744,7 @@ export const API_PARTS: readonly ArchPart[] = [
     { kind: 'flow', title: 'The path of one request', lead: 'In order, from the wire to the database.', nodes: PIPELINE },
   ] },
   { id: 'areas', label: 'Areas', icon: 'layout', blocks: [
-    { kind: 'text', title: 'Nineteen areas', lead: 'Every one of the 1,066 operations belongs to one of these. The counts are checked against the contract.' },
+    { kind: 'text', title: 'Nineteen areas', lead: 'Every one of the 1,068 operations belongs to one of these. The counts are checked against the contract.' },
     { kind: 'table', table: { caption: 'API areas', head: ['Area', 'Operations', 'What it is for', 'Who may call it'], rows: API_AREAS.map((a) => [a.name, String(a.count), a.text, a.permission]) } },
     note('Write operations are deliberately few and always specific: a named transition on a record, not a generic update. Winston’s proposals go through the same endpoints as a person’s own clicks.'),
   ] },
@@ -771,7 +771,7 @@ export const API_PARTS: readonly ArchPart[] = [
   ] },
   { id: 'quality', label: 'Quality', icon: 'check', blocks: [
     { kind: 'checks', title: 'How the contract is kept honest', items: API_QUALITY },
-    { kind: 'stats', title: 'Tested at every level', stats: [{ value: '2,011', label: '.NET tests', note: 'rules, calculators, endpoints, guards' }, { value: '156', label: 'fixture sections', note: 'hand-calculated, one per group of measures' }, { value: '17', label: 'SQL fixtures', note: 'run against the database and rolled back' }, { value: '15', label: 'runbooks' }] },
+    { kind: 'stats', title: 'Tested at every level', stats: [{ value: '2,011', label: '.NET tests', note: 'rules, calculators, endpoints, guards' }, { value: '157', label: 'fixture sections', note: 'hand-calculated, one per group of measures' }, { value: '17', label: 'SQL fixtures', note: 'run against the database and rolled back' }, { value: '15', label: 'runbooks' }] },
   ] },
 ]
 

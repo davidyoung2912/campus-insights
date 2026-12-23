@@ -2233,3 +2233,7 @@ The hand calculations above are for the seeds they name. On a fully seeded datab
 | 63, 64 Connect | 19 approved packages; P3-JUNIPER shows 30 obligations, 28 complete and 21 open records; overdue, due soon and waiting are unchanged |
 | Capital, partnerships, staffing | Approved capital budget up 3.48M with three projects over budget; partner commitment delivery about 85 to 88%; 78 weeks of overtime history |
 | DataScope stories | Work-order priority, category and vendor, lead source at garden properties, prospect status, reply times and turn units are re-dealt within property and month, so SLA, vendor and source breakdowns differ; property and month totals do not |
+
+## 121. DataScope: Where to look and asking in words (DS7)
+
+UNTUNED starting values: a rate needs at least 5 records behind it to headline; a peer gap needs 3 properties; a run needs 3 moves in consecutive months, and the month still in progress is left out; up to 4 other readings are offered for a question; member names are read for up to 3 datasets. Gap: of orders 10, 11 and 30, the third is furthest from the middle (11). Run: 1, 2, 3, 5 over July to October is 3 moves.
