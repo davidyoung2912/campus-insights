@@ -1,16 +1,27 @@
-# Visual pages: pictures beside the lists in the non-Insights apps
+# Visual pages: the showcase visualisations of Campus One
 
-Plan for adding timelines, calendars, rings, bars and a few signature graphics to the pages of Campus Living, Family, Crew, Leasing and Connect (and a small, optional set for the proposed apps). Campus Insights already has charts and is out of scope. Like everything here it is a standalone demonstration over fictional synthetic data.
+Plan for making data visualisation a highlight of Campus One: timelines, partial calendars, charts, journeys and depth-shaded 2.5D pictures that people can explore, with Winston or Hudson alongside to help read them. It covers **every app**: Campus Insights (where a page has no picture, or a weak one), Campus Living, Family, Crew, Leasing, Connect and the proposed apps. Like everything here it is a standalone demonstration over fictional synthetic data.
 
-**Additive only.** No existing page content, wording, control or CSS rule changes. Each graphic is a new block added to a page; the list, table or card below it stays exactly as it is and remains the way to act.
+Second version, 22 December 2026. The first covered the non-Insights apps with flat pictures. All of it is kept; this version adds the pages built since by `industry-expansion-plan.md` and `collaboration-requirements-plan.md`, Campus Insights, depth and richer interaction, and Winston and Hudson on the pictures. **Nothing here is built.**
+
+**Additive.** No existing page content, wording or control changes, and no existing chart is replaced or duplicated. Each new picture is a block added to a page; the list, table or card below it stays. The one visible change to what exists is the depth look on current Insights charts (section 3.5), which a Flat view switch turns off.
 
 ## Status
 
+In build order. VP phases cover the constituent and proposed apps and shared groundwork; VI phases cover Campus Insights.
+
 | Phase | Scope | Server work | Status |
 | --- | --- | --- | --- |
-| VP0 | Groundwork: kit, interaction and Show me, stylesheet, page register, gate, gallery | None | Proposed |
+| VP0 | Groundwork: kit, depth engine, interaction, Show me and Ask, stylesheet, page register, gate, gallery | None | Proposed |
 | VP0D | Fuller demonstration data | SQL seed (you run it) | Proposed |
-| VP1 | Showcase in Living, Family, Crew and Leasing. **Stops for your review** | None | Proposed |
+| VP1 | Showcase in Insights, Living, Family, Crew and Leasing. **Stops for your review** | None | Proposed |
+| VI1 | Insights: executive and property pages | None | Proposed |
+| VI2 | Insights: finance, asset, pricing and collections | None | Proposed |
+| VI3 | Insights: operations | None | Proposed |
+| VI4 | Insights: Work and coordination | None | Proposed |
+| VI5 | Insights: oversight functions and personal pages | None | Proposed |
+| VI6 | Insights: industry-expansion pages | None | Proposed |
+| VI7 | Insights: Mycroft, Winston and studio | None | Proposed |
 | VP2 | Living resident, first half | None | Proposed |
 | VP3 | Living resident, second half | None | Proposed |
 | VP4 | Family: guarantor and payer | None | Proposed |
@@ -20,18 +31,22 @@ Plan for adding timelines, calendars, rings, bars and a few signature graphics t
 | VP8 | Leasing: consultant and tour coordinator | None | Proposed |
 | VP9 | Leasing: manager and marketing | None | Proposed |
 | VP10 | Connect | None | Proposed |
-| VP11 | Living roommate and staff | None | Proposed |
+| VP11 | Living roommate and staff, and the new team pages | None | Proposed |
 | VP12 | Home pages, shared frame, proposed apps, placeholders | None | Proposed |
 | VP13 | Pictures that need new fields | `dotnet` | Proposed |
-| VP14 | Close-out | None | Proposed |
+| VP14 | Close-out and showcase tour | None | Proposed |
 
 ## 1. Summary
 
 1. **One set of shared pictures, reused everywhere.** A date looks the same on a repair, a tour and a partner obligation. That gives consistency without per-page artwork.
-2. **The fields are already there.** VP1 to VP12 draw fields the pages already receive: no new endpoint or table; VP0D adds more demonstration rows.
-3. **Start with what catches the eye.** A journey ribbon with Hudson on it, a "where your money is" bar, a turn-unit tile grid and a charges timeline go first, so the look can be judged before it spreads.
-4. **Every page is accounted for.** Each page of every non-Insights app has a picture or a stated reason for none.
+2. **The fields are already there.** VP1 to VP12 and VI1 to VI7 draw fields the pages already receive, apart from rows marked (VP13): no new endpoint or table; VP0D adds more demonstration rows.
+3. **Start with what catches the eye.** A journey ribbon with Hudson on it, a "where your money is" bar, a turn-unit tile grid, a charges timeline and three Insights pictures go first, so the look can be judged before it spreads.
+4. **Every page is accounted for.** Each page of every app has a picture, keeps the charts it already has, or has a stated reason for none.
 5. **Honest pictures.** Nothing is invented, estimated or compared that the server did not send. Sparse data gets a small picture or none.
+6. **Impressive, and still honest.** Depth, light and motion draw the eye; values are always read from a true baseline on a flat face, and a flat view is one tap away.
+7. **Made to be explored.** Hover, tap, drill in, scrub through time, filter the page from a mark, and ask Winston or Hudson about what you are looking at.
+8. **Insights gets the biggest step.** It has a large chart library, but most Work, coordination, oversight and new expansion pages have only lists and cards.
+9. **One headline picture per area** (section 3.6), so each app has something worth showing.
 
 ## 2. What the code does today
 
@@ -44,9 +59,17 @@ Plan for adding timelines, calendars, rings, bars and a few signature graphics t
 | Leasing | Lists, tables, status pills; no graphic on any page | `Leasing*.tsx` |
 | Connect | All live data is one long stack on `/connect/me`; the tab pages are placeholders | `ConstituentMe.tsx:49` |
 | Proposed apps | Static text placeholders, no data | `domain/constituentApps/` |
-| Insights charts | A dozen-plus React SVG charts, built for dashboard series (`ChartSeriesInput`), lazy loaded by `ChartWidget` | `src/shared/widgets/` |
+| Insights charts | About 50 hand-built SVG forms (line to sunburst, Sankey, room board, critical path, process map), with hover, keyboard reading, brush zoom, legend solo, view-as, full screen, export and a table view. No depth shading | `src/shared/widgets/logic/chart.ts:7`, `ui/ChartWidget.tsx` |
+| Insights dashboards | Performance, finance, facilities, asset, marketing, pricing, collections, turns, maintenance and the 42 review pages are already charted | `server/CampusInsights.Api/Domain/ReviewCatalog.cs`, `Metrics/` |
+| Insights pages without pictures | Most Work, coordination and teamwork pages; process, value, planners, season, predictions, records, NOI tree; development, legal, investor and partnerships are mainly KPIs and tables | `src/features/{work,process,value,planners,season,predictions,records,legal,investor}/ui` |
+| Forms without Show me | The special forms get no step-through | `src/shared/widgets/ui/ChartWidget.tsx:112` |
+| Linked highlight and pick | Linked highlight works inside a dashboard body only; pick-to-filter only on the review screen | `shared/widgets/ui/DashboardBody.tsx:56`, `ChartPickContext.ts` |
+| Winston from a chart | Fixed-text questions carrying the chart's title, series and labels, no ids | `shared/widgets/logic/winstonHandoff.ts`, `ui/InsightDetail.tsx` |
+| Winston page tour | Outlines only `.ranking`, `.chart`, `.export-bar` and `.kpi` | `features/assistant/logic/tourAnchors.ts:5` |
+| Hudson help | A question box over fixed help topics; reads no account data and calls no server | `shared/helper/HelperSheet.tsx` |
+| New team pages | Day board, incidents, resident notices, announcements, heads-ups and an inbox in Living and Leasing staff apps: lists and badges | `features/constituent/ui/TeamCoordination.tsx`, `TeamInbox.tsx` |
 
-The Insights charts are not reused here: their input model, menus and table fallbacks are dashboard-shaped, and these pages need dates, stages and small counts.
+The Insights charts are not reused in the constituent apps: their input model, menus and table fallbacks are dashboard-shaped, and those pages need dates, stages and small counts. In Campus Insights the reverse applies: new views are added to `ChartWidget`, not built beside it. Both share the depth engine and the interaction logic.
 
 ## 3. Proposals
 
@@ -69,6 +92,21 @@ The Insights charts are not reused here: their input model, menus and table fall
 | **Tiles** | A grid of labelled states | Turn board, rooms, who-sees-what |
 | **Arrows** | Who owes whom | Bill split |
 
+Pictures added in this version:
+
+| Picture | What it shows | Typical use |
+| --- | --- | --- |
+| **Skyline** | One shaded isometric tower per property, grouped by region; height is the value, from zero | Portfolio home, comparisons |
+| **Building** | A 2.5D building of unit blocks, coloured and iconed by state | Turn board, room assignment, inspections |
+| **Terrain** | A shaded grid of columns: week by category | Workload ahead, readiness, activity |
+| **River** | Steps laid against dates with what holds up what, planned against expected | Operating cycles, projects, cases |
+| **Flow map** | Stages as raised nodes with links, waiting counts on each | Process time, automations, approvals |
+| **Stairs** | Raised steps by period, two bases kept apart | Value record, capital flow |
+| **Day theatre** | Hour lanes with cards at their times and a now line on the demonstration day | Team day, tours, arrivals |
+| **Dial** | A 24-hour or 12-month ring with arcs and markers | Quiet hours, obligations year, cadence |
+| **Gauge** | One value against its threshold or limit | Exceptions, predictions, caps |
+| **Swimlanes** | Items in lanes by owner or state, placed by date or age | Work queue, approvals, handovers |
+
 Sketches:
 
 ```
@@ -90,7 +128,7 @@ Turn board (Crew schedule, one row per floor)
 
 ### 3.2 Rules for every picture
 
-- **Placement:** its own block above the list it summarises, under the `PageHeader`. On a phone it is one screen-width, at most about 200px tall, so the list is still visible.
+- **Placement:** its own block above the list it summarises, under the `PageHeader`. On a phone it is one screen-width, at most about 200px tall, so the list is still visible. A headline picture (section 3.6) may be taller, up to about 280px on a phone and 420px on a desktop (starting values, untuned), and can be folded away; the choice is kept per device.
 - **One new stylesheet,** `src/styles/visuals.css`, new class names only, colours only from `themes.css` tokens. No existing rule is edited. New colour pairs join `PAIRS` in the contrast test.
 - **No new library.** Hand-built SVG and CSS (ADR-013).
 - **Logic is framework-free** (`shared/visual/logic/`, tested in node): date placement, month grids, segment widths. Components are in `shared/visual/ui/`. Each app maps its own data in its `domain/` folder, so `shared/` imports no feature.
@@ -115,7 +153,21 @@ Added at your request on 22 December 2026. Built into the kit, so every picture 
 | Full screen | Turn board, campaign timeline, calendars and lanes can expand in a dialog (`useDialog`: focus trap, Escape) |
 | View as list | Every picture offers its own values as a plain list, for screen readers and anyone who prefers text |
 
-Not included: export and chart-type switching, which suit analysts more than these pages.
+Not included in the constituent apps: export and chart-type switching, which suit analysts more than those pages. Campus Insights keeps both.
+
+Added in this version, for every picture where it makes sense:
+
+| Feature | Behaviour |
+| --- | --- |
+| Drill in | Skyline to property to building to unit, with a trail back. Each level is a route or a dialog, so Back works |
+| Time scrubber | A slider with step and Play over dated series; the date shown is always written out. Paused by default, stopped by Reduce motion |
+| Filter the page | Choosing a mark in Insights can filter the lists on the page through `ChartPickContext`, with a visible chip to clear it. The constituent apps keep highlight-only |
+| Compare two | Pin two marks and see their values side by side; no difference is computed unless the server sent one |
+| Layers | Switches for planned, expected, actual, threshold and today |
+| Flat or depth | One switch, kept per device |
+| Tilt | Three fixed viewing angles for Skyline, Building and Terrain, by buttons and arrow keys. No free rotation |
+| Act from a mark | The detail card carries the same action button as the row (open, acknowledge, approve) and opens the same dialog. A picture itself changes nothing; nothing is dragged to reschedule |
+| Presentation | Headline pictures join `PresentationMode` with a written caption |
 
 ### 3.4 Show me, with Hudson or Winston
 
@@ -129,9 +181,70 @@ The companion sits beside a picture with one line reading it, for example "Your 
 
 A free-form "ask Hudson about this picture" chat is not part of this plan.
 
+Added in this version:
+
+| Feature | Insights (Winston) | Other apps (Hudson, or the owl where the app uses it) |
+| --- | --- | --- |
+| **Ask about this** on a mark's detail card | Uses the existing Winston hand-off (`ask({ question, chart })`): fixed question text, labels, no ids; shown only with permission | Opens the existing help sheet on the topic for that picture, with starter chips. No server call, no account data |
+| **Show me** | Extended to the special forms, which have none today | As above |
+| **Walk me through this page** | The page tour gains anchors for the new pictures | Show me covers this |
+| **Answer with a picture** | A Winston answer's "show on page" link lands with the mark highlighted, using the existing `highlight` router state | Not offered |
+| **Caption** | In presentation and tour, the companion reads the fixed one-sentence label | Show me line |
+
+Winston keeps its nine read-only tools and gets no new one. Nothing is drafted or sent without the existing confirm step. A companion never suggests a cause or promises an outcome.
+
+### 3.5 Depth, light and motion (2.5D)
+
+The "3D" look is hand-built isometric SVG and CSS transforms: no WebGL and no 3D library, so the kit keeps keyboard reading, themes, contrast checks and printing (to be recorded as ADR-019).
+
+| Element | Rule |
+| --- | --- |
+| Projection | Isometric or parallel only. No perspective on anything that carries a value, so equal values look equal |
+| Faces | The front face or edge is measured from a zero baseline; top and side faces are shading from the same theme colour |
+| Never | 3D pie or donut, foreshortened axes, depth used to mean a number, a tall block hiding another (order, tilt and Flat view solve it) |
+| Light | One light source, soft shadow from `--elev-1` to `--elev-3`, gentle gradient, a raised and glowing state for the chosen mark |
+| Motion | Towers rise, river fills, path walks once on first view; hover lifts. All off with Reduce motion or the device setting |
+| Flat fallback | High contrast, forced colours and print draw flat; a switch offers it everywhere |
+| Phone | Fewer faces and labels; where blocks would be under 44px, tapping opens the group as a list |
+| Existing Insights charts | Bars, stacks, treemap, funnel, waterfall, room board and heatmap gain the shaded style through one class. Line, scatter and similar get soft fills and shadow only |
+
+### 3.6 Headline pictures
+
+The pieces worth showing first. Fields are from the current responses unless marked (VP13).
+
+| Picture | Page | What you can do | Data |
+| --- | --- | --- | --- |
+| **Portfolio skyline** | Insights Home and Performance | Tilt, hover a tower, pick a region, drill to the property, ask Winston | The ranking already shown as tiles; bed footprint (VP13) |
+| **Why NOI moved** | `/finance/why` | Open branches as a shaded impact tree beside a bridge; unexplained shown as its own block | `NoiTreeData`: actual, budget, impact, favorability, unexplained |
+| **Work-ahead terrain** | `/work/ahead` | Columns by week and duty; tap one to list what is in it; projected items hatched | `Horizon.load` and `items` |
+| **Cycle river** | `/work/cycles/:id` | Follow what holds up what; toggle planned and expected | `CycleStepData`: due, expected, completed, `holdsUp` |
+| **Day theatre** | `/work/day` and Living team day | Hour lanes of tours, visits, arrivals and cover | `DayBoard`; visit windows to scale (VP13) |
+| **Building view** | Insights turn board, Crew schedule | Unit blocks by building, state by colour and icon, filter by stage | `buildingCode`, `unitCode`, stage, risk; floors on Crew (`floorNumber`) now, on the turn board (VP13) |
+| **Lease year path** | Living Home | Walk the six phases with Hudson, tap a phase for its dates | `stage`, `leaseStart`, `leaseEnd`, `today` |
+| **Money horizon** | Family Charges | Raised markers on a deadline rail over a paid and due block | `charges[]`, `asOfDate` |
+| **Tour day** | Leasing tour roster | Lanes by host with capacity blocks | `tours[]`, `capacity[]` |
+| **Partnership year** | Connect `/connect/me` | A 12-month dial of obligations, packs and reviews | Obligations and reporting dates |
+
+Sketches:
+
+```
+Skyline                                   Terrain (/work/ahead)
+  North            South                    duty   wk1  wk2  wk3  wk4
+   ▛▜              ▛▜                        Turns   ▁    ▆    █▒   ▃
+   ▌▐ ▛▜    ▛▜     ▌▐                        Renew   ▃    ▃    ▅    ▇
+   ▌▐ ▌▐    ▌▐ ▛▜  ▌▐                        Close   █    ▁    ▁    ▆
+  E-001 E-002 S-003 S-004                              (▒ projected)
+
+Cycle river                               Why NOI moved
+  Post ▇▇▇┐        │today                   NOI ▇▇▇▇▇ vs budget
+  Accrue   └▇▇▇┐   │                          ├ Revenue ▼▇▇
+  Review        └▒▒│▒▒  late, holds up Pack   ├ Expense ▼▇
+                                              └ Unexplained ▒
+```
+
 ## 4. Phases
 
-Order: groundwork, fuller demonstration data, a showcase you approve, then one app at a time so each page is visited once, then anything needing the server. Each table lists every page in that phase. "None" means the page stays as it is, for the reason given. Every picture in VP2 to VP12 comes with the section 3.3 interactions; each app phase also writes its own Show me rules for the pages that have something worth pointing out. Flow pictures on preview pages get a companion line explaining the step, with no data.
+Order: groundwork, fuller demonstration data, a showcase you approve, then Campus Insights (the largest gain and the newest pages), then one app at a time so each page is visited once, then anything needing the server. The VI phases are set out after VP1 below. Each table lists every page in that phase. "None" means the page stays as it is, for the reason given. Every picture in VP2 to VP12 comes with the section 3.3 interactions; each app phase also writes its own Show me rules for the pages that have something worth pointing out. Flow pictures on preview pages get a companion line explaining the step, with no data.
 
 ### VP0 Groundwork (no page changes)
 
@@ -149,11 +262,22 @@ Everything later phases share, so that each app phase is only mapping data to pi
 | Gate | `src/gates/visuals.test.ts` | Every page in every app definition and the Living catalogue has a register row; `visuals.css` uses tokens only; `shared/visual` imports no feature |
 | Gallery | a route that exists only in the development build | Every picture with made-up sample values, with its interactions and Show me, so you can judge the look and feel without a database |
 
+Added to VP0 in this version:
+
+| Piece | Where | What |
+| --- | --- | --- |
+| Depth engine | `src/shared/visual/logic/iso.ts` | Isometric projection, face shading, draw order, tilt steps. Node tests, including that equal values give equal measured heights |
+| New components | `shared/visual/ui/` | Skyline, Building, Terrain, River, Flow map, Stairs, Day theatre, Dial, Gauge, Swimlanes; each a lazy chunk |
+| Insights forms | `shared/widgets/` | Those ten as `ChartWidget` forms with table and written summary; depth class for existing forms; Show me for forms; tour anchors |
+| Ask about this | detail card | Winston hand-off in Insights; help-sheet topic elsewhere |
+| Decision record | `docs/adr/019-depth-and-2-5d.md` | The rules in section 3.5 |
+| Bundle gate | `scripts/check-bundle.mjs` | Unchanged budgets: 250 kB first load, 60 kB per screen chunk |
+
 ### VP0D Fuller demonstration data (you run the SQL)
 
 Added at your request on 22 December 2026, so calendars, timelines and boards have enough on them to judge. One pass for every app, before the showcase, so you run the database step once.
 
-**Where:** a new seed, `db/seed/60-visual-density.sql`, listed in `db/reset-manifest.json` and `run-all.sql`. No schema change. It only adds rows; existing rows, accounts and stories stay as they are.
+**Where:** a new seed, `db/seed/125-visual-density.sql` (60 is now taken; the highest today is 124), listed in `db/reset-manifest.json` and `run-all.sql`. No schema change. It only adds rows; existing rows, accounts and stories stay as they are.
 
 | Area | What gets added (targets, untuned) |
 | --- | --- |
@@ -163,6 +287,8 @@ Added at your request on 22 December 2026, so calendars, timelines and boards ha
 | Crew | Jobs across two weeks, turn batches with enough units per floor to fill the board, document and clearance expiry dates |
 | Leasing | Tour slots and bookings across the month, leads with contact histories, application timelines, campaigns that overlap, spend months |
 | Connect | Obligations across a year, several approved reporting packages, records, evidence and comments |
+| Insights Work and coordination | Cases with timelines, two or three operating cycles with held-up and late steps, incidents (closed and one rehearsal), day-book entries, heads-ups, decision requests with votes, approvals of several ages |
+| Insights expansion pages | Enough records per review list and per record kind to give a timeline; only where current seeds 60 to 124 are thin (checked first) |
 
 Aim: a calendar month shows activity in most weeks, a timeline has 5 to 12 events, a turn board has 20 or more tiles, and at least one person in each role still has a quiet, empty state to check.
 
@@ -193,8 +319,129 @@ One signature picture in each of four apps (two in Living), each with the full i
 | Family Charges | Rail and paid and due split | `charges[]`, `asOfDate`, `balanceDue` |
 | Crew Schedule | Turn board: unit tiles by building and floor | `batches[].units[]` |
 | Leasing tour roster | Day lanes by host and capacity bars | `tours[]`, `capacity[]` |
+| Insights Home | Portfolio skyline with Show me and Ask Winston | The portfolio ranking |
+| Insights Why NOI moved | Shaded impact tree and bridge | `NoiTreeData` |
+| Insights Work ahead | Terrain | `Horizon` |
+
+The review also settles the look: how strong the depth is, whether Flat or depth is the default, and whether tilt earns its place. Check too that the industry and collaboration database steps your showcase accounts need have been run.
 
 Those pages are then finished; the app tables below still list them for completeness. You look at them on a phone and a desktop, light and dark, and say what to change before the pictures spread, including whether Show me earns its place.
+
+### Campus Insights phases (VI1 to VI7)
+
+Rules for all of them: a page that is already charted gets depth and interaction, **not a second chart of the same figures**. New views go through `ChartWidget` so they keep the table, summary, export and Winston hand-off. Fields marked (VP13) wait for the server.
+
+### VI1 Executive and property pages
+
+| Page | Picture | Shows or adds |
+| --- | --- | --- |
+| Home (`/`) | Skyline, Day theatre | Portfolio towers; my actions and deadlines on a week strip |
+| Performance | Skyline, Swimlanes | Towers for the ranked measure; waiting leads and tours by age. Existing charts get depth |
+| Property | Building | Buildings as blocks sized by the inventory shown; leased against beds |
+| Property structure | River, Stairs, Rail | Lifecycle dates; ownership shares; document expiry |
+| KPI page | Skyline, Gauge | Properties on one measure; value against target. Existing trend kept |
+| Weekly, Packs | Existing board | Depth, presentation captions, week timeline on Weekly |
+| Compare (`/me/compare`) | Dumbbell, Radar (existing forms) | Chosen properties side by side |
+| Alerts | Swimlanes | Notices by severity and date |
+| Value record (`/value`) | Stairs | Found and acted by quarter; measured and estimated as separate stairs, never added |
+
+### VI2 Finance, asset, pricing and collections
+
+| Page | Picture | Shows or adds |
+| --- | --- | --- |
+| Finance, property finance | Existing charts, Stairs | Depth; collections forecast card as columns with its history and backtests |
+| Why NOI moved | Impact tree, Waterfall | Branches by impact and favourability; unexplained as its own block |
+| Collections | Sankey, Calendar | Roll between aging states if the response carries flows, else (VP13); promises by date. Existing charts kept |
+| Pricing | Gauge | Concession used against cap, per plan |
+| Asset | None new | Already charted; depth only |
+| Planners | Swimlanes, Gauge | Proposed lines between their min and max; constraints met and unmet |
+
+### VI3 Operations
+
+| Page | Picture | Shows or adds |
+| --- | --- | --- |
+| Turn board | Building, Terrain | Units by building, state and risk; days to move-in. Stacked by floor (VP13) |
+| Turn move-outs | Calendar | Move-outs by day |
+| Maintenance | Swimlanes | Triage queue by age. Existing charts kept |
+| Crew review | Ring, Day theatre | Checklist done of total; crews by work date |
+| Facilities | None new | Already charted; depth and linked highlight |
+| Procurement | Treemap (existing form) | Spend by vendor, if not already shown by the page's charts |
+| Marketing | None new | Already charted; campaign River (VP13) |
+| Data health | River, Gauge | Load runs through time; rows rejected against rules |
+
+### VI4 Work and coordination
+
+| Page | Picture | Shows or adds |
+| --- | --- | --- |
+| Work, team queue, inbox | Swimlanes | Due date by lane, age and severity; choosing a lane filters the list |
+| Action | River, Gauge, Flow map | Lifecycle to date; expected against actual; what blocks what |
+| Exception | Gauge | Observed against threshold, with exposure as sent |
+| Case | River, Swimlanes | Stage track, timeline, who has the turn |
+| Approvals | Swimlanes | Waiting items by age |
+| Day | Day theatre | Arrivals, tours, visits, deadlines, cover |
+| Field checks | Calendar, Tiles | Checks due and missed |
+| Work ahead | Terrain, Rail | Load by week and duty; horizon items with readiness |
+| Places, place, thread | Building, Rail | What is coming up at a place; threads stay plain |
+| Incidents, incident | River, Ring | Phase ribbon and event log by time; check-ins of total. Safety wording: not an alarm system |
+| Resident notices | Flow map | Draft to sent, by state |
+| Announcements | Bars, Ring | Confirmations by place (server percent) |
+| Cycles, cycle | River | Critical path, late and held-up steps |
+| Commentary | Bars, Ring | Actual against budget and previous; explained of total |
+| Decision requests | Ring, Dots | Votes cast; projected against actual once recorded |
+| Shared outside | River | Exchanges and reply-due dates |
+| Handovers | Flow map | From, to, accepted or not |
+| Answers | Rail | Review dates |
+| Roll-outs | Tiles | Properties by status, due and late |
+
+### VI5 Oversight functions and personal pages
+
+| Page | Picture | Shows or adds |
+| --- | --- | --- |
+| Development, project work | River, Dots | Gates and milestones against plan; slip days |
+| Partnerships and Connect staff pages | Dial, Gauge | Obligations year; commitment delivery |
+| Investor, owner shared | Stairs, Treemap | Contributions and distributions; vehicles |
+| Legal | Rail, Ring | Obligations by due date; done of total |
+| Governance | Gauge, Calendar | Dataset age against limit; review calendar |
+| Access, vendor directory, family invitations | River | Grant spans, last review, expiry |
+| Responsibilities | Tiles | Duty by property: primary, backup, gap |
+| Collaboration health, work measures | Gauge, Bars | Current measures; trends (VP13) |
+| Meetings and meeting mode | Dial, Ring | Cadence; agenda covered |
+| Team | Bars | Open and overdue per person as shown |
+| Decisions | River | Decisions by date |
+| Notices preferences | Dial | Quiet hours and cover dates |
+| Snapshots, exports, scheduled reports | Rail | Dates and states |
+| Slack, channels, shared | Gauge, Rail | Pending, failed and oldest age; share expiry. Messages stay plain |
+| Me, settings, welcome, search, glossary, following, saved collections | None | Profile, forms and lists |
+
+### VI6 Industry-expansion pages
+
+| Page | Picture | Shows or adds |
+| --- | --- | --- |
+| Reviews hub | Tiles | One tile per review grouped by area; headline figure (VP13) |
+| Each of the 42 review pages | Existing charts | Depth, Show me on special forms, chart-to-list pick (exists), a Building look for room board and stack. No duplicate charts |
+| Review row panel | River | The record's history beside its existing small chart |
+| Records (`/records/:kind/:id`) | River, Flow map | Dated moments; links to related records as a small map |
+| Process time | Flow map | Steps with median days, waiting, oldest and returns |
+| Predictions | Gauge | Typical miss against its limit; withheld stays withheld; miss history (VP13) |
+| Season | River, Stairs, Skyline | Week track with decisions on it; property state today. Week-by-week replay (VP13) |
+| Automations | Flow map | Trigger, condition, draft, tell; dry-run count. Fire history (VP13) |
+| Resident communications | Terrain, Bars | Phase by status; acknowledgements; age of open items |
+| Field mode lists | Ring | Checks done of total |
+
+### VI7 Mycroft, Winston and studio
+
+| Page | Picture | Shows or adds |
+| --- | --- | --- |
+| Mycroft overview | Flow map | Events through workers with pending depth |
+| Events, findings | Terrain | Severity by monitor or status |
+| Finding (both) | River, Gauge | State history; actual against threshold |
+| Activity | River | Activity by time |
+| Rule | Flow map, Bars | Checks and findings by state; versions |
+| Delivery | Bars | By channel and failure |
+| Winston administration | Bars, Gauge | Use against limits; outcomes |
+| Winston conversation | Existing tables as charts | Evidence with "view as chart" through `compatibleKinds` |
+| Report builder | Live `ChartWidget` preview | The server's result, in any view that reads honestly |
+| Simulator, configuration | None | Controls and forms |
 
 ### VP2 Campus Living resident: frame, Pre-arrival, Move-in, Daily routine
 
@@ -598,6 +845,31 @@ Those pages are then finished; the app tables below still list them for complete
 | Shift handoff and exception log | Timeline | handoffs by date |
 | Desk activity and service quality summary | Bars | questions by topic, hidden ones hatched |
 
+**Team pages added since the first version** (Living staff and Leasing staff)
+
+| Page | Picture | Shows |
+| --- | --- | --- |
+| Inbox (team Home) | Swimlanes | needs me, waiting, coming up, for information; age |
+| The day | Day theatre | arrivals, tours, visits, deadlines, cover |
+| Incidents | River, Ring | phases by time; report late or due. Not an alarm system |
+| Resident notices | Flow map | draft to sent; count sent |
+| Announcements | Bars, Ring, Rail | confirmations by place (server percent); effective and expiry dates |
+| Heads-ups | Rail | expected dates, owner, outcome |
+
+**Smaller additions to other pages:** Living Home incident banner stays plain; Living Me asks get Steps only if their states are a fixed order; the Crew unit-check dialog gets Tiles by area; the Leasing property fee list stays a list with a split bar only if the server sends the total (VP13); Leasing recovery late openings get a Rail of planned open dates.
+
+**Richer forms for pictures already listed** (VP2 to VP12), applied where the data is the same:
+
+| Listed as | Also offered as | Where |
+| --- | --- | --- |
+| Journey | Raised isometric path with the companion walking it | Living Home, application, tour route, farewell |
+| Tiles (turn board, inspection) | Building or room blocks, labelled "illustration, not a floor plan" | Crew schedule, inspection, bed layout, condition contribution |
+| Calendar | Partial calendar: the two or three weeks around today, expanding to the month | Home strips, move-in, tours, shifts |
+| Rail | Deadline horizon with raised markers | Charges, expiries, renewal offer |
+| Split, Bars | Shaded blocks | Deposit, rent compare, spend |
+| Lanes | Day theatre | Amenities, arrivals, tours |
+| Ring | Raised dial | Checklists, readiness |
+
 ### VP12 Home pages, shared frame, placeholders and proposed apps
 
 **Shared frame (all constituent apps)**
@@ -612,6 +884,8 @@ Those pages are then finished; the app tables below still list them for complete
 | All sections | Split | Working and preview pages per tab |
 | Welcome | Flow | The first steps in order |
 | Sign-in, Display settings, app launcher | None | Forms and settings |
+
+Where a Home already has an inbox or Updates list, the picture summarises that list and does not repeat it.
 
 Home strips reuse the queries the tab pages already make (no new endpoint). A persona who may not reach a tab gets no picture of it.
 
@@ -639,11 +913,18 @@ Home strips reuse the queries the tab pages already make (no new endpoint). A pe
 | Family payer authority today marker | An as-of date in the response |
 | Application journey with stages still to come | The stage order from the server |
 
+| Building views stacked by floor | A floor level on units (Insights turn board and room assignment; Crew batches already carry one) |
+| Skyline bed footprint | Beds per property in the ranking response |
+| Season week replay, prediction and automation history, collaboration trends | Dated series; some may need stored history, which is checked first |
+| Review hub tiles | A headline figure per review |
+| Campaign River in Insights Marketing; collections roll flows | Campaign dates; flows between aging states, if not already sent |
+| Day theatre visit windows | Start and end minutes (with the lane row above) |
+
 Each follows the usual rule: OpenAPI file, API reference and generated types in the same commit. Fields that need new tables or seed history are not in this plan.
 
 ### VP14 Close-out
 
-Every picture in the four themes, at 150% text and on a narrow phone; keyboard and screen-reader labels, including the detail card and Show me; motion off with Reduce motion; print check; bundle size check; the gallery matches the kit; code map entry; this plan records what shipped and what changed.
+Every picture in the four themes, at 150% text and on a narrow phone; keyboard and screen-reader labels, including the detail card and Show me; motion off with Reduce motion; print check; bundle size check; the gallery matches the kit; a "show me the best of it" page in the gallery and About words for what was built, checked by the About gates; a frame-rate and tap check on a mid-range phone by you; code map entry; this plan records what shipped and what changed.
 
 ### Verification
 
@@ -663,6 +944,14 @@ Each phase: `npm run test`, `npm run lint`, `npx tsc -b`, `npm run build`, `npm 
 | Bundle size | Small kit, no library, loaded with each app's own chunk |
 | Many pages still await your database and `dotnet` runs | The VP0 gallery shows the look; a page's picture is seen where the page loads |
 
+| Depth makes values harder to read | Section 3.5: parallel projection, zero baseline on a flat face, Flat view, a node test on heights; judged at VP1 |
+| Showy pictures bury the answer | Answer first: the page's headline and action stay above the fold; headline pictures fold away |
+| Existing charts change look under people's feet | One class, one switch, reviewed at VP1 |
+| Insights coverage is very large (about 90 routes) | Phased by persona area; "None" is an allowed answer; kit work first |
+| Duplicating a chart a review already has | VI6 rule; the page register names existing graphics, so the gate shows them |
+| Some industry and collaboration database steps and .NET runs are still outstanding | Check each phase's pages load before judging pictures; your run list comes first |
+| Isometric SVG with hundreds of marks is slow on a phone | Cap marks per view and group beyond it (a named, untuned constant); lazy chunks |
+
 ## 6. Decisions
 
 | # | Question | Answer |
@@ -671,6 +960,12 @@ Each phase: `npm run test`, `npm run lint`, `npx tsc -b`, `npm run build`, `npm 
 | - | Tap to explore, polish and Show me | **Add all three** (22 Dec 2026) |
 | - | Add more fictional demonstration data | **Yes** (22 Dec 2026, VP0D) |
 | - | Order of work, and coverage of all non-Insights apps | **Mine to order; cover everything** (22 Dec 2026) |
+| - | Cover Campus Insights, add 2.5D depth and Winston/Hudson interaction | **Yes** (22 Dec 2026, this version) |
+| 2 | "3D": hand-built isometric SVG, or a WebGL 3D library? | **Recommend isometric SVG.** WebGL would add weight and lose keyboard reading, table views and print |
+| 3 | Should detail cards carry the row's action button? | Assumed yes; a picture still changes nothing by itself |
+| 4 | Depth on by default for existing Insights charts? | Assumed yes, with a Flat switch; settled at VP1 |
+| 5 | Free-form "ask Hudson about this picture" that reads the person's data? | Assumed no: it would need a new governed service. Help topics only |
+| 6 | Build Insights (VI) before the constituent apps (VP2 to VP12)? | Assumed yes |
 | 1 | Connect's tab pages are previews. Keep live pictures on `/connect/me` only? | Assumed yes; moving content to tabs is a separate change |
 
-Not covered: Campus Insights itself and the public About sites (marketing pages, outside the apps). Not proposed: maps, photos or trend lines, which have no data behind them.
+Not covered: the public About sites (marketing pages, outside the apps), apart from describing what is built. Not proposed: geographic maps or photos (no coordinates or images behind them), or trend lines in the constituent apps (no series). Campus Insights keeps the trends it has.
