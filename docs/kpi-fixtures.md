@@ -2207,3 +2207,13 @@ Both are calculators over a person's own figures; the defaults are starting valu
 
 - Reorder point: 1.5 a day, 10 days to arrive, 3 days of cushion: order at ceil(1.5 x 13) = **20**, of which cushion ceil(4.5) = **5**.
 - Total monthly cost: rent 800, monthly fees 50, one-off 600 over 12 months: beyond rent 50 + 50 = **100**, total **900**, share **11.11%**.
+
+## 120. Collaboration health (C10f)
+
+Rules in `Domain/CollaborationHealth.cs`, tests in `CollaborationHealthTests.cs`. A period of 30 days by default, 90 at most. Groups are kinds and properties, never people.
+
+| Measure | Inputs | Expected |
+| --- | --- | --- |
+| Days blocked | two approval blockers of 2 and 4 days, one other of 9 | 5 days; approval 3 days |
+| Cycle steps on time | property A 1 of 1, property B 1 of 3 | 50% (ratio of sums, not the mean of 100% and 33%) |
+| Any ratio or mean | nothing in the period | unavailable, not 0 |

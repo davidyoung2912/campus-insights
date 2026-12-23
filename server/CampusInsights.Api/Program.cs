@@ -258,6 +258,8 @@ services.AddScoped<IKnowledgeStore, DapperKnowledgeStore>();
 services.AddScoped<IKnowledgeService, KnowledgeService>();
 services.AddScoped<IRollOutStore, DapperRollOutStore>();
 services.AddScoped<IRollOutService, RollOutService>();
+services.AddScoped<IHealthMeasureStore, DapperHealthMeasureStore>();
+services.AddScoped<ICollaborationHealthService, CollaborationHealthService>();
 services.AddScoped<IBlockerStore, DapperBlockerStore>();
 services.AddScoped<IBlockerService, BlockerService>();
 services.AddScoped<IFigureQuestionStore, DapperFigureQuestionStore>();

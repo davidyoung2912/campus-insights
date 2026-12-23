@@ -54,6 +54,9 @@ public static class InboxEndpoints
         v1.MapGet("/communications/measures", (int? days, HttpContext http, ICurrentUser cu, IInboxService s, IClock clock, CancellationToken ct)
             => Reply(http, cu, clock, u => s.MeasuresAsync(u, days, ct), ct)).RequirePermission(manage).WithName("getCommMeasures").WithTags(tag);
 
+        v1.MapGet("/communications/health", (int? days, HttpContext http, ICurrentUser cu, ICollaborationHealthService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.ReadAsync(u, days, ct), ct)).RequirePermission(manage).WithName("getCollaborationHealth").WithTags(tag);
+
         // Cross-app hand-off (RSP-08). Each audience has its own routes: a person of one app never reaches another's.
         v1.MapGet("/duty-handoffs/options", (HttpContext http, ICurrentUser cu, IDutyHandoffService s, IClock clock, CancellationToken ct)
             => Reply(http, cu, clock, u => s.OptionsAsync(u, ct), ct)).RequirePermission(read).WithName("getHandoffOptions").WithTags(tag);

@@ -5,6 +5,7 @@ namespace CampusInsights.Api.Contracts;
 public sealed record InboxData(IReadOnlyList<InboxRow> NeedsMe, IReadOnlyList<InboxRow> Waiting, IReadOnlyList<InboxRow> ComingUp, IReadOnlyList<InboxRow> Info, IReadOnlyList<InboxRow> Snoozed);
 /// <summary>MYW-07: counts and titles from the same lanes, by fixed rules. Nothing is sent.</summary>
 public sealed record InboxSummaryData(string KindCode, DateOnly Date, int NeedsMe, int Overdue, int Waiting, int ComingUp, int Updates, IReadOnlyList<string> First);
+public sealed record CollaborationHealthData(int Days, IReadOnlyList<HealthMeasure> Measures);
 public sealed record SnoozeRequest(string? SubjectType, Guid SubjectId, DateTime UntilUtc);
 public sealed record RemindRequest(string? SourceCode, Guid RowId);
 public sealed record RemindData(string Name);
