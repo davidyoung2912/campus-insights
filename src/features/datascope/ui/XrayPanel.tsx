@@ -27,7 +27,9 @@ export function XrayPanel({ d, a, result, picked, names, registryVersion, tie, o
   return (
     <Panel title="X-ray" subtext={`${m.label}: ${cellText(cell, m.unit)}`} icon={Info} onClose={onClose}>
       <p>{members.length === 0 ? 'The total.' : members.map((x) => `${x.field}: ${x.label}`).join('; ')}</p>
-      {picked.filters
+      {d.minimumGroup
+        ? <p className="muted">The records behind figures about residents are not shown.</p>
+        : picked.filters
         ? <div className="work-actions"><Button icon={Grid3x3} variant="secondary" onClick={onRecords}>Show the records</Button></div>
         : <p className="muted">"Other" folds several members together, so its records are not listed.</p>}
       <dl className="ds-xray">

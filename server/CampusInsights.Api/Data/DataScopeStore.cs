@@ -9,9 +9,13 @@ public interface IDataScopeStore
     /// <summary>Runs a compiled query. Scope is inside the dataset's SQL function, so the caller's key and the two clocks are bound here and nowhere else.</summary>
     Task<IReadOnlyList<GroupRow>> QueryAsync(CompiledQuery query, long userKey, DateTime nowUtc, CancellationToken ct);
     Task<int> PropertiesInScopeAsync(long userKey, DateTime nowUtc, CancellationToken ct);
+    /// <summary>Rows per member and value, scoped as a query is.</summary>
+    Task<IReadOnlyList<SpreadRow>> SpreadAsync(CompiledSpread query, long userKey, DateTime nowUtc, CancellationToken ct);
     /// <summary>The rows behind a figure, scoped as a query is.</summary>
     Task<RecordsRead> RecordsAsync(CompiledRecords query, long userKey, DateTime nowUtc, CancellationToken ct);
 }
+
+public sealed record SpreadRow(string Key, string Label, int Value, long Count);
 
 /// <summary>A row behind a figure: its values in column order and the public id its record page is opened by.</summary>
 public sealed record SourceRow(IReadOnlyList<object?> Cells, Guid? LinkId);
@@ -25,6 +29,17 @@ public sealed class DapperDataScopeStore(IDbConnectionFactory db) : IDataScopeSt
         await using var c = await db.OpenAsync(ct);
         var rows = await c.QueryAsync(new CommandDefinition(query.Sql, p, commandTimeout: DataScopeLimits.QueryTimeoutSeconds, cancellationToken: ct));
         return rows.Select(r => Read((IDictionary<string, object?>)r, query)).ToList();
+    }
+
+    public async Task<IReadOnlyList<SpreadRow>> SpreadAsync(CompiledSpread query, long userKey, DateTime nowUtc, CancellationToken ct)
+    {
+        var p = Parameters(query.Parameters, query.Spec, userKey, nowUtc);
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync(new CommandDefinition(query.Sql, p, commandTimeout: DataScopeLimits.QueryTimeoutSeconds, cancellationToken: ct));
+        return rows.Select(r => (IDictionary<string, object?>)r)
+            .Where(r => r[QueryCompiler.ValueColumn] is not (null or DBNull))
+            .Select(r => new SpreadRow((string)r["k0"]!, (string)r["l0"]!, Convert.ToInt32(r[QueryCompiler.ValueColumn], CultureInfo.InvariantCulture),
+                Convert.ToInt64(r[QueryCompiler.TotalColumn], CultureInfo.InvariantCulture))).ToList();
     }
 
     public async Task<RecordsRead> RecordsAsync(CompiledRecords query, long userKey, DateTime nowUtc, CancellationToken ct)

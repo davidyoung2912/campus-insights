@@ -6,9 +6,9 @@ using CampusInsights.Api.Services;
 namespace CampusInsights.Api.Contracts;
 
 public sealed record DataScopeDimensionData(string Code, string Label, string Group, string Kind, string? Parent, IReadOnlyList<string> Synonyms);
-public sealed record DataScopeMeasureData(string Code, string Label, string Unit, string Better, bool AddsUp, string? MetricCode, string Formula, bool Comparable);
+public sealed record DataScopeMeasureData(string Code, string Label, string Unit, string Better, bool AddsUp, string? MetricCode, string Formula, bool Comparable, bool HasSpread = false);
 public sealed record DataScopeDatasetData(string Code, string Label, string Description, string DefaultBasis, IReadOnlyList<string> Bases,
-    IReadOnlyList<DataScopeDimensionData> Dimensions, IReadOnlyList<DataScopeMeasureData> Measures, bool MonthGrain, IReadOnlyList<string> Compares, IReadOnlyList<string> Lenses, bool Snapshot);
+    IReadOnlyList<DataScopeDimensionData> Dimensions, IReadOnlyList<DataScopeMeasureData> Measures, bool MonthGrain, IReadOnlyList<string> Compares, IReadOnlyList<string> Lenses, bool Snapshot, int? MinimumGroup = null);
 public sealed record DataScopeLimitsData(int MaxRowDimensions, int MaxColumnDimensions, int MaxMeasures, int MaxRows, int MaxColumns);
 public sealed record DataScopeCatalogData(string RegistryVersion, IReadOnlyList<DataScopeDatasetData> Datasets, DataScopeLimitsData Limits);
 
@@ -31,8 +31,15 @@ public sealed record DataScopeMethodData(string Dataset, string Method, DateOnly
 public sealed record DataScopeRecordsData(string Dataset, string Measure, DateOnly AsOfDate, DateOnly FromDate, DateOnly ToDate,
     IReadOnlyList<RecordColumn> Columns, IReadOnlyList<RecordRow> Rows, int Total);
 
+public sealed record DataScopeSetMember(Guid PropertyId, string Name);
+public sealed record DataScopeSetData(Guid SetId, string Name, IReadOnlyList<DataScopeSetMember> Properties);
+public sealed record DataScopeSetsData(IReadOnlyList<DataScopeSetData> Sets);
+
 public static class DataScopeMapper
 {
+    public static DataScopeSetsData Map(IReadOnlyList<AnalysisSetRow> rows) => new(rows.GroupBy(r => r.SetId)
+        .Select(g => new DataScopeSetData(g.Key, g.First().Name, g.Select(r => new DataScopeSetMember(r.PropertyId, r.PropertyName)).ToList())).ToList());
+
     public static RecordRow Map(DrillRun run, SourceRow row) => new(row.Cells.Select((v, i) => Value(run.Columns[i].Format, v)).ToList(),
         run.LinkKind is { } kind && row.LinkId is { } id ? RecordKinds.Route(kind, id) : null);
 
@@ -45,9 +52,9 @@ public static class DataScopeMapper
         _ => new(Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture), null, null),
     };
 
-    public static DataScopeMeasureData Map(MeasureDef m) => new(m.Code, m.Label, m.Unit, m.Better, m.AddsUp, m.MetricCode, m.Formula, m.Comparable);
+    public static DataScopeMeasureData Map(MeasureDef m, bool hasSpread = false) => new(m.Code, m.Label, m.Unit, m.Better, m.AddsUp, m.MetricCode, m.Formula, m.Comparable, hasSpread);
 
     public static DataScopeDatasetData Map(DatasetDef d) => new(d.Code, d.Label, d.Description, d.DefaultBasis, d.DateColumns.Keys.ToList(),
         d.Dimensions.Select(x => new DataScopeDimensionData(x.Code, x.Label, x.Group, x.Kind.ToString().ToUpperInvariant(), x.Parent, x.Synonyms)).ToList(),
-        d.Measures.Select(Map).ToList(), d.MonthGrain, d.Compares, d.Lenses, d.Snapshot);
+        d.Measures.Select(m => Map(m, d.Spreads.ContainsKey(m.Code))).ToList(), d.MonthGrain, d.Compares, d.Lenses, d.Snapshot, d.MinimumGroup);
 }

@@ -31,6 +31,12 @@ public sealed class FakeDataScopeStore : IDataScopeStore
 
     public Task<int> PropertiesInScopeAsync(long userKey, DateTime nowUtc, CancellationToken ct) => Task.FromResult(userKey == FacilitiesUserKey ? 1 : 2);
 
+    public Task<IReadOnlyList<SpreadRow>> SpreadAsync(CompiledSpread q, long userKey, DateTime nowUtc, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<SpreadRow>>(Visible(userKey)
+            .Where(o => o.DaysToComplete is not null && o.Opened >= q.Spec.From && o.Opened <= q.Spec.To)
+            .GroupBy(o => (o.PropertyId, o.Property, Days: o.DaysToComplete!.Value))
+            .Select(g => new SpreadRow(g.Key.PropertyId.ToString(), g.Key.Property, g.Key.Days, g.Count())).ToList());
+
     public List<CompiledRecords> RecordQueries { get; } = [];
 
     /// <summary>The records behind a work figure: scope, period, property and category filters, and completed or open where the figure says so.</summary>

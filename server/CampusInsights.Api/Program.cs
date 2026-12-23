@@ -444,6 +444,8 @@ services.AddScoped<IResidentCommsService, ResidentCommsService>();
 services.AddScoped<IAccessService, AccessService>();
 services.AddScoped<IDataScopeStore, DapperDataScopeStore>();
 services.AddScoped<IDataScopeService, DataScopeService>();
+services.AddScoped<IAnalysisSetStore, DapperAnalysisSetStore>();
+services.AddScoped<IAnalysisSetService, AnalysisSetService>();
 services.AddScoped<IWorkspaceService, WorkspaceService>();
 
 services.AddExceptionHandler<ApiExceptionHandler>();

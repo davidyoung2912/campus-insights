@@ -69,6 +69,11 @@ public static class DataScopeRecords
             "x.PropertyName, x.SnapshotDate DESC, x.AgingBucketCode",
             All(For("x.PastDueBalance <> 0", "PAST_DUE"))),
 
+        [DataScopeRegistry.Renewals.Code] = ByProperty(
+            [Text("Property", "PropertyName"), Text("Renewal cohort", "CohortName"), Date("Campaign", "EventDate"), Number("Could renew", "EligibleBeds"),
+             Number("Offered", "OffersSentBeds"), Number("Accepted", "AcceptedBeds"), Number("Signed", "ExecutedRenewalBeds"), Number("Declined", "DeclinedBeds"), Number("Pending", "PendingBeds")],
+            "x.EventDate DESC, x.PropertyName"),
+
         [DataScopeRegistry.Marketing.Code] = ByProperty(
             [Date("Date", "ActivityDate"), Text("Property", "PropertyName"), Text("Lead source", "LeadSourceName"), Money("Spend", "Spend"),
              Number("Prospects", "Prospects"), Number("Applications", "Applications"), Number("Leases", "Leases")],

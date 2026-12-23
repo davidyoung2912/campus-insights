@@ -15,8 +15,8 @@ const start = defaultAnalysis(results)
 
 describe('methods', () => {
   it('offers the funnel and the pace only where they read true', () => {
-    expect(methodsFor(results)).toEqual(['COMPARE', 'TREND', 'BRIDGE', 'CONTRIBUTION'])
-    expect(methodsFor({ ...results, code: 'FUNNEL', compares: [] })).toEqual(['COMPARE', 'TREND', 'PACE', 'CONTRIBUTION', 'FUNNEL'])
+    expect(methodsFor(results)).toEqual(['COMPARE', 'TREND', 'BRIDGE', 'CONTRIBUTION', 'RELATIONSHIP'])
+    expect(methodsFor({ ...results, code: 'FUNNEL', compares: [] })).toEqual(['COMPARE', 'TREND', 'PACE', 'CONTRIBUTION', 'FUNNEL', 'RELATIONSHIP', 'COHORT'])
   })
   it('starts a bridge against budget by category, and keeps a rate out of contributions', () => {
     expect(methodSettings(results, start, 'BRIDGE')).toMatchObject({ field: 'CATEGORY', compare: 'BUDGET' })
@@ -28,8 +28,15 @@ describe('methods', () => {
     expect(r.spec.compare).toBeUndefined()
     expect(r.field).toBe('PROPERTY')
   })
+  it('offers a spread only for a figure that has one, and sets two different figures against each other', () => {
+    const turns = { ...results, code: 'TURNS', measures: [measure('TURNS'), measure('DAYS', { addsUp: false, hasSpread: true })] }
+    expect(methodsFor(turns)).toContain('DISTRIBUTION')
+    expect(methodSettings(turns, defaultAnalysis(turns), 'DISTRIBUTION')).toMatchObject({ measure: 'DAYS', field: 'PROPERTY' })
+    const r = methodRequest(turns, { ...defaultAnalysis(turns), of: 'DAYS', against: 'DAYS' }, 'RELATIONSHIP')
+    expect([r.measure, r.against]).toEqual(['DAYS', 'TURNS'])
+  })
   it('keeps the method and its settings in the address', () => {
-    const a = { ...start, method: 'COMPARE' as const, of: 'MARGIN', field: 'PROPERTY', peers: 'TYPE', asOf: '2026-09-30' }
+    const a = { ...start, method: 'COMPARE' as const, of: 'MARGIN', field: 'PROPERTY', peers: 'TYPE', against: 'EXPENSE', asOf: '2026-09-30' }
     expect(readAnalysis(writeAnalysis(a), results, limits)).toEqual(a)
     expect(readAnalysis(new URLSearchParams('m=EXPENSE&x=FUNNEL'), results, limits).method).toBeUndefined()
   })

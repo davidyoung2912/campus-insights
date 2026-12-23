@@ -2653,13 +2653,13 @@ SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.Publi
        pr.ProspectCode,s.LeadSourceCode,s.LeadSourceName,s.ChannelGroupCode,d.DateValue InquiryDate,
        CASE WHEN tour.LeadEventKey IS NULL THEN N'NO_TOUR' ELSE ISNULL(tour.TourFormatCode,N'NOT_RECORDED') END TourFormatCode,
        CASE WHEN tour.LeadEventKey IS NULL THEN N'NO_TOUR' ELSE ISNULL(tour.TourOutcomeCode,N'NOT_RECORDED') END TourOutcomeCode,
-       CASE WHEN EXISTS(SELECT 1 FROM dw.FactLeadEvent e JOIN dw.DimDate ed ON ed.DateKey=e.EventDateKey
-                        WHERE e.ProspectKey=pr.ProspectKey AND e.EventTypeCode=N'TOUR_COMPLETED' AND ed.DateValue<=@AsOfDate) THEN 1 ELSE 0 END IsToured,
-       CASE WHEN EXISTS(SELECT 1 FROM dw.FactApplication ap JOIN dw.DimDate ad ON ad.DateKey=ap.CreatedDateKey
-                        WHERE ap.ProspectKey=pr.ProspectKey AND ad.DateValue<=@AsOfDate) THEN 1 ELSE 0 END IsApplied,
-       CASE WHEN EXISTS(SELECT 1 FROM dw.FactApplication ap JOIN dw.FactApplicationStageEvent se ON se.ApplicationKey=ap.ApplicationKey
-                        JOIN dw.DimLeaseStage ls ON ls.LeaseStageKey=se.LeaseStageKey JOIN dw.DimDate sd ON sd.DateKey=se.EventDateKey
-                        WHERE ap.ProspectKey=pr.ProspectKey AND ls.StageCode=N'EXECUTED' AND se.OutcomeCode=N'EXECUTED' AND sd.DateValue<=@AsOfDate) THEN 1 ELSE 0 END IsLeased
+       CASE WHEN tour.LeadEventKey IS NULL THEN 0 ELSE 1 END IsToured,
+       CASE WHEN applied.FirstDate IS NULL THEN 0 ELSE 1 END IsApplied,
+       CASE WHEN leased.FirstDate IS NULL THEN 0 ELSE 1 END IsLeased,
+       /* Days from the first inquiry to each stage, for cohorts (DS6b); NULL where it has not been reached. */
+       CASE WHEN tour.TourDate<d.DateValue THEN 0 ELSE DATEDIFF(DAY,d.DateValue,tour.TourDate) END TourDays,
+       CASE WHEN applied.FirstDate<d.DateValue THEN 0 ELSE DATEDIFF(DAY,d.DateValue,applied.FirstDate) END ApplyDays,
+       CASE WHEN leased.FirstDate<d.DateValue THEN 0 ELSE DATEDIFF(DAY,d.DateValue,leased.FirstDate) END LeaseDays
 FROM dw.FactProspect pr
 JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=pr.PropertyKey
 JOIN dw.DimProperty p ON p.PropertyKey=pr.PropertyKey AND p.IsActive=1
@@ -2668,7 +2668,12 @@ JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
 JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
 JOIN dw.DimLeadSource s ON s.LeadSourceKey=pr.LeadSourceKey
 JOIN dw.DimDate d ON d.DateKey=pr.FirstInquiryDateKey
-OUTER APPLY(SELECT TOP(1) e.LeadEventKey,e.TourFormatCode,e.TourOutcomeCode FROM dw.FactLeadEvent e JOIN dw.DimDate ed ON ed.DateKey=e.EventDateKey
+OUTER APPLY(SELECT MIN(ad.DateValue) FirstDate FROM dw.FactApplication ap JOIN dw.DimDate ad ON ad.DateKey=ap.CreatedDateKey
+            WHERE ap.ProspectKey=pr.ProspectKey AND ad.DateValue<=@AsOfDate) applied
+OUTER APPLY(SELECT MIN(sd.DateValue) FirstDate FROM dw.FactApplication ap JOIN dw.FactApplicationStageEvent se ON se.ApplicationKey=ap.ApplicationKey
+            JOIN dw.DimLeaseStage ls ON ls.LeaseStageKey=se.LeaseStageKey JOIN dw.DimDate sd ON sd.DateKey=se.EventDateKey
+            WHERE ap.ProspectKey=pr.ProspectKey AND ls.StageCode=N'EXECUTED' AND se.OutcomeCode=N'EXECUTED' AND sd.DateValue<=@AsOfDate) leased
+OUTER APPLY(SELECT TOP(1) e.LeadEventKey,e.TourFormatCode,e.TourOutcomeCode,ed.DateValue TourDate FROM dw.FactLeadEvent e JOIN dw.DimDate ed ON ed.DateKey=e.EventDateKey
             WHERE e.ProspectKey=pr.ProspectKey AND e.EventTypeCode=N'TOUR_COMPLETED' AND ed.DateValue<=@AsOfDate ORDER BY ed.DateValue,e.LeadEventKey) tour
 WHERE d.DateValue<=@AsOfDate;
 GO
@@ -2773,6 +2778,51 @@ JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
 JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
 JOIN dw.DimLeadSource ls ON ls.LeadSourceKey=f.LeadSourceKey
 WHERE f.ActivityDate<=@AsOfDate;
+GO
+/* DataScope DS6b: each property's latest position in each renewal campaign as of the date. */
+CREATE OR ALTER FUNCTION sem.fnDsRenewals(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       e.DateValue EventDate,e.RenewalCohortCode CohortCode,REPLACE(REPLACE(e.RenewalCohortCode,N'RENEWAL-',N''),N'-',N' ') CohortName,
+       e.EligibleBeds,e.OffersSentBeds,e.AcceptedBeds,e.ExecutedRenewalBeds,e.DeclinedBeds,e.PendingBeds
+FROM(SELECT n.PropertyKey,n.RenewalCohortCode,n.EligibleBeds,n.OffersSentBeds,n.AcceptedBeds,n.ExecutedRenewalBeds,n.DeclinedBeds,n.PendingBeds,d.DateValue,
+            ROW_NUMBER() OVER(PARTITION BY n.PropertyKey,n.RenewalCohortCode ORDER BY d.DateValue DESC,n.RenewalEventKey DESC) Position
+     FROM dw.FactRenewalEvent n JOIN dw.DimDate d ON d.DateKey=n.EventDateKey WHERE d.DateValue<=@AsOfDate) e
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=e.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=e.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+WHERE e.Position=1;
+GO
+/* DataScope DS6c: resident service requests and survey months, as of the date. No person, request code or text is projected; small groups are hidden by the API. */
+CREATE OR ALTER FUNCTION sem.fnDsService(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       s.TopicCode,s.ChannelCode,CASE WHEN CONVERT(date,s.ClosedAtUtc)<=@AsOfDate THEN ISNULL(s.OutcomeCode,N'NOT_RECORDED') ELSE N'OPEN' END OutcomeCode,
+       CONVERT(date,s.OpenedAtUtc) OpenedDate,
+       CASE WHEN CONVERT(date,s.FirstReplyAtUtc)<=@AsOfDate THEN 1 ELSE 0 END IsReplied,
+       CASE WHEN CONVERT(date,s.FirstReplyAtUtc)<=@AsOfDate THEN DATEDIFF(MINUTE,s.OpenedAtUtc,s.FirstReplyAtUtc) ELSE 0 END ReplyMinutes,
+       CASE WHEN CONVERT(date,s.ClosedAtUtc)<=@AsOfDate AND s.OutcomeCode=N'ESCALATED' THEN 1 ELSE 0 END IsEscalated
+FROM dw.FactServiceRequest s
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=s.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+WHERE CONVERT(date,s.OpenedAtUtc)<=@AsOfDate;
+GO
+CREATE OR ALTER FUNCTION sem.fnDsFeedback(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       s.MonthStartDate MonthDate,s.ResponseCount,s.ScoreSum,s.ServiceRatingCount,s.ServiceRatingSum
+FROM dw.FactResidentSurvey s
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=s.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+WHERE s.MonthStartDate<=@AsOfDate;
 GO
 /* R3: the turn board, work order triage and equipment. Triage is an overlay: the work order fact is never changed by the API. */
 IF OBJECT_ID(N'app.WorkOrderTriage',N'U') IS NULL CREATE TABLE app.WorkOrderTriage(
@@ -3080,6 +3130,14 @@ IF OBJECT_ID(N'app.SavedViewShare',N'U') IS NULL CREATE TABLE app.SavedViewShare
  CONSTRAINT FK_SavedViewShare_View FOREIGN KEY(SavedViewKey) REFERENCES app.SavedView(SavedViewKey) ON DELETE CASCADE,
  CONSTRAINT FK_SavedViewShare_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT CK_SavedViewShare_Who CHECK(AppUserKey IS NOT NULL OR RoleCode IS NOT NULL));
+/* DataScope DS6d: a person's own saved sets of properties. A set holds properties only, never people, and gives no access: it is read through the reader's own scope. */
+IF OBJECT_ID(N'app.AnalysisSet',N'U') IS NULL CREATE TABLE app.AnalysisSet(
+ AnalysisSetKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OwnerUserKey BIGINT NOT NULL, SetName NVARCHAR(80) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_AnalysisSet_PublicId UNIQUE(PublicId), CONSTRAINT UQ_AnalysisSet_Name UNIQUE(OwnerUserKey,SetName), CONSTRAINT FK_AnalysisSet_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.AnalysisSetProperty',N'U') IS NULL CREATE TABLE app.AnalysisSetProperty(
+ AnalysisSetPropertyKey BIGINT IDENTITY PRIMARY KEY, AnalysisSetKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL,
+ CONSTRAINT UQ_AnalysisSetProperty UNIQUE(AnalysisSetKey,PropertyKey), CONSTRAINT FK_AnalysisSetProperty_Set FOREIGN KEY(AnalysisSetKey) REFERENCES app.AnalysisSet(AnalysisSetKey) ON DELETE CASCADE,
+ CONSTRAINT FK_AnalysisSetProperty_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
 IF OBJECT_ID(N'app.ViewCollection',N'U') IS NULL CREATE TABLE app.ViewCollection(
  CollectionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OwnerUserKey BIGINT NOT NULL, Title NVARCHAR(120) NOT NULL, TeamRoleCode NVARCHAR(50) NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
  CONSTRAINT UQ_ViewCollection_PublicId UNIQUE(PublicId), CONSTRAINT FK_ViewCollection_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey));

@@ -129,14 +129,14 @@ public static class SpecValidator
         var basis = spec.Period?.Basis ?? dataset.DefaultBasis;
         if (!dataset.DateColumns.ContainsKey(basis)) Fail("period.basis", "Unknown date to measure the period by.");
         var to = spec.Period?.To is { } t && t < asOf ? t : asOf;
-        var from = spec.Period?.From ?? to.AddMonths(-DataScopeLimits.DefaultPeriodMonths).AddDays(1);
+        var from = spec.Period?.From ?? to.AddMonths(-dataset.DefaultMonths).AddDays(1);
         if (dataset.MonthGrain)
         {
             var last = FinanceCalculator.LastCompleteMonth(asOf);
             var toMonth = FinanceCalculator.FirstOfMonth(to);
             if (toMonth > last) toMonth = last;
             to = FinanceCalculator.LastOfMonth(toMonth);
-            from = spec.Period?.From is { } start ? FinanceCalculator.FirstOfMonth(start) : toMonth.AddMonths(1 - DataScopeLimits.DefaultPeriodMonths);
+            from = spec.Period?.From is { } start ? FinanceCalculator.FirstOfMonth(start) : toMonth.AddMonths(1 - dataset.DefaultMonths);
         }
         if (from > to) Fail("period.from", "The period starts after it ends.");
         else if (to.DayNumber - from.DayNumber > DataScopeLimits.MaxPeriodDays) Fail("period.from", $"A period is at most {DataScopeLimits.MaxPeriodDays} days.");

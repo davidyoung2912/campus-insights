@@ -9,11 +9,19 @@ export type MethodCode = DataScopeMethodRequest['method']
 
 export const METHOD_LABELS: Readonly<Record<MethodCode, string>> = {
   COMPARE: 'Compare with peers', TREND: 'Trend', PACE: 'Leasing pace', BRIDGE: 'Bridge', CONTRIBUTION: 'What makes it up', FUNNEL: 'Funnel and flow',
+  DISTRIBUTION: 'Spread', RELATIONSHIP: 'Moving together', COHORT: 'Cohorts',
 }
+
+const STAGES = ['LEASED', 'APPLIED', 'TOURED']
 
 export function figuresFor(d: Dataset, method: MethodCode) {
   if (method === 'BRIDGE') return d.measures.filter((m) => m.comparable && d.compares.length > 0)
   if (method === 'CONTRIBUTION') return d.measures.filter((m) => m.addsUp)
+  if (method === 'DISTRIBUTION') return d.measures.filter((m) => m.hasSpread)
+  // It takes two figures to move together.
+  if (method === 'RELATIONSHIP') return d.measures.length > 1 ? d.measures : []
+  // A cohort of prospects is followed to a stage; renewal cohorts show every figure at once.
+  if (method === 'COHORT') return d.code === 'FUNNEL' ? d.measures.filter((m) => STAGES.includes(m.code)) : []
   // The funnel and the pace have their own figures.
   if (method === 'FUNNEL' || method === 'PACE') return []
   return d.measures
@@ -21,12 +29,14 @@ export function figuresFor(d: Dataset, method: MethodCode) {
 
 export function fieldsFor(d: Dataset, method: MethodCode) {
   if (method === 'PACE') return []
+  if (method === 'COHORT') return d.code === 'FUNNEL' ? d.dimensions.filter((x) => x.code === 'MONTH' || x.code === 'QUARTER') : []
   return d.dimensions.filter((x) => (method === 'TREND' ? x.kind === 'TIME' : x.kind !== 'TIME'))
 }
 
 export function methodsFor(d: Dataset): MethodCode[] {
   return (Object.keys(METHOD_LABELS) as MethodCode[]).filter((m) => {
     if (m === 'FUNNEL') return d.code === 'FUNNEL'
+    if (m === 'COHORT') return d.code === 'FUNNEL' || d.code === 'RENEWALS'
     if (m === 'PACE') return d.code === 'FUNNEL' || d.code === 'LEASES'
     return figuresFor(d, m).length > 0 && fieldsFor(d, m).length > 0
   })
@@ -38,20 +48,23 @@ const pick = (wanted: readonly (string | undefined)[], offered: readonly string[
 export function methodSettings(d: Dataset, a: Analysis, method: MethodCode) {
   const figures = figuresFor(d, method).map((m) => m.code)
   const fields = fieldsFor(d, method).map((x) => x.code)
-  const measure = pick([a.of, ...a.measures], figures) ?? d.measures[0]?.code
-  const usual = method === 'TREND' ? ['MONTH'] : method === 'FUNNEL' ? ['SOURCE'] : method === 'COMPARE' ? ['PROPERTY'] : ['CATEGORY', 'PROPERTY']
+  // A cohort of prospects is usually followed to a lease, whatever the pivot was showing.
+  const measure = pick(method === 'COHORT' ? [a.of, 'LEASED'] : [a.of, ...a.measures], figures) ?? d.measures[0]?.code
+  const usual = method === 'TREND' || method === 'COHORT' ? ['MONTH'] : method === 'FUNNEL' ? ['SOURCE'] : method === 'COMPARE' || method === 'DISTRIBUTION' || method === 'RELATIONSHIP' ? ['PROPERTY'] : ['CATEGORY', 'PROPERTY']
   const field = pick([a.field, ...usual], fields)
   const by = method === 'CONTRIBUTION' && a.by && a.by !== field && fields.includes(a.by) ? a.by : undefined
   const peers = method === 'COMPARE' && field === 'PROPERTY' && a.peers === 'TYPE' ? 'TYPE' : undefined
   const compares = method === 'BRIDGE' && measure ? compareChoices(d, { ...a, rows: [], columns: [], filters: a.filters, measures: [measure] }) : []
   const compare = pick([a.compare], compares)
-  return { measure, field, by, peers, compare, compares }
+  const others = method === 'RELATIONSHIP' ? figures.filter((c) => c !== measure) : []
+  const against = pick([a.against, ...a.measures], others)
+  return { measure, field, by, peers, compare, compares, against }
 }
 
 export function methodRequest(d: Dataset, a: Analysis, method: MethodCode): DataScopeMethodRequest {
   const s = methodSettings(d, a, method)
   const spec = toSpec({ ...a, rows: [], columns: [], measures: s.measure ? [s.measure] : [], sort: undefined, lens: undefined, compare: s.compare })
-  return { spec, method, measure: s.measure, field: s.field, by: s.by, peers: s.peers }
+  return { spec, method, measure: s.measure, field: s.field, by: s.by, peers: s.peers, against: s.against }
 }
 
 /** The steps of the time machine: the month ends before `today`, oldest first, then today. */

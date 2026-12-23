@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { runDataScopeMethod } from '../../../shared/api/dataScopeEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
@@ -11,6 +12,10 @@ import { formatDate, formatValue, formatVariance } from '../../../shared/widgets
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { Button } from '../../../shared/ui/Button'
+import { Layers } from '../../../shared/ui/icons'
+import { MIN_IN_SET } from '../logic/sets'
+import { SaveSetDialog } from './SaveSetDialog'
 import { fieldsFor, figuresFor, methodRequest, methodSettings, type MethodCode } from '../logic/method'
 import { COMPARE_LABELS, type Analysis } from '../logic/spec'
 import type { Dataset } from '../logic/types'
@@ -41,7 +46,8 @@ export default function MethodView({ d, a, method, change }: MethodProps) {
       <Card>
         <div className="form-flow">
           {figures.length > 0 && <SelectField label="Figure" value={settings.measure ?? ''} options={options(figures)} onChange={(of) => change({ ...a, of })} />}
-          {fields.length > 0 && <SelectField label={method === 'TREND' ? 'Period by' : 'By'} value={settings.field ?? ''} options={options(fields)} onChange={(field) => change({ ...a, field })} />}
+          {method === 'RELATIONSHIP' && <SelectField label="Against" value={settings.against ?? ''} options={options(figures.filter((m) => m.code !== settings.measure))} onChange={(against) => change({ ...a, against })} />}
+          {fields.length > 0 && <SelectField label={method === 'TREND' ? 'Period by' : method === 'COHORT' ? 'Inquiry' : 'By'} value={settings.field ?? ''} options={options(fields)} onChange={(field) => change({ ...a, field })} />}
           {method === 'BRIDGE' && <SelectField label="Starting from" value={settings.compare ?? ''} options={settings.compares.map((c) => ({ value: c, label: COMPARE_LABELS[c] ?? c }))} onChange={(compare) => change({ ...a, compare })} />}
           {method === 'CONTRIBUTION' && <SelectField label="Split by" value={settings.by ?? ''} emptyLabel="Nothing" options={options(fields.filter((x) => x.code !== settings.field))} onChange={(by) => change({ ...a, by: by || undefined })} />}
           {method === 'COMPARE' && settings.field === 'PROPERTY' && <SelectField label="Peers" value={settings.peers ?? ''} emptyLabel="All of them" options={[{ value: 'TYPE', label: 'Same property type' }]} onChange={(peers) => change({ ...a, peers: peers || undefined })} />}
@@ -59,6 +65,9 @@ export default function MethodView({ d, a, method, change }: MethodProps) {
 }
 
 function Answer({ data }: { data: DataScopeMethod }) {
+  const [saving, setSaving] = useState(false)
+  // Rows that name a property can go into a set.
+  const properties = data.rows.flatMap((r) => (r.key ? [{ id: r.key, label: r.label }] : []))
   const columns = [{ key: 'label', label: data.rowHeading, dataType: 'TEXT' as const },
     ...data.columns.map((c, i) => ({ key: `v${i}`, label: c.label, dataType: TYPES[c.unit] ?? ('NUMBER' as const) })),
     ...(data.rows.some((r) => r.note) ? [{ key: 'note', label: 'Note', dataType: 'TEXT' as const }] : [])]
@@ -79,6 +88,8 @@ function Answer({ data }: { data: DataScopeMethod }) {
             return column ? written(row[col.key] as number | null, column.unit, column.signed) : undefined
           }} />
       )}
+      {properties.length >= MIN_IN_SET && <div className="work-actions"><Button icon={Layers} variant="secondary" onClick={() => setSaving(true)}>Save a property set</Button></div>}
+      {saving && <SaveSetDialog properties={properties} onClose={() => setSaving(false)} />}
       {data.notes.map((note) => <p key={note} className="muted">{note}</p>)}
     </Card>
   )

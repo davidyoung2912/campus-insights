@@ -4,7 +4,32 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS5 is built; the web checks pass. It awaits one `dotnet` run (below), and DS4's SQL run first if not yet done. DS5 is the stopping point; next is **DS6** (cohort, distribution, relationship, sets). DS2 still awaits your review; the reads added in DS2, DS4 and DS5 have had no separate security review.
+**Resume here (23 December 2026):** DS6 is built; the web checks pass. It awaits your SQL and `dotnet` run (the DS6 run list below, which also covers DS2, DS4 and DS5). DS6 is the stopping point; next is **DS7** (ask in words, Where to look). DS2 still awaits your review; the reads added in DS2 and DS4 to DS6, and the saved-set writes, have had no separate security review.
+
+**DS6 in four parts** (started 23 December 2026; stop after DS6d):
+
+| Part | Build | You run | Status |
+| --- | --- | --- | --- |
+| DS6a | Distribution (histogram, box plot) and relationship (scatter) methods | `dotnet` | Built |
+| DS6b | Cohort method: prospects by inquiry month (stage dates added to `sem.fnDsFunnel`), and a Renewals dataset with renewal cohorts | `dotnet`, SQL | Built |
+| DS6c | Resident service and feedback datasets, with minimum group size and complementary suppression | `dotnet`, SQL | Built |
+| DS6d | Saved property sets (`app.AnalysisSet`), saved from a relationship and applied as a property filter; docs | `dotnet`, SQL | Built |
+
+**DS6 as built.** Registry 1.5.
+
+| Item | As built |
+| --- | --- |
+| Spread | Histogram (12 bins) and box plot for the days figures of maintenance work and turns; members with fewer than 5 rows have no box |
+| Moving together | One point per member (usually property), two figures of one dataset, up to 60 points; a correlation from 5 points, in words. No second dataset, so "turn days against leased" from 3.5 is not possible |
+| Cohorts | Prospects by inquiry month or quarter: share toured, applied or leased within 1 to 6 months of 30 days, blank until the whole cohort has had that long. No survival chart, as shares reached only rise |
+| Renewal cohorts | New `RENEWALS` dataset over `dw.FactRenewalEvent` (default 60 months), so the planted S-002 story can be found; added because the plan's "Renewals" had no dataset |
+| Resident data | New `SERVICE` and `FEEDBACK` datasets. No new seed: DS0D's history is used |
+| Small groups | Below 5, hidden, with enough others that subtraction in the same result cannot recover it. No comparison, lens, drill-through, Explain or spread on these. **Not protected:** comparing two queries, such as with and without a filter |
+| Property sets | `app.AnalysisSet`, personal only (sharing is DS8), saved by ticking properties under "Moving together" rather than by selecting points on the chart; applied as a property filter |
+
+Figures, bins, minimums and limits are untuned starting values. Not tried against SQL Server, a running API or a browser, and the .NET code has not been compiled.
+
+**DS6 run list** (also covers DS2, DS4 and DS5): `db/01-schema.sql`, `db/seed/126-datascope-stories.sql` (if not yet run), `db/seed/127-datascope-access.sql` (if not yet run), `db/seed/128-datascope-detail.sql` (if not yet run), `db/02-verify.sql`; then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. A reset with `db/reset-db.ps1` does the SQL steps in order.
 
 **DS5 in three parts** (started 23 December 2026; stop after DS5c; DS4's run list still stands):
 
@@ -43,7 +68,7 @@ Under a method there is no Ties out, X-ray or records. Five more starter questio
 | DS3 | Dig in from anywhere, and the starter gallery | None | Built; web checks pass |
 | DS4 | Datasets for the Insights showcase | `dotnet`, SQL | Built; web checks pass; awaiting your SQL and `dotnet` run |
 | DS5 | Methods: compare, trend and pace, bridge, contribution, funnel | `dotnet` | Built; web checks pass; awaiting your `dotnet` run |
-| DS6 | Methods: cohort, distribution, relationship and sets | `dotnet`, SQL | Proposed |
+| DS6 | Methods: cohort, distribution, relationship and sets | `dotnet`, SQL | Built; web checks pass; awaiting your SQL and `dotnet` run |
 | DS7 | Ask in words, and Where to look | `dotnet` | Proposed |
 | DS8 | Keep and tell: save, share, story, present, export | `dotnet`, SQL | Proposed |
 | DS9 | From finding to follow-up: actions and watches | `dotnet`, SQL | Proposed |

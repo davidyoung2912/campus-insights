@@ -106,7 +106,8 @@ public class DataScopeRecordsTests
     [Fact]
     public void Every_dataset_names_the_records_behind_its_figures()
     {
-        foreach (var dataset in DataScopeRegistry.Datasets)
+        // A dataset about people shows no records.
+        foreach (var dataset in DataScopeRegistry.Datasets.Where(d => d.MinimumGroup is null))
         {
             var records = DataScopeRecords.For(dataset);
             Assert.NotEmpty(records.Columns);

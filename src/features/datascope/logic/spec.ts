@@ -30,6 +30,8 @@ export interface Analysis {
   field?: string
   by?: string
   peers?: string
+  /** The figure across, where two figures are set against each other. */
+  against?: string
   /** The date the figures are read at; today when absent. */
   asOf?: string
   view: ViewKind
@@ -88,6 +90,9 @@ const OPENS_ON: Readonly<Record<string, { row: string; measures: string[] }>> = 
   LEASES: { row: 'PROPERTY', measures: ['LEASES', 'BEDS', 'RENT_PER_BED'] },
   RECEIVABLES: { row: 'PROPERTY', measures: ['BALANCE', 'PAST_DUE', 'DELINQUENT_RATE'] },
   MARKETING: { row: 'SOURCE', measures: ['SPEND', 'COST_PER_LEAD', 'COST_PER_LEASE'] },
+  SERVICE: { row: 'TOPIC', measures: ['REQUESTS', 'REPLY_HOURS', 'REPLIED_RATE'] },
+  FEEDBACK: { row: 'PROPERTY', measures: ['SCORE', 'SERVICE_RATING', 'RESPONSES'] },
+  RENEWALS: { row: 'COHORT', measures: ['ELIGIBLE', 'ACCEPT_RATE', 'SIGNED_RATE'] },
 }
 
 /** What the screen opens on: a question with an answer, not an empty grid. */
@@ -139,6 +144,7 @@ export function readAnalysis(params: URLSearchParams, d: Dataset, limits: DataSc
     field: params.get('xf') ?? undefined,
     by: params.get('xb') ?? undefined,
     peers: params.get('xp') ?? undefined,
+    against: params.get('xa') ?? undefined,
     asOf: date('asof'),
     view: params.get('v') === 'chart' ? 'chart' : 'table',
   })
@@ -164,6 +170,7 @@ export function writeAnalysis(a: Analysis): URLSearchParams {
     if (a.field) p.set('xf', a.field)
     if (a.by) p.set('xb', a.by)
     if (a.peers) p.set('xp', a.peers)
+    if (a.against) p.set('xa', a.against)
   }
   if (a.asOf) p.set('asof', a.asOf)
   // Written even when empty, so "no rows" is kept and not read back as the default.

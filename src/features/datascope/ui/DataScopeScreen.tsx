@@ -28,6 +28,7 @@ import { Pivot, type PickedCell } from './Pivot'
 import { RecordsCard } from './RecordsCard'
 import { TrailPanel } from './TrailPanel'
 import { XrayPanel } from './XrayPanel'
+import { SetPicker } from './SetPicker'
 import { Shelf } from './Shelf'
 import { StarterDialog } from './StarterDialog'
 import { TimeMachine } from './TimeMachine'
@@ -121,9 +122,11 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
         <Card labelledBy="ds-q">
           {datasets.length > 1 && <SelectField label="Dataset" value={d.code} options={datasets.map((x) => ({ value: x.code, label: x.label }))} onChange={pick} />}
           {carried && <p className="muted" role="status">{carried}</p>}
+          <SetPicker a={a} change={change} />
+          {d.minimumGroup && <p className="muted">A group of fewer than {d.minimumGroup} is hidden, and others with it so it cannot be worked out from a total.</p>}
           <h2 id="ds-q">{a.method ? `${d.label}: ${METHOD_LABELS[a.method].toLowerCase()}` : describeAnalysis(d, a.rows, a.columns, a.measures)}</h2>
           <SelectField label="Method" value={a.method ?? ''} emptyLabel="Pivot: rows and columns" options={methodsFor(d).map((m) => ({ value: m, label: METHOD_LABELS[m] }))}
-            onChange={(m) => change({ ...a, method: (m || undefined) as MethodCode | undefined, of: undefined, field: undefined, by: undefined, peers: undefined, lens: undefined })} />
+            onChange={(m) => change({ ...a, method: (m || undefined) as MethodCode | undefined, of: undefined, field: undefined, by: undefined, peers: undefined, against: undefined, lens: undefined })} />
           {a.method && <p className="muted">A method reads the filters and the period. Rows and columns belong to the pivot.</p>}
           {overTime && today && <TimeMachine today={today} value={a.asOf} busy={query.isFetching} onChange={(asOf) => change({ ...a, asOf, from: undefined, to: undefined }, true)} />}
           <p className="muted" role="status">

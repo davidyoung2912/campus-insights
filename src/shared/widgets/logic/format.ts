@@ -3,7 +3,7 @@
 /** Units from `MetricValue` (cards) and `MetricResult` (analytics endpoints). */
 export type MetricUnit = 'COUNT' | 'BEDS' | 'PERCENT' | 'PERCENT_POINTS' | 'CURRENCY' | 'DAYS' | 'HOURS' | 'RATIO' | 'SCORE'
 
-export type UnavailableReason = 'NoData' | 'ZeroDenominator'
+export type UnavailableReason = 'NoData' | 'ZeroDenominator' | 'SmallGroup'
 
 /** What a missing value says. It is never drawn as 0. */
 export const NOT_AVAILABLE = 'Not available'
@@ -11,6 +11,7 @@ export const NOT_AVAILABLE = 'Not available'
 const REASONS: Readonly<Record<UnavailableReason, string>> = {
   NoData: 'There is no data for this selection yet.',
   ZeroDenominator: 'There is nothing to measure against yet, so no ratio can be worked out.',
+  SmallGroup: 'Hidden to protect a small group.',
 }
 
 export function unavailableText(reason?: string): string {

@@ -29,6 +29,24 @@ public class DataScopeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private static decimal? Value(JsonElement cell) => cell.TryGetProperty("value", out var v) ? v.GetDecimal() : null;
 
     [Fact]
+    public async Task A_saved_set_is_the_owners_and_holds_only_what_they_may_see()
+    {
+        const string sets = "/api/v1/datascope/sets";
+        var analyst = await As("demo.analyst");
+        var facilities = await As("demo.facilities");
+        var both = new { name = "Both houses", propertyIds = new[] { FakeDataScopeStore.Alder, FakeDataScopeStore.Birch } };
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await facilities.PostAsJsonAsync(sets, both)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await analyst.PostAsJsonAsync(sets, new { name = "One", propertyIds = new[] { FakeDataScopeStore.Alder } })).StatusCode);
+
+        var saved = (await Json(await analyst.PostAsJsonAsync(sets, both))).GetProperty("data").GetProperty("sets");
+        var id = Assert.Single(saved.EnumerateArray()).GetProperty("setId").GetGuid();
+        Assert.Empty((await Json(await facilities.GetAsync(sets))).GetProperty("data").GetProperty("sets").EnumerateArray());
+        Assert.Equal(HttpStatusCode.NotFound, (await facilities.DeleteAsync($"{sets}/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await analyst.DeleteAsync($"{sets}/{id}")).StatusCode);
+    }
+
+    [Fact]
     public async Task Each_account_sees_its_own_scope_with_subtotals_and_ratios()
     {
         var all = (await Json(await (await As("demo.analyst")).PostAsJsonAsync(Query, Spec(["CATEGORY"])))).GetProperty("data");
@@ -48,7 +66,7 @@ public class DataScopeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task The_catalogue_and_queries_follow_permissions()
     {
         var catalogue = (await Json(await (await As("demo.analyst")).GetAsync("/api/v1/datascope/datasets"))).GetProperty("data");
-        Assert.Equal(["WORK", "RESULTS", "FUNNEL", "TURNS", "OCCUPANCY", "LEASES", "RECEIVABLES", "MARKETING"], catalogue.GetProperty("datasets").EnumerateArray().Select(d => d.GetProperty("code").GetString()));
+        Assert.Equal(["WORK", "RESULTS", "FUNNEL", "TURNS", "OCCUPANCY", "LEASES", "RECEIVABLES", "MARKETING", "RENEWALS", "SERVICE", "FEEDBACK"], catalogue.GetProperty("datasets").EnumerateArray().Select(d => d.GetProperty("code").GetString()));
 
         // Marketing holds DATASCOPE.USE and reads leasing only: no work, money or receivables, and a direct query of one is refused.
         var marketing = await As("demo.marketing");

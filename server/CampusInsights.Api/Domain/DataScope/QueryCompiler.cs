@@ -10,6 +10,9 @@ public sealed record CompiledQuery(string Sql, IReadOnlyDictionary<string, objec
     public IReadOnlyList<string> CompareParts { get; init; } = [];
 }
 
+/// <summary>How many rows of each member hold each value. Columns: <c>k0</c>, <c>l0</c>, <c>Value</c>, <c>Total</c>.</summary>
+public sealed record CompiledSpread(string Sql, IReadOnlyDictionary<string, object> Parameters, ValidSpec Spec);
+
 public sealed record CompiledRecords(string Sql, IReadOnlyDictionary<string, object> Parameters, ValidSpec Spec, IReadOnlyList<RecordColumnDef> Columns);
 
 /// <summary>
@@ -121,6 +124,23 @@ public static class QueryCompiler
                 parameters[name] = f.Values;
             }
         }
+    }
+
+    public const string ValueColumn = "Value";
+
+    /// <summary>The spread of one figure within each member of a field: the database counts rows per value, and the quartiles are worked out in C#.</summary>
+    public static CompiledSpread CompileSpread(ValidSpec spec, DimensionDef field, SpreadDef spread)
+    {
+        var dataset = spec.Dataset;
+        var date = dataset.DateColumns[spec.Basis];
+        var parameters = new Dictionary<string, object>(StringComparer.Ordinal) { ["from"] = spec.From, ["to"] = spec.To };
+        string Fragment(string text) => text.Replace("{date}", date);
+
+        var sql = new StringBuilder($"SELECT x.k0, x.l0, {spread.Value} AS {ValueColumn}, COUNT_BIG(*) AS {TotalColumn}");
+        sql.Append($"\nFROM (\n  SELECT v.*, {Fragment(field.KeySql)} AS k0, {Fragment(field.LabelSql)} AS l0\n  FROM {dataset.FromSql} v\n  WHERE v.{date} BETWEEN @from AND @to");
+        AppendFilters(sql, parameters, spec.Filters, Fragment);
+        sql.Append($"\n) x\nWHERE {spread.Where}\nGROUP BY x.k0, x.l0, {spread.Value};");
+        return new(sql.ToString(), parameters, spec);
     }
 
     public const string TotalColumn = "Total";

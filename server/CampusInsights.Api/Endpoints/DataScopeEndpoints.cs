@@ -77,6 +77,18 @@ public static class DataScopeEndpoints
             return Results.Ok(Envelope.Of(http, clock, new DataScopeTieData(tie.Status, tie.Source, tie.Reason, tie.Items, tie.CurrencyCode)));
         }).RequirePermission(PermissionCodes.DataScopeUse).WithName("tieOutDataScope").WithTags(tag);
 
+        v1.MapGet("/datascope/sets", async (HttpContext http, ICurrentUser current, IAnalysisSetService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, DataScopeMapper.Map(await svc.ListAsync(await current.LoadAsync(ct), ct))))
+        ).RequirePermission(PermissionCodes.DataScopeUse).WithName("listDataScopeSets").WithTags(tag);
+
+        v1.MapPost("/datascope/sets", async (AnalysisSetRequest body, HttpContext http, ICurrentUser current, IAnalysisSetService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, DataScopeMapper.Map(await svc.AddAsync(await current.LoadAsync(ct), body, ct))))
+        ).RequirePermission(PermissionCodes.DataScopeUse).WithName("saveDataScopeSet").WithTags(tag);
+
+        v1.MapDelete("/datascope/sets/{setId:guid}", async (Guid setId, HttpContext http, ICurrentUser current, IAnalysisSetService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, DataScopeMapper.Map(await svc.DeleteAsync(await current.LoadAsync(ct), setId, ct))))
+        ).RequirePermission(PermissionCodes.DataScopeUse).WithName("deleteDataScopeSet").WithTags(tag);
+
         return v1;
     }
 

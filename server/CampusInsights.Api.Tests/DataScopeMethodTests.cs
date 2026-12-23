@@ -1,3 +1,4 @@
+using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain.DataScope;
 
 namespace CampusInsights.Api.Tests;
@@ -50,6 +51,47 @@ public class DataScopeMethodTests
         Assert.Equal("Behind, Tower", c.Note);
         Assert.Null(o.Rows.Single(r => r.Label == "D").Values[1]);
         Assert.Equal(["D", "C", "B", "A"], o.Rows.Select(r => r.Label));
+    }
+
+    [Fact]
+    public void A_spread_shows_the_tail_the_average_hides()
+    {
+        var work = DataScopeRegistry.Work;
+        SpreadRow[] rows = [new("a", "Alder", 2, 9), new("a", "Alder", 30, 1), new("b", "Birch", 4, 3)];
+        var o = DataScopeMethods.Distribution(work.Measure("DAYS")!, work.Dimension("PROPERTY")!, rows);
+
+        Assert.Equal(["Alder", "Birch"], o.Rows.Select(r => r.Label));
+        Assert.Equal(10m, o.Rows[0].Values[0]);
+        Assert.Equal(4.8m, o.Rows[0].Values[1]);
+        Assert.Equal(2m, o.Rows[0].Values[2]);
+        Assert.Equal(30m, o.Rows[0].Values[4]);
+        Assert.Equal(13d, o.Charts[0].Series[0].Points.Sum(p => p.Y));
+        // Birch has too few rows for a box.
+        var box = Assert.Single(o.Charts[1].Series[0].Points);
+        Assert.Equal([30d], box.Outliers);
+    }
+
+    [Fact]
+    public void A_relationship_needs_enough_points_that_change()
+    {
+        Assert.Null(DataScopeMethods.Correlation([(1, 1), (2, 2), (3, 3), (4, 4)]));
+        Assert.Null(DataScopeMethods.Correlation([(1, 5), (2, 5), (3, 5), (4, 5), (5, 5)]));
+        Assert.Equal(1d, DataScopeMethods.Correlation([(1, 2), (2, 4), (3, 6), (4, 8), (5, 10)])!.Value, 6);
+        Assert.Equal(-1d, DataScopeMethods.Correlation([(1, 5), (2, 4), (3, 3), (4, 2), (5, 1)])!.Value, 6);
+    }
+
+    [Fact]
+    public void A_cohort_is_blank_until_everyone_has_had_that_long()
+    {
+        var funnel = DataScopeRegistry.Funnel;
+        SpreadRow[] rows = [new("2026-09", "2026-09", -1, 6), new("2026-09", "2026-09", 20, 2), new("2026-09", "2026-09", 45, 2), new("2026-11", "2026-11", 10, 5)];
+        var o = DataScopeMethods.Cohorts(funnel.Measure("LEASED")!, funnel.Dimension("MONTH")!, rows, new(2026, 12, 6));
+
+        Assert.Equal(new decimal?[] { 10m, 0.2m, 0.4m, null, null, null, null }, o.Rows[0].Values);
+        // November ended less than 30 days before the as-of date.
+        Assert.Equal(new decimal?[] { 5m, null, null, null, null, null, null }, o.Rows[1].Values);
+        Assert.Null(o.Figures[1].Value);
+        Assert.Equal(new DateOnly(2026, 6, 30), DataScopeMethods.CohortEnd("2026-Q2"));
     }
 
     [Fact]

@@ -67,6 +67,12 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
 
     private async Task<ShapedResult> RunAsync(UserRecord user, ValidSpec valid, CancellationToken ct)
     {
+        if (valid.Dataset.MinimumGroup is { } minimum)
+        {
+            // No comparisons or lenses on these, so the size can ride along as one more figure.
+            var sized = valid with { Measures = [.. valid.Measures, Suppression.Size(valid.Dataset)] };
+            return Suppression.Apply(ResultShaper.Shape(sized, await store.QueryAsync(QueryCompiler.Compile(sized), user.Id, clock.UtcNow, ct)), minimum);
+        }
         var groups = await store.QueryAsync(QueryCompiler.Compile(valid), user.Id, clock.UtcNow, ct);
         if (valid.ComparesPeriods)
             groups = ResultShaper.Merge(groups, await store.QueryAsync(QueryCompiler.CompileEarlier(valid), user.Id, clock.UtcNow, ct));
@@ -127,6 +133,7 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         var filters = (spec.Filters ?? []).Where(f => !fields.Contains(f?.Dimension)).Concat(cell).ToArray();
         var plain = spec with { Method = null, Rows = null, Columns = null, Measures = [request.Measure ?? ""], Filters = filters, Sort = null, Top = null, Compare = null, Lens = null };
         var valid = await CheckAsync(plain, ct);
+        if (valid.Dataset.MinimumGroup is not null) throw ApiException.Invalid("The records behind a figure about residents are not shown.");
 
         var have = await access.PermissionsAsync(ct);
         var records = DataScopeRecords.For(valid.Dataset);
@@ -151,7 +158,7 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         var measure = valid.Measures[0];
         var dataset = valid.Dataset;
         Task Audit(string? on) => audit.WriteAsync(user.ExternalSubject, "DATASCOPE_METHOD", "DATASCOPE_DATASET", null, AuditOutcome.Success,
-            new { spec = plain, method, field = on, request.By, request.Peers }, ct);
+            new { spec = plain, method, field = on, request.By, request.Peers, request.Against }, ct);
 
         if (method == MethodCodes.Pace)
         {
@@ -177,6 +184,44 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
             var run = await RunAsync(user, staged, ct);
             await Audit(by.Code);
             return new(valid, method, null, DataScopeMethods.Funnel(by, run.Rows, run.GrandTotal), run.HasData);
+        }
+
+        if (method == MethodCodes.Cohort)
+        {
+            if (dataset.Code == DataScopeRegistry.Renewals.Code)
+            {
+                var all = SpecValidator.Validate(plain with { Rows = ["COHORT"], Measures = dataset.Measures.Select(m => m.Code).ToArray() }, clock.Today);
+                var run = await RunAsync(user, all, ct);
+                await Audit("COHORT");
+                return new(valid, method, null, DataScopeMethods.RenewalCohorts(all.Measures, run.Rows), run.HasData);
+            }
+            var start = dataset.Dimension(request.Field ?? "MONTH");
+            if (start?.Code is not ("MONTH" or "QUARTER")) throw ApiException.Invalid("Cohorts start in a month or a quarter.");
+            if (!dataset.Cohorts.TryGetValue(measure.Code, out var stage)) throw ApiException.Invalid("Choose a stage a cohort can be followed to.");
+            var days = await store.SpreadAsync(QueryCompiler.CompileSpread(valid, start, stage), user.Id, clock.UtcNow, ct);
+            await Audit(start.Code);
+            return new(valid, method, null, DataScopeMethods.Cohorts(measure, start, days, valid.AsOfDate), days.Count > 0);
+        }
+        if (method == MethodCodes.Distribution)
+        {
+            var group = dataset.Dimension(request.Field ?? "PROPERTY");
+            if (group is null || group.Kind == DimensionKind.Time) throw ApiException.Invalid("Choose a field that is not time.");
+            if (!dataset.Spreads.TryGetValue(measure.Code, out var spread)) throw ApiException.Invalid("That figure has no spread to show.");
+            var values = await store.SpreadAsync(QueryCompiler.CompileSpread(valid, group, spread), user.Id, clock.UtcNow, ct);
+            await Audit(group.Code);
+            return new(valid, method, null, DataScopeMethods.Distribution(measure, group, values), values.Count > 0);
+        }
+        if (method == MethodCodes.Relationship)
+        {
+            var points = dataset.Dimension(request.Field ?? "PROPERTY");
+            if (points is null || points.Kind == DimensionKind.Time) throw ApiException.Invalid("Choose a field that is not time.");
+            var other = dataset.Measure(request.Against ?? "");
+            if (other is null || other.Code == measure.Code) throw ApiException.Invalid("Choose a second figure to set against the first.");
+            // Across first: the order the builder reads them in. Both are checked for permission.
+            var both = await CheckAsync(plain with { Rows = [points.Code], Measures = [other.Code, measure.Code] }, ct);
+            var run = await RunAsync(user, both, ct);
+            await Audit(points.Code);
+            return new(both, method, run.CurrencyCode, DataScopeMethods.Relationship(other, measure, points, run.Rows), run.HasData);
         }
 
         var field = dataset.Dimension(request.Field ?? (method != MethodCodes.Compare && dataset.Dimension("CATEGORY") is not null ? "CATEGORY" : "PROPERTY"))

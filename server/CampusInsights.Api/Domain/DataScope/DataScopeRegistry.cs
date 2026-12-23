@@ -23,6 +23,9 @@ public sealed record MeasureDef(string Code, string Label, string Unit, string B
     public bool AddsUp => Over is null;
 }
 
+/// <summary>The value each row holds for a figure, so its spread can be read and not only its average: a whole-number column and the rows that have one.</summary>
+public sealed record SpreadDef(string Value, string Where);
+
 /// <summary>A dataset: one scoped SQL function, the permission it needs, its dimensions, its summed parts and its measures.</summary>
 public sealed record DatasetDef(string Code, string Label, string Description, string Permission, string FromSql,
     IReadOnlyDictionary<string, string> DateColumns, string DefaultBasis,
@@ -39,6 +42,18 @@ public sealed record DatasetDef(string Code, string Label, string Description, s
     public IReadOnlyDictionary<string, string> AmountColumns { get; init; } = new Dictionary<string, string>(StringComparer.Ordinal);
     /// <summary>A note that goes with a comparison, where the two periods are not quite like for like.</summary>
     public string? CompareNote { get; init; }
+
+    /// <summary>By measure code: the figures that have a spread across rows.</summary>
+    public IReadOnlyDictionary<string, SpreadDef> Spreads { get; init; } = new Dictionary<string, SpreadDef>(StringComparer.Ordinal);
+
+    /// <summary>By measure code: the stages a cohort can be followed to. The value is the days from the start to the stage, -1 where it has not been reached.</summary>
+    public IReadOnlyDictionary<string, SpreadDef> Cohorts { get; init; } = new Dictionary<string, SpreadDef>(StringComparer.Ordinal);
+    /// <summary>The period when a request names none.</summary>
+    public int DefaultMonths { get; init; } = DataScopeLimits.DefaultPeriodMonths;
+    /// <summary>For a dataset about people: a group of fewer is hidden (see <see cref="Suppression"/>), and no record behind a figure is shown.</summary>
+    public int? MinimumGroup { get; init; }
+    /// <summary>The part that counts how many records a group holds, for <see cref="MinimumGroup"/>.</summary>
+    public string? SizePart { get; init; }
 
     public DimensionDef? Dimension(string code) => Dimensions.FirstOrDefault(d => d.Code == code);
     public MeasureDef? Measure(string code) => Measures.FirstOrDefault(m => m.Code == code);
@@ -64,11 +79,15 @@ public static class DataScopeLens
 /// <summary>The catalogue of what DataScope can explore. Change the registry version when a definition changes meaning.</summary>
 public static class DataScopeRegistry
 {
-    public const string Version = "1.3";
+    public const string Version = "1.5";
+    /// <summary>Matches the "Fewer than 5" wording used elsewhere. A starting value, untuned.</summary>
+    public const int MinimumGroupSize = 5;
     public const string Unassigned = "none";
     public const string Count = "COUNT";
     public const string Currency = "CURRENCY";
     public const string Days = "DAYS";
+    public const string Hours = "HOURS";
+    public const string Score = "SCORE";
     public const string Percent = "PERCENT";
     /// <summary>The BEDS unit. Named apart from the <see cref="Beds"/> basis below.</summary>
     public const string BedsUnit = "BEDS";
@@ -131,6 +150,7 @@ public static class DataScopeRegistry
         "CurrencyCode")
     {
         CompareNote = "Completion is as it stands today for both periods.",
+        Spreads = new Dictionary<string, SpreadDef>(StringComparer.Ordinal) { ["DAYS"] = new("x.CompletionDays", "x.IsCompleted = 1") },
     };
 
     private static IEnumerable<DimensionDef> PlaceAndTime() =>
@@ -215,6 +235,84 @@ public static class DataScopeRegistry
         ])
     {
         CompareNote = "Earlier prospects have had longer to move on, so their rates tend to be higher.",
+        Cohorts = new Dictionary<string, SpreadDef>(StringComparer.Ordinal)
+        {
+            ["TOURED"] = new("ISNULL(x.TourDays, -1)", "1 = 1"), ["APPLIED"] = new("ISNULL(x.ApplyDays, -1)", "1 = 1"), ["LEASED"] = new("ISNULL(x.LeaseDays, -1)", "1 = 1"),
+        },
+    };
+
+    public static readonly DatasetDef Renewals = new(
+        "RENEWALS", "Renewal cohorts", "Each year's renewal campaign: the beds that could renew, and how many were offered, accepted and signed.", PermissionCodes.LeasingRead,
+        "sem.fnDsRenewals(@userKey, @utc, @asOf)",
+        new Dictionary<string, string>(StringComparer.Ordinal) { ["CAMPAIGN"] = "EventDate" }, "CAMPAIGN",
+        [
+            .. PlaceAndTime(),
+            Named("COHORT", "Renewal cohort", "v.CohortCode", "v.CohortName", ["cohort", "campaign"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Eligible"] = "SUM(x.EligibleBeds)", ["Offered"] = "SUM(x.OffersSentBeds)", ["Accepted"] = "SUM(x.AcceptedBeds)", ["Signed"] = "SUM(x.ExecutedRenewalBeds)",
+            ["Declined"] = "SUM(x.DeclinedBeds)", ["Pending"] = "SUM(x.PendingBeds)",
+        },
+        [
+            new("ELIGIBLE", "Beds that could renew", BedsUnit, "NONE", "Eligible", null, null, "Eligible beds of each campaign", ["eligible"]),
+            new("OFFER_RATE", "Offered", Percent, "HIGHER", "Offered", "Eligible", null, "Beds offered a renewal / eligible beds", ["offers"]),
+            new("ACCEPT_RATE", "Accepted", Percent, "HIGHER", "Accepted", "Eligible", null, "Beds accepted / eligible beds", ["acceptance", "renewal rate"]),
+            new("SIGNED_RATE", "Signed", Percent, "HIGHER", "Signed", "Eligible", null, "Beds with a signed renewal / eligible beds", ["signed"]),
+            new("DECLINED_RATE", "Declined", Percent, "LOWER", "Declined", "Eligible", null, "Beds declined / eligible beds", ["declined"]),
+            new("PENDING_RATE", "Still pending", Percent, "LOWER", "Pending", "Eligible", null, "Beds awaiting an answer / eligible beds", ["pending"]),
+        ])
+    {
+        DefaultMonths = 60,
+        Compares = [DataScopeLens.PriorYear],
+    };
+
+    public static readonly DatasetDef Service = new(
+        "SERVICE", "Resident service requests", "Requests from residents: how many, what about and how quickly they were answered.", PermissionCodes.OperationsRead,
+        "sem.fnDsService(@userKey, @utc, @asOf)",
+        new Dictionary<string, string>(StringComparer.Ordinal) { ["OPENED"] = "OpenedDate" }, "OPENED",
+        [
+            .. PlaceAndTime(),
+            Coded("TOPIC", "Topic", "TopicCode", ["what about"]),
+            Coded("CHANNEL", "Channel", "ChannelCode", ["how it arrived"]),
+            Coded("OUTCOME", "Outcome", "OutcomeCode", ["result"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Requests"] = "COUNT_BIG(*)", ["Replied"] = "SUM(x.IsReplied)", ["ReplyHours"] = "SUM(x.ReplyMinutes) / 60.0", ["Escalated"] = "SUM(x.IsEscalated)",
+        },
+        [
+            new("REQUESTS", "Requests", Count, "NONE", "Requests", null, null, "Requests opened in the period", ["requests"]),
+            new("REPLY_HOURS", "Hours to first reply", Hours, "LOWER", "ReplyHours", "Replied", null, "Hours to the first reply / requests replied to", ["response time", "how fast"]),
+            new("REPLIED_RATE", "Replied to", Percent, "HIGHER", "Replied", "Requests", null, "Requests replied to by the as-of date / requests", ["answered"]),
+            new("ESCALATED_RATE", "Escalated", Percent, "LOWER", "Escalated", "Requests", null, "Requests closed as escalated / requests", ["escalations"]),
+        ])
+    {
+        MinimumGroup = MinimumGroupSize,
+        SizePart = "Requests",
+        Compares = [],
+        Lenses = [],
+    };
+
+    public static readonly DatasetDef Feedback = new(
+        "FEEDBACK", "Resident feedback", "Monthly resident surveys: how many answered and what they scored.", PermissionCodes.LeasingRead,
+        "sem.fnDsFeedback(@userKey, @utc, @asOf)", Dates(("MONTH", "MonthDate")), "MONTH",
+        [.. PlaceAndTime()],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Responses"] = "SUM(x.ResponseCount)", ["Score"] = "SUM(x.ScoreSum)", ["Ratings"] = "SUM(x.ServiceRatingCount)", ["Rating"] = "SUM(x.ServiceRatingSum)",
+        },
+        [
+            new("RESPONSES", "Survey responses", Count, "NONE", "Responses", null, null, "Survey responses in the months", ["responses"]),
+            new("SCORE", "Average survey score", Score, "HIGHER", "Score", "Responses", null, "Total of the scores / responses", ["satisfaction"]),
+            new("SERVICE_RATING", "Average service rating", Score, "HIGHER", "Rating", "Ratings", null, "Total of the service ratings / ratings", ["service"]),
+        ])
+    {
+        MonthGrain = true,
+        MinimumGroup = MinimumGroupSize,
+        SizePart = "Responses",
+        Compares = [],
+        Lenses = [],
     };
 
     /// <summary>The bed basis behind the per-bed lenses, grouped by the same place and time fields. Never offered as a dataset.</summary>
@@ -266,6 +364,11 @@ public static class DataScopeRegistry
         "CurrencyCode")
     {
         CompareNote = "A turn's readiness is as it stands today for both periods.",
+        Spreads = new Dictionary<string, SpreadDef>(StringComparer.Ordinal)
+        {
+            ["DAYS"] = new("x.CycleDays", "x.IsReady = 1"), ["INSPECT_DAYS"] = new("x.InspectDays", "x.IsStaged = 1"),
+            ["REPAIR_DAYS"] = new("x.RepairDays", "x.IsStaged = 1"), ["CLEAN_DAYS"] = new("x.CleanDays", "x.IsStaged = 1"),
+        },
     };
 
     public static readonly DatasetDef Occupancy = new(
@@ -354,7 +457,7 @@ public static class DataScopeRegistry
         CompareNote = "Earlier prospects have had longer to move on, so their rates tend to be higher.",
     };
 
-    public static readonly IReadOnlyList<DatasetDef> Datasets = [Work, Results, Funnel, Turns, Occupancy, Leases, Receivables, Marketing];
+    public static readonly IReadOnlyList<DatasetDef> Datasets = [Work, Results, Funnel, Turns, Occupancy, Leases, Receivables, Marketing, Renewals, Service, Feedback];
 
     public static DatasetDef? Dataset(string? code) => Datasets.FirstOrDefault(d => d.Code == code);
 }

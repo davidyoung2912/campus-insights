@@ -1,16 +1,19 @@
+using System.Globalization;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
 using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Domain.DataScope;
 
 /// <summary>One method over the filters, period and comparison of a spec. Its rows, columns and lens are not read.</summary>
-public sealed record MethodRequest(AnalysisSpec? Spec, string? Method, string? Measure = null, string? Field = null, string? By = null, string? Peers = null);
+public sealed record MethodRequest(AnalysisSpec? Spec, string? Method, string? Measure = null, string? Field = null, string? By = null, string? Peers = null, string? Against = null);
 
 /// <summary>A headline figure of a method. No value is UNAVAILABLE, never 0. <c>Signed</c> marks a difference.</summary>
 public sealed record MethodFigure(string Label, decimal? Value, string Unit, bool Signed = false);
 public sealed record MethodColumn(string Label, string Unit, bool Signed = false);
-/// <summary>A row of a method's table; <c>Values</c> line up with its columns and <c>Note</c> is a word or two about the row.</summary>
-public sealed record MethodRow(string Label, IReadOnlyList<decimal?> Values, string? Note = null);
+/// <summary>A row of a method's table; <c>Values</c> line up with its columns and <c>Note</c> is a word or two about the row. <c>Key</c> is the member's
+/// public id, given where the row can go into a saved set of properties.</summary>
+public sealed record MethodRow(string Label, IReadOnlyList<decimal?> Values, string? Note = null, string? Key = null);
 public sealed record MethodOutput(string Title, IReadOnlyList<MethodFigure> Figures, IReadOnlyList<ChartWidget> Charts, string RowHeading, IReadOnlyList<MethodColumn> Columns,
     IReadOnlyList<MethodRow> Rows, IReadOnlyList<string> Notes);
 
@@ -22,7 +25,10 @@ public static class MethodCodes
     public const string Funnel = "FUNNEL";
     public const string Trend = "TREND";
     public const string Pace = "PACE";
-    public static readonly IReadOnlyList<string> All = [Compare, Bridge, Contribution, Funnel, Trend, Pace];
+    public const string Distribution = "DISTRIBUTION";
+    public const string Relationship = "RELATIONSHIP";
+    public const string Cohort = "COHORT";
+    public static readonly IReadOnlyList<string> All = [Compare, Bridge, Contribution, Funnel, Trend, Pace, Distribution, Relationship, Cohort];
     /// <summary>Compare each member with those of its own property type, instead of with all.</summary>
     public const string PeersByType = "TYPE";
 }
@@ -37,6 +43,21 @@ public static class MethodLimits
     public const decimal MainShare = 0.8m;
     /// <summary>A bridge difference smaller than this is rounding, not a residual.</summary>
     public const decimal Rounding = 0.000001m;
+    public const int CohortPeriods = 6;
+    public const int CohortPeriodDays = 30;
+    public const int CohortHeadline = 3;
+    public const int HistogramBins = 12;
+    /// <summary>A member with fewer rows has no box, as the chart itself requires.</summary>
+    public const int BoxMinimum = 5;
+    public const int OutliersShown = 20;
+    /// <summary>A box's whiskers reach this many interquartile ranges beyond the quartiles.</summary>
+    public const decimal Whisker = 1.5m;
+    public const decimal TailShare = 0.9m;
+    public const int RelationshipPoints = 60;
+    /// <summary>Fewer points than this give no correlation.</summary>
+    public const int CorrelationMinimum = 5;
+    /// <summary>Below the first size two figures show no clear pattern; from the second they move closely together.</summary>
+    public const double WeakCorrelation = 0.3, StrongCorrelation = 0.7;
 }
 
 /// <summary>Turns shaped results into what each method shows. Every figure is worked out here; the client only draws.</summary>
@@ -52,6 +73,154 @@ public static class DataScopeMethods
         var v = values.Where(x => x is not null).Select(x => x!.Value).Order().ToList();
         if (v.Count == 0) return null;
         return v.Count % 2 == 1 ? v[v.Count / 2] : (v[v.Count / 2 - 1] + v[v.Count / 2]) / 2;
+    }
+
+    /// <summary>How one figure is spread across the rows behind it, over all and within each member.</summary>
+    public static MethodOutput Distribution(MeasureDef m, DimensionDef field, IReadOnlyList<SpreadRow> rows)
+    {
+        static List<int> Sorted(IEnumerable<SpreadRow> set) => set.OrderBy(r => r.Value).SelectMany(r => Enumerable.Repeat(r.Value, (int)r.Count)).ToList();
+        static decimal At(List<int> sorted, decimal share) => ScreeningReviews.Quantile(sorted, share);
+        static decimal Mean(List<int> values) => (decimal)values.Sum(v => (long)v) / values.Count;
+
+        var title = $"How {m.Label.ToLowerInvariant()} is spread, by {field.Label.ToLowerInvariant()}";
+        List<MethodColumn> columns = [new("Rows", DataScopeRegistry.Count), new("Average", m.Unit), new("Median", m.Unit), new("9 in 10 within", m.Unit), new("Longest", m.Unit)];
+        var all = Sorted(rows);
+        if (all.Count == 0) return new(title, [], [], field.Label, columns, [], ["There is nothing with a value in this period."]);
+
+        var members = rows.GroupBy(r => r.Key, StringComparer.Ordinal).Select(g => (g.Key, g.First().Label, Values: Sorted(g)))
+            .OrderByDescending(x => At(x.Values, MethodLimits.TailShare)).ThenBy(x => x.Label, StringComparer.Ordinal).ToList();
+
+        var min = all[0];
+        var width = Math.Max(1, (all[^1] - min + MethodLimits.HistogramBins) / MethodLimits.HistogramBins);
+        var bins = Enumerable.Range(0, (all[^1] - min) / width + 1).Select(i =>
+        {
+            var low = min + i * width;
+            var label = width == 1 ? $"{low}" : $"{low} to {low + width - 1}";
+            return Point(label, all.Count(v => v >= low && v < low + width));
+        });
+        var charts = new List<ChartWidget> { new("HISTOGRAM", $"{m.Label}: how many rows at each length", [Series("rows", "Rows", DataScopeRegistry.Count, bins)]) };
+
+        var boxes = members.Where(x => x.Values.Count >= MethodLimits.BoxMinimum).Take(MethodLimits.ChartItems).Select(x =>
+        {
+            decimal q1 = At(x.Values, 0.25m), q3 = At(x.Values, 0.75m), reach = (q3 - q1) * MethodLimits.Whisker;
+            var inside = x.Values.Where(v => v >= q1 - reach && v <= q3 + reach).ToList();
+            var outliers = x.Values.Where(v => v < q1 - reach || v > q3 + reach).Distinct().OrderByDescending(v => v).Take(MethodLimits.OutliersShown)
+                .Select(v => (double)v).ToList();
+            return new ChartPoint(x.Label, (double)At(x.Values, 0.5m), Low: inside[0], High: inside[^1], Size: x.Values.Count, Q1: (double)q1, Q3: (double)q3, Outliers: outliers);
+        }).ToList();
+        if (boxes.Count > 0) charts.Add(new("BOXPLOT", title, [new("box", m.Label, m.Unit, boxes)]));
+
+        var table = members.Select(x => new MethodRow(x.Label, [x.Values.Count, Mean(x.Values), At(x.Values, 0.5m), At(x.Values, MethodLimits.TailShare), x.Values[^1]])).ToList();
+        List<MethodFigure> figures =
+        [
+            new("Rows", all.Count, DataScopeRegistry.Count), new("Average", Mean(all), m.Unit), new("Median", At(all, 0.5m), m.Unit),
+            new("9 in 10 within", At(all, MethodLimits.TailShare), m.Unit),
+        ];
+        var notes = new List<string> { "The longest tails are listed first. An average can look fine while the tail is not." };
+        if (members.Any(x => x.Values.Count < MethodLimits.BoxMinimum)) notes.Add($"A member with fewer than {MethodLimits.BoxMinimum} rows has no box.");
+        return new(title, figures, charts, field.Label, columns, table, notes);
+    }
+
+    /// <summary>The last day of a month (<c>2026-03</c>) or quarter (<c>2026-Q1</c>) a cohort is named by.</summary>
+    public static DateOnly CohortEnd(string key)
+    {
+        var year = int.Parse(key.AsSpan(0, 4), CultureInfo.InvariantCulture);
+        var month = key[5] == 'Q' ? (key[6] - '0') * 3 : int.Parse(key.AsSpan(5, 2), CultureInfo.InvariantCulture);
+        return new(year, month, DateTime.DaysInMonth(year, month));
+    }
+
+    /// <summary>
+    /// Each start period's share that reached a stage within 1 to 6 months. A share is blank until everyone in the cohort has had that long, so a recent cohort
+    /// is never read as a weak one. <paramref name="rows"/> hold the days to the stage, -1 where it has not been reached.
+    /// </summary>
+    public static MethodOutput Cohorts(MeasureDef stage, DimensionDef period, IReadOnlyList<SpreadRow> rows, DateOnly asOf)
+    {
+        var title = $"{stage.Label} within months of first inquiry, by inquiry {period.Label.ToLowerInvariant()}";
+        var within = Enumerable.Range(1, MethodLimits.CohortPeriods).Select(k => $"Within {k} {(k == 1 ? "month" : "months")}").ToList();
+        List<MethodColumn> columns = [new("Prospects", DataScopeRegistry.Count), .. within.Select(w => new MethodColumn(w, DataScopeRegistry.Percent))];
+
+        var cohorts = rows.GroupBy(r => r.Key, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g =>
+        {
+            var total = g.Sum(r => r.Count);
+            var end = CohortEnd(g.Key);
+            var reached = Enumerable.Range(1, MethodLimits.CohortPeriods).Select(k =>
+                end.AddDays(k * MethodLimits.CohortPeriodDays) > asOf ? (long?)null : g.Where(r => r.Value >= 0 && r.Value <= k * MethodLimits.CohortPeriodDays).Sum(r => r.Count)).ToList();
+            return (g.First().Label, Total: total, Reached: reached);
+        }).ToList();
+
+        static decimal? Share(long? part, long total) => part is null || total == 0 ? null : (decimal)part.Value / total;
+        var table = cohorts.Select(c => new MethodRow(c.Label, [c.Total, .. c.Reached.Select(r => Share(r, c.Total))])).ToList();
+        var seen = cohorts.Where(c => c.Reached[MethodLimits.CohortHeadline - 1] is not null).ToList();
+        List<MethodFigure> figures =
+        [
+            new("Prospects", cohorts.Sum(c => c.Total), DataScopeRegistry.Count),
+            new($"{within[MethodLimits.CohortHeadline - 1]}, cohorts seen that long", Share(seen.Count == 0 ? null : seen.Sum(c => c.Reached[MethodLimits.CohortHeadline - 1]), seen.Sum(c => c.Total)), DataScopeRegistry.Percent),
+        ];
+        var charts = cohorts.Count == 0 ? [] : new List<ChartWidget>
+        {
+            new("HEATMAP", title, [.. table.Select((r, i) => Series($"c{i}", r.Label, DataScopeRegistry.Percent, within.Select((w, k) => Point(w, r.Values[k + 1]))))]),
+        };
+        return new(title, figures, charts, $"Inquiry {period.Label.ToLowerInvariant()}", columns, table,
+        [
+            "A blank has not been seen for long enough yet. It is not a zero.",
+            $"A month is {MethodLimits.CohortPeriodDays} days from the first inquiry. The first and last cohorts may cover only part of their {period.Label.ToLowerInvariant()}.",
+        ]);
+    }
+
+    /// <summary>Each renewal campaign's cohort side by side. <paramref name="rows"/> are by cohort, with the dataset's figures in order.</summary>
+    public static MethodOutput RenewalCohorts(IReadOnlyList<MeasureDef> measures, IReadOnlyList<ResultRow> rows)
+    {
+        const string title = "Renewal cohorts side by side";
+        var cohorts = rows.Where(r => r.Depth == 1).OrderBy(r => r.Path[0].Key, StringComparer.Ordinal).ToList();
+        var table = cohorts.Select(r => new MethodRow(r.Path[0].Label, r.Total.Select(c => c.Value).ToList())).ToList();
+        var accepted = measures.Select((m, i) => (m.Code, i)).First(x => x.Code == "ACCEPT_RATE").i;
+        List<MethodFigure> figures = [];
+        if (table.Count > 0) figures.Add(new($"Accepted, {table[^1].Label}", table[^1].Values[accepted], DataScopeRegistry.Percent));
+        if (table.Count > 1) figures.Add(new($"Against {table[^2].Label}", table[^1].Values[accepted] - table[^2].Values[accepted], DataScopeRegistry.Percent, true));
+        var shares = measures.Select((m, i) => (Measure: m, i)).Where(x => x.Measure.Unit == DataScopeRegistry.Percent).ToList();
+        var charts = table.Count == 0 ? [] : new List<ChartWidget>
+        {
+            new("HEATMAP", title, [.. table.Select((r, i) => Series($"c{i}", r.Label, DataScopeRegistry.Percent, shares.Select(x => Point(x.Measure.Label, r.Values[x.i]))))]),
+        };
+        return new(title, figures, charts, "Renewal cohort", [.. measures.Select(m => new MethodColumn(m.Label, m.Unit))], table,
+            ["Shares are of the beds that could renew.", "A cohort with answers still pending can still rise."]);
+    }
+
+    /// <summary>Two figures of one dataset, one point for each member. <paramref name="rows"/> are one level deep with the figures as across, then up.</summary>
+    public static MethodOutput Relationship(MeasureDef across, MeasureDef up, DimensionDef field, IReadOnlyList<ResultRow> rows)
+    {
+        var members = rows.Where(r => r.Depth == 1 && !r.IsOther && r.Total[0].Value is not null && r.Total[1].Value is not null)
+            .OrderByDescending(r => r.Total[1].Value).ThenBy(r => r.Path[0].Label, StringComparer.Ordinal).ToList();
+        var title = $"{up.Label} against {across.Label.ToLowerInvariant()}, by {field.Label.ToLowerInvariant()}";
+        var drawn = members.Take(MethodLimits.RelationshipPoints).ToList();
+        var charts = drawn.Count < 2 ? [] : new List<ChartWidget>
+        {
+            new("SCATTER", title, [new("points", field.Label, up.Unit, drawn.Select(r => new ChartPoint((double)r.Total[0].Value!.Value, (double)r.Total[1].Value, r.Path[0].Label)).ToList(), across.Unit)],
+                XAxisLabel: across.Label, YAxisLabel: up.Label),
+        };
+        var table = members.Select(r => new MethodRow(r.Path[0].Label, [r.Total[0].Value, r.Total[1].Value], Key: field.Code == "PROPERTY" ? r.Path[0].Key : null)).ToList();
+
+        var found = Correlation(members.Select(x => ((double)x.Total[0].Value!.Value, (double)x.Total[1].Value!.Value)).ToList());
+        var reading = found is null ? $"Fewer than {MethodLimits.CorrelationMinimum} points, or a figure that never changes, so no pattern is read."
+            : $"Correlation {found.Value.ToString("0.00", CultureInfo.InvariantCulture)} over {members.Count} points: " + (Math.Abs(found.Value) < MethodLimits.WeakCorrelation ? "no clear pattern."
+                : $"they {(Math.Abs(found.Value) >= MethodLimits.StrongCorrelation ? "closely" : "loosely")} {(found > 0 ? "rise together" : "move in opposite directions")}.");
+        return new(title, [new("Points", members.Count, DataScopeRegistry.Count)], charts, field.Label, [new(across.Label, across.Unit), new(up.Label, up.Unit)], table,
+            [reading, "Moving together is not cause."]);
+    }
+
+    /// <summary>Pearson's r, or nothing where it would say nothing.</summary>
+    public static double? Correlation(IReadOnlyList<(double X, double Y)> points)
+    {
+        if (points.Count < MethodLimits.CorrelationMinimum) return null;
+        double mx = points.Average(p => p.X), my = points.Average(p => p.Y);
+        double xy = 0, xx = 0, yy = 0;
+        foreach (var (x, y) in points)
+        {
+            xy += (x - mx) * (y - my);
+            xx += (x - mx) * (x - mx);
+            yy += (y - my) * (y - my);
+        }
+        return xx <= 0 || yy <= 0 ? null : xy / Math.Sqrt(xx * yy);
     }
 
     /// <summary>The furthest stage each prospect has reached. One prospect is one row of the dataset and falls in exactly one of these.</summary>
@@ -247,7 +416,7 @@ public static class DataScopeMethods
         var members = result.Rows.Where(r => r.Depth == 1).OrderBy(r => r.IsOther).ThenByDescending(r => r.Total[0].Value ?? 0).ThenBy(r => r.Path[0].Key, StringComparer.Ordinal).ToList();
         var total = result.GrandTotal[0].Value;
         // Shares of a total only mean something when no part takes away from it.
-        var shares = total is > 0 && members.All(r => (r.Total[0].Value ?? 0) >= 0);
+        var shares = total is > 0 && members.All(r => r.Total[0].Value is >= 0);
 
         var table = new List<MethodRow>();
         decimal running = 0;

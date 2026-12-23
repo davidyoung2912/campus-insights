@@ -359,6 +359,21 @@ FROM(SELECT SUM(f.Spend) s,SUM(f.Prospects) p,SUM(f.Applications) a,SUM(f.Leases
 CROSS JOIN(SELECT SUM(i.Spend) s,SUM(i.Prospects) p,SUM(i.Applications) a,SUM(COALESCE(i.Leases,0)) l FROM app.AppUser u CROSS APPLY app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()) a JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey AND p.IsActive=1 JOIN sem.fnMarketingChannels('2026-01-01','2026-12-06','2026-12-06') i ON i.PropertyKey=p.PropertyKey WHERE u.ExternalSubject=N'demo.analyst') y;
 SELECT N'DsLeasesSignedOnly' CheckName,CASE WHEN COUNT(*)>0 AND SUM(CASE WHEN f.ExecutedDate>'2026-12-06' THEN 1 ELSE 0 END)=0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.AppUser u CROSS APPLY sem.fnDsLeases(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst';
+/* DataScope DS6c: each dataset holds every row in scope once, at a volume that fills property and topic. Read only. */
+SELECT N'DsServiceOneRowPerRequest' CheckName,CASE WHEN x.n=y.n AND x.n>0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT COUNT(*) n FROM app.AppUser u CROSS APPLY sem.fnDsService(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst') x
+CROSS JOIN(SELECT COUNT(*) n FROM app.AppUser u CROSS APPLY app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()) a JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey AND p.IsActive=1
+           JOIN dw.FactServiceRequest s ON s.PropertyKey=p.PropertyKey AND CONVERT(date,s.OpenedAtUtc)<='2026-12-06' WHERE u.ExternalSubject=N'demo.analyst') y;
+SELECT N'DsServiceFillsTopics' CheckName,CASE WHEN COUNT(*)>0 AND SUM(CASE WHEN x.n>=5 THEN 1 ELSE 0 END)*10>=COUNT(*)*7 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT f.PropertyId,f.TopicCode,COUNT(*) n FROM app.AppUser u CROSS APPLY sem.fnDsService(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f
+     WHERE u.ExternalSubject=N'demo.analyst' AND f.OpenedDate>'2025-12-06' GROUP BY f.PropertyId,f.TopicCode) x;
+SELECT N'DsFeedbackHasResponses' CheckName,CASE WHEN COUNT(*)>0 AND SUM(f.ResponseCount)>0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AppUser u CROSS APPLY sem.fnDsFeedback(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst';
+/* DataScope DS6b: one row per property and campaign, and a stage date for every stage reached. Read only. */
+SELECT N'DsRenewalsOnePerCohort' CheckName,CASE WHEN COUNT(*)>0 AND COUNT(*)=COUNT(DISTINCT CONCAT(f.PropertyId,N'|',f.CohortCode)) THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AppUser u CROSS APPLY sem.fnDsRenewals(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst';
+SELECT N'DsFunnelStageDays' CheckName,CASE WHEN SUM(CASE WHEN f.IsLeased=1 AND f.LeaseDays IS NULL THEN 1 WHEN f.LeaseDays<0 THEN 1 ELSE 0 END)=0 AND SUM(f.IsLeased)>0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AppUser u CROSS APPLY sem.fnDsFunnel(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst';
 GO
 SET NOEXEC OFF;
 GO
