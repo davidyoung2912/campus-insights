@@ -17,11 +17,13 @@
 .vis__title { font-weight: 700; }
 .vis__body { margin-top: var(--space-2); min-width: 0; }
 /* Starting heights, untuned: an ordinary picture stays short so the list below is still in view; a headline one may be taller. */
-.vis__body { max-height: 200px; overflow: auto; }
-.vis--headline .vis__body { max-height: 280px; }
-@media (min-width: 1024px) { .vis--headline .vis__body { max-height: 420px; } }
+/* In rem, so a larger text size gets a taller picture rather than a more clipped one. */
+.vis__body { max-height: 12.5rem; overflow: auto; }
+.vis--headline .vis__body { max-height: 17.5rem; }
+@media (min-width: 1024px) { .vis--headline .vis__body { max-height: 26.25rem; } }
 .vis--full .vis__body { max-height: none; }
 .vis__tools, .vis-card__actions, .vis-showme__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
+.vis__tools [aria-disabled='true'] { opacity: 0.5; cursor: default; }
 .vis__scrub { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
 .vis__scrub input { flex: 1; min-width: 6rem; min-height: var(--target-min); accent-color: var(--primary); }
 .vis__until { font-size: var(--fs-caption); }
@@ -148,8 +150,8 @@ button.vis-swim__card { display: flex; flex-direction: column; text-align: left;
 
 /* SVG pictures */
 .vis-scroll { overflow-x: auto; }
-.vis-svg, .vis-dots { display: block; width: 100%; height: auto; max-height: 260px; fill: var(--text); }
-.vis--headline .vis-svg { max-height: 400px; }
+.vis-svg, .vis-dots { display: block; width: 100%; height: auto; max-height: 16.25rem; fill: var(--text); }
+.vis--headline .vis-svg { max-height: 25rem; }
 .vis-svg [role='button'], .vis-dots [role='button'] { cursor: pointer; }
 .vis-small { font-size: 11px; fill: var(--text); }
 .vis-small--strong { font-weight: 700; }

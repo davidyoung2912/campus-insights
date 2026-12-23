@@ -136,6 +136,14 @@ export const TOOL_SHELVES: readonly { title: string; tools: readonly string[] }[
   { title: 'Registers and data', tools: ['Deadline radar', 'Capital position', 'Missed-date exposure', 'What does this dataset touch?'] },
 ]
 
+/** The pictures on pages (docs/visual-pages-plan.md). Only what the kit does: see shared/visual. */
+export const PICTURE_POINTS: readonly Point[] = [
+  { icon: 'flow', title: 'Shapes that suit the page', text: 'Paths, timelines, calendars, hour lanes, rings and tiles in the apps; towers, terrain, a river and a dial where depth helps. Values are still measured from a true baseline.' },
+  { icon: 'chart', title: 'Explore without losing the list', text: 'Choose a mark for its details, find its row below, pin it to compare, or view the same facts as a list.' },
+  { icon: 'badge', title: 'Show me', text: 'A short step-through of what to look at, written by fixed rules over the page’s own figures. Ask about a mark: Winston in Insights, the helper’s guidance elsewhere.' },
+  { icon: 'reports', title: 'Easy on the eyes and hands', text: 'A flat view, keyboard movement between marks, no motion when you ask for less, and nothing told by colour alone.' },
+]
+
 export const CHART_POINTS: readonly Point[] = [
   { icon: 'chart', title: 'Switch the view honestly', text: 'A chart offers only the views that read truthfully for its data. No donut of a time series, no stacked percentages.' },
   { icon: 'flow', title: 'Linked across the page', text: 'Highlight a property in one chart and find it in the others. Solo a series, pin a point and compare.' },

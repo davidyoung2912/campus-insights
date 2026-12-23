@@ -33,8 +33,8 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VP10 | Connect | None | Built (not yet looked at) |
 | VP11 | Living roommate and staff, and the new team pages | None | Built (not yet looked at) |
 | VP12 | Home pages, shared frame, proposed apps, placeholders | None | Built (not yet looked at) |
-| VP13 | Pictures that need new fields | `dotnet` | Built, `dotnet` not yet run |
-| VP14 | Close-out and showcase tour | None | Proposed |
+| VP13 | Pictures that need new fields | `dotnet` | Built; builds and runs (your check, 23 December 2026) |
+| VP14 | Close-out and showcase tour | None | Built; your phone, theme and print checks are open; bundle budget still fails |
 
 ## 1. Summary
 
@@ -1335,7 +1335,7 @@ Each follows the usual rule: OpenAPI file, API reference and generated types in 
 
 #### VP13 as built (23 December 2026)
 
-Server fields and the pictures that read them. No new table, endpoint or seed change. Tests: `src/gates/newFieldPictures.test.ts`, `server/CampusInsights.Api.Tests/NewPictureFieldTests.cs`. The web checks pass; `dotnet build` and `dotnet test` are not yet run.
+Server fields and the pictures that read them. No new table, endpoint or seed change. Tests: `src/gates/newFieldPictures.test.ts`, `server/CampusInsights.Api.Tests/NewPictureFieldTests.cs`. The web checks pass, and you confirmed it builds and runs.
 
 | Part | Built |
 | --- | --- |
@@ -1360,7 +1360,7 @@ Not built:
 - Today on the invitation link, task rails and arrival delay (noted under VP5): not among this phase's rows.
 - Collections roll flows were already drawn (VI2).
 
-**Resume here (after VP13):** run `dotnet build` and `dotnet test`, then VP14 (close-out).
+**Resume here (after VP13):** VP14 next (close-out).
 
 ### VP14 Close-out
 
@@ -1369,6 +1369,29 @@ Every picture in the four themes, at 150% text and on a narrow phone; keyboard a
 ### Verification
 
 Each phase: `npm run test`, `npm run lint`, `npx tsc -b`, `npm run build`, `npm run contrast`; one commit per phase when you ask for commits. Phases run back to back after the VP1 review. The looks need your eyes: each phase ends with a short list of pages and demonstration accounts to open. VP13 adds `dotnet build` and `dotnet test` for you.
+
+#### VP14 as built (23 December 2026)
+
+Checked from the code and the web checks, not in a browser: tests, lint, type check, build and contrast pass.
+
+| Check | Result |
+| --- | --- |
+| Four themes | Colours are theme tokens only (gate) and the contrast test passes; the look needs your eyes |
+| Large text | Picture heights were fixed in pixels; now in rem, so they grow with the text size |
+| Keyboard and screen reader | Fixed: focus was lost on Show me, Next, Back, Done, Hide, Unpin and at the last tilt step |
+| Reduce motion | Draw-in and transitions already stop; Play is no longer offered, the slider stays |
+| Print | Pictures are hidden and the lists and chart tables print, as planned; needs your check |
+| Gallery against the kit | Every kind has a sample (held by the type of the sample map) |
+| Best of it | The first view of `/dev/pictures`: ten headline pictures with a caption each, over made-up samples |
+| About words | `/about/charts`: "Pictures beside the lists" |
+| Bundle size | **Fails.** First load 306 kB of 250 (305 before this plan's pictures). The shared constituent chunk (`TeamCoordination`) is 166 kB of 60, up from 142 at VP0: every constituent page is imported up front. CI runs this check |
+
+Changes from the plan:
+
+- The best-of view uses made-up samples, not live pages.
+- The bundle failure is not fixed: it needs the constituent pages and parts of the first load to be loaded lazily, which is its own piece of work.
+
+Your checks: open `/dev/pictures` and a few live pages on a mid-range phone (frame rate, taps, small text in the drawn pictures such as the skyline and river), in each theme, at 150% text, and in print preview.
 
 ## 5. Risks
 

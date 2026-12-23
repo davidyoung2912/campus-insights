@@ -170,7 +170,7 @@ export function PictureFrame({ data, id, facts, points: worded, onAsk, onPick, p
       {depth && !bare && <Button icon={Layers} variant="tertiary" className="btn--small" aria-pressed={flatPref} onClick={toggleFlat}>Flat view</Button>}
       {!full && !bare && EXPANDS.includes(data.kind) && <Button icon={Maximize2} variant="tertiary" className="btn--small" onClick={() => setFull(true)}>Full screen</Button>}
       {tilts && !flat && !asList && ([-1, 1] as const).map((by) => (
-        <Button key={by} icon={by < 0 ? ChevronLeft : ChevronRight} variant="tertiary" className="btn--small" disabled={tiltStep(tilt, by) === tilt} onClick={() => setTilt(tiltStep(tilt, by))}>{TILT_LABELS[tiltStep(tilt, by)]}</Button>
+        <Button key={by} icon={by < 0 ? ChevronLeft : ChevronRight} variant="tertiary" className="btn--small" aria-disabled={tiltStep(tilt, by) === tilt} onClick={() => setTilt(tiltStep(tilt, by))}>{TILT_LABELS[tiltStep(tilt, by)]}</Button>
       ))}
       {(['projected', 'today', 'target'] as const).filter((l) => has[l]).map((l) => (
         <Button key={l} icon={layers[l] ? Eye : EyeOff} variant="tertiary" className="btn--small" aria-pressed={layers[l]} onClick={() => setLayers({ ...layers, [l]: !layers[l] })}>{l}</Button>
@@ -180,7 +180,8 @@ export function PictureFrame({ data, id, facts, points: worded, onAsk, onPick, p
 
   const scrubber = scrub && dates.length > 1 && (
     <div className="vis__scrub">
-      <Button icon={playing ? Pause : Play} variant="secondary" className="btn--small" onClick={() => { if (!playing && (upTo === null || upTo >= dates.length - 1)) setUpTo(0); setPlaying(!playing) }}>{playing ? 'Pause' : 'Play'}</Button>
+      {/* With motion reduced there is nothing to play: the slider steps through the same dates. */}
+      {!reducedMotion() && <Button icon={playing ? Pause : Play} variant="secondary" className="btn--small" onClick={() => { if (!playing && (upTo === null || upTo >= dates.length - 1)) setUpTo(0); setPlaying(!playing) }}>{playing ? 'Pause' : 'Play'}</Button>}
       <input type="range" min={0} max={dates.length - 1} value={upTo ?? dates.length - 1} aria-label={`Show up to a date on ${data.title}`} aria-valuetext={dayText(dates[upTo ?? dates.length - 1]!)}
         onChange={(e) => { setPlaying(false); setUpTo(Number(e.target.value)) }} />
       <span className="vis__until">Up to {dayText(dates[upTo ?? dates.length - 1]!)}</span>
@@ -211,7 +212,7 @@ export function PictureFrame({ data, id, facts, points: worded, onAsk, onPick, p
         <div key={m.id} className="vis-compare__item">
           <strong>{m.label}</strong>
           <ul className="vis-card__facts">{markFacts(m).map((f, i) => <li key={i}>{f}</li>)}</ul>
-          <Button icon={PinOff} variant="tertiary" className="btn--small" onClick={() => setSelection((s) => togglePin(s, m.id))}>Unpin</Button>
+          <Button icon={PinOff} variant="tertiary" className="btn--small" onClick={() => { setSelection((s) => togglePin(s, m.id)); focusMark(m.id) }}>Unpin</Button>
         </div>
       ))}
     </section>

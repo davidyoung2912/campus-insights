@@ -9,7 +9,7 @@ import { PortfolioMap } from '../../../shared/widgets/ui/PortfolioMap'
 import { PresentationMode } from '../../../shared/widgets/ui/PresentationMode'
 import SunburstChart from '../../../shared/widgets/ui/SunburstChart'
 import type { SitePage } from '../domain/content'
-import { CHART_POINTS } from '../domain/latest'
+import { CHART_POINTS, PICTURE_POINTS } from '../domain/latest'
 import { FAN_SAMPLE, MAP_SAMPLE, SAMPLE_GROUPS, SUNBURST_SAMPLE, type Sample } from '../domain/samples'
 import { Band, Hero, PointGrid } from './Blocks'
 import { DetailsView, NextView, SubPages } from './EnginePages'
@@ -81,6 +81,7 @@ export default function ChartGallery({ page }: { page: SitePage }) {
         <SiteTable caption="The newer chart forms and the question each answers" head={['Form', 'Question it answers']} rows={newer.map((s) => [s.title, s.use])} />
       </Band>
       <Band id="explore" tone="warm" title="What you can do with any of them"><PointGrid points={CHART_POINTS} /></Band>
+      <Band id="pictures" title="Pictures beside the lists" lead="Campus One’s apps also draw dates, stages, places and small counts as pictures. Each sits with its list or table, which stays."><PointGrid points={PICTURE_POINTS} /></Band>
     </>
   )
   return (

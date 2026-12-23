@@ -501,3 +501,7 @@ Plan: `visual-pages-plan.md` (VP12 as built). Front end only. `constituent/domai
 ## Visual pages VP13 (pictures that needed new fields)
 
 Plan: `visual-pages-plan.md` (VP13 as built). No new endpoint, table or seed. New fields are listed at the end of the API reference. Client mappings sit beside each app's other pictures; `ManagerTable.series` is drawn by `measureSeriesPicture` (`leasingRecoveryPictures.ts`), evidence bars by `evidenceBars` (`assistant/logic/evidenceTable.ts`), campaigns by the `campaign-river` widget (`FacilitiesDashboardBuilder.CampaignRiver`), miss history by `Predictions.Misses`. A tower's base is `Mark.footprint`. Tests: `src/gates/newFieldPictures.test.ts`, `NewPictureFieldTests.cs`.
+
+## Visual pages VP14 (close-out)
+
+Plan: `visual-pages-plan.md` (VP14 as built). Front end only. Accessibility fixes are in the kit (`ShowMe.tsx` keeps focus on the step buttons; tilt buttons use `aria-disabled`; Play is not offered with motion reduced; picture heights are in rem). "Show me the best of it" is the first view of `/dev/pictures` (`BEST_OF` in `gallery/pictureFixtures.ts`). The About words are `PICTURE_POINTS` in `about/domain/latest.ts`, shown on `/about/charts`.

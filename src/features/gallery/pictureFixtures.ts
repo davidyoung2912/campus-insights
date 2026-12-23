@@ -88,3 +88,17 @@ const SAMPLES: Readonly<Record<PictureKind, Omit<PictureData, 'kind'>>> = {
 }
 
 export const PICTURE_SAMPLES: readonly PictureData[] = [...PICTURE_KINDS, ...DEPTH_KINDS].map((kind) => ({ kind, ...SAMPLES[kind] }))
+
+/** "Show me the best of it": the headline picture of each area (docs/visual-pages-plan.md, 3.6), with a line to say while presenting it. */
+export const BEST_OF: readonly { kind: PictureKind; where: string; caption: string }[] = [
+  { kind: 'skyline', where: 'Insights Home and Performance', caption: 'The portfolio as towers: tilt it, choose a property and open it.' },
+  { kind: 'flowmap', where: 'Finance, why NOI moved', caption: 'What moved against budget, branch by branch, with the unexplained part shown as its own block.' },
+  { kind: 'terrain', where: 'Work ahead', caption: 'The weeks to come by duty, with projected work hatched.' },
+  { kind: 'river', where: 'Work cycles', caption: 'What holds up what, against today.' },
+  { kind: 'daytheatre', where: 'The team day', caption: 'Who is where, hour by hour.' },
+  { kind: 'building', where: 'Turn board and Crew schedule', caption: 'Every unit in its building, by colour and symbol.' },
+  { kind: 'journey', where: 'Campus Living', caption: 'Where a resident is in the lease year, and what comes next.' },
+  { kind: 'rail', where: 'Campus Family charges', caption: 'What is paid, what is due and when.' },
+  { kind: 'lanes', where: 'Campus Leasing tour day', caption: 'Tours by host across the day.' },
+  { kind: 'dial', where: 'Campus Connect', caption: 'A year of obligations on one dial.' },
+]
