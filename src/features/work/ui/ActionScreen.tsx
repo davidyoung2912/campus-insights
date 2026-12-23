@@ -7,9 +7,9 @@ import type { ActionStatus } from '../../../shared/api/types'
 import { AskWinstonButton } from '../../../shared/winston/AskWinstonButton'
 import { ACTIONS_QUESTION } from '../../../shared/winston/askQuestions'
 import { Banner } from '../../../shared/ui/Banner'
-import { Button } from '../../../shared/ui/Button'
+import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ListChecks } from '../../../shared/ui/icons'
+import { Compass, ListChecks } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useAction, useWorkMutation } from '../hooks/useWork'
@@ -93,6 +93,7 @@ function ActionBody({ id }: { id: string }) {
             <AskWinstonButton question={ACTIONS_QUESTION} about="overdue actions" propertyId={a.propertyId} label="Ask Winston what is overdue" />
             <ShareButton />
             <FollowButton target={{ kindCode: 'ACTION', actionId: id }} label="this action" />
+            {a.analysisAddress && <LinkButton icon={Compass} variant="secondary" to={`/datascope?${a.analysisAddress}`}>Open the analysis</LinkButton>}
           </div>
           {move.isError && <Banner kind="danger" title="The status was not changed"><p>{problemText(move.error, 'the change')}</p></Banner>}
         </Card>

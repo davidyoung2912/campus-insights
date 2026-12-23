@@ -88,9 +88,9 @@ DROP FUNCTION IF EXISTS sem.fnDsLeases;
 DROP FUNCTION IF EXISTS sem.fnDsReceivables;
 DROP FUNCTION IF EXISTS sem.fnDsMarketing;
 DROP FUNCTION IF EXISTS sem.fnDsRenewals;
+DROP FUNCTION IF EXISTS app.fnDutyCandidates;
 DROP FUNCTION IF EXISTS sem.fnDsService;
 DROP FUNCTION IF EXISTS sem.fnDsFeedback;
-DROP FUNCTION IF EXISTS app.fnDutyCandidates;
 DROP FUNCTION IF EXISTS app.fnSimTerm;
 DROP FUNCTION IF EXISTS app.fnSimTotals;
 GO

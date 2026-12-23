@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { getDataScopeDatasets, queryDataScope, tieOutDataScope } from '../../../shared/api/dataScopeEndpoints'
 import { queryKeys, type KeyOwner } from '../../../shared/api/queryKeys'
 import type { DataScopeAnalysisSpec, DataScopeLimits } from '../../../shared/api/types'
@@ -11,7 +11,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { SelectField } from '../../../shared/ui/Field'
-import { ChartColumn, Check, CircleHelp, Compass, Download, FolderOpen, Grid3x3, History, Lightbulb, Presentation, RotateCcw, Save, ShieldCheck, SlidersHorizontal, X } from '../../../shared/ui/icons'
+import { ChartColumn, Check, CircleHelp, Compass, Download, Eye, FolderOpen, Grid3x3, History, Lightbulb, ListPlus, Presentation, RotateCcw, Save, ShieldCheck, SlidersHorizontal, X } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
@@ -19,10 +19,12 @@ import { PresentationMode } from '../../../shared/widgets/ui/PresentationMode'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { METHOD_LABELS, methodsFor, type MethodCode } from '../logic/method'
 import { fromSpec } from '../logic/ask'
+import { followUp, watchable } from '../logic/followUp'
 import { describeAnalysis, rememberNames } from '../logic/result'
 import { carry, COMPARE_LABELS, compareChoices, LENS_LABELS, lensChoices, readAnalysis, setShown, shownValue, toSpec, writeAnalysis, type Analysis, type ViewKind } from '../logic/spec'
 import { currentStep, emptyTrail, stepLabel, visit, type Step, type Trail } from '../logic/trail'
 import type { Dataset } from '../logic/types'
+import { ActionDialog } from './ActionDialog'
 import { AskBar } from './AskBar'
 import { WhereToLook } from './WhereToLook'
 import { FilterDialog } from './FilterDialog'
@@ -35,6 +37,7 @@ import { SetPicker } from './SetPicker'
 import { Shelf } from './Shelf'
 import { StarterDialog } from './StarterDialog'
 import { TimeMachine } from './TimeMachine'
+import { WatchDialog } from './WatchDialog'
 import { keptAddress } from '../logic/saved'
 import { ExportDialog } from './ExportDialog'
 import { ResultChart } from './ResultChart'
@@ -72,12 +75,16 @@ export default function DataScopeScreen() {
 
 type Open = { kind: 'explain' } | { kind: 'starters' } | { kind: 'trail' } | { kind: 'xray'; picked: PickedCell }
   | { kind: 'save' } | { kind: 'saved' } | { kind: 'story' } | { kind: 'export' } | { kind: 'present' }
+  | { kind: 'action' } | { kind: 'watch' }
 
 function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset; datasets: Dataset[]; limits: DataScopeLimits; registryVersion: string; today?: string }) {
-  const { owner } = useWorkspace()
+  const { owner, user } = useWorkspace()
   const wide = useWide()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const a = readAnalysis(params, d, limits)
+  const toWatch = a.method ? [] : watchable(d, a)
+  const may = (permission: string) => user?.permissions.includes(permission) === true
   const change = (next: Analysis, replace = false) => setParams(writeAnalysis(next), { replace })
   // What was just saved, or opened from a saved link. Changing the analysis leaves it behind.
   const savedId = params.get('saved')
@@ -171,6 +178,8 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
             <Button icon={Save} variant="secondary" onClick={() => setOpen({ kind: 'save' })}>Save</Button>
             <Button icon={FolderOpen} variant="secondary" onClick={() => setOpen({ kind: 'saved' })}>Saved</Button>
             <Button icon={Presentation} variant="secondary" onClick={() => setOpen({ kind: 'present' })}>Present</Button>
+            {may('ACTIONS.WRITE') && <Button icon={ListPlus} variant="secondary" onClick={() => setOpen({ kind: 'action' })}>Create action</Button>}
+            {may('AUTOMATION.MANAGE') && toWatch.length > 0 && <Button icon={Eye} variant="secondary" onClick={() => setOpen({ kind: 'watch' })}>Watch this</Button>}
             {!a.method && <Button icon={Download} variant="secondary" onClick={() => setOpen({ kind: 'export' })}>Export</Button>}
             {!wide && <Button icon={SlidersHorizontal} onClick={() => setSheet(true)}>Change view</Button>}
             {!a.method && ([['table', 'Table', Grid3x3], ['chart', 'Chart', ChartColumn]] as const).map(([view, label, Icon]) => (
@@ -205,6 +214,12 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
       {open?.kind === 'story' && <StoryDialog trail={trail} saved={showSaved} onClose={() => setOpen(null)} />}
       {open?.kind === 'export' && <ExportDialog spec={spec} onClose={() => setOpen(null)} />}
       {open?.kind === 'present' && <PresentationMode onClose={() => setOpen(null)} slides={[{ key: address, title: a.method ? `${d.label}: ${METHOD_LABELS[a.method].toLowerCase()}` : describeAnalysis(d, a.rows, a.columns, a.measures), node: <StorySlide address={address} datasets={datasets} limits={limits} /> }]} />}
+      {open?.kind === 'action' && (() => {
+        const draft = followUp(d, a, names, result ? `${formatDate(result.fromDate)} to ${formatDate(result.toDate)}` : undefined)
+        return <ActionDialog draft={draft} analysisAddress={keptAddress(address)}
+          onClose={() => setOpen(null)} onCreated={(made) => { setOpen(null); void navigate(`/work/actions/${made.actionId}`) }} />
+      })()}
+      {open?.kind === 'watch' && <WatchDialog a={a} measures={toWatch} address={keptAddress(address)} onClose={() => setOpen(null)} />}
       {open?.kind === 'xray' && result && <XrayPanel d={d} a={a} result={result} picked={open.picked} names={names} registryVersion={registryVersion} tie={tie} onRecords={() => { setRecords({ key, picked: open.picked }); setOpen(null) }} onClose={() => setOpen(null)} />}
       {sheet && !wide && (
         <Dialog title="Change view" subtext="Rows, columns, figures, filters and period." icon={SlidersHorizontal} onClose={() => setSheet(false)}>

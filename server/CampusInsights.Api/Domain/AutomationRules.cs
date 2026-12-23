@@ -8,6 +8,8 @@ public static class AutomationRules
 {
     public const string Exception = "EXCEPTION";
     public const string KnockOn = "KNOCKON";
+    /// <summary>A figure watched from DataScope (docs/datascope-plan.md, DS9). Its code is the figure's.</summary>
+    public const string Watch = "WATCH";
     public const string Draft = "DRAFT";
     public const string On = "ON";
     public const string Off = "OFF";
@@ -39,7 +41,8 @@ public static class AutomationRules
     {
         var e = new Dictionary<string, string>();
         if (title?.Trim() is not { Length: > 0 and <= MaxTitle }) e["title"] = $"Name it in at most {MaxTitle} characters.";
-        if (!Triggers().Any(t => t.Kind == kind && t.Code == code)) e["triggerCode"] = "Choose when it happens from the list.";
+        // A watch is not chosen from the list: WatchRules checks it against the registry.
+        if (kind != Watch && !Triggers().Any(t => t.Kind == kind && t.Code == code)) e["triggerCode"] = "Choose when it happens from the list.";
         if (actionTitle?.Trim() is not { Length: > 0 and <= MaxActionTitle }) e["actionTitle"] = $"Name the action in at most {MaxActionTitle} characters.";
         if (checklist.Count > CollaborationRules.MaxChecklistItems || checklist.Any(c => c.Length > CollaborationRules.MaxChecklistText))
             e["checklist"] = $"At most {CollaborationRules.MaxChecklistItems} steps of {CollaborationRules.MaxChecklistText} characters.";

@@ -33223,11 +33223,12 @@ components:
     PredictionListEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/PredictionList"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     AutomationChoiceData: {"type":"object","properties":{"kind":{"type":"string"},"code":{"type":"string"},"label":{"type":"string"}},"required":["kind","code","label"]}
     AutomationRoleData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"}},"required":["code","label"]}
-    AutomationData: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"title":{"type":"string"},"triggerLabel":{"type":"string"},"actionTitle":{"type":"string"},"checklist":{"type":"array","items":{"type":"string"}},"notifyRoleLabel":{"type":"string"},"state":{"type":"string"},"createdByName":{"type":"string"},"switchedByName":{"type":"string","nullable":true},"canSwitchOn":{"type":"boolean"},"canSwitchOff":{"type":"boolean"}},"required":["id","title","triggerLabel","actionTitle","checklist","notifyRoleLabel","state","createdByName","canSwitchOn","canSwitchOff"]}
+    AutomationData: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"title":{"type":"string"},"triggerLabel":{"type":"string"},"actionTitle":{"type":"string"},"checklist":{"type":"array","items":{"type":"string"}},"notifyRoleLabel":{"type":"string"},"state":{"type":"string"},"createdByName":{"type":"string"},"switchedByName":{"type":"string","nullable":true},"canSwitchOn":{"type":"boolean"},"canSwitchOff":{"type":"boolean"},"analysisAddress":{"type":"string","nullable":true}},"required":["id","title","triggerLabel","actionTitle","checklist","notifyRoleLabel","state","createdByName","canSwitchOn","canSwitchOff"]}
     AutomationDraftData: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"automationTitle":{"type":"string"},"actionTitle":{"type":"string"},"checklist":{"type":"array","items":{"type":"string"}},"propertyName":{"type":"string"},"sourceText":{"type":"string"},"createdAtUtc":{"type":"string","format":"date-time"}},"required":["id","automationTitle","actionTitle","checklist","propertyName","sourceText","createdAtUtc"]}
     AutomationList: {"type":"object","properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/AutomationData"}},"drafts":{"type":"array","items":{"$ref":"#/components/schemas/AutomationDraftData"}},"triggers":{"type":"array","items":{"$ref":"#/components/schemas/AutomationChoiceData"}},"roles":{"type":"array","items":{"$ref":"#/components/schemas/AutomationRoleData"}},"canManage":{"type":"boolean"},"history":{"type":"array","items":{"$ref":"#/components/schemas/AutomationFireData"}}},"required":["items","drafts","triggers","roles","canManage"]}
     AutomationFireData: {"type":"object","properties":{"automationTitle":{"type":"string"},"propertyName":{"type":"string"},"createdAtUtc":{"type":"string","format":"date-time"},"state":{"type":"string"}},"required":["automationTitle","propertyName","createdAtUtc","state"]}
-    AutomationRequest: {"type":"object","properties":{"title":{"type":"string","nullable":true},"triggerKind":{"type":"string","nullable":true},"triggerCode":{"type":"string","nullable":true},"actionTitle":{"type":"string","nullable":true},"checklist":{"type":"array","items":{"type":"string"},"nullable":true},"notifyRole":{"type":"string","nullable":true}},"required":[]}
+    AutomationRequest: {"type":"object","properties":{"title":{"type":"string","nullable":true},"triggerKind":{"type":"string","nullable":true},"triggerCode":{"type":"string","nullable":true},"actionTitle":{"type":"string","nullable":true},"checklist":{"type":"array","items":{"type":"string"},"nullable":true},"notifyRole":{"type":"string","nullable":true},"watch":{"$ref":"#/components/schemas/AutomationWatch","nullable":true}},"required":[]}
+    AutomationWatch: {"type":"object","properties":{"dataset":{"type":"string"},"measure":{"type":"string"},"filters":{"type":"array","items":{"$ref":"#/components/schemas/SpecFilter"},"nullable":true},"basis":{"type":"string","nullable":true},"direction":{"type":"string","enum":["ABOVE","BELOW"]},"threshold":{"type":"number"},"address":{"type":"string"}},"required":["dataset","measure","direction","threshold","address"]}
     AutomationSwitchRequest: {"type":"object","properties":{"on":{"type":"boolean"}},"required":["on"]}
     AutomationDryRunData: {"type":"object","properties":{"days":{"type":"integer"},"times":{"type":"integer"},"properties":{"type":"integer"},"examples":{"type":"array","items":{"type":"string"}}},"required":["days","times","properties","examples"]}
     AutomationUsedData: {"type":"object","properties":{"actionId":{"type":"string","format":"uuid"}},"required":["actionId"]}
@@ -51928,6 +51929,9 @@ components:
     ActionItem:
       type: object
       properties:
+        analysisAddress:
+          type: string
+          description: The DataScope analysis the action came from, as the screen's address (codes and member keys, never a figure).
         actionId:
           type: string
           format: uuid
@@ -52443,6 +52447,9 @@ components:
     ActionCreateRequest:
       type: object
       properties:
+        analysisAddress:
+          type: string
+          description: The DataScope analysis the action came from, as the screen's address (codes and member keys, never a figure).
         title:
           type: string
         description:

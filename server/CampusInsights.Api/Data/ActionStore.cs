@@ -52,6 +52,7 @@ public sealed class ActionRow
     public decimal? ActualOutcomeAmount { get; set; }
     public string? OutcomeNote { get; set; }
     public Guid? ReportId { get; set; }
+    public string? AnalysisAddress { get; set; }
 }
 
 public sealed class CommentRow
@@ -86,7 +87,7 @@ public sealed record ExceptionFilter(Guid? RegionId, Guid? PropertyId, string? S
 public sealed record ActionFilter(Guid? PropertyId, string? Status, string? Priority, bool AssignedToMe);
 public sealed record NewException(string Code, string TypeCode, string Severity, Guid PropertyId, string? MetricCode, string Title, string? Description, decimal? Exposure);
 public sealed record NewAction(string Code, string Title, string? Description, string Priority, DateOnly? DueDate, Guid? PropertyId, Guid? ExceptionId, Guid? AssigneeId,
-    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, Guid? ReportId = null);
+    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, Guid? ReportId = null, string? AnalysisAddress = null);
 /// <summary>Null fields are left as they are. <c>ExpectedStatus</c> is the status the caller read: if it has moved since, nothing is written (a conflict).</summary>
 public sealed record ActionChange(string ExpectedStatus, string? Title, string? Description, string? Priority, string? Status, DateOnly? DueDate, Guid? AssigneeId, DateTime? CompletedAtUtc, bool ClearCompleted,
     string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, decimal? ActualOutcomeAmount = null, string? OutcomeNote = null);
@@ -163,7 +164,7 @@ public sealed class DapperActionStore(IDbConnectionFactory db, ICommHub hub) : I
     private const string ActionColumns = """
         SELECT a.PublicId AS ActionId, a.ActionCode, e.PublicId AS ExceptionId, p.PublicId AS PropertyId, p.PropertyName, asg.PublicId AS AssignedToUserId,
                asg.DisplayName AS AssignedToName, cr.PublicId AS CreatedByUserId, a.Title, a.Description, a.PriorityCode, a.StatusCode, a.DueDate, a.CreatedAtUtc, a.CompletedAtUtc,
-               a.InitiativeCode, a.PlanGoal, a.ExpectedOutcomeAmount, a.ActualOutcomeAmount, a.OutcomeNote, rl.PublicId AS ReportId
+               a.InitiativeCode, a.PlanGoal, a.ExpectedOutcomeAmount, a.ActualOutcomeAmount, a.OutcomeNote, rl.PublicId AS ReportId, a.AnalysisAddress
         """;
 
     public async Task<(IReadOnlyList<ExceptionRow> Items, int Total)> ExceptionsAsync(long userKey, DateTime now, ExceptionFilter f, int skip, int take, CancellationToken ct)
@@ -288,12 +289,12 @@ public sealed class DapperActionStore(IDbConnectionFactory db, ICommHub hub) : I
         var id = await c.QuerySingleAsync<Guid>(new CommandDefinition("""
             DECLARE @out TABLE(PublicId UNIQUEIDENTIFIER);
             INSERT INTO app.ActionItem(ActionCode, ExceptionKey, PropertyKey, AssignedToUserKey, CreatedByUserKey, Title, Description, PriorityCode, StatusCode, DueDate, CreatedAtUtc,
-                                       InitiativeCode, PlanGoal, ExpectedOutcomeAmount)
+                                       InitiativeCode, PlanGoal, ExpectedOutcomeAmount, AnalysisAddress)
             OUTPUT inserted.PublicId INTO @out
-            VALUES(@code, @exceptionKey, @propertyKey, @assigneeKey, @userKey, @title, @description, @priority, N'OPEN', @dueDate, @now, @initiativeCode, @planGoal, @expectedOutcome);
+            VALUES(@code, @exceptionKey, @propertyKey, @assigneeKey, @userKey, @title, @description, @priority, N'OPEN', @dueDate, @now, @initiativeCode, @planGoal, @expectedOutcome, @analysisAddress);
             SELECT PublicId FROM @out;
             """, new { code = n.Code, exceptionKey, propertyKey, assigneeKey, userKey, title = n.Title, description = n.Description, priority = n.Priority, dueDate = n.DueDate, now,
-                initiativeCode = n.InitiativeCode, planGoal = n.PlanGoal, expectedOutcome = n.ExpectedOutcomeAmount }, tx, cancellationToken: ct));
+                initiativeCode = n.InitiativeCode, planGoal = n.PlanGoal, expectedOutcome = n.ExpectedOutcomeAmount, analysisAddress = n.AnalysisAddress }, tx, cancellationToken: ct));
 
         if (reportKey is not null)
             await c.ExecuteAsync(new CommandDefinition("INSERT INTO app.ActionReportLink(ActionItemKey, ReportDefinitionKey, LinkedAtUtc) SELECT a.ActionItemKey, @reportKey, @now FROM app.ActionItem a WHERE a.PublicId = @id", new { reportKey, now, id }, tx, cancellationToken: ct));

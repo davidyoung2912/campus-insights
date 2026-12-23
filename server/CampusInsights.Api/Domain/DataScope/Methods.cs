@@ -195,7 +195,7 @@ public static class DataScopeMethods
         var drawn = members.Take(MethodLimits.RelationshipPoints).ToList();
         var charts = drawn.Count < 2 ? [] : new List<ChartWidget>
         {
-            new("SCATTER", title, [new("points", field.Label, up.Unit, drawn.Select(r => new ChartPoint((double)r.Total[0].Value!.Value, (double)r.Total[1].Value, r.Path[0].Label)).ToList(), across.Unit)],
+            new("SCATTER", title, [new("points", field.Label, up.Unit, drawn.Select(r => new ChartPoint((double)r.Total[0].Value!.Value, (double)r.Total[1].Value!.Value, r.Path[0].Label)).ToList(), across.Unit)],
                 XAxisLabel: across.Label, YAxisLabel: up.Label),
         };
         var table = members.Select(r => new MethodRow(r.Path[0].Label, [r.Total[0].Value, r.Total[1].Value], Key: field.Code == "PROPERTY" ? r.Path[0].Key : null)).ToList();

@@ -141,6 +141,32 @@ for (const m of stripComments(read('db/01-schema.sql')).matchAll(/ALTER TABLE\s+
   }
 }
 
+// A view or an inline function needs what it reads to exist when it is created, unlike a procedure. A fresh database fails otherwise.
+const bare = stripComments(schemaSql).replace(/--[^\n]*/g, '')
+const createdAt = new Map()
+for (const m of bare.matchAll(/CREATE\s+(?:TABLE|(?:OR\s+ALTER\s+)?(?:VIEW|FUNCTION))\s+(\w+\.\w+)/gi)) if (!createdAt.has(m[1].toLowerCase())) createdAt.set(m[1].toLowerCase(), m.index)
+let batchStart = 0
+for (const batch of bare.split(/^\s*GO\s*$/m)) {
+  const start = bare.indexOf(batch, batchStart)
+  batchStart = start + batch.length
+  const made = /CREATE\s+OR\s+ALTER\s+(?:VIEW|FUNCTION)\s+(\w+\.\w+)/i.exec(batch)
+  if (!made) continue
+  const aliases = new Map()
+  for (const m of batch.matchAll(/\b(?:FROM|JOIN|APPLY)\s+(\w+\.\w+)(\s*\([^)]*\))?(?:\s+(?:AS\s+)?(\w+))?/gi)) {
+    const name = m[1].toLowerCase()
+    if (name.startsWith('sys.')) continue
+    const at = createdAt.get(name)
+    if (at === undefined || at > start + made.index) fail(`${made[1]}: reads ${m[1]}, which is not created before it`)
+    if (m[3]) aliases.set(m[3], [...(aliases.get(m[3]) ?? []), byName.get(m[1])])
+  }
+  // Every alias.Column of a table must exist. An alias used for more than one thing is left to SQL Server.
+  for (const [alias, found] of aliases) {
+    const table = found.length === 1 ? found[0] : undefined
+    if (!table || new RegExp(`\\)\\s*(?:AS\\s+)?${alias}\\b`).test(batch)) continue
+    for (const c of batch.matchAll(new RegExp(`(?<![\\w.])${alias}\\.(\\w+)`, 'g'))) if (!table.columns.has(c[1])) fail(`${made[1]}: ${table.full} has no column ${c[1]}`)
+  }
+}
+
 // Seed inserts.
 const seed = SEEDS.map((f) => stripComments(read(f))).join('\n')
 const inserts = [...seed.matchAll(/INSERT\s+INTO\s+(#?\w+(?:\.\w+)?)\s*\(([^)]*)\)/gi)]

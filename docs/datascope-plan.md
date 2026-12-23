@@ -4,7 +4,23 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS8 (keep and tell) is built; the web checks pass. It awaits your SQL and `dotnet` run (the DS8 run list below), which also covers DS6 and DS7 if they are not yet run. Next is **DS9** (create action from a result; "Watch this"). DS2 still awaits your review; the reads added in DS2 and DS4 to DS8, and the saved-set and saved-analysis writes, have had no separate security review.
+**Resume here (23 December 2026):** DS9 (create action, "Watch this") is built; the web checks pass. It awaits your reset and `dotnet` run (the DS9 run list below), which also covers DS6 to DS8. Next is **DS10** (Leasing team and Living team). DS2 still awaits your review; the reads added in DS2 and DS4 to DS9, and the saved-set, saved-analysis and watch writes, have had no separate security review.
+
+**DS9 as built.** Two columns on `ops.Automation` (`WatchJson`, `WatchAddress`), one on `app.ActionItem` (`AnalysisAddress`), and `WATCH` added to the trigger kinds.
+
+| Item | As built |
+| --- | --- |
+| Create action | "Create action" on a result (needs `ACTIONS.WRITE`): title and details from what is on screen and its filters, no figures; at one property; owned by the person. A small DataScope dialog, not the Work one (features do not import each other) |
+| The link | The screen's address is kept on the action, not a saved analysis, so deleting a saved one breaks nothing. "Open the analysis" on the action runs it under the reader's access |
+| Watch this | Needs `AUTOMATION.MANAGE`, so an Analyst cannot make one. A chosen figure above or below a limit, for each property on its own, over the latest whole month; filters apply, except filters on time |
+| Which figures | Those that compare over time, or any from a monthly-position dataset. A hidden small group or an empty ratio never fires |
+| When it drafts | On the scheduled run, once per property per month. Unlike other automations it reads the latest whole month even if that ended before it was switched on. Dry run covers the last three months |
+| Whose access | It reads as the person who made it; if they lose the property or the figure, it drafts nothing |
+| Who sees it | The switcher must be another person who may read the figure. Drafts, history, notices and the link are limited to people who may read it. The draft says the limit, never the value found. An action created from a draft carries the limit in its description and is visible as any action is |
+
+The reset failed at `sem.fnDsService` and would have at `sem.fnDsFeedback`: both read tables created later. Both moved, and `npm run db:check` now checks that views and inline functions come after what they read and name real columns. `Methods.cs` had a nullable build error from DS6, fixed. The DS9 .NET code has not been compiled and nothing was tried against SQL Server, a running API or a browser.
+
+**DS9 run list** (also covers DS6 to DS8): `db\reset-db.ps1` (or `db/01-schema.sql`, seeds `126` to `128` if not yet run, then `db/02-verify.sql`); then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`.
 
 **DS8 in four parts** (started 23 December 2026; stop after DS8d):
 
@@ -109,7 +125,7 @@ Under a method there is no Ties out, X-ray or records. Five more starter questio
 | DS6 | Methods: cohort, distribution, relationship and sets | `dotnet`, SQL | Built; web checks pass; awaiting your SQL and `dotnet` run |
 | DS7 | Ask in words, and Where to look | `dotnet` | Built; web checks pass; awaiting your `dotnet` run |
 | DS8 | Keep and tell: save, share, story, present, export | `dotnet`, SQL | Built, awaiting your run |
-| DS9 | From finding to follow-up: actions and watches | `dotnet`, SQL | Proposed |
+| DS9 | From finding to follow-up: actions and watches | `dotnet`, SQL | Built, awaiting your run |
 | DS10 | Leasing team and Living team | `dotnet`, SQL | Proposed |
 | DS11 | Crew, Connect, and preview pages in the proposed apps | `dotnet`, SQL | Proposed |
 | DS12 | What-if, outlook and capacity | `dotnet`, SQL | Proposed |

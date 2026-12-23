@@ -19401,6 +19401,7 @@ export interface components {
             switchedByName?: string | null;
             canSwitchOn: boolean;
             canSwitchOff: boolean;
+            analysisAddress?: string | null;
         };
         AutomationDraftData: {
             /** Format: uuid */
@@ -19435,6 +19436,17 @@ export interface components {
             actionTitle?: string | null;
             checklist?: string[] | null;
             notifyRole?: string | null;
+            watch?: components["schemas"]["AutomationWatch"];
+        };
+        AutomationWatch: {
+            dataset: string;
+            measure: string;
+            filters?: components["schemas"]["SpecFilter"][] | null;
+            basis?: string | null;
+            /** @enum {string} */
+            direction: "ABOVE" | "BELOW";
+            threshold: number;
+            address: string;
         };
         AutomationSwitchRequest: {
             on: boolean;
@@ -29224,6 +29236,8 @@ export interface components {
             statusCode?: string;
         };
         ActionItem: {
+            /** @description The DataScope analysis the action came from, as the screen's address (codes and member keys, never a figure). */
+            analysisAddress?: string;
             /** Format: uuid */
             actionId: string;
             actionCode?: string;
@@ -29471,6 +29485,8 @@ export interface components {
             evidence?: components["schemas"]["AiEvidenceTable"][];
         };
         ActionCreateRequest: {
+            /** @description The DataScope analysis the action came from, as the screen's address (codes and member keys, never a figure). */
+            analysisAddress?: string;
             title: string;
             description?: string;
             /** @enum {string} */

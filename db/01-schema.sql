@@ -2795,35 +2795,6 @@ JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
 JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
 WHERE e.Position=1;
 GO
-/* DataScope DS6c: resident service requests and survey months, as of the date. No person, request code or text is projected; small groups are hidden by the API. */
-CREATE OR ALTER FUNCTION sem.fnDsService(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
-RETURNS TABLE AS RETURN
-SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
-       s.TopicCode,s.ChannelCode,CASE WHEN CONVERT(date,s.ClosedAtUtc)<=@AsOfDate THEN ISNULL(s.OutcomeCode,N'NOT_RECORDED') ELSE N'OPEN' END OutcomeCode,
-       CONVERT(date,s.OpenedAtUtc) OpenedDate,
-       CASE WHEN CONVERT(date,s.FirstReplyAtUtc)<=@AsOfDate THEN 1 ELSE 0 END IsReplied,
-       CASE WHEN CONVERT(date,s.FirstReplyAtUtc)<=@AsOfDate THEN DATEDIFF(MINUTE,s.OpenedAtUtc,s.FirstReplyAtUtc) ELSE 0 END ReplyMinutes,
-       CASE WHEN CONVERT(date,s.ClosedAtUtc)<=@AsOfDate AND s.OutcomeCode=N'ESCALATED' THEN 1 ELSE 0 END IsEscalated
-FROM dw.FactServiceRequest s
-JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=s.PropertyKey
-JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey AND p.IsActive=1
-JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
-JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
-JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
-WHERE CONVERT(date,s.OpenedAtUtc)<=@AsOfDate;
-GO
-CREATE OR ALTER FUNCTION sem.fnDsFeedback(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
-RETURNS TABLE AS RETURN
-SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
-       s.MonthStartDate MonthDate,s.ResponseCount,s.ScoreSum,s.ServiceRatingCount,s.ServiceRatingSum
-FROM dw.FactResidentSurvey s
-JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=s.PropertyKey
-JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey AND p.IsActive=1
-JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
-JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
-JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
-WHERE s.MonthStartDate<=@AsOfDate;
-GO
 /* R3: the turn board, work order triage and equipment. Triage is an overlay: the work order fact is never changed by the API. */
 IF OBJECT_ID(N'app.WorkOrderTriage',N'U') IS NULL CREATE TABLE app.WorkOrderTriage(
  WorkOrderKey BIGINT NOT NULL, PriorityCode NVARCHAR(20) NOT NULL, StatusCode NVARCHAR(30) NOT NULL, VendorKey BIGINT NULL,
@@ -5888,6 +5859,35 @@ IF OBJECT_ID(N'dw.FactServiceRequest',N'U') IS NULL CREATE TABLE dw.FactServiceR
  CONSTRAINT CK_ServiceRequest_Outcome CHECK(OutcomeCode IS NULL OR OutcomeCode IN(N'ANSWERED',N'WORK_ORDER',N'ESCALATED',N'NO_REPLY')),
  CONSTRAINT CK_ServiceRequest_Times CHECK((FirstReplyAtUtc IS NULL OR FirstReplyAtUtc>=OpenedAtUtc) AND (ClosedAtUtc IS NULL OR ClosedAtUtc>=OpenedAtUtc)));
 GO
+/* DataScope DS6c: resident service requests and survey months, as of the date. No person, request code or text is projected; small groups are hidden by the API. */
+CREATE OR ALTER FUNCTION sem.fnDsService(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       s.TopicCode,s.ChannelCode,CASE WHEN CONVERT(date,s.ClosedAtUtc)<=@AsOfDate THEN ISNULL(s.OutcomeCode,N'NOT_RECORDED') ELSE N'OPEN' END OutcomeCode,
+       CONVERT(date,s.OpenedAtUtc) OpenedDate,
+       CASE WHEN CONVERT(date,s.FirstReplyAtUtc)<=@AsOfDate THEN 1 ELSE 0 END IsReplied,
+       CASE WHEN CONVERT(date,s.FirstReplyAtUtc)<=@AsOfDate THEN DATEDIFF(MINUTE,s.OpenedAtUtc,s.FirstReplyAtUtc) ELSE 0 END ReplyMinutes,
+       CASE WHEN CONVERT(date,s.ClosedAtUtc)<=@AsOfDate AND s.OutcomeCode=N'ESCALATED' THEN 1 ELSE 0 END IsEscalated
+FROM dw.FactServiceRequest s
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=s.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+WHERE CONVERT(date,s.OpenedAtUtc)<=@AsOfDate;
+GO
+CREATE OR ALTER FUNCTION sem.fnDsFeedback(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       s.MonthStartDate MonthDate,s.ResponseCount,s.ScoreSum,s.ServiceRatingCount,s.ServiceRatingSum
+FROM dw.FactResidentSurvey s
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=s.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+WHERE s.MonthStartDate<=@AsOfDate;
+GO
 /* COMMUNITY PROGRAMMES (industry expansion V4c, E19). Planned and held events with counts and cost. No resident is named. Read-only to the API. */
 IF OBJECT_ID(N'dw.FactProgrammeEvent',N'U') IS NULL CREATE TABLE dw.FactProgrammeEvent(
  ProgrammeEventKey BIGINT IDENTITY PRIMARY KEY, EventCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, TypeCode NVARCHAR(10) NOT NULL, EventDate DATE NOT NULL,
@@ -6352,7 +6352,7 @@ IF OBJECT_ID(N'ops.Automation',N'U') IS NULL CREATE TABLE ops.Automation(
  CONSTRAINT UQ_Automation_PublicId UNIQUE(PublicId),
  CONSTRAINT FK_Automation_Creator FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT FK_Automation_Switcher FOREIGN KEY(SwitchedByUserKey) REFERENCES app.AppUser(AppUserKey),
- CONSTRAINT CK_Automation_Trigger CHECK(TriggerKindCode IN(N'EXCEPTION',N'KNOCKON')),
+ CONSTRAINT CK_Automation_Trigger CHECK(TriggerKindCode IN(N'EXCEPTION',N'KNOCKON',N'WATCH')),
  CONSTRAINT CK_Automation_State CHECK(StateCode IN(N'DRAFT',N'ON',N'OFF')),
  CONSTRAINT CK_Automation_SecondPerson CHECK(StateCode<>N'ON' OR (SwitchedByUserKey IS NOT NULL AND SwitchedByUserKey<>CreatedByUserKey)));
 IF OBJECT_ID(N'app.AutomationDraft',N'U') IS NULL CREATE TABLE app.AutomationDraft(
@@ -6364,6 +6364,17 @@ IF OBJECT_ID(N'app.AutomationDraft',N'U') IS NULL CREATE TABLE app.AutomationDra
  CONSTRAINT FK_AutomationDraft_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT FK_AutomationDraft_User FOREIGN KEY(ClosedByUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT CK_AutomationDraft_State CHECK(StateCode IN(N'OPEN',N'USED',N'DISMISSED')));
+GO
+/* DS9: a figure watched from DataScope. The watch is codes, member keys and a limit; the address opens the analysis again. An action may link back to one too. */
+IF COL_LENGTH(N'ops.Automation',N'WatchJson') IS NULL ALTER TABLE ops.Automation ADD WatchJson NVARCHAR(MAX) NULL, WatchAddress NVARCHAR(2000) NULL;
+GO
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Automation_Trigger' AND parent_object_id=OBJECT_ID(N'ops.Automation') AND definition NOT LIKE N'%WATCH%')
+BEGIN
+ ALTER TABLE ops.Automation DROP CONSTRAINT CK_Automation_Trigger;
+ ALTER TABLE ops.Automation ADD CONSTRAINT CK_Automation_Trigger CHECK(TriggerKindCode IN(N'EXCEPTION',N'KNOCKON',N'WATCH'));
+END
+GO
+IF COL_LENGTH(N'app.ActionItem',N'AnalysisAddress') IS NULL ALTER TABLE app.ActionItem ADD AnalysisAddress NVARCHAR(2000) NULL;
 GO
 SET NOEXEC OFF;
 GO

@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
+using CampusInsights.Api.Domain.DataScope;
 using CampusInsights.Api.Endpoints;
 
 namespace CampusInsights.Api.Services;
@@ -141,12 +142,14 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
         if (priority is null || !Lifecycle.Levels.Contains(priority)) errors["priorityCode"] = [$"Use one of {string.Join(", ", Lifecycle.Levels)}."];
         if (r.DueDate is { } due && due < Today()) errors["dueDate"] = ["The due date cannot be in the past."];
         if (r.ProjectId is not null) errors["projectId"] = ["Project actions are not supported yet."];
+        // A link back to a DataScope analysis: its arrangement only, checked as a saved one is. Opening it runs under the reader's own access.
+        if (r.AnalysisAddress is not null && SavedRules.Read(r.AnalysisAddress) is null) errors["analysisAddress"] = ["That is not an analysis that can be linked."];
         if (r.PropertyId is null && r.ExceptionId is null) errors["propertyId"] = ["Give a property or an exception."];
         PlanLinkErrors(errors, r.InitiativeCode, r.PlanGoal, r.ExpectedOutcomeAmount);
         if (errors.Count > 0) throw ApiException.Invalid(errors: errors);
 
         var (result, id) = await store.CreateActionAsync(user.Id, clock.UtcNow, new NewAction(NewCode("ACT"), title!, Clean(r.Description), priority!, r.DueDate, r.PropertyId, r.ExceptionId, r.AssignedToUserId,
-            Clean(r.InitiativeCode)?.ToUpperInvariant(), Clean(r.PlanGoal), r.ExpectedOutcomeAmount, r.ReportId), ct);
+            Clean(r.InitiativeCode)?.ToUpperInvariant(), Clean(r.PlanGoal), r.ExpectedOutcomeAmount, r.ReportId, r.AnalysisAddress), ct);
         Throw(result);
         await audit.WriteAsync(user.ExternalSubject, "ACTION_CREATED", "ACTION", id, AuditOutcome.Success, new { priority, assignedToUserId = r.AssignedToUserId, exceptionId = r.ExceptionId, propertyId = r.PropertyId }, ct);
         return await GetActionAsync(user, id!.Value, ct);
@@ -301,7 +304,7 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
 
     private static ActionItem ToItem(ActionRow r, DateOnly today) => new(r.ActionId, r.ActionCode, r.ExceptionId, r.PropertyId, r.PropertyName, r.AssignedToUserId, r.AssignedToName, r.CreatedByUserId, r.Title, r.Description,
         r.PriorityCode, r.StatusCode, r.DueDate, r.CreatedAtUtc, r.CompletedAtUtc, Lifecycle.IsOverdue(r.StatusCode, r.DueDate, today),
-        r.InitiativeCode, r.PlanGoal, r.ExpectedOutcomeAmount, r.ActualOutcomeAmount, r.OutcomeNote, r.ReportId);
+        r.InitiativeCode, r.PlanGoal, r.ExpectedOutcomeAmount, r.ActualOutcomeAmount, r.OutcomeNote, r.ReportId, r.AnalysisAddress);
 
     private static Notification ToNotification(NotificationRow r) => new(r.NotificationId, r.TypeCode, r.Title, r.Summary, r.TargetRoute, r.RelatedEntityId, r.IsRead, r.CreatedAtUtc, r.ReadAtUtc);
 }

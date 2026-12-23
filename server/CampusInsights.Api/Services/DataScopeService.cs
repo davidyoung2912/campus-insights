@@ -36,6 +36,8 @@ public interface IDataScopeService
     Task<DataScopeRun> QueryAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct);
     /// <summary>A query for another service's own use: checked and suppressed as any other, not audited. The caller records what it did.</summary>
     Task<(ValidSpec Spec, ShapedResult Result)> ReadAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct);
+    /// <summary>As <see cref="ReadAsync"/>, for a scheduled job: the person it reads for is not the caller, so their permissions are given.</summary>
+    Task<ShapedResult> ReadAsAsync(UserRecord user, IReadOnlySet<string> permissions, AnalysisSpec spec, CancellationToken ct);
     /// <summary>Ranks the cuts of the data by how concentrated a change in one figure is.</summary>
     Task<ExplainRun> ExplainAsync(UserRecord user, ExplainRequest request, CancellationToken ct);
     /// <summary>The rows behind one figure, with the record page each opens where the caller may open it.</summary>
@@ -62,7 +64,11 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
     private async Task<ValidSpec> CheckAsync(AnalysisSpec spec, CancellationToken ct)
     {
         var valid = SpecValidator.Validate(spec, clock.Today);
-        var have = await access.PermissionsAsync(ct);
+        return Permitted(valid, await access.PermissionsAsync(ct));
+    }
+
+    private static ValidSpec Permitted(ValidSpec valid, IReadOnlySet<string> have)
+    {
         if (!have.Contains(valid.Dataset.Permission) || !valid.Measures.All(m => Allowed(m, have))) throw ApiException.Forbidden();
         return valid;
     }
@@ -105,6 +111,9 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         var valid = await CheckAsync(spec, ct);
         return (valid, await RunAsync(user, valid, ct));
     }
+
+    public async Task<ShapedResult> ReadAsAsync(UserRecord user, IReadOnlySet<string> permissions, AnalysisSpec spec, CancellationToken ct) =>
+        await RunAsync(user, Permitted(SpecValidator.Validate(spec, clock.Today), permissions), ct);
 
     public async Task<ExplainRun> ExplainAsync(UserRecord user, ExplainRequest request, CancellationToken ct)
     {
