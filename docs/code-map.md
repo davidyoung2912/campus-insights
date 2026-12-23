@@ -457,3 +457,7 @@ Plan: `visual-pages-plan.md` (VI6 as built). Front end only. Each feature's mapp
 ## Visual pages VI7 (Mycroft, Winston and studio)
 
 Plan: `visual-pages-plan.md` (VI7 as built). Front end only. Mycroft and Winston administration mappings are in `features/mycroft/logic/pictures.ts`; the report builder's charts are `features/studio/logic/builderCharts.ts` (one per unit). Tests: `gates/studioPictures.test.ts`.
+
+## Visual pages VP3 (Living resident, second half)
+
+Plan: `visual-pages-plan.md` (VP3 as built). Front end only. Community, Renewal and Move-out pictures map in `living/domain/residentLaterPictures.ts` (row ids exported there); fixtures in `gates/residentLaterPictures.test.ts`.

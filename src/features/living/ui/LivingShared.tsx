@@ -6,6 +6,9 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Check, Plus, Trash2, X } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { billArrowsPicture, billBarsPicture, packingRingPictures, packRowId, pointAt } from '../domain/residentLaterPictures'
 import { amountProblem, groupPacking, netLine, parseAmount, transferLine } from '../domain/communityLife'
 import { money } from '../domain/daily'
 import { longDate } from '../domain/livingNav'
@@ -24,16 +27,18 @@ function NoHousehold() {
 }
 
 function Packing({ d, busy, onClaim, onRelease }: { d: PackingData; busy: boolean; onClaim: (code: string) => void; onRelease: (code: string) => void }) {
+  const ask = useHelpAboutPictures()
   if (!d.hasHousehold) return <NoHousehold />
   return (
     <>
       <Banner kind="info" title="One of each is enough"><p>{d.note} {d.claimed} of {d.items.length} items are claimed.</p></Banner>
+      {packingRingPictures(d).map((p) => <Picture key={p.title} id={`living-packing-${p.title}`} data={p} points={[]} onAsk={ask} />)}
       {groupPacking(d.items).map((g) => (
         <Card key={g.group} labelledBy={`lv-pk-${g.group.replace(/\s+/g, '-')}`}>
           <h2 id={`lv-pk-${g.group.replace(/\s+/g, '-')}`}>{g.group}</h2>
           <ul className="living-checks">
             {g.items.map((i) => (
-              <li key={i.code} className="living-check">
+              <li key={i.code} id={packRowId(i.code)} className="living-check">
                 <div className="living-check__head">
                   <strong>{i.label}</strong>
                   <span className={`badge badge--${i.mine ? 'good' : i.claimedBy ? 'info' : 'neutral'}`}>{i.claimedBy ? (i.mine ? 'You are bringing it' : `${i.claimedBy} is bringing it`) : 'Not claimed'}</span>
@@ -79,10 +84,14 @@ function BillForm({ d, busy, onAdd }: { d: BillsData; busy: boolean; onAdd: (x: 
 }
 
 function Bills({ d, busy, onAdd, onDelete }: { d: BillsData; busy: boolean; onAdd: (x: { kind: string; amount: number; date?: string }) => void; onDelete: (id: string) => void }) {
+  const ask = useHelpAboutPictures()
   if (!d.hasHousehold) return <NoHousehold />
+  const arrows = billArrowsPicture(d)
   return (
     <>
       <Banner kind="info" title="Only for keeping track"><p>{d.note}</p></Banner>
+      <Picture id="living-bills-settle" data={arrows} points={pointAt(arrows, 'watch', (m) => `${m.label}.`)} onAsk={ask} />
+      <Picture id="living-bills-paid" data={billBarsPicture(d)} points={[]} onAsk={ask} />
       <Card labelledBy="lv-bl-h">
         <h2 id="lv-bl-h">Where everyone stands</h2>
         <p className="muted">{d.items.length === 0 ? 'No bills yet.' : `${money(d.total)} in bills, split equally.`}</p>

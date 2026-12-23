@@ -6,6 +6,9 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Check, Play, Save, Send, Users } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { agreementRingPicture, choreRingPicture, choreRowId, choreTilesPicture, introTilesPicture, personRowId, pointAt, roommateRowId } from '../domain/residentLaterPictures'
 import { AGREEMENT_LABELS, AGREEMENT_TONES, agreementLine, choreLine, INTRO_MAX, introProblem, notSharedLine, toggleInterest } from '../domain/community'
 import { useAgreement, useChores, useConfirmAgreement, useDemoConfirmAgreement, useHousehold, useMarkChoreDone, useProposeAgreement, useSaveSharing } from '../hooks/useHousehold'
 import { LivePage, type LiveProps } from './LivePage'
@@ -53,16 +56,18 @@ function SharingForm({ d, busy, onSave }: { d: HouseholdData; busy: boolean; onS
 
 function Introductions({ d, busy, onSave }: { d: HouseholdData; busy: boolean; onSave: (x: { shared: boolean; intro: string; interests: string[] }) => void }) {
   const labels = Object.fromEntries(d.interests.map((i) => [i.code, i.label]))
+  const ask = useHelpAboutPictures()
   if (!d.hasHousehold) return <Banner kind="info" title="No household yet"><p>No roommates are recorded for you yet. When they are, you will meet them here.</p></Banner>
   return (
     <>
       <Banner kind="info" title="You choose what is shown"><p>{d.note}</p></Banner>
+      <Picture id="living-intro-tiles" data={introTilesPicture(d)} points={[]} onAsk={ask} />
       <Card labelledBy="lv-rm-h">
         <h2 id="lv-rm-h">Your roommates</h2>
         {d.roommates.length === 0 ? <p>No roommate has shared an introduction yet.</p> : (
           <ul className="living-checks">
             {d.roommates.map((r) => (
-              <li key={r.firstName} className="living-check">
+              <li key={r.firstName} id={roommateRowId(r.firstName)} className="living-check">
                 <div className="living-check__head"><Users aria-hidden="true" focusable="false" className="btn__icon" /><strong>{r.firstName}</strong></div>
                 {r.intro && <p>{r.intro}</p>}
                 <Interests labels={labels} codes={r.interests} />
@@ -102,16 +107,19 @@ function AgreementForm({ a, busy, onPropose }: { a: HouseholdAgreementData; busy
 }
 
 function Agreement({ a, busy, onPropose, onConfirm, onDemo }: { a: HouseholdAgreementData; busy: boolean; onPropose: (c: { topic: string; option: string }[]) => void; onConfirm: () => void; onDemo: () => void }) {
+  const ask = useHelpAboutPictures()
   if (!a.hasHousehold) return <Banner kind="info" title="No household yet"><p>No roommates are recorded for you yet.</p></Banner>
+  const ring = agreementRingPicture(a)
   return (
     <>
       <Banner kind="info" title="Your household's own understanding"><p>{a.note}</p></Banner>
+      <Picture id="living-agreement-ring" data={ring} points={pointAt(ring, 'later', (m) => `Still to confirm: ${m.label}.`)} onAsk={ask} />
       <Card labelledBy="lv-ag-h">
         <div className="living-check__head"><h2 id="lv-ag-h">Where it stands</h2><span className={`badge badge--${AGREEMENT_TONES[a.status] ?? 'neutral'}`}>{AGREEMENT_LABELS[a.status] ?? a.status}</span></div>
         <p>{agreementLine(a)}</p>
         {a.choices.length > 0 && <ul className="living-checks">{a.choices.map((c) => <li key={c.topic} className="living-check"><strong>{c.topicLabel}</strong><p>{c.optionLabel}</p></li>)}</ul>}
         <ul className="living-checks">
-          {a.people.map((p) => <li key={p.name} className="living-check"><div className="living-check__head"><strong>{p.name}</strong><span className={`badge badge--${p.confirmed ? 'good' : 'neutral'}`}>{p.confirmed ? 'Confirmed' : 'Not yet'}</span></div></li>)}
+          {a.people.map((p) => <li key={p.name} id={personRowId(p.name)} className="living-check"><div className="living-check__head"><strong>{p.name}</strong><span className={`badge badge--${p.confirmed ? 'good' : 'neutral'}`}>{p.confirmed ? 'Confirmed' : 'Not yet'}</span></div></li>)}
         </ul>
         <div className="row">
           {a.canConfirm && <Button icon={Check} disabled={busy} onClick={onConfirm}>Confirm this version</Button>}
@@ -127,15 +135,19 @@ function Agreement({ a, busy, onPropose, onConfirm, onDemo }: { a: HouseholdAgre
 }
 
 function Chores({ c, busy, onDone }: { c: ChoresData; busy: boolean; onDone: (code: string) => void }) {
+  const ask = useHelpAboutPictures()
   if (!c.hasHousehold) return <Banner kind="info" title="No household yet"><p>No roommates are recorded for you yet.</p></Banner>
+  const tiles = choreTilesPicture(c)
   return (
     <>
       <Banner kind="info" title="How the rota works"><p>{c.note}</p></Banner>
+      <Picture id="living-chore-ring" data={choreRingPicture(c)} points={[]} onAsk={ask} />
+      <Picture id="living-chore-tiles" data={tiles} points={pointAt(tiles, 'current', (m) => `Yours this week: ${m.label}.`)} onAsk={ask} />
       <Card labelledBy="lv-ch-h">
         <h2 id="lv-ch-h">Week of {c.weekStart}</h2>
         <ul className="living-checks">
           {c.chores.map((x) => (
-            <li key={x.code} className="living-check">
+            <li key={x.code} id={choreRowId(x.code)} className="living-check">
               <div className="living-check__head"><strong>{x.label}</strong><span className={`badge badge--${x.done ? 'good' : x.mine ? 'watch' : 'neutral'}`}>{x.done ? 'Done' : x.mine ? 'Yours' : 'Not yet'}</span></div>
               <p>{choreLine(x.assignee, x.mine, x.done)}</p>
               {x.mine && !x.done && <div className="row"><Button icon={Check} variant="secondary" disabled={busy} onClick={() => onDone(x.code)}>I did this</Button></div>}

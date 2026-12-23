@@ -9,6 +9,9 @@ import { Card } from '../../../shared/ui/Card'
 import { Field } from '../../../shared/ui/Field'
 import { CalendarCheck, Check, X } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { eventCalendarPicture, eventRowId, pointAt } from '../domain/residentLaterPictures'
 import { EVENT_STATUS_LABELS, EVENT_STATUS_TONES, eventWhen, groupByDate, labelsOf, spotsText, toggleDiet } from '../domain/communityLife'
 import { longDate } from '../domain/livingNav'
 import { useCancelRsvp, useEventInterests, useEvents, useRsvp } from '../hooks/useCommunityLife'
@@ -22,7 +25,7 @@ function EventItem({ e, data, busy, onRsvp, onCancel }: { e: EventData; data: Ev
   const going = e.status === 'GOING'
   const offered = labelsOf(e.dietOffered, data.diets)
   return (
-    <li className="living-check">
+    <li id={eventRowId(e.id)} className="living-check">
       <div className="living-check__head">
         <strong>{e.title}</strong>
         <span className="badge badge--neutral">{e.kindLabel}</span>
@@ -70,6 +73,7 @@ function CheckIn({ e }: { e: EventData }) {
 /** Events at the resident's property with RSVP and dietary needs (CL10b). The server decides what is open, full or over and keeps each person's needs private. */
 export default function LivingEvents({ tab, page }: LiveProps) {
   const q = useEvents(), rsvp = useRsvp(), cancel = useCancelRsvp(), interests = useEventInterests()
+  const ask = useHelpAboutPictures()
   const subtext = 'What is on at your building'
   if (q.status === 'pending') return <LivePage tab={tab} page={page} subtext={subtext}><PageLoading label="Loading" /></LivePage>
   if (q.status === 'error' || !q.data) return <LivePage tab={tab} page={page} subtext={subtext}><Banner kind="warning" title="This page could not load"><p>Nothing was changed. Try again in a moment.</p></Banner></LivePage>
@@ -77,10 +81,12 @@ export default function LivingEvents({ tab, page }: LiveProps) {
   const problem = problemOf(rsvp.error ?? cancel.error ?? interests.error)
   const busy = rsvp.isPending || cancel.isPending
   const mine = d.items.filter((e) => e.status === 'GOING')
+  const calendar = eventCalendarPicture(d)
   return (
     <LivePage tab={tab} page={page} subtext={subtext}>
       {problem && <div role="alert"><Banner kind="warning" title="Not saved"><p>{problem}</p></Banner></div>}
       <Banner kind="info" title="Your needs stay private"><p>{d.note} You can hold {d.maxUpcoming} places at a time.</p></Banner>
+      <Picture id="living-events" data={calendar} points={pointAt(calendar, 'current', (m) => `You have a place at ${m.label}.`)} onAsk={ask} />
       <Card>
         <details>
           <summary>Your interests{d.interests.length > 0 ? ` (${d.interests.length})` : ''}</summary>

@@ -6,6 +6,9 @@ import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Receipt, Send } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { offerRailPicture, optionBarsPicture, optionRowId, personRowId, pointAt, syncRingPicture } from '../domain/residentLaterPictures'
 import { money } from '../domain/daily'
 import { closingLine, decisionLine, earlyLine, groupLine, RENEWAL_STATUS_LABELS, RENEWAL_STATUS_TONES, rentChange } from '../domain/renewal'
 import { useLiving } from '../hooks/livingContext'
@@ -49,9 +52,12 @@ function AnswerForm({ d, busy, onSend }: { d: LivingRenewalData; busy: boolean; 
 
 function Offer({ d, today, busy, onSend }: { d: LivingRenewalData; today: string; busy: boolean; onSend: (x: RenewalDecisionRequest) => void }) {
   const o = d.offer
+  const ask = useHelpAboutPictures()
   if (!o) return <Banner kind="info" title="No offer yet"><p>Your renewal offer will appear here when it is ready.</p></Banner>
+  const rail = offerRailPicture(d, today)
   return (
     <>
+      <Picture id="living-offer-dates" data={rail} points={pointAt(rail, 'next', (m) => `Next: ${m.label}.`)} onAsk={ask} />
       <Card labelledBy="lv-of-h">
         <div className="living-check__head"><h2 id="lv-of-h">Your offer</h2><span className={`badge badge--${RENEWAL_STATUS_TONES[d.status] ?? 'neutral'}`}>{RENEWAL_STATUS_LABELS[d.status] ?? d.status}</span></div>
         <p>{closingLine(d.status, o.closesOn, o.daysLeft)}</p>
@@ -77,14 +83,16 @@ function Offer({ d, today, busy, onSend }: { d: LivingRenewalData; today: string
 
 function Options({ d }: { d: LivingRenewalData }) {
   const o = d.offer
+  const ask = useHelpAboutPictures()
   if (!o) return <Banner kind="info" title="No offer yet"><p>Your choices will appear here with your renewal offer.</p></Banner>
   return (
     <>
+      <Picture id="living-options" data={optionBarsPicture(d)} points={[]} onAsk={ask} />
       <Card labelledBy="lv-op-h">
         <h2 id="lv-op-h">Your choices</h2>
         <ul className="living-checks">
           {d.options.map((x) => (
-            <li key={x.code} className="living-check">
+            <li key={x.code} id={optionRowId(x.code)} className="living-check">
               <div className="living-check__head"><strong>{x.label}</strong>{d.decision?.answer === x.code && <span className="badge badge--good">Your answer</span>}</div>
               <p>{x.description}</p>
               <p className="muted">{rentChange(x.monthlyRent, o.currentRent)}</p>
@@ -98,16 +106,18 @@ function Options({ d }: { d: LivingRenewalData }) {
 }
 
 function Group({ g }: { g: LivingRenewalGroupData }) {
+  const ask = useHelpAboutPictures()
   if (!g.hasHousehold) return <Banner kind="info" title="No household yet"><p>No roommates are recorded for you yet.</p></Banner>
   return (
     <>
       <Banner kind="info" title="Answers stay private"><p>{g.note}</p></Banner>
+      <Picture id="living-sync" data={syncRingPicture(g)} points={[]} onAsk={ask} />
       <Card labelledBy="lv-gr-h">
         <h2 id="lv-gr-h">Your household</h2>
         <p>{groupLine(g.answered, g.total)}</p>
         <ul className="living-checks">
           {g.people.map((p) => (
-            <li key={p.name} className="living-check">
+            <li key={p.name} id={personRowId(p.name)} className="living-check">
               <div className="living-check__head"><strong>{p.name}</strong><span className={`badge badge--${p.answered ? 'good' : 'neutral'}`}>{p.answered ? 'Answered' : 'Not yet'}</span></div>
             </li>
           ))}

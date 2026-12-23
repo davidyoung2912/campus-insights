@@ -8,7 +8,9 @@ import { CalendarClock, CircleCheck, Receipt, Send } from '../../../shared/ui/ic
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
-import { depositPoints, depositSplitPicture, depositStepsPicture } from '../domain/pictures'
+import { depositPoints, depositSplitPicture, depositStepsPicture, journeyPicture, journeyPoints, leaseSpanPicture } from '../domain/pictures'
+import { auditRingPicture, bookingCalendarPicture, bookingRowId, checkRowId, finalBillsRingPicture, pointAt } from '../domain/residentLaterPictures'
+import { useLiving } from '../hooks/livingContext'
 import { money } from '../domain/daily'
 import { longDate } from '../domain/livingNav'
 import { clock } from '../domain/moveIn'
@@ -31,7 +33,7 @@ function Checks({ items, busy, write }: { items: MoveOutData['bills']; busy: boo
   return (
     <ul className="living-checks">
       {items.map((i) => (
-        <li key={i.code} className="living-check">
+        <li key={i.code} id={checkRowId(i.code)} className="living-check">
           <label className="check">
             <input type="checkbox" checked={i.done} disabled={busy} onChange={(e) => write({ type: 'check', code: i.code, done: e.target.checked })} />
             {' '}<strong>{i.label}</strong>{i.estimate != null && <span className="muted"> about {money(i.estimate)}</span>}
@@ -50,7 +52,7 @@ function Booking({ d, kind, title, busy, write }: Props & { kind: string; title:
   const [minute, setMinute] = useState(booked ? String(booked.startMinute) : '')
   const day = d.days.find((x) => x.date === date)
   return (
-    <form className="stack" noValidate onSubmit={(e) => { e.preventDefault(); if (date && minute) write({ type: 'book', kind, body: { date, startMinute: Number(minute) } }) }}>
+    <form id={bookingRowId(kind)} className="stack" noValidate onSubmit={(e) => { e.preventDefault(); if (date && minute) write({ type: 'book', kind, body: { date, startMinute: Number(minute) } }) }}>
       <h3>{title}</h3>
       <p>{booked ? `Booked for ${longDate(booked.date)} at ${clock(booked.startMinute)}.` : 'Not booked yet.'}</p>
       {!d.keysReturned && (
@@ -78,13 +80,19 @@ function Booking({ d, kind, title, busy, write }: Props & { kind: string; title:
 
 function SelfAudit(p: Props) {
   const { d } = p
+  const { me } = useLiving()
+  const ask = useHelpAboutPictures()
+  const ring = auditRingPicture(d.audit)
   return (
     <>
+      <Picture id="living-audit-ring" data={ring} points={pointAt(ring, 'later', (m) => `Next: ${m.label}.`)} onAsk={ask} />
+      <Picture id="living-audit-days" data={bookingCalendarPicture(d, me?.today ?? '')} points={[]} onAsk={ask} />
       <Card labelledBy="lv-au-h">
         <h2 id="lv-au-h">Leave it right</h2>
         <p>{d.daysLeft} days left. Your lease ends on {longDate(d.leaseEnd)}.</p>
         <p>{auditLine(d.audit)}</p>
-        <Checks items={d.audit.items} busy={p.busy} write={p.write} />      </Card>
+        <Checks items={d.audit.items} busy={p.busy} write={p.write} />
+      </Card>
       <Card labelledBy="lv-bk-h">
         <h2 id="lv-bk-h">Inspection and keys</h2>
         <Booking {...p} kind="INSPECTION" title="Move-out inspection" />
@@ -171,12 +179,29 @@ function Donations() {
   )
 }
 
+function FinalBills({ d, busy, write }: Props) {
+  const { me } = useLiving()
+  const ask = useHelpAboutPictures()
+  const ring = finalBillsRingPicture(d.bills)
+  return (
+    <>
+      <Picture id="living-bills-ring" data={ring} points={pointAt(ring, 'later', (m) => `Still to close: ${m.label}.`)} onAsk={ask} />
+      {me && <Picture id="living-bills-lease" data={{ ...leaseSpanPicture(me.profile, me.today), title: `Your lease: ${d.daysLeft} days left` }} points={[]} onAsk={ask} />}
+      <Card labelledBy="lv-fb-h"><h2 id="lv-fb-h">Before your lease ends on {longDate(d.leaseEnd)}</h2><Checks items={d.bills} busy={busy} write={write} /></Card>
+    </>
+  )
+}
+
 function Farewell({ d, busy, write }: Props) {
+  const { me } = useLiving()
+  const ask = useHelpAboutPictures()
+  const journey = me ? journeyPicture(me.stage, me.profile, me.today) : null
   const id = useId()
   const [score, setScore] = useState(d.pulse ? String(d.pulse) : '')
   const [alumni, setAlumni] = useState(d.alumniUpdates ?? false)
   return (
     <>
+      {journey && <Picture id="living-farewell" data={journey} points={journeyPoints(journey)} onAsk={ask} />}
       <Card labelledBy="lv-fa-h">
         <h2 id="lv-fa-h">Thank you for living here</h2>
         <p>We hope the next place feels like yours quickly. Good luck with what comes next.</p>
@@ -216,9 +241,7 @@ export default function LivingMoveOut({ tab, page }: LiveProps) {
       {page.key === 'self-audit' && <><SelfAudit {...props} /><p className="muted">{q.data.note}</p></>}
       {page.key === 'tracker' && <><Tracker {...props} /><p className="muted">{q.data.note}</p></>}
       {page.key === 'forwarding' && <Forwarding {...props} />}
-      {page.key === 'final-bills' && (
-        <Card labelledBy="lv-fb-h"><h2 id="lv-fb-h">Before your lease ends on {longDate(q.data.leaseEnd)}</h2><Checks items={q.data.bills} busy={props.busy} write={props.write} /></Card>
-      )}
+      {page.key === 'final-bills' && <FinalBills {...props} />}
       {page.key === 'farewell' && <Farewell {...props} />}
     </LivePage>
   )

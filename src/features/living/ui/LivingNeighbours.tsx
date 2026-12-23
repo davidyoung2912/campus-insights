@@ -6,6 +6,9 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Check, Pin, Play, Search, Send, TriangleAlert, Users, X } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { boardTilesPicture, clubBarsPicture, clubRingPicture, clubRowId, newsRowId, newsTimelinePicture, postRowId } from '../domain/residentLaterPictures'
 import { BOARD_FILTERS, filterPosts, membersText, POST_BODY_MAX, POST_STATE_TONES, POST_TITLE_MAX, postProblem, type BoardFilter } from '../domain/communityLife'
 import { longDate } from '../domain/livingNav'
 import { useAddPost, useAnnouncements, useBoard, useClubs, useDemoApprovePost, useJoinClub, useLeaveClub, useReportPost, useResolvePost } from '../hooks/useCommunityLife'
@@ -20,12 +23,13 @@ const SUBTEXT: Readonly<Record<string, string>> = {
 const problemOf = (e: unknown) => (e ? (isApiError(e) ? e.message : 'That did not go through. Nothing was changed.') : '')
 
 function Announcements({ d }: { d: AnnouncementsData }) {
+  const ask = useHelpAboutPictures()
   const now = d.items.filter((a) => !a.earlier)
   const earlier = d.items.filter((a) => a.earlier)
   const list = (items: typeof d.items) => (
     <ul className="living-checks">
       {items.map((a) => (
-        <li key={a.id} className="living-check">
+        <li key={a.id} id={newsRowId(a.id)} className="living-check">
           <div className="living-check__head">
             {a.pinned && <Pin aria-hidden="true" focusable="false" className="btn__icon" />}
             <strong>{a.title}</strong>
@@ -39,6 +43,7 @@ function Announcements({ d }: { d: AnnouncementsData }) {
   )
   return (
     <>
+      <Picture id="living-news" data={newsTimelinePicture(d)} points={[]} onAsk={ask} />
       <Card labelledBy="lv-an-h"><h2 id="lv-an-h">Latest</h2>{now.length === 0 ? <p>No new announcements.</p> : list(now)}</Card>
       {earlier.length > 0 && <Card labelledBy="lv-an-e"><h2 id="lv-an-e">Earlier</h2>{list(earlier)}</Card>}
     </>
@@ -68,7 +73,7 @@ function ReportForm({ d, busy, onReport, onClose }: { d: BoardData; busy: boolea
 function Post({ p, d, busy, onResolve, onReport, onApprove }: { p: BoardPostData; d: BoardData; busy: boolean; onResolve: (id: string) => void; onReport: (id: string, reason: string) => void; onApprove: (id: string) => void }) {
   const [reporting, setReporting] = useState(false)
   return (
-    <li className="living-check">
+    <li id={postRowId(p.id)} className="living-check">
       <div className="living-check__head">
         <strong>{p.title}</strong>
         <span className="badge badge--neutral">{p.categoryLabel}</span>
@@ -119,9 +124,11 @@ function NewPost({ d, busy, onAdd }: { d: BoardData; busy: boolean; onAdd: (x: {
 function Board({ d, busy, onAdd, onResolve, onReport, onApprove }: { d: BoardData; busy: boolean; onAdd: (x: { category: string; title: string; body: string }) => void; onResolve: (id: string) => void; onReport: (id: string, reason: string) => void; onApprove: (id: string) => void }) {
   const [filter, setFilter] = useState<BoardFilter>('ALL')
   const shown = filterPosts(d.items, filter)
+  const ask = useHelpAboutPictures()
   return (
     <>
       <Banner kind="info" title="Checked before it appears"><p>{d.note}</p></Banner>
+      <Picture id="living-board" data={boardTilesPicture(shown)} points={[]} onAsk={ask} />
       <Card labelledBy="lv-bd-h">
         <h2 id="lv-bd-h">Posts</h2>
         <div className="row" role="group" aria-label="Show posts">
@@ -135,15 +142,18 @@ function Board({ d, busy, onAdd, onResolve, onReport, onApprove }: { d: BoardDat
 }
 
 function Clubs({ d, busy, onJoin, onLeave }: { d: ClubsData; busy: boolean; onJoin: (id: string) => void; onLeave: (id: string) => void }) {
+  const ask = useHelpAboutPictures()
   return (
     <>
       <Banner kind="info" title="Join as many as you like, up to a few"><p>You are in {d.joined} of {d.maxClubs} clubs. Members are counted, never listed.</p></Banner>
+      <Picture id="living-clubs-joined" data={clubRingPicture(d)} points={[]} onAsk={ask} />
+      <Picture id="living-clubs-members" data={clubBarsPicture(d)} points={[]} onAsk={ask} />
       <Card labelledBy="lv-cl-h">
         <h2 id="lv-cl-h">Clubs at your building</h2>
         {d.items.length === 0 ? <p>No clubs yet.</p> : (
           <ul className="living-checks">
             {d.items.map((c) => (
-              <li key={c.id} className="living-check">
+              <li key={c.id} id={clubRowId(c.id)} className="living-check">
                 <div className="living-check__head"><strong>{c.name}</strong>{c.mine && <span className="badge badge--good">Joined</span>}<span className="muted">{membersText(c.members)}</span></div>
                 <p>{c.blurb}</p>
                 <p className="muted">{c.meets}</p>

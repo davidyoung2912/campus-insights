@@ -23,7 +23,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VI6 | Insights: industry-expansion pages | None | Built (not yet looked at) |
 | VI7 | Insights: Mycroft, Winston and studio | None | Built (not yet looked at) |
 | VP2 | Living resident, first half | None | Built (not yet looked at) |
-| VP3 | Living resident, second half | None | Proposed |
+| VP3 | Living resident, second half | None | Built (not yet looked at) |
 | VP4 | Family: guarantor and payer | None | Proposed |
 | VP5 | Family: supporter and delegate | None | Proposed |
 | VP6 | Crew | None | Proposed |
@@ -795,6 +795,19 @@ Changes from the plan:
 | Donations | None | a static list of places |
 | Final bills | Ring, Span | bills done; days left on the lease |
 | Farewell | Journey | your year, all six phases |
+
+#### VP3 as built (22 December 2026)
+
+Every page in the VP3 tables with a picture now has it, mapped in `living/domain/residentLaterPictures.ts` (Tracker, built in VP1, is unchanged; Farewell reuses the VP1 journey). Tests: `src/gates/residentLaterPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- Board is tiles grouped by category, not bars: the server sends no count per category and the client does not make one. It follows the filter.
+- Packing is one ring per group, with no bars, for the same reason.
+- Bills draws "who pays whom" and, beside it, what each person paid with their share marked. When nobody owes anything, only the second shows.
+- The offer rail compares its dates with the resident's as-of date; Final bills' lease span carries the server's days left in its title.
+
+**Resume here (after VP3):** VP4 next (Campus Family: guarantor and payer).
 
 ### VP4 Campus Family: guarantor and payer
 
