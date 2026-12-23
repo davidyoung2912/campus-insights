@@ -509,3 +509,7 @@ Plan: `visual-pages-plan.md` (VP14 as built). Front end only. Accessibility fixe
 ## Bundle size BS1 (first load)
 
 Plan: `bundle-size-plan.md`. Keep the About site's words, the persona introductions and the tip catalogues out of the first load: `about/suite/domain/brand.ts` and `ui/SuiteNavBar.tsx` (lazy), `shared/persona/introCodes.ts`, `shared/tips/tipSource.ts`. A static import of any of those word modules from the frame or a signed-out page puts them back.
+
+## Bundle size BS2 (constituent apps)
+
+Plan: `bundle-size-plan.md`. Constituent pages load on demand through `features/constituent/ui/onDemand.tsx` (`pagesOf`, module level only). A new page module is imported that way and added to the pattern in `gates/constituentSplit.test.ts`.

@@ -13,10 +13,15 @@ import { useConstituent } from '../hooks/constituentContext'
 import { choosePersona, previewKey } from '../../../shared/constituent/personaChoice'
 import { authProvider } from '../../../shared/auth/instance'
 import { ConnectAgreements } from './ConnectAgreements'
-import { CrewCompany } from './CrewCompany'
-import { FamilyNotifications } from './FamilyNotifications'
-import { LeasingGroupEnquiryCard } from './LeasingGroupEnquiry'
-import { LeasingPreferencesCard, LeasingVerifyCard } from './LeasingProspect'
+import { pagesOf } from './onDemand'
+
+// Each is for one relationship, so it loads only for that one, and shows nothing while it does.
+const CrewCompany = pagesOf(() => import('./CrewCompany'), null)('CrewCompany')
+const FamilyNotifications = pagesOf(() => import('./FamilyNotifications'), null)('FamilyNotifications')
+const LeasingGroupEnquiryCard = pagesOf(() => import('./LeasingGroupEnquiry'), null)('LeasingGroupEnquiryCard')
+const leasingProspect = pagesOf(() => import('./LeasingProspect'), null)
+const LeasingVerifyCard = leasingProspect('LeasingVerifyCard')
+const LeasingPreferencesCard = leasingProspect('LeasingPreferencesCard')
 
 /** Me: the relationship in plain words, the page's plan, display settings and the account controls (sign in as someone else, sign out). */
 export default function ConstituentMe() {

@@ -12,14 +12,19 @@ import { ALL_APPS } from '../domain/allApps'
 import { ProposedSignIn } from './ProposedSignIn'
 import { ConstituentContext } from '../hooks/constituentContext'
 import { ConstituentShell } from '../shell/ConstituentShell'
-import '../../../styles/constituent.css'
 import { ConstituentSignIn } from './ConstituentSignIn'
 import { SignedInFrame } from './ConstituentFrame'
 import { PAGE_ROUTES } from './pageRoutes'
-import { TeamAnnouncements, TeamHeadsUps } from './TeamCoordination'
 import FamilyInvite from './FamilyInvite'
 import LeasingInvite from './LeasingInvite'
 import LeasingLanding from './LeasingLanding'
+import { pagesOf } from './onDemand'
+
+const teamCoordination = pagesOf(() => import('./TeamCoordination'))
+const TeamAnnouncements = teamCoordination('TeamAnnouncements')
+const TeamHeadsUps = teamCoordination('TeamHeadsUps')
+
+import '../../../styles/constituent.css'
 
 /**
  * The frame is shown for a signed-in account of this app (the server's relationship decides the tabs), or, in an app that opens to everyone, for the visitor. An account of another

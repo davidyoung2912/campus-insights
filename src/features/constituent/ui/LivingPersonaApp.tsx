@@ -5,7 +5,15 @@ import { getLivingHouseholdMe, getLivingTeamMe } from '../../../shared/api/const
 import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../domain/livingPersonas'
 import { SignedInFrame } from './ConstituentFrame'
 import { PAGE_ROUTES } from './pageRoutes'
-import { TeamAnnouncements, TeamDay, TeamHeadsUps, TeamIncidents, TeamNotices } from './TeamCoordination'
+import { pagesOf } from './onDemand'
+
+const teamCoordination = pagesOf(() => import('./TeamCoordination'))
+const TeamAnnouncements = teamCoordination('TeamAnnouncements')
+const TeamDay = teamCoordination('TeamDay')
+const TeamHeadsUps = teamCoordination('TeamHeadsUps')
+const TeamIncidents = teamCoordination('TeamIncidents')
+const TeamNotices = teamCoordination('TeamNotices')
+
 import '../../../styles/constituent.css'
 import '../../../styles/living.css'
 

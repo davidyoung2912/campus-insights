@@ -5,7 +5,7 @@
 | Phase | Scope | Server work | Status |
 | --- | --- | --- | --- |
 | BS1 | First load under 250 kB | None | Built (not yet looked at) |
-| BS2 | Constituent apps chunk under 60 kB | None | Proposed |
+| BS2 | Constituent apps chunk under 60 kB | None | Built (not yet looked at) |
 | BS3 | About site chunks under 60 kB, a fuller budget report, close-out | None | Proposed |
 
 ## 1. Summary
@@ -80,6 +80,17 @@ First load is 199 kB (was 306). Tests, lint, type check, build and contrast pass
 - The About words that left the first load are in a `content` chunk of 56 kB, close to the 60 kB limit. `Pages` did not grow.
 
 **Resume here (after BS1):** BS2 next (constituent apps chunk).
+
+### BS2 as built
+
+The shared constituent chunk is 31 kB (was 166), and the next largest, `familyPersonas`, is 30 kB. Tests, lint, type check, build and contrast pass. `bundle:check` still fails on `Pages` (114 kB) and `VisionPages` (74 kB).
+
+- `features/constituent/ui/onDemand.tsx` (`pagesOf`) loads page modules with no minimum loading time. A tab page shows a loading card under its header; Home pictures and the Me cards show nothing while they load.
+- Also lazy, beyond the proposal: the Me page's company, notification, verification, preference and group enquiry cards, which kept `LeasingProspect` in the shared chunk.
+- `gates/constituentSplit.test.ts` fails on a static import of a page module from anywhere but another page module.
+- Not needed: a chunk of its own for the preview page text (open decision 2).
+
+**Resume here (after BS2):** BS3 next (About chunks and the check).
 
 ## 5. Risks
 

@@ -1,5 +1,3 @@
-import type { AppId } from '../../../shared/product/product'
-import type { ReactElement } from 'react'
 import { useParams } from 'react-router'
 import { Banner } from '../../../shared/ui/Banner'
 import { LinkButton } from '../../../shared/ui/Button'
@@ -13,42 +11,186 @@ import { appBase, canReachTab, findTab, homeTab, pagesFor, type TabDef } from '.
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
 import ConstituentHome from './ConstituentHome'
-import { LeasingPersonPage, LeasingQuestionsPage } from './LeasingAsk'
-import { LeasingTourPage } from './LeasingTour'
-import { LeasingApplyPage, LeasingSavedPage } from './LeasingProspect'
 import { APPLICATION_SLUGS } from '../domain/leasingApplication'
-import {
-  ApplicationChecklistPage, ApplicationContinuityPage, ApplicationCorrectionsPage, ApplicationDocumentsPage, ApplicationIdentityPage, ApplicationMessagesPage, ApplicationTermsPage, ApplicationTimelinePage,
-} from './LeasingApplication'
-import { ApplicationFeesPage, ApplicationInvitationsPage, ApplicationSignaturePage, ApplicationTransitionPage } from './LeasingHandover'
-import {
-  PartyChecklistPage, PartyCorrectionsPage, PartyDocumentsPage, PartyIdentityPage, PartyInvitationPage, PartySignaturePage, PartyTermsPage, PartyTimelinePage,
-} from './LeasingParty'
-import { LeasingSharePage } from './LeasingShare'
 import { DESK_SLUGS } from '../domain/leasingDesk'
-import {
-  DeskActivityPage, DeskApplicationPage, DeskContextPage, DeskEscalationPage, DeskInboxPage, DeskNextStepPage, DeskOwnershipPage, DeskQualityPage, DeskQueuePage, DeskSharePage, DeskTimelinePage,
-  DeskToursPage,
-} from './LeasingDesk'
 import { MANAGER_SLUGS } from '../domain/leasingManager'
-import {
-  ManagerBriefPage, ManagerCapacityPage, ManagerConversionPage, ManagerCoveragePage, ManagerFalloutPage, ManagerFindingsPage, ManagerFunnelPage, ManagerOffersPage, ManagerPeersPage, ManagerPlansPage,
-  ManagerResponsePage, ManagerSourcesPage,
-} from './LeasingManager'
 import { MARKETING_SLUGS } from '../domain/leasingMarketing'
-import {
-  MarketingCalendarPage, MarketingContentPage, MarketingExperimentsPage, MarketingLandingPageBuilder, MarketingListingsPage, MarketingPackPage, MarketingPreferencesPage, MarketingQualityPage,
-  MarketingReferralPage, MarketingRegistryPage, MarketingReputationPage, MarketingSpendPage,
-} from './LeasingMarketing'
 import { TOUR_DAY_SLUGS } from '../domain/leasingTourDay'
-import {
-  LeasingSelfGuidedPage, TourRosterPage, TourCheckInPage, TourRoutePage, TourPointsPage, TourCredentialPage, TourEventsPage, TourReadinessPage, TourOutcomePage, TourNoShowPage, TourExceptionPage, TourMessagesPage, TourCloseoutPage,
-} from './LeasingTourDay'
 import { SUPPORT_SLUGS } from '../domain/leasingSupport'
-import {
-  SupportContactPage, SupportCostsPage, SupportFamilyPage, SupportFaqPage, SupportGuarantorPage, SupportMoveInPage, SupportNotesPage, SupportNotificationsPage, SupportPartyPage, SupportPrivacyPage,
-  SupportShortlistPage, SupportTourPage,
-} from './LeasingSupport'
+import { CrewFlowPicture } from './CrewFlowPicture'
+import { ConnectFlowPicture } from './ConnectFlowPicture'
+import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../domain/livingPersonas'
+import { PagePlan } from './PagePlan'
+import { isWorkingPage } from '../domain/homePictures'
+import { sharingViewOf } from '../domain/familySharing'
+import { supporterViewOf } from '../domain/familySupporter'
+import { delegateViewOf } from '../domain/familyDelegate'
+import { guarantyViewOf } from '../domain/familyGuaranty'
+import { payerViewOf } from '../domain/familyPayer'
+import { SubNav } from './SubNav'
+import { pagesOf } from './onDemand'
+
+const leasingAsk = pagesOf(() => import('./LeasingAsk'))
+const LeasingPersonPage = leasingAsk('LeasingPersonPage')
+const LeasingQuestionsPage = leasingAsk('LeasingQuestionsPage')
+
+const leasingTour = pagesOf(() => import('./LeasingTour'))
+const LeasingTourPage = leasingTour('LeasingTourPage')
+
+const leasingProspect = pagesOf(() => import('./LeasingProspect'))
+const LeasingApplyPage = leasingProspect('LeasingApplyPage')
+const LeasingSavedPage = leasingProspect('LeasingSavedPage')
+
+const leasingApplication = pagesOf(() => import('./LeasingApplication'))
+const ApplicationChecklistPage = leasingApplication('ApplicationChecklistPage')
+const ApplicationContinuityPage = leasingApplication('ApplicationContinuityPage')
+const ApplicationCorrectionsPage = leasingApplication('ApplicationCorrectionsPage')
+const ApplicationDocumentsPage = leasingApplication('ApplicationDocumentsPage')
+const ApplicationIdentityPage = leasingApplication('ApplicationIdentityPage')
+const ApplicationMessagesPage = leasingApplication('ApplicationMessagesPage')
+const ApplicationTermsPage = leasingApplication('ApplicationTermsPage')
+const ApplicationTimelinePage = leasingApplication('ApplicationTimelinePage')
+
+const leasingHandover = pagesOf(() => import('./LeasingHandover'))
+const ApplicationFeesPage = leasingHandover('ApplicationFeesPage')
+const ApplicationInvitationsPage = leasingHandover('ApplicationInvitationsPage')
+const ApplicationSignaturePage = leasingHandover('ApplicationSignaturePage')
+const ApplicationTransitionPage = leasingHandover('ApplicationTransitionPage')
+
+const leasingParty = pagesOf(() => import('./LeasingParty'))
+const PartyChecklistPage = leasingParty('PartyChecklistPage')
+const PartyCorrectionsPage = leasingParty('PartyCorrectionsPage')
+const PartyDocumentsPage = leasingParty('PartyDocumentsPage')
+const PartyIdentityPage = leasingParty('PartyIdentityPage')
+const PartyInvitationPage = leasingParty('PartyInvitationPage')
+const PartySignaturePage = leasingParty('PartySignaturePage')
+const PartyTermsPage = leasingParty('PartyTermsPage')
+const PartyTimelinePage = leasingParty('PartyTimelinePage')
+
+const leasingShare = pagesOf(() => import('./LeasingShare'))
+const LeasingSharePage = leasingShare('LeasingSharePage')
+
+const leasingDesk = pagesOf(() => import('./LeasingDesk'))
+const DeskActivityPage = leasingDesk('DeskActivityPage')
+const DeskApplicationPage = leasingDesk('DeskApplicationPage')
+const DeskContextPage = leasingDesk('DeskContextPage')
+const DeskEscalationPage = leasingDesk('DeskEscalationPage')
+const DeskInboxPage = leasingDesk('DeskInboxPage')
+const DeskNextStepPage = leasingDesk('DeskNextStepPage')
+const DeskOwnershipPage = leasingDesk('DeskOwnershipPage')
+const DeskQualityPage = leasingDesk('DeskQualityPage')
+const DeskQueuePage = leasingDesk('DeskQueuePage')
+const DeskSharePage = leasingDesk('DeskSharePage')
+const DeskTimelinePage = leasingDesk('DeskTimelinePage')
+const DeskToursPage = leasingDesk('DeskToursPage')
+
+const leasingManager = pagesOf(() => import('./LeasingManager'))
+const ManagerBriefPage = leasingManager('ManagerBriefPage')
+const ManagerCapacityPage = leasingManager('ManagerCapacityPage')
+const ManagerConversionPage = leasingManager('ManagerConversionPage')
+const ManagerCoveragePage = leasingManager('ManagerCoveragePage')
+const ManagerFalloutPage = leasingManager('ManagerFalloutPage')
+const ManagerFindingsPage = leasingManager('ManagerFindingsPage')
+const ManagerFunnelPage = leasingManager('ManagerFunnelPage')
+const ManagerOffersPage = leasingManager('ManagerOffersPage')
+const ManagerPeersPage = leasingManager('ManagerPeersPage')
+const ManagerPlansPage = leasingManager('ManagerPlansPage')
+const ManagerResponsePage = leasingManager('ManagerResponsePage')
+const ManagerSourcesPage = leasingManager('ManagerSourcesPage')
+
+const leasingMarketing = pagesOf(() => import('./LeasingMarketing'))
+const MarketingCalendarPage = leasingMarketing('MarketingCalendarPage')
+const MarketingContentPage = leasingMarketing('MarketingContentPage')
+const MarketingExperimentsPage = leasingMarketing('MarketingExperimentsPage')
+const MarketingLandingPageBuilder = leasingMarketing('MarketingLandingPageBuilder')
+const MarketingListingsPage = leasingMarketing('MarketingListingsPage')
+const MarketingPackPage = leasingMarketing('MarketingPackPage')
+const MarketingPreferencesPage = leasingMarketing('MarketingPreferencesPage')
+const MarketingQualityPage = leasingMarketing('MarketingQualityPage')
+const MarketingReferralPage = leasingMarketing('MarketingReferralPage')
+const MarketingRegistryPage = leasingMarketing('MarketingRegistryPage')
+const MarketingReputationPage = leasingMarketing('MarketingReputationPage')
+const MarketingSpendPage = leasingMarketing('MarketingSpendPage')
+
+const leasingTourDay = pagesOf(() => import('./LeasingTourDay'))
+const LeasingSelfGuidedPage = leasingTourDay('LeasingSelfGuidedPage')
+const TourRosterPage = leasingTourDay('TourRosterPage')
+const TourCheckInPage = leasingTourDay('TourCheckInPage')
+const TourRoutePage = leasingTourDay('TourRoutePage')
+const TourPointsPage = leasingTourDay('TourPointsPage')
+const TourCredentialPage = leasingTourDay('TourCredentialPage')
+const TourEventsPage = leasingTourDay('TourEventsPage')
+const TourReadinessPage = leasingTourDay('TourReadinessPage')
+const TourOutcomePage = leasingTourDay('TourOutcomePage')
+const TourNoShowPage = leasingTourDay('TourNoShowPage')
+const TourExceptionPage = leasingTourDay('TourExceptionPage')
+const TourMessagesPage = leasingTourDay('TourMessagesPage')
+const TourCloseoutPage = leasingTourDay('TourCloseoutPage')
+
+const leasingSupport = pagesOf(() => import('./LeasingSupport'))
+const SupportContactPage = leasingSupport('SupportContactPage')
+const SupportCostsPage = leasingSupport('SupportCostsPage')
+const SupportFamilyPage = leasingSupport('SupportFamilyPage')
+const SupportFaqPage = leasingSupport('SupportFaqPage')
+const SupportGuarantorPage = leasingSupport('SupportGuarantorPage')
+const SupportMoveInPage = leasingSupport('SupportMoveInPage')
+const SupportNotesPage = leasingSupport('SupportNotesPage')
+const SupportNotificationsPage = leasingSupport('SupportNotificationsPage')
+const SupportPartyPage = leasingSupport('SupportPartyPage')
+const SupportPrivacyPage = leasingSupport('SupportPrivacyPage')
+const SupportShortlistPage = leasingSupport('SupportShortlistPage')
+const SupportTourPage = leasingSupport('SupportTourPage')
+
+const familyDocuments = pagesOf(() => import('./FamilyDocuments'))
+const FamilyGuarantyPage = familyDocuments('FamilyGuarantyPage')
+const FamilyInsurancePage = familyDocuments('FamilyInsurancePage')
+const FamilyTasksPage = familyDocuments('FamilyTasksPage')
+
+const familyMoney = pagesOf(() => import('./FamilyMoney'))
+const FamilyChargesPage = familyMoney('FamilyChargesPage')
+const FamilyPayPage = familyMoney('FamilyPayPage')
+
+const crewJobs = pagesOf(() => import('./CrewJobs'))
+const CrewQueuePage = crewJobs('CrewQueuePage')
+
+const crewBatches = pagesOf(() => import('./CrewBatches'))
+const CrewBatchesPage = crewBatches('CrewBatchesPage')
+const CrewSchedulePage = crewBatches('CrewSchedulePage')
+
+const familyMoveIn = pagesOf(() => import('./FamilyMoveIn'))
+const FamilyArrivalPage = familyMoveIn('FamilyArrivalPage')
+const FamilyChecklistPage = familyMoveIn('FamilyChecklistPage')
+const FamilyNoticesPage = familyMoveIn('FamilyNoticesPage')
+
+const familySharing = pagesOf(() => import('./FamilySharing'))
+const FamilySharingPage = familySharing('FamilySharingPage')
+
+const familySupporter = pagesOf(() => import('./FamilySupporter'))
+const FamilySupporterPage = familySupporter('FamilySupporterPage')
+
+const familyDelegate = pagesOf(() => import('./FamilyDelegate'))
+const FamilyDelegatePage = familyDelegate('FamilyDelegatePage')
+
+const familyGuaranty = pagesOf(() => import('./FamilyGuaranty'))
+const FamilyGuarantyRecordPage = familyGuaranty('FamilyGuarantyRecordPage')
+
+const familyPayer = pagesOf(() => import('./FamilyPayer'))
+const FamilyPayerPage = familyPayer('FamilyPayerPage')
+
+const livingHouseholdPages = pagesOf(() => import('./LivingHouseholdPages'))
+const HouseholdPage = livingHouseholdPages('HouseholdPage')
+
+const livingDeskPages = pagesOf(() => import('./LivingDeskPages'))
+const DeskPage = livingDeskPages('DeskPage')
+
+const livingAssistantPages = pagesOf(() => import('./LivingAssistantPages'))
+const AssistantPage = livingAssistantPages('AssistantPage')
+
+const livingManagerPages = pagesOf(() => import('./LivingManagerPages'))
+const LivingManagerPage = livingManagerPages('LivingManagerPage')
+
+import type { AppId } from '../../../shared/product/product'
+import type { ReactElement } from 'react'
 
 const SUPPORT_PAGES: Readonly<Record<string, () => ReactElement>> = {
   [SUPPORT_SLUGS.tour]: SupportTourPage,
@@ -107,32 +249,6 @@ const PARTY_PAGES: Readonly<Record<string, () => ReactElement>> = {
   [APPLICATION_SLUGS.terms]: PartyTermsPage,
 }
 const PARTY_PROFILES: ReadonlySet<string> = new Set(['co_applicant', 'guarantor'])
-import { FamilyGuarantyPage, FamilyInsurancePage, FamilyTasksPage } from './FamilyDocuments'
-import { FamilyChargesPage, FamilyPayPage } from './FamilyMoney'
-import { CrewQueuePage } from './CrewJobs'
-import { CrewFlowPicture } from './CrewFlowPicture'
-import { ConnectFlowPicture } from './ConnectFlowPicture'
-import { CrewBatchesPage, CrewSchedulePage } from './CrewBatches'
-import { FamilyArrivalPage, FamilyChecklistPage, FamilyNoticesPage } from './FamilyMoveIn'
-import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../domain/livingPersonas'
-import { PagePlan } from './PagePlan'
-import { isWorkingPage } from '../domain/homePictures'
-import { FamilySharingPage } from './FamilySharing'
-import { sharingViewOf } from '../domain/familySharing'
-import { FamilySupporterPage } from './FamilySupporter'
-import { FamilyDelegatePage } from './FamilyDelegate'
-import { supporterViewOf } from '../domain/familySupporter'
-import { delegateViewOf } from '../domain/familyDelegate'
-import { guarantyViewOf } from '../domain/familyGuaranty'
-import { FamilyGuarantyRecordPage } from './FamilyGuaranty'
-import { FamilyPayerPage } from './FamilyPayer'
-import { payerViewOf } from '../domain/familyPayer'
-import { SubNav } from './SubNav'
-
-import { HouseholdPage } from './LivingHouseholdPages'
-import { DeskPage } from './LivingDeskPages'
-import { AssistantPage } from './LivingAssistantPages'
-import { LivingManagerPage } from './LivingManagerPages'
 
 /** A tab a relationship does not include: says so and why, which is the point of showing it. For a visitor it offers to verify instead. */
 function Locked({ tab }: { tab: TabDef }) {

@@ -9,17 +9,27 @@ import { appBase, canReachTab, homeTab, pagesFor, tabRoute } from '../domain/app
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
 import { isLivePage } from '../domain/familyTasks'
-import { LeasingPropertyPage, LeasingSearchPage } from './LeasingBrowse'
-import { LeasingComparePage, LeasingPricingPage } from './LeasingCompare'
 import { ConnectFlowPicture } from './ConnectFlowPicture'
 import { PagePlan } from './PagePlan'
 import { SubNav } from './SubNav'
 import TeamInbox from './TeamInbox'
-import { HomePictures } from './HomePictures'
 import { Visual } from './Visual'
 import { tabPathFlow } from '../domain/homePictures'
 import { EXTENSION_IDS } from '../../../shared/product/product'
 import ConstituentUpdates from './ConstituentUpdates'
+import { pagesOf } from './onDemand'
+
+const leasingBrowse = pagesOf(() => import('./LeasingBrowse'))
+const LeasingPropertyPage = leasingBrowse('LeasingPropertyPage')
+const LeasingSearchPage = leasingBrowse('LeasingSearchPage')
+
+const leasingCompare = pagesOf(() => import('./LeasingCompare'))
+const LeasingComparePage = leasingCompare('LeasingComparePage')
+const LeasingPricingPage = leasingCompare('LeasingPricingPage')
+
+// Nothing while they load: some relationships have no Home picture, and a loading card that then vanished would be noise.
+const homePictures = pagesOf(() => import('./HomePictures'), null)
+const HomePictures = homePictures('HomePictures')
 
 function BrowsePage({ page }: { page: string }) {
   if (page === 'property') return <LeasingPropertyPage />
