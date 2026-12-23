@@ -4,14 +4,14 @@ Parent plan: `docs/collaboration-requirements-plan.md` (section 9, row C10; requ
 
 | Part | Scope | Status |
 |---|---|---|
-| C10a | Schema (`app.HandoverPack`, `.KnowledgeNote`, `.CaseTemplateSaved`, `.RollOut`), pure rules and tests, events | built (C# not run); `db:check` passes |
-| C10b | Handover: store, service, endpoints (MEM-01) | built (not compiled; SQL not run) |
-| C10c | Knowledge: saved answers, earlier answers, search, seen before, saved case templates, playbook page (KNW-01..04, MEM-02, MEM-03) | built (not compiled; SQL not run) |
-| C10d | Roll-out across properties with a progress grid (CAS-09, G10) | built (not compiled; SQL not run) |
-| C10e | Winston: waiting on me, catch me up, who should know, drafts (WIN-01..08) | built (not compiled) |
-| C10f | Collaboration health measures (plan 8.4) | built (not compiled; SQL not run) |
-| C10g | Seed 111, OpenAPI, API reference, generated types | built; `db:check`, `api:check`, `api:gen:check` pass (seed 111 not run) |
-| C10h | Screens, Winston pages, tips, About labels, data classification, code map | built; web tests, lint, build pass (screens not looked at in a browser) |
+| C10a | Schema (`app.HandoverPack`, `.KnowledgeNote`, `.CaseTemplateSaved`, `.RollOut`), pure rules and tests, events | built; builds and runs |
+| C10b | Handover: store, service, endpoints (MEM-01) | built; builds and runs |
+| C10c | Knowledge: saved answers, earlier answers, search, seen before, saved case templates, playbook page (KNW-01..04, MEM-02, MEM-03) | built; builds and runs |
+| C10d | Roll-out across properties with a progress grid (CAS-09, G10) | built; builds and runs |
+| C10e | Winston: waiting on me, catch me up, who should know, drafts (WIN-01..08) | built; builds and runs |
+| C10f | Collaboration health measures (plan 8.4) | built; builds and runs |
+| C10g | Seed 111, OpenAPI, API reference, generated types | built; `db:check`, `api:check`, `api:gen:check` pass; builds and runs |
+| C10h | Screens, Winston pages, tips, About labels, data classification, code map | built; web tests, lint, build pass; builds and runs |
 
 ## Summary
 
