@@ -505,3 +505,7 @@ Plan: `visual-pages-plan.md` (VP13 as built). No new endpoint, table or seed. Ne
 ## Visual pages VP14 (close-out)
 
 Plan: `visual-pages-plan.md` (VP14 as built). Front end only. Accessibility fixes are in the kit (`ShowMe.tsx` keeps focus on the step buttons; tilt buttons use `aria-disabled`; Play is not offered with motion reduced; picture heights are in rem). "Show me the best of it" is the first view of `/dev/pictures` (`BEST_OF` in `gallery/pictureFixtures.ts`). The About words are `PICTURE_POINTS` in `about/domain/latest.ts`, shown on `/about/charts`.
+
+## Bundle size BS1 (first load)
+
+Plan: `bundle-size-plan.md`. Keep the About site's words, the persona introductions and the tip catalogues out of the first load: `about/suite/domain/brand.ts` and `ui/SuiteNavBar.tsx` (lazy), `shared/persona/introCodes.ts`, `shared/tips/tipSource.ts`. A static import of any of those word modules from the frame or a signed-out page puts them back.

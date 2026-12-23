@@ -1,5 +1,4 @@
 import { deviceStore } from '../data/deviceStorage'
-import { TIP_CATALOGUE } from './tipCatalogue'
 import { dismissIn, parseProgress, type TipProgress } from './tipRules'
 
 /** How many of each page's tips have been dismissed on this device. A display preference, so it lives with the other device settings. */
@@ -31,7 +30,7 @@ export function subscribeTips(listener: () => void): () => void {
 }
 
 /** Got It!: remembers the tip now showing on a page as read, so its next one (if any) shows. */
-export function dismissTip(id: string, total: number = TIP_CATALOGUE[id]?.length ?? 0): void {
+export function dismissTip(id: string, total: number): void {
   save(dismissIn(loadTipProgress(), id, total))
 }
 

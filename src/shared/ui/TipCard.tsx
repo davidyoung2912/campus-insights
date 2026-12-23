@@ -1,24 +1,20 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { useLocation } from 'react-router'
-import { TIP_CATALOGUE } from '../tips/tipCatalogue'
-import { LIVING_TIP_CATALOGUE, livingTipId } from '../tips/livingTips'
 import { useProduct } from '../product/useProduct'
-import { nextTip, tipIdForPath } from '../tips/tipRules'
+import { nextTip } from '../tips/tipRules'
 import { dismissTip, loadTipProgress, subscribeTips } from '../tips/tips'
+import { loadedTips, loadTips, subscribeTipSources, type TipKind } from '../tips/tipSource'
 import { Button } from './Button'
 import { Companion } from './Companion'
 import { ThumbsUp } from './icons'
 
-/** The constituent apps' tips are a separate download, fetched the first time a page asks for one. */
-function useAppTips(tipId: string | undefined): readonly string[] | undefined {
-  const [find, setFind] = useState<((id: string) => readonly string[] | undefined) | null>(null)
+/** One family's tip words, fetched the first time they are asked for; nothing until then. */
+function useTipSource(kind: TipKind) {
+  const source = useSyncExternalStore(subscribeTipSources, () => loadedTips(kind), () => loadedTips(kind))
   useEffect(() => {
-    if (!tipId) return
-    let live = true
-    void import('../tips/apps').then((m) => { if (live) setFind(() => m.appTips) }).catch(() => { /* offline before first load: no tip */ })
-    return () => { live = false }
-  }, [tipId])
-  return tipId ? find?.(tipId) : undefined
+    void loadTips(kind).catch(() => { /* offline before first load: no tip */ })
+  }, [kind])
+  return source
 }
 
 /**
@@ -29,11 +25,11 @@ export function TipCard({ tipId }: { tipId?: string }) {
   const { pathname } = useLocation()
   const progress = useSyncExternalStore(subscribeTips, loadTipProgress, loadTipProgress)
   const living = useProduct().id === 'living'
+  const source = useTipSource(tipId ? 'apps' : living ? 'living' : 'insights')
   // Living ids are namespaced in the shared progress record so a Living tip can never hide an Insights one.
-  const base = tipId ?? (living ? livingTipId(pathname) : tipIdForPath(pathname))
-  const suite = useAppTips(tipId)
+  const base = tipId ?? source?.idFor(pathname) ?? null
   const id = base && living ? `living:${base}` : base
-  const tip = base && id ? nextTip(tipId ? suite : (living ? LIVING_TIP_CATALOGUE : TIP_CATALOGUE)[base], progress, id) : null
+  const tip = base && id ? nextTip(source?.find(base), progress, id) : null
   if (!id || !tip) return null
   return (
     <div className="page page--tip no-print">

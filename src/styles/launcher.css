@@ -9,6 +9,9 @@
 .suite-head__tag { margin: var(--space-2) auto 0; max-width: none; padding-inline-start: 0.16em; text-align: center; font-size: var(--fs-title); font-weight: 700; letter-spacing: 0.16em; color: var(--text); }
 .suite-head__lede { margin: var(--space-2) auto var(--space-4); width: fit-content; text-align: center; max-width: 40rem; color: var(--text-muted); font-size: var(--fs-body); }
 .suite-head__bar { min-height: 0; text-align: left; }
+/* Holds the page links' place while they load, so the cards below do not jump (starting heights, untuned). */
+.suite-head__bar--waiting { min-height: 3.5rem; }
+@media (min-width: 48rem) { .suite-head__bar--waiting { min-height: 6.5rem; } }
 .mk-nav--static { position: static; }
 .launcher__prompt { margin: var(--space-4) auto; text-align: center; font-size: var(--fs-title); font-weight: 700; color: var(--text); }
 /* Cards are drawn at about three quarters of full size, so four fit a row. Fewer columns are capped in width, so a card keeps its shape. */

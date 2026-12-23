@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router'
-import { personaIntroFor } from '../shared/persona/personaIntros'
+import { INTRO_CODES } from '../shared/persona/introCodes'
 import { personaIntroSeen } from '../shared/welcome/personaIntro'
 import { useWorkspace } from '../shared/workspace/useWorkspace'
 
@@ -10,6 +10,6 @@ import { useWorkspace } from '../shared/workspace/useWorkspace'
  */
 export function IntroGate({ children }: { children: ReactNode }) {
   const { activePersona } = useWorkspace()
-  if (activePersona && personaIntroFor(activePersona) && !personaIntroSeen(activePersona)) return <Navigate to="/welcome" replace />
+  if (activePersona && INTRO_CODES.has(activePersona) && !personaIntroSeen(activePersona)) return <Navigate to="/welcome" replace />
   return <>{children}</>
 }

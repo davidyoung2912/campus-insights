@@ -1,5 +1,6 @@
 import { CHOOSE_ORDER, PRODUCTS, SUITE_PATH, type ProductId } from '../../../../shared/product/product'
 import { visionPage } from './vision'
+import { SUITE_LEDE, SUITE_NAME, SUITE_TAGLINE } from './brand'
 import type { SitePage } from '../../domain/content'
 import { SITE_PAGES, SYNTHETIC_NOTE } from '../../domain/content'
 import type { Build, Capability } from '../../domain/next'
@@ -15,9 +16,7 @@ import { OVERVIEW_FIGURES, PLATFORM_RULES, SIX_FACES } from '../../domain/archit
  * suite pages cannot disagree with it. src/gates/aboutSuite.test.ts keeps the app order, the labels and the wording honest.
  */
 
-export const SUITE_NAME = 'Campus One'
-export const SUITE_TAGLINE = 'One community. Every experience.'
-export const SUITE_LEDE = 'One platform. Multiple experiences. Every stakeholder.'
+export { SUITE_LEDE, SUITE_NAME, SUITE_TAGLINE }
 
 /** The technical pages are the Campus Insights ones with identical content, drawn here inside the Campus One frame (its own header and menu) so the Campus Insights About site is untouched. */
 const TECHNICAL: readonly SitePage[] = SITE_PAGES.filter((p) => p.group === 'technical')
