@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canReach, MAX_REMEMBERED, recallScroll, rememberScroll, scrollTarget, SCROLL_KEY, staysOnPage } from './scrollMemory'
+import { canReach, MAX_REMEMBERED, recallScroll, rememberScroll, scrollTarget, SCROLL_KEY, staysOnPage, barScrollTop, keepsSubNav, KEEP_SUBNAV } from './scrollMemory'
 
 const memory = () => {
   const m = new Map<string, string>()
@@ -55,5 +55,14 @@ describe('a change of view within a page', () => {
     expect(staysOnPage('/work', '/work', 'PUSH')).toBe(false)
     expect(staysOnPage('/work', '/performance', 'REPLACE')).toBe(false)
     expect(staysOnPage(null, '/work', 'REPLACE')).toBe(false)
+  })
+})
+
+describe('a row of page buttons', () => {
+  it('asks to be kept in view, and lands just under the header', () => {
+    expect(keepsSubNav(KEEP_SUBNAV)).toBe(true)
+    expect(keepsSubNav(null)).toBe(false)
+    expect(barScrollTop(500, 100, 60)).toBe(532)
+    expect(barScrollTop(20, 0, 60)).toBe(0)
   })
 })

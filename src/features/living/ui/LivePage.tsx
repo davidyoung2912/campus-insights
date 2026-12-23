@@ -1,3 +1,4 @@
+import { KEEP_SUBNAV } from '../../../shared/hooks/scrollMemory'
 import type { ReactNode } from 'react'
 import { titleCase } from '../../../shared/ui/titleCase'
 import { Link } from 'react-router'
@@ -15,7 +16,7 @@ export function SubNav({ tab, current }: { tab: LivingTabData; current: string }
     <nav aria-label={`${tab.label} pages`} className="subnav living-subnav">
       {tab.pages.map((p) => {
         const Icon = SUB_ICON[p.availability as keyof typeof SUB_ICON] ?? CalendarClock
-        return <Link key={p.key} to={p.route} replace aria-current={p.route === current ? 'page' : undefined} className="subnav__link"><Icon aria-hidden="true" focusable="false" className="btn__icon" />{titleCase(p.label)}</Link>
+        return <Link key={p.key} to={p.route} replace state={KEEP_SUBNAV} aria-current={p.route === current ? 'page' : undefined} className="subnav__link"><Icon aria-hidden="true" focusable="false" className="btn__icon" />{titleCase(p.label)}</Link>
       })}
     </nav>
   )

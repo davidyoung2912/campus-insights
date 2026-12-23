@@ -55,3 +55,11 @@ export const staysOnPage = (previousPath: string | null, path: string, type: 'PO
 
 /** True when a page is tall enough to scroll to `y` now; the shell keeps trying while a list is still loading. */
 export const canReach = (y: number, scrollHeight: number, viewport: number): boolean => y <= Math.max(0, scrollHeight - viewport) + 1
+
+/** The link state a row of page buttons sends, so the page it opens shows that row at the top with its content below, not the top of the screen. */
+export const KEEP_SUBNAV = { keepSubNav: true } as const
+
+export const keepsSubNav = (state: unknown): boolean => !!state && typeof state === 'object' && (state as { keepSubNav?: unknown }).keepSubNav === true
+
+/** The scroll position that puts a row at `barTop` (from the top of the screen) just under a sticky header. */
+export const barScrollTop = (barTop: number, scrollY: number, headerHeight: number, gap = 8): number => Math.max(0, Math.round(barTop + scrollY - headerHeight - gap))
