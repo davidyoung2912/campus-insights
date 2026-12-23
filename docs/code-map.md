@@ -395,3 +395,13 @@ V7f: `app.SimWatermark`; `usp_SimReset` removes work added in the season for its
 ## About, introductions and Home for the industry expansion (`docs/about-expansion-plan.md`)
 
 Insights words in `features/about/domain/expansion.ts` with `ui/ExpansionPages.tsx` and `gates/aboutExpansion.test.ts`; Campus One stories and work list in `suite/domain/journeys.ts` and `work.ts`; introductions in `shared/persona/expansionIntros.ts`; Home card in `features/home/logic/newForYou.ts` (Living and constituent homes: `living/domain/newForResident.ts`, `constituent/domain/newForProfile.ts`).
+
+## Visual pages VP0 (picture kit)
+
+Plan: `visual-pages-plan.md`; ADR-019. No server change.
+
+- Kit: `src/shared/visual/logic/` (framework-free, tested) and `ui/`; `<Picture data id />` is the one way in. An app maps its response to `Mark`s in its own `domain/`; values and dates are the server's, and "today" is only ever a server date.
+- Depth: `logic/iso.ts`; flat view draws skyline and stairs as bars, terrain and building as tiles (`FLAT_KIND`).
+- Charts: ten forms in `shared/widgets/logic/pictureForms.ts` (what a series, point, `low` and `high` mean for each is in `FORMS`). Not yet server widget types.
+- Register: `logic/pageVisuals.ts`, one row per page of every app; `gates/visuals.test.ts` fails when a page is added without one. It also holds `visuals.css` to theme tokens and the kit to importing no feature.
+- Gallery: `/dev/pictures`, `/living/dev/pictures` (development build only).

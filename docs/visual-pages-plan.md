@@ -12,8 +12,8 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 
 | Phase | Scope | Server work | Status |
 | --- | --- | --- | --- |
-| VP0 | Groundwork: kit, depth engine, interaction, Show me and Ask, stylesheet, page register, gate, gallery | None | Proposed |
-| VP0D | Fuller demonstration data | SQL seed (you run it) | Proposed |
+| VP0 | Groundwork: kit, depth engine, interaction, Show me and Ask, stylesheet, page register, gate, gallery | None | Built (not yet looked at) |
+| VP0D | Fuller demonstration data | SQL seed (you run it) | Next. Not started |
 | VP1 | Showcase in Insights, Living, Family, Crew and Leasing. **Stops for your review** | None | Proposed |
 | VI1 | Insights: executive and property pages | None | Proposed |
 | VI2 | Insights: finance, asset, pricing and collections | None | Proposed |
@@ -272,6 +272,29 @@ Added to VP0 in this version:
 | Ask about this | detail card | Winston hand-off in Insights; help-sheet topic elsewhere |
 | Decision record | `docs/adr/019-depth-and-2-5d.md` | The rules in section 3.5 |
 | Bundle gate | `scripts/check-bundle.mjs` | Unchanged budgets: 250 kB first load, 60 kB per screen chunk |
+
+#### VP0 as built (22 December 2026)
+
+| Piece | Where |
+| --- | --- |
+| Logic, with node tests | `src/shared/visual/logic/` (`model`, `dates`, `layout`, `iso`, `select`, `showMe`, `ask`, `prefs`, `pageVisuals`) |
+| Components | `src/shared/visual/ui/` (`Picture` is the one way in; `PictureFrame`, `ShowMe`, `VisualLinkProvider`; each depth picture in `depth/`) |
+| Styles | `src/styles/visuals.css`, loaded with the kit |
+| Chart forms | `shared/widgets/logic/pictureForms.ts`, `ui/PictureForm.tsx` |
+| Gate | `src/gates/visuals.test.ts` |
+| Gallery (development only, no sign-in) | `/dev/pictures` (Winston) and `/living/dev/pictures` (Hudson) |
+
+Changes from the plan:
+
+- A choice of flat or depth is one switch for pictures and charts together. Existing charts get a shading class (bars, funnel, heat map, drawn shapes); line charts get the same soft shadow.
+- Show me on the ten new forms uses mark states, else the highest and lowest of like values. Show me on the older special forms (Pareto and the rest) waits for VI6, which lists it.
+- The ten new chart forms are not in the server's widget types, so no dashboard can send one yet. A page maps its response to the kit, or the type is added with the OpenAPI file in VP13.
+- The About site now says fifty-five chart views, with a sample of each new one, because its gates hold that count to the code.
+- "Ask about this" outside Insights can open the helper on a topic (`HelpAskContext`); each app phase passes the topic.
+- Presentation captions come with the pages that show headline pictures (VP1 on).
+- The bundle budget check was already failing before this phase (first load 305 kB of 250; `TeamCoordination` 142 kB of 60) and still does; this phase adds under 1 kB to first load, and the kit is its own chunk.
+
+**Resume here (after VP0):** VP0 is built and committed on branch `visual-pages`. Next is VP0D below: `db/seed/125-visual-density.sql`, listed in `db/reset-manifest.json` and `run-all.sql`, with `db/02-verify.sql` and `docs/kpi-fixtures.md` updated, then `npm run db:check`. Nothing of it is in the repository yet. Stop at the end of each phase so the context can be cleared.
 
 ### VP0D Fuller demonstration data (you run the SQL)
 

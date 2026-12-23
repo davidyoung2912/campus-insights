@@ -154,6 +154,29 @@ export const SAMPLE_GROUPS: readonly SampleGroup[] = [
       series('t2', 'Crew two', 'HOURS', [{ x: 'd', label: 'Roof drain', y: 0, low: 9, high: 12 }, { x: 'e', label: 'Turn: 110', y: 2, low: 13, high: 17 }]),
     ] },
   ] },
+  { id: 'depth', title: 'Pictures with depth', lead: 'Heights are measured from zero on flat front faces, so equal figures look equal. Choose a shape for its details, or press Flat view.', samples: [
+    { kind: 'SKYLINE', title: 'Occupancy, tower by tower', use: 'Which properties stand taller, by region.', series: [series('occ', 'Occupancy', 'PERCENT', PROPERTIES.map((x, i) => ({ x, y: [0.95, 0.91, 0.88, 0.72, 0.93, 0.84][i]!, group: i < 3 ? 'North' : 'South' })))] },
+    { kind: 'BUILDING', title: 'Units ready for move-in', use: 'Where the units still to do are.', series: ['Floor 1', 'Floor 2'].map((n, f) => series(`f${f}`, n, 'COUNT', Array.from({ length: 6 }, (_, i) => ({ x: `${f + 1}0${i + 1}`, y: [2, 2, 1, 2, 0, 2][(i + f) % 6]!, group: 'Building A' })))) },
+    { kind: 'TERRAIN', title: 'Work ahead, week by duty', use: 'Which weeks are heavy.', series: ['Turns', 'Renewals', 'Close'].map((n, d) => series(`d${d}`, n, 'COUNT', of(['Week 1', 'Week 2', 'Week 3', 'Week 4'], [3 + d, 9 - d * 2, 5, 2 + d * 3]))) },
+    { kind: 'RIVER', title: 'Month-end close', use: 'What holds up what.', series: [series('close', 'Close', 'COUNT', [
+      { x: 'Post', y: 2, low: day('2026-12-01'), high: day('2026-12-08'), links: [{ to: 'Accrue' }] }, { x: 'Accrue', y: 2, low: day('2026-12-09'), high: day('2026-12-15'), links: [{ to: 'Review' }] },
+      { x: 'Review', y: 0, low: day('2026-12-16'), high: day('2026-12-21'), links: [{ to: 'Pack' }] }, { x: 'Pack', y: 3, low: day('2026-12-23'), high: day('2026-12-30') },
+    ])] },
+    { kind: 'FLOWMAP', title: 'Notices waiting at each step', use: 'Where things queue.', series: [series('notices', 'Notices', 'COUNT', [
+      { x: 'Draft', y: 3, links: [{ to: 'Review' }] }, { x: 'Review', y: 7, links: [{ to: 'Send' }, { to: 'Sent back' }] }, { x: 'Send', y: 1 }, { x: 'Sent back', y: 2 },
+    ])] },
+    { kind: 'STAIRS', title: 'Value recorded by quarter', use: 'Two bases, kept apart.', series: [series('est', 'Estimated', 'CURRENCY', of(['Q1', 'Q2', 'Q3', 'Q4'], [30_000, 45_000, 38_000, 60_000])), series('got', 'Measured', 'CURRENCY', of(['Q1', 'Q2', 'Q3', 'Q4'], [12_000, 20_000, 33_000, 41_000]))] },
+    { kind: 'DAYTHEATRE', title: 'Tours by host', use: 'The shape of one day.', series: [
+      series('sam', 'Sam', 'HOURS', [{ x: 'Ortiz visit', y: 2, low: 600, high: 645 }, { x: 'Lee visit', y: 1, low: 630, high: 675 }]),
+      series('priya', 'Priya', 'HOURS', [{ x: 'Group tour', y: 2, low: 780, high: 840 }, { x: 'Video tour', y: 2, low: 900, high: 930 }]),
+    ] },
+    { kind: 'DIAL', title: 'Obligations round the year', use: 'When the year is busy.', series: [series('due', 'Due', 'COUNT', ['01-31', '03-15', '06-30', '09-15', '12-31'].map((d, i) => ({ x: `Item ${i + 1}`, y: 2, low: day(`2026-${d}`) })))] },
+    { kind: 'GAUGE', title: 'Concession used against its cap', use: 'How close to the limit.', series: [series('cap', 'Used', 'CURRENCY', [{ x: 'Two bed', y: 92_000, target: 100_000 }, { x: 'Studio', y: 41_000, target: 90_000 }])] },
+    { kind: 'SWIMLANES', title: 'Approvals by owner', use: 'Who has what, oldest first.', series: [
+      series('me', 'Needs me', 'COUNT', [{ x: 'Vendor terms', y: 0, low: day('2026-12-20') }, { x: 'Spend request', y: 1, low: day('2026-12-28') }]),
+      series('them', 'Waiting', 'COUNT', [{ x: 'Roof quote', y: 2, low: day('2026-12-15') }, { x: 'Lease wording', y: 2, low: day('2026-12-18') }]),
+    ] },
+  ] },
 ]
 
 export const FAN_SAMPLE = {

@@ -6,6 +6,7 @@ import { useRouteFocus } from '../../../shared/hooks/useRouteFocus'
 import { HelperButton, HelperHost } from '../../../shared/helper/HelperButtons'
 import { ToolsButton, ToolsHost } from '../../../shared/tools/ToolsButtons'
 import { useToolsSlot } from '../../../shared/tools/toolsSlot'
+import { HelpAskContext } from '../../../shared/helper/helpAsk'
 import { PRODUCTS } from '../../../shared/product/product'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
@@ -97,7 +98,7 @@ export function LivingShell() {
             </Banner>
           )}
         </div>
-        {me || status === 'error' ? <Outlet /> : <PageLoading />}
+        {me || status === 'error' ? <HelpAskContext value={tools.openHelp}><Outlet /></HelpAskContext> : <PageLoading />}
       </main>
       <ToolsHost slot={tools} />
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>

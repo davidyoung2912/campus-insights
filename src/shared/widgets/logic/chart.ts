@@ -1,10 +1,11 @@
 /** Chart geometry and text alternatives, with no drawing. A missing value (null) is a gap in a line and an absent bar: never zero. */
 import { formatValue, isNumber } from './format'
 import { MORE_NOUN, type MoreFormKind } from './formsMore'
+import type { PictureFormKind } from './pictureForms'
 
 /** Kinds drawn on the shared x/y plot. */
 export type PlotKind = 'LINE' | 'AREA' | 'BAR' | 'STACKED_BAR' | 'STACKED_AREA'
-export type ChartKind = PlotKind | 'FUNNEL' | 'HBAR' | 'DONUT' | 'HEATMAP' | 'TREEMAP' | 'SANKEY' | 'SCATTER' | 'BULLET' | 'SLOPE' | 'MULTIPLES' | 'RADAR' | 'CALENDAR' | 'PARETO' | 'CONTROL' | 'RANGE' | 'TIMELINE' | 'GRID' | 'STATUS' | 'STACK' | 'WATERFALL' | MoreFormKind
+export type ChartKind = PlotKind | 'FUNNEL' | 'HBAR' | 'DONUT' | 'HEATMAP' | 'TREEMAP' | 'SANKEY' | 'SCATTER' | 'BULLET' | 'SLOPE' | 'MULTIPLES' | 'RADAR' | 'CALENDAR' | 'PARETO' | 'CONTROL' | 'RANGE' | 'TIMELINE' | 'GRID' | 'STATUS' | 'STACK' | 'WATERFALL' | MoreFormKind | PictureFormKind
 
 /** A step from one point to another: what a task waits for, where work went next, or what makes a figure up. `related` marks an association that is not part of a sum. */
 export interface PointLink { to: string; value?: number | null; related?: boolean }
@@ -195,7 +196,7 @@ export function tickLayout(labels: readonly string[], slot: number, maxLabels = 
   return { stride, lines, twoLines: lines.some((l, i) => i % stride === 0 && l.length > 1) }
 }
 
-export const KIND_NOUN: Record<ChartKind, string> = { LINE: 'line chart', AREA: 'area chart', BAR: 'bar chart', STACKED_BAR: 'stacked bar chart', STACKED_AREA: 'stacked area chart', FUNNEL: 'funnel', HBAR: 'horizontal bar chart', DONUT: 'donut chart', HEATMAP: 'heat map', TREEMAP: 'treemap', SANKEY: 'flow diagram', SCATTER: 'scatter plot', BULLET: 'bullet chart', SLOPE: 'slope chart', MULTIPLES: 'set of small charts', RADAR: 'radar chart', CALENDAR: 'calendar heat map', PARETO: 'Pareto chart', CONTROL: 'chart against an expected band', RANGE: 'spread chart', TIMELINE: 'timeline', GRID: 'grid', STATUS: 'status grid', STACK: 'stack plan', WATERFALL: 'bridge', ...MORE_NOUN }
+export const KIND_NOUN: Record<ChartKind, string> = { LINE: 'line chart', AREA: 'area chart', BAR: 'bar chart', STACKED_BAR: 'stacked bar chart', STACKED_AREA: 'stacked area chart', FUNNEL: 'funnel', HBAR: 'horizontal bar chart', DONUT: 'donut chart', HEATMAP: 'heat map', TREEMAP: 'treemap', SANKEY: 'flow diagram', SCATTER: 'scatter plot', BULLET: 'bullet chart', SLOPE: 'slope chart', MULTIPLES: 'set of small charts', RADAR: 'radar chart', CALENDAR: 'calendar heat map', PARETO: 'Pareto chart', CONTROL: 'chart against an expected band', RANGE: 'spread chart', TIMELINE: 'timeline', GRID: 'grid', STATUS: 'status grid', STACK: 'stack plan', WATERFALL: 'bridge', SKYLINE: 'skyline', BUILDING: 'building view', TERRAIN: 'grid of columns', RIVER: 'view of steps against dates', FLOWMAP: 'flow map', STAIRS: 'set of steps', DAYTHEATRE: 'day view', DIAL: 'dial', GAUGE: 'gauge', SWIMLANES: 'set of lanes', ...MORE_NOUN }
 
 /** A sentence for screen readers: what the chart is, then each series' range and latest value. Missing points are said, not hidden. */
 export function textAlternative(kind: ChartKind, title: string, series: readonly ChartSeriesInput[]): string {

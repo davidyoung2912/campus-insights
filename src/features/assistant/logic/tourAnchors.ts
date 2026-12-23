@@ -4,6 +4,7 @@
  */
 const ANCHORS: readonly [RegExp, string][] = [
   [/\branking\b/i, '.ranking'],
+  [/\bpictures?\b|\bskyline\b|\bterrain\b|\btimeline picture\b/i, '.vis'],
   [/\bcharts?\b|\bbridge\b|\bsunburst\b/i, '.chart'],
   [/\bexport/i, '.export-bar'],
   [/\bcards?\b|\bfigures?\b|\bmeasures?\b/i, '.kpi'],

@@ -13,5 +13,5 @@ export function HelperButton({ slot }: { slot: ToolsSlot }) {
 
 /** The helper's drawer while it is open. */
 export function HelperHost({ slot, appName, help }: { slot: ToolsSlot; appName: string; help: AppHelp }) {
-  return slot.helpOpen ? <HelperSheet appName={appName} help={help} onClose={slot.close} /> : null
+  return slot.helpOpen ? <HelperSheet key={slot.helpTopic ?? ''} appName={appName} help={help} topicId={slot.helpTopic} onClose={slot.close} /> : null
 }

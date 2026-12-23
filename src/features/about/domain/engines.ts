@@ -420,7 +420,7 @@ export const WINSTON_NEXT: readonly Capability[] = [
 /* ============================== Charts ============================== */
 
 export const CHART_OVERVIEW: readonly Point[] = [
-  { icon: 'chart', title: 'Forty-five views, offered only when honest', text: 'A chart offers just the views that read truthfully for its data: no donut of a time series, no stacked percentages, no funnel across unlike cohorts.' },
+  { icon: 'chart', title: 'Fifty-five views, offered only when honest', text: 'A chart offers just the views that read truthfully for its data: no donut of a time series, no stacked percentages, no funnel across unlike cohorts.' },
   { icon: 'flow', title: 'Read it, then act on it', text: 'Point to read a value, pin a point to compare, press Show me for what stands out, and get suggested next steps that are never a claim about cause.' },
   { icon: 'bot', title: 'Watched by Mycroft', text: 'Charts for the measures Mycroft monitors carry a mark, and his findings appear on the chart.' },
   { icon: 'users', title: 'Explained by Winston', text: 'Ask about the point you selected. The question is written from the chart’s own context.' },
@@ -429,7 +429,7 @@ export const CHART_OVERVIEW: readonly Point[] = [
 ]
 
 export const CHART_GROUPS: DetailTable = {
-  caption: 'The forty-five chart views, by what they answer',
+  caption: 'The fifty-five chart views, by what they answer',
   head: ['Group', 'Views', 'Best for'],
   rows: [
     ['Over time', 'Line, area, columns, stacked columns, stacked area, small charts, calendar, expected band, spread, timeline', 'Is this term ahead or behind at the same point, and what shape did the year have?'],
@@ -439,6 +439,7 @@ export const CHART_GROUPS: DetailTable = {
     ['Spread and rank', 'Survival, box plot, histogram, dumbbell, either side, rank, tornado, strip', 'How are values spread, and what moved?'],
     ['Size, mix and timing', 'Size and mix, bubbles, punch card, waffle, horizon, uptime', 'How big is it, what is it made of and when does it happen?'],
     ['Places and paths', 'Site plan, room board, critical path, process map, metric tree, schedule', 'Where is it, what waits for what and who is booked?'],
+    ['Depth pictures', 'Skyline, building, terrain, river, flow map, stairs, day view, dial, gauge, swimlanes', 'The same figures as shapes to explore, with a flat view one press away'],
   ],
 }
 

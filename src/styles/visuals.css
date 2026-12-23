@@ -1,0 +1,201 @@
+/* The picture kit (docs/visual-pages-plan.md). New class names only; colours only from themes.css tokens. Loaded with the kit, not with the first page. */
+
+/* A state's two colours: the mark itself and the tint behind words. */
+.vis-tone--done { --vis-tone: var(--success); --vis-tint: var(--success-tint); }
+.vis-tone--current { --vis-tone: var(--primary); --vis-tint: var(--brand-tint); }
+.vis-tone--next { --vis-tone: var(--primary-bright); --vis-tint: var(--sky-tint); }
+.vis-tone--later { --vis-tone: var(--border-strong); --vis-tint: var(--surface-warm); }
+.vis-tone--good { --vis-tone: var(--success); --vis-tint: var(--success-tint); }
+.vis-tone--watch { --vis-tone: var(--warning); --vis-tint: var(--warning-tint); }
+.vis-tone--bad { --vis-tone: var(--danger); --vis-tint: var(--danger-tint); }
+.vis-tone--neutral { --vis-tone: var(--primary); --vis-tint: var(--sky-tint); }
+
+.vis { margin: 0 0 var(--space-4); padding: var(--space-3); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); box-shadow: var(--elev-1); min-width: 0; }
+.vis--full, .vis.vis-bare { border: 0; box-shadow: none; margin: 0; padding: 0; }
+.vis-bare .vis__body { max-height: none; }
+.vis__head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-2); }
+.vis__title { font-weight: 700; }
+.vis__body { margin-top: var(--space-2); min-width: 0; }
+/* Starting heights, untuned: an ordinary picture stays short so the list below is still in view; a headline one may be taller. */
+.vis__body { max-height: 200px; overflow: auto; }
+.vis--headline .vis__body { max-height: 280px; }
+@media (min-width: 1024px) { .vis--headline .vis__body { max-height: 420px; } }
+.vis--full .vis__body { max-height: none; }
+.vis__tools, .vis-card__actions, .vis-showme__actions { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
+.vis__scrub { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.vis__scrub input { flex: 1; min-width: 6rem; min-height: var(--target-min); accent-color: var(--primary); }
+.vis__until { font-size: var(--fs-caption); }
+
+/* A mark is always a control: at least 44px to hit, and lit by more than colour when chosen or linked. */
+button.vis-mark { font: inherit; color: var(--text); background: var(--vis-tint); border: var(--border-width) solid var(--vis-tone); border-radius: var(--radius-card); min-height: var(--target-min); min-width: var(--target-min); padding: var(--space-1) var(--space-2); cursor: pointer; }
+button.vis-mark.is-lit { outline: 3px solid var(--primary); outline-offset: 1px; box-shadow: var(--elev-3); }
+button.vis-mark:focus-visible, .vis-svg [role='button']:focus-visible, .vis-dots [role='button']:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Hidden and projected values are hatched as well as worded. */
+button.vis-mark.is-hidden, button.vis-mark.is-projected, .vis-split__key .is-hidden .vis-swatch, .vis-bars .is-hidden .vis-bars__fill, .vis-bars .is-projected .vis-bars__fill, .vis-gauge.is-hidden .vis-gauge__fill { background-image: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in srgb, var(--border-strong) 35%, transparent) 4px 7px); }
+button.vis-mark.is-projected { border-style: dashed; }
+
+/* Detail card, compare and list */
+.vis-card, .vis-compare__item { margin-top: var(--space-2); padding: var(--space-3); background: var(--surface-info); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); }
+.vis-card__title { margin: 0; }
+.vis-card__facts, .vis-list { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
+.vis-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: var(--space-2); }
+.vis-flash { outline: 3px solid var(--primary); outline-offset: 2px; }
+
+/* Show me */
+.vis-showme { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-2); padding: var(--space-2); background: var(--sky-tint); border-radius: var(--radius-card); }
+.vis-showme--off { background: none; padding: 0; }
+.vis-showme__line { flex: 1 1 12rem; margin: 0; }
+.vis-showme__actions { margin-top: 0; }
+
+/* Path: journey, flow, steps */
+.vis-path { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: 4px; list-style: none; align-items: flex-end; }
+.vis-path__stage { position: relative; display: flex; flex-direction: column; align-items: center; }
+.vis-path__stage + .vis-path__stage::before { content: ''; position: absolute; right: 100%; bottom: calc(var(--target-min) / 2); width: var(--space-4); border-top: 3px solid var(--border-strong); }
+button.vis-path__mark { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.vis-path__dot { font-weight: 700; color: var(--vis-tone); }
+.vis-path__state { font-size: var(--fs-caption); }
+.vis-path--steps button.vis-path__mark { flex-direction: row; }
+
+/* Timeline */
+.vis-timeline { margin: 0; padding: 4px; list-style: none; border-left: 3px solid var(--border); }
+.vis-timeline li + li { margin-top: var(--space-1); }
+button.vis-timeline__item { display: grid; grid-template-columns: auto auto 1fr auto; gap: var(--space-2); align-items: center; width: 100%; text-align: left; }
+.vis-timeline__icon { color: var(--vis-tone); font-weight: 700; }
+.vis-timeline__date, .vis-timeline__state { font-size: var(--fs-caption); }
+
+/* Rail: labels are stacked in rows so that none overlap. */
+.vis-rail { position: relative; min-height: calc(var(--rows) * (var(--target-min) + 4px) + 2.25rem); margin: 0 var(--space-2); }
+.vis-rail__line { position: absolute; left: 0; right: 0; top: 1.5rem; border-top: 3px solid var(--border-strong); }
+.vis-rail__today { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--primary); font-size: var(--fs-caption); }
+.vis-rail__today span { padding-left: 4px; }
+button.vis-rail__mark { position: absolute; top: calc(2rem + var(--row) * (var(--target-min) + 4px)); max-width: 46%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+button.vis-rail__mark--end { transform: translateX(-100%); }
+.vis-rail__date { font-size: var(--fs-caption); margin-left: var(--space-1); }
+
+/* Span */
+.vis-span { margin: 0; padding: 4px; list-style: none; }
+.vis-span__row { display: grid; grid-template-columns: minmax(5rem, 30%) 1fr; gap: 0 var(--space-2); align-items: center; }
+.vis-span__track { position: relative; height: var(--target-min); }
+button.vis-span__bar { position: absolute; top: 8px; bottom: 8px; min-height: 0; min-width: 12px; padding: 0; background-color: var(--vis-tone); }
+button.vis-span__bar::after { content: ''; position: absolute; inset: -10px -4px; }
+.vis-span__today { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--primary); }
+.vis-span__dates, .vis-span__key { grid-column: 2; font-size: var(--fs-caption); color: var(--text-muted); }
+
+/* Calendar */
+.vis-cal table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.vis-cal th { font-size: var(--fs-caption); font-weight: 600; }
+.vis-cal td { height: var(--target-min); border: var(--border-width) solid var(--border); text-align: center; vertical-align: top; }
+.vis-cal td.is-today { background: var(--brand-tint); border: 2px solid var(--primary); }
+.vis-cal td.is-outside { background: var(--surface-warm); }
+.vis-cal__num { display: block; font-size: var(--fs-caption); }
+button.vis-cal__day { width: 100%; min-width: 0; padding: 0; }
+
+/* Lanes and day theatre */
+.vis-lanes { margin: 0; padding: 4px; list-style: none; }
+.vis-lanes__lane { display: grid; grid-template-columns: minmax(4rem, 22%) 1fr; gap: var(--space-2); margin-bottom: var(--space-1); align-items: start; }
+.vis-lanes__name { font-weight: 600; font-size: var(--fs-caption); }
+.vis-lanes__list { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.vis-lanes__track, .vis-day__track { position: relative; display: block; height: calc(var(--rows) * (var(--target-min) + 4px)); }
+button.vis-lanes__block, button.vis-day__card { position: absolute; top: calc(var(--row, 0) * (var(--target-min) + 4px)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; }
+.vis-lanes__list button.vis-lanes__block { position: static; }
+button.vis-day__card { box-shadow: var(--elev-2); }
+.vis-day { min-width: 34rem; padding: 4px; }
+.vis-day__hours { position: relative; height: 1.4rem; margin-left: calc(6rem + var(--space-2)); font-size: var(--fs-caption); }
+.vis-day__hours span { position: absolute; white-space: nowrap; }
+.vis-day__lane { display: grid; grid-template-columns: 6rem 1fr; gap: var(--space-2); margin-bottom: var(--space-1); border-top: var(--border-width) solid var(--border); padding-top: var(--space-1); }
+.vis-day__now { position: absolute; top: 0; bottom: 0; border-left: 2px solid var(--danger); }
+
+/* Ring, split, bars, gauges */
+.vis-ring { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--space-3); padding: 4px; }
+.vis-ring__svg { width: 7rem; height: 7rem; fill: var(--text); font-weight: 700; }
+.vis-ring__rest { fill: none; stroke: var(--border); stroke-width: 12; }
+.vis-ring__done { fill: none; stroke: var(--success); stroke-width: 12; stroke-linecap: round; }
+.vis-ring__items { flex: 1 1 10rem; display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.vis-split { padding: 4px; }
+.vis-split__bar { display: flex; gap: 2px; }
+.vis-split__bar button.vis-split__part { min-width: 0; padding: 0; overflow: hidden; }
+.vis-split__key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
+.vis-swatch { display: inline-block; min-width: 1.25rem; text-align: center; background-color: var(--vis-tint); border: var(--border-width) solid var(--vis-tone); border-radius: 4px; }
+.vis-bars, .vis-gauges { margin: 0; padding: 4px; list-style: none; }
+.vis-bars li + li, .vis-gauges li + li { margin-top: var(--space-1); }
+button.vis-bars__row, button.vis-gauge { display: grid; grid-template-columns: minmax(5rem, 28%) 1fr auto; gap: var(--space-2); align-items: center; width: 100%; text-align: left; background: var(--bg); }
+.vis-bars__track, .vis-gauge__track { position: relative; display: block; height: 0.9rem; background: var(--surface-warm); border-radius: 4px; }
+.vis-bars__fill, .vis-gauge__fill { display: block; height: 100%; background-color: var(--vis-tone); border-radius: 4px; box-shadow: var(--elev-1); }
+.vis-bars__target, .vis-gauge__limit { position: absolute; top: -4px; bottom: -4px; border-left: 3px solid var(--text); }
+.vis-bars__value, .vis-gauge__value { font-variant-numeric: tabular-nums; font-size: var(--fs-caption); }
+
+/* Tiles, arrows, swimlanes */
+.vis-tiles { padding: 4px; }
+.vis-tiles__row { display: flex; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-1); }
+.vis-tiles__name { min-width: 5rem; font-weight: 600; font-size: var(--fs-caption); }
+.vis-tiles__grid { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+button.vis-tile { display: flex; flex-direction: column; align-items: center; min-width: 4.5rem; }
+.vis-tile__glyph { font-weight: 700; color: var(--vis-tone); }
+.vis-tile__state { font-size: var(--fs-caption); }
+.vis-arrows { margin: 0; padding: 4px; list-style: none; }
+.vis-arrows li + li { margin-top: var(--space-1); }
+button.vis-arrows__row { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: var(--space-2); align-items: center; width: 100%; }
+.vis-arrows__line { display: flex; flex-direction: column; border-bottom: 2px solid var(--vis-tone); }
+.vis-arrows__head { align-self: flex-end; line-height: 0.5; }
+.vis-swim { display: grid; gap: var(--space-2); padding: 4px; }
+@media (min-width: 600px) { .vis-swim { grid-auto-flow: column; grid-auto-columns: minmax(10rem, 1fr); } }
+.vis-swim__lane { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+button.vis-swim__card { display: flex; flex-direction: column; text-align: left; box-shadow: var(--elev-1); }
+.vis-swim__meta { font-size: var(--fs-caption); }
+
+/* SVG pictures */
+.vis-scroll { overflow-x: auto; }
+.vis-svg, .vis-dots { display: block; width: 100%; height: auto; max-height: 260px; fill: var(--text); }
+.vis--headline .vis-svg { max-height: 400px; }
+.vis-svg [role='button'], .vis-dots [role='button'] { cursor: pointer; }
+.vis-small { font-size: 11px; fill: var(--text); }
+.vis-small--strong { font-weight: 700; }
+.vis-hit { fill: transparent; }
+.vis-fill { fill: var(--vis-tone); }
+.vis-dot__glyph, .vis-unit__glyph { fill: var(--on-primary); font-size: 11px; font-weight: 700; pointer-events: none; }
+.vis-axis { stroke: var(--border-strong); stroke-width: 2; }
+.vis-link { fill: none; stroke: var(--border-strong); stroke-width: 2; }
+.vis-today { stroke: var(--primary); stroke-width: 2; stroke-dasharray: 5 4; }
+.vis-today text { stroke: none; }
+.vis-arc__line { fill: none; stroke: var(--vis-tone); stroke-width: 18; }
+.vis-dial { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.vis-dial__svg { width: min(16rem, 100%); }
+.vis-dial__key { margin: 0; padding: 0; list-style: none; font-size: var(--fs-caption); }
+.vis-node__shadow { fill: var(--border-strong); opacity: 0.35; }
+.vis-node__face { fill: var(--vis-tint); stroke: var(--vis-tone); stroke-width: 1.5; }
+.vis-svg .is-lit .vis-node__face, .vis-svg .is-lit .vis-fill, .vis-dots .is-lit .vis-fill { stroke: var(--text); stroke-width: 3; }
+
+/* Depth: one light from above and left. The front faces measure; the top is shading. */
+.vis-face { stroke: var(--bg); stroke-width: 0.75; }
+.vis-face--left { fill: var(--vis-tone); }
+.vis-face--right { fill: color-mix(in srgb, var(--vis-tone) 75%, var(--text)); }
+.vis-face--top { fill: color-mix(in srgb, var(--vis-tone) 65%, var(--bg)); }
+.is-projected .vis-face, .is-hidden .vis-face { fill-opacity: 0.35; stroke: var(--vis-tone); stroke-dasharray: 3 2; }
+.vis-svg [role='button'] .vis-iso { transition: filter var(--t-mid) var(--ease); }
+.vis-svg [role='button']:hover .vis-iso, .vis-svg .is-lit .vis-iso { filter: brightness(1.12) drop-shadow(0 4px 5px color-mix(in srgb, var(--text) 35%, transparent)); }
+.vis-svg .is-lit .vis-face { stroke: var(--text); stroke-width: 1.5; }
+
+/* Flat view, high contrast and forced colours: no shading, shadow or gradient. */
+.vis--flat .vis-bars__fill, .vis--flat .vis-gauge__fill, .vis--flat button.vis-mark, :root[data-contrast='high'] .vis button.vis-mark { box-shadow: none; }
+.vis--flat .vis-face--right, .vis--flat .vis-face--top { fill: var(--vis-tone); }
+.vis--flat .vis-iso, .vis--flat .vis-node__shadow { filter: none; }
+.vis--flat .vis-node__shadow { display: none; }
+@media (forced-colors: active) {
+  .vis-face, .vis-fill { fill: CanvasText; stroke: Canvas; }
+  .vis-bars__fill, .vis-gauge__fill { background: CanvasText; }
+  .vis-node__shadow { display: none; }
+}
+
+/* Draw-in: once, as the picture first appears (motion.css stops it with Reduce motion or the device setting). */
+@keyframes vis-draw { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.vis--draw { animation: vis-draw var(--t-mid) var(--ease) both; }
+
+/* Depth on the existing charts: shading and soft shadow only, so every value still reads from the same flat shape and baseline. One class, one switch. */
+.chart--depth .hbars__bar, .chart--depth .funnel__bar { box-shadow: var(--elev-1); background-image: linear-gradient(180deg, color-mix(in srgb, var(--bg) 35%, transparent), transparent 55%, color-mix(in srgb, var(--text) 15%, transparent)); }
+.chart--depth :is(.chart__svg, .donut__svg) :is(rect, path):not([fill='none'], .donut__hit) { filter: drop-shadow(1px 2px 1.5px color-mix(in srgb, var(--text) 22%, transparent)); }
+.chart--depth .heat__cell { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--bg) 60%, transparent), inset 0 -2px 4px color-mix(in srgb, var(--text) 12%, transparent); }
+:root[data-contrast='high'] .chart--depth * { filter: none; box-shadow: none; background-image: none; }
+@media (forced-colors: active) { .chart--depth * { filter: none; box-shadow: none; } }
+@media print { .chart--depth * { filter: none; box-shadow: none; } }
+
+@media print { .vis { display: none; } }

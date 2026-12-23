@@ -5,6 +5,7 @@ import { useRouteFocus } from '../../../shared/hooks/useRouteFocus'
 import { HelperButton, HelperHost } from '../../../shared/helper/HelperButtons'
 import { ToolsButton, ToolsHost } from '../../../shared/tools/ToolsButtons'
 import { useToolsSlot } from '../../../shared/tools/toolsSlot'
+import { HelpAskContext } from '../../../shared/helper/helpAsk'
 import { PRODUCTS } from '../../../shared/product/product'
 import { CircleUser, LogOut } from '../../../shared/ui/icons'
 import { LiveClock } from '../../../shared/ui/LiveClock'
@@ -75,7 +76,7 @@ export function ConstituentShell() {
           <OfflineNote />
           <UpdateBanner />
         </div>
-        <Outlet />
+        <HelpAskContext value={tools.openHelp}><Outlet /></HelpAskContext>
       </main>
       <ToolsHost slot={tools} />
       <HelperHost slot={tools} appName={product.name} help={help} />

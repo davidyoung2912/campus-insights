@@ -12,7 +12,9 @@ import { ChartDepth } from './ChartDepth'
 import { ChartFindings } from './ChartFindings'
 import { ChartRecommendations } from './ChartRecommendations'
 import { Dialog } from '../../ui/Dialog'
-import { ChartColumn, CalendarRange, History, Funnel as FunnelIcon, ChartLine, ChartArea, ChartColumnStacked, Layers, ChartBar, ChartPie, Grid3x3, LayoutDashboard, Workflow, ChartScatter, Target, TrendingUp, LayoutGrid, Radar, CalendarDays, type LucideIcon, SlidersHorizontal, ArrowLeftRight, Columns2, CalendarCheck, Minus, MapPin, DoorOpen, ListOrdered, CalendarClock } from '../../ui/icons'
+import { ChartColumn, CalendarRange, History, Funnel as FunnelIcon, ChartLine, ChartArea, ChartColumnStacked, Layers, ChartBar, ChartPie, Grid3x3, LayoutDashboard, Workflow, ChartScatter, Target, TrendingUp, LayoutGrid, Radar, CalendarDays, type LucideIcon, SlidersHorizontal, ArrowLeftRight, Columns2, CalendarCheck, Minus, MapPin, DoorOpen, ListOrdered, CalendarClock, Building2, Gauge } from '../../ui/icons'
+import { useFlat } from '../../visual/ui/useFlat'
+import '../../../styles/visuals.css'
 import { ChartFilterBar } from './ChartFilterBar'
 import { useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -43,6 +45,7 @@ const KIND_ICONS: Record<ChartKind, LucideIcon> = {
   SURVIVAL: ChartLine, BOXPLOT: SlidersHorizontal, HISTOGRAM: ChartColumn, DUMBBELL: ArrowLeftRight, DIVERGING: Columns2, BUMP: TrendingUp, TORNADO: ChartBar, MARIMEKKO: LayoutDashboard,
   BUBBLE: ChartScatter, PUNCHCARD: Grid3x3, UPTIME: CalendarCheck, STRIP: Minus, WAFFLE: LayoutGrid, HORIZON: ChartArea, SITEPLAN: MapPin, ROOMBOARD: DoorOpen, CRITICALPATH: Workflow,
   PROCESSMAP: Workflow, METRICTREE: ListOrdered, SCHEDULEBOARD: CalendarClock,
+  SKYLINE: Building2, BUILDING: Building2, TERRAIN: Grid3x3, RIVER: Workflow, FLOWMAP: Workflow, STAIRS: ChartColumn, DAYTHEATRE: CalendarClock, DIAL: Target, GAUGE: Gauge, SWIMLANES: Columns2,
 }
 
 const W = 640
@@ -81,6 +84,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
   const id = useId()
   const figureRef = useRef<HTMLElement>(null)
   const [full, setFull] = useState(false)
+  const [flat, toggleFlat] = useFlat()
   const rawSeries = toSeries(chart)
   const source = known(chart.widgetType) ? chart.widgetType : 'LINE'
   const caps = filterCapabilities(source, rawSeries)
@@ -137,10 +141,11 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
   const notes = notesFor(chartKey, marked.data?.data ?? [])
   return (
     <ChartNotedContext value={notes}>
-    <figure ref={figureRef} className={`chart${expanded ? ' chart--expanded' : ''}`} data-spot={marks.length > 0 ? 'true' : 'false'} aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}>
+    <figure ref={figureRef} className={`chart${expanded ? ' chart--expanded' : ''}${flat ? '' : ' chart--depth'}`} data-spot={marks.length > 0 ? 'true' : 'false'} aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}>
       <div className="chart__head">
         <Heading id={`${id}-t`} className="chart__title">{chart.title}</Heading>
         <ChartDepth metricCode={chart.metricCode} />
+        {!empty && <button type="button" className="chip" aria-pressed={flat} onClick={toggleFlat}><Layers aria-hidden="true" focusable="false" className="btn__icon" />Flat view</button>}
         {!empty && <ChartMenu title={chart.title} figure={figureRef} series={series} table={table} onExpand={expanded ? undefined : () => setFull(true)} />}
       </div>
       {full && <Dialog title={chart.title} subtext="The same chart, larger. Press Escape to close." icon={ChartColumn} onClose={() => setFull(false)}><ChartWidget chart={chart} headingLevel={3} asOfUtc={asOfUtc} expanded /></Dialog>}
@@ -176,7 +181,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
             </ul>
           )}
           {series.length > 1 && PLOT_KINDS.includes(kind) && <p className="muted chart__tip">Shift-click a name to show only that series; click it again to bring the rest back.</p>}
-          {isForm(kind) ? <Suspense fallback={<ChartFallback />}><FormChart kind={kind} series={series} /></Suspense>
+          {isForm(kind) ? <Suspense fallback={<ChartFallback />}><FormChart kind={kind} series={series} title={chart.title} asOfUtc={asOfUtc} id={chartKey} /></Suspense>
             : kind === 'FUNNEL' ? <Funnel series={series[0]} unit={unit} marks={marks} />
             : kind === 'HBAR' ? <HBars series={series[0]} unit={unit} marks={marks} />
             : kind === 'DONUT' ? <Donut series={series[0]} unit={unit} marks={marks} />

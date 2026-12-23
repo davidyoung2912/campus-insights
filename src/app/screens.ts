@@ -105,6 +105,7 @@ export const SuiteAbout = screen(() => import('../features/about/suite/ui/SuiteA
 export const LivingAbout = screen(() => import('../features/about/living/ui/LivingAboutSite'))
 /** The widget gallery exists only in development; in a production build this is null and its chunk is not emitted. */
 export const WidgetGallery = import.meta.env.DEV ? screen(() => import('../features/gallery/ui/GalleryScreen')) : null
+export const PictureGallery = import.meta.env.DEV ? screen(() => import('../features/gallery/ui/PictureGallery')) : null
 export const Me = screen(() => import('../features/me/ui/MeScreen'))
 export const MeSettings = screen(() => import('../features/me/ui/SettingsScreen'))
 export const Reports = screen(() => import('../features/reports/ui/ReportsScreen'))

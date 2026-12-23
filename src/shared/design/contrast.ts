@@ -110,6 +110,13 @@ export const PAIRS: readonly Pair[] = [
   ui('focus ring on warm surface', '--focus', '--surface-warm'),
   ui('focus ring on primary button', '--focus-inner', '--primary'),
   ui('gold decoration on page', '--gold', '--bg'),
+  // The picture kit's fills and outlines (styles/visuals.css).
+  ui('picture bright fill on page', '--primary-bright', '--bg'),
+  ui('picture fill on warm surface', '--primary', '--surface-warm'),
+  ui('picture outline on info surface', '--border-strong', '--surface-info'),
+  text('picture glyph on success fill', '--on-primary', '--success'),
+  text('picture glyph on warning fill', '--on-primary', '--warning'),
+  text('picture glyph on danger fill', '--on-primary', '--danger'),
 ]
 
 export type Palette = Record<string, string>

@@ -124,7 +124,7 @@ export function Tools({ page }: { page: SitePage }) {
       <Band id="planners-tools" tone="warm" title="When one answer is not enough" lead="Planners draft a whole schedule or choice for you to edit and accept, and automations draft the next step when a warning fires.">
         <div className="row"><LinkButton icon={Lightbulb} to="/about/planners">See the planners</LinkButton><LinkButton icon={FlaskConical} to="/about/rehearse" variant="secondary">Rehearse and predict</LinkButton></div>
       </Band>
-      <Band id="charts" title="And forty-five ways to draw it" lead="Switch views, explore, present and share, wherever a reading is true.">
+      <Band id="charts" title="And fifty-five ways to draw it" lead="Switch views, explore, present and share, wherever a reading is true.">
         <div className="row"><LinkButton icon={ChartColumn} to="/about/charts">Try the charts</LinkButton></div>
       </Band>
     </>

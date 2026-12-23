@@ -5,13 +5,14 @@
 import { categories, type ChartKind, type ChartSeriesInput } from './chart'
 import { formatValue, isNumber, NOT_AVAILABLE } from './format'
 import { isMore, MORE_KINDS, moreSummary, moreTable, type MoreFormKind } from './formsMore'
+import { isPictureForm, PICTURE_FORM_KINDS, pictureSummary, pictureTable, type PictureFormKind } from './pictureForms'
 import { dayText, extent, place, pointName as name, stateOf, valueText as text, type FormTable } from './formsShared'
 
 export { dayText, STATES, stateOf, type FormTable } from './formsShared'
 
 type FirstFormKind = 'PARETO' | 'CONTROL' | 'RANGE' | 'TIMELINE' | 'GRID' | 'STATUS' | 'STACK' | 'WATERFALL'
-export type FormKind = FirstFormKind | MoreFormKind
-export const FORM_KINDS: readonly ChartKind[] = ['PARETO', 'CONTROL', 'RANGE', 'TIMELINE', 'GRID', 'STATUS', 'STACK', 'WATERFALL', ...MORE_KINDS]
+export type FormKind = FirstFormKind | MoreFormKind | PictureFormKind
+export const FORM_KINDS: readonly ChartKind[] = ['PARETO', 'CONTROL', 'RANGE', 'TIMELINE', 'GRID', 'STATUS', 'STACK', 'WATERFALL', ...MORE_KINDS, ...PICTURE_FORM_KINDS]
 export const isForm = (kind: ChartKind): kind is FormKind => FORM_KINDS.includes(kind)
 
 
@@ -92,6 +93,7 @@ export function controlPoints(series: ChartSeriesInput | undefined): ControlPoin
 
 export function formTable(kind: FormKind, series: readonly ChartSeriesInput[]): FormTable {
   if (isMore(kind)) return moreTable(kind, series)
+  if (isPictureForm(kind)) return pictureTable(kind, series)
   const first = series[0]
   const unit = first?.unit ?? 'COUNT'
   if (kind === 'PARETO') return { head: ['Item', first?.name ?? 'Value', 'Share', 'Running share'], rows: paretoRows(first).map((r) => [r.label, text(r.value, unit), text(r.share, 'PERCENT'), text(r.running, 'PERCENT')]) }
@@ -114,6 +116,7 @@ const NOUN: Record<FirstFormKind, string> = {
 /** The sentence for screen readers: what the picture is and what stands out. The table beneath holds every figure. */
 export function formSummary(kind: FormKind, title: string, series: readonly ChartSeriesInput[]): string {
   if (isMore(kind)) return moreSummary(kind, title, series)
+  if (isPictureForm(kind)) return pictureSummary(kind, title, series)
   const lead = `${title}, a ${NOUN[kind]}.`
   const table = formTable(kind, series)
   if (!table.rows.length) return `${title}. No values to show.`

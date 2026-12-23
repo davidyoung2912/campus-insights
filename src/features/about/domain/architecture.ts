@@ -213,7 +213,7 @@ export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '1,500+', label: 'automated .NET tests', note: 'plus more than 230 web test files' },
   { value: '54,000+', label: 'lines of C#', note: 'hand-written SQL, no ORM' },
   { value: '49,000+', label: 'lines of hand-written TypeScript', note: 'plain CSS, no framework' },
-  { value: '45', label: 'chart views', note: 'our own SVG, no charting library' },
+  { value: '55', label: 'chart views', note: 'our own SVG, no charting library' },
   { value: '36', label: 'tools', note: 'calculators that start from the page you are on' },
   { value: '3', label: 'themes', note: 'light, dark and high contrast' },
 ]
@@ -485,12 +485,12 @@ export const UX_FIGURES: readonly Fig[] = [
   { value: '37', label: 'feature folders' },
   { value: '300+', label: 'React components' },
   { value: '360+', label: 'TypeScript modules', note: 'most of them pure logic' },
-  { value: '14', label: 'stylesheets', note: 'plain CSS' },
+  { value: '15', label: 'stylesheets', note: 'plain CSS' },
   { value: '3', label: 'themes', note: 'light, dark, high contrast' },
   { value: '5', label: 'colour areas' },
   { value: '4', label: 'layout steps', note: 'phone, tablet, desktop, wide' },
   { value: '18', label: 'owl poses' },
-  { value: '45', label: 'chart views' },
+  { value: '55', label: 'chart views' },
   { value: '230+', label: 'web test files' },
   { value: '27', label: 'guard tests', note: 'that read the whole source tree' },
 ]
@@ -797,7 +797,7 @@ export const UX_PARTS: readonly ArchPart[] = [
   { id: 'design', label: 'Design system', icon: 'palette', blocks: [
     { kind: 'table', table: DESIGN_ROWS },
     { kind: 'tiles', title: 'One system, eleven faces', lead: 'The apps look related because they are built from the same parts, and different because each audience should know at a glance where it is.', tiles: SIX_FACES },
-    { kind: 'stats', title: 'Look and feel', stats: [{ value: '3', label: 'themes' }, { value: '5', label: 'colour areas' }, { value: '11', label: 'app colours' }, { value: '18', label: 'owl poses' }, { value: '45', label: 'chart views' }, { value: '14', label: 'stylesheets' }, { value: '0', label: 'CSS frameworks' }] },
+    { kind: 'stats', title: 'Look and feel', stats: [{ value: '3', label: 'themes' }, { value: '5', label: 'colour areas' }, { value: '11', label: 'app colours' }, { value: '18', label: 'owl poses' }, { value: '55', label: 'chart views' }, { value: '15', label: 'stylesheets' }, { value: '0', label: 'CSS frameworks' }] },
   ] },
   { id: 'a11y', label: 'Accessibility', icon: 'check', blocks: [
     { kind: 'checks', title: 'Built to WCAG 2.2 AA, and tested', items: A11Y },

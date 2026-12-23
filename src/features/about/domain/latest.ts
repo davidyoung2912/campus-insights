@@ -13,7 +13,7 @@ export const PROOF: readonly Stat[] = [
   { value: '42', label: 'working reviews' },
   { value: '60', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
-  { value: '45', label: 'chart views' },
+  { value: '55', label: 'chart views' },
 ]
 
 export interface Door { to: string; title: string; text: string }

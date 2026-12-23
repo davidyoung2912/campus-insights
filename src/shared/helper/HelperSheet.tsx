@@ -24,14 +24,18 @@ type Shown = { question: string; matches: readonly HelpTopic[] }
  * The helper of the apps other than Campus Insights (the Insights assistant is features/assistant), named for the product: a question box answered from the app's own fixed help text, starter questions, and the page's
  * help. Docked beside the page on wide screens, a dialog below that. It calls no server, reads no account data and changes nothing.
  */
-export function HelperSheet({ appName, help, onClose }: { appName: string; help: AppHelp; onClose: () => void }) {
+export function HelperSheet({ appName, help, topicId, onClose }: { appName: string; help: AppHelp; topicId?: string; onClose: () => void }) {
   const Frame = useWide() ? DockPanel : Dialog
   const name = helperName(useProduct().id)
   const inputId = useId()
   const errorId = useId()
   const [text, setText] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
-  const [shown, setShown] = useState<Shown | null>(null)
+  // Opened from a picture, the sheet starts on that picture's topic.
+  const [shown, setShown] = useState<Shown | null>(() => {
+    const topic = help.topics.find((t) => t.id === topicId)
+    return topic ? { question: topic.title, matches: [topic] } : null
+  })
   const answer = useRef<HTMLElement>(null)
 
   const ask = (question: string) => {

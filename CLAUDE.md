@@ -97,7 +97,7 @@ Before editing a file run `git ls-files --eol <file>` and keep its endings. Pref
 - Do not do Playwright testing or any browser testing. Verify front-end changes with `npm run test`, `npm run lint`, `npx tsc -b` and `npm run build` (once the app exists).
 - Never run `dotnet` (build or test) and never run the SQL scripts: the user does all .NET builds and tests and deploys and tests the provisioning and seed scripts by hand. For backend work, finish with a short "run this" list (exact `dotnet` commands, SQL scripts in order) and wait for the result before calling the part done.
 - Plans in `docs/*-plan.md` follow one format: status table, summary, what the code does today (with file:line), proposals, phases, risks, open decisions. Record what shipped and what changed from the plan.
-- Work in phases, one commit per phase or part, named "Phase N: ...". Keep going through consecutive phases and parts without stopping; stop only when the user must act (a `dotnet` build or test, a SQL script run, a decision) or says to stop. Do not wait for the user to `/clear`.
+- Work in phases, one commit per phase or part, named "Phase N: ...". Run the parts of a phase back to back, then stop at the end of the phase so the user can `/clear` before the next one: record where to resume in the plan first. Also stop when the user must act (a `dotnet` build or test, a SQL script run, a decision) or says to stop.
 - Only commit or push when asked.
 - `main` is the main branch (remote `origin`, over SSH). Branch from it and open PRs against it; do not recreate `master`.
 

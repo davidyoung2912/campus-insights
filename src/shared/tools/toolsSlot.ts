@@ -20,12 +20,15 @@ type Kind = 'tools' | 'help'
 export function useToolsSlot() {
   const location = useLocation()
   const wide = useWide()
-  const [panel, setPanel] = useState<{ kind: Kind; at: string } | null>(null)
+  const [panel, setPanel] = useState<{ kind: Kind; at: string; topic?: string } | null>(null)
   const [memory] = useState(() => createToolMemory(null))
   const shown: Kind | null = panel && (panel.at === location.key || (wide && panel.kind === 'tools')) ? panel.kind : null
   const toggle = useCallback(() => setPanel(shown === 'tools' ? null : { kind: 'tools', at: location.key }), [shown, location.key])
   const toggleHelp = useCallback(() => setPanel(shown === 'help' ? null : { kind: 'help', at: location.key }), [shown, location.key])
   const close = useCallback(() => setPanel(null), [])
+  /** Opens the helper on one of its topics ("Ask about this" on a picture). */
+  const openHelp = useCallback((topic: string) => setPanel({ kind: 'help', at: location.key, topic }), [location.key])
+  const helpTopic = panel?.topic
   const shortcut = useLatest(toggle)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -37,7 +40,7 @@ export function useToolsSlot() {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [shortcut])
-  return useMemo(() => ({ open: shown === 'tools', helpOpen: shown === 'help', toggle, toggleHelp, close, memory }), [shown, toggle, toggleHelp, close, memory])
+  return useMemo(() => ({ open: shown === 'tools', helpOpen: shown === 'help', helpTopic, toggle, toggleHelp, openHelp, close, memory }), [shown, helpTopic, toggle, toggleHelp, openHelp, close, memory])
 }
 
 export type ToolsSlot = ReturnType<typeof useToolsSlot>
