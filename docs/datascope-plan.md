@@ -4,7 +4,7 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS1 is built; the Winston page entry needs a `dotnet` build and test. Next is DS2. The security review of the query path is done (below); its changes need the same `dotnet` run.
+**Resume here (23 December 2026):** DS1 is done; its build and tests pass. Next is DS2 (stops for your review). The security review of the query path is done (below).
 
 ## Status
 
@@ -12,7 +12,7 @@ Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0
 | --- | --- | --- | --- |
 | DS0 | Engine: dataset registry, analysis spec, query compiler, first dataset end to end | `dotnet`, SQL | Done: builds and tests pass |
 | DS0D | Extended seed: variety, history and planted stories | SQL | Built ahead of DS0, not yet run |
-| DS1 | Workbench: field shelf, live pivot, views, phone layout | `dotnet` | Built; web checks pass; `dotnet` not yet run |
+| DS1 | Workbench: field shelf, live pivot, views, phone layout | `dotnet` | Done: web checks pass; builds and tests pass |
 | DS2 | Signature moves: Explain this number, Trail, X-ray, Ties out. **Stops for your review** | `dotnet`, SQL | Proposed |
 | DS3 | Dig in from anywhere, and the starter gallery | `dotnet` | Proposed |
 | DS4 | Datasets for the Insights showcase | `dotnet`, SQL | Proposed |
