@@ -40,6 +40,11 @@ public sealed partial class ToolService
         "drill-calendar" => DeskAsync(userKey, scope, async r => ToolCalculators.DrillCalendar((await reviews.EmergenciesAsync(r, ct)).Plans, r.AsOf, await NamesAsync(r, ct)), ct),
         "training-floor" => DeskAsync(userKey, scope, async r => ToolCalculators.TrainingFloor((await reviews.LicencesAsync(r, ct)).Training, await NamesAsync(r, ct)), ct),
         "sign-off-ready" => DeskAsync(userKey, scope, async r => ToolCalculators.SignOffReady(await reviews.LicencesAsync(r, ct), r.AsOf, await NamesAsync(r, ct)), ct),
+        "central-effect" => DeskAsync(userKey, scope, async r => ToolCalculators.CentralEffect((await reviews.SharedServiceAsync(r, ct)).Work, choices), ct),
+        "queue-rebalance" => DeskAsync(userKey, scope, async r => ToolCalculators.QueueRebalance((await reviews.SharedServiceAsync(r, ct)).Queues, inputs), ct),
+        "target-hit-rate" => DeskAsync(userKey, scope, async r => ToolCalculators.TargetHitRate((await reviews.SharedServiceAsync(r, ct)).Work, inputs, choices), ct),
+        "sample-size" => DeskAsync(userKey, scope, async r => ToolCalculators.SampleSize((await reviews.ControlAsync(r, ct)).Controls, choices), ct),
+        "untested-plan" => DeskAsync(userKey, scope, async r => ToolCalculators.UntestedPlan(await reviews.ControlAsync(r, ct), r.AsOf, await NamesAsync(r, ct), inputs), ct),
         _ => null,
     };
 }

@@ -8,7 +8,7 @@
 | TA1 | Campus Living, residents | 3 | 38 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA2 | Campus Living, team and roommates | 3 | 34 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TE2 | Reviews: leasing, residents, market | 4 | 51 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | **parts 1 to 3 built**, waiting on `dotnet build` and `dotnet test`; parts 4 to 6 not started |
+| TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | **built** (62 tools), waiting on `dotnet build` and `dotnet test` |
 | TA3 | Campus Family | 3 | ~27 | not started |
 | TA4 | Campus Leasing, visitor to lease | 2 | ~23 | not started |
 | TA5 | Campus Leasing, team | 3 | ~31 | not started |
@@ -22,15 +22,20 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE3 parts 4 and 5 are built; next is part 6. Earlier note: parts 1 to 3 are built (34 tools). Once the user's `dotnet build` and `dotnet test` pass, the next work is the user's choice: TE3 parts 4 to 6 (utilities, energy, condition, network, access; staffing, risk, emergencies, licences; shared services and controls) or TA3.
+**Resume here:** TE3 is built. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TA3 (Campus Family).
 
-**TE3 parts 1 to 3, what shipped differently:**
-- 34 tools, all run on the server: `Domain/Tools/MoneyToolSpecs.cs`, `Services/Tools/MoneyDeskTools.cs`, `Metrics/ReviewToolCalculators.{Money,Plan,Build}.cs`, tests `MoneyToolTests.cs`.
+**TE3, what shipped differently:**
+- 62 tools, all run on the server: `Domain/Tools/MoneyToolSpecs.cs`, `SiteToolSpecs.cs`, `Services/Tools/{Money,Site}DeskTools.cs`, `Metrics/ReviewToolCalculators.{Money,Plan,Build,Site,People,Service}.cs`, tests `MoneyToolTests.cs`, `SiteToolTests.cs`.
 - The arrows in the catalogue are done on the review; no tool prefills them.
 - **Lease month-by-month bridge** became **Lease bridge**: months are not exposed by lease.
 - **Missing cover by move-in date** became **Missing cover message**, by property: the review holds no move-in date.
 - **Autopay target** counts payments, not residents.
 - **Past appeal success applied** uses the value cut across all decided appeals, lost ones included.
+- **Claims against premium by property** became **Claims against premium** over the properties in view: a claim row holds no property.
+- **Relocation capacity** needed no new read: it uses the latest monthly occupancy.
+- **Hours freed by a central move** became **Central move effect**: the data holds elapsed hours, not effort.
+- **Payroll effect** is payroll per filled post at each property, not by role.
+- **Project payback** counts the penalty avoided only; the data holds no energy price.
 
 **TE2, what shipped differently:**
 - 51 tools, all run on the server: `Domain/Tools/ReviewToolSpecs.cs`, `Services/Tools/ReviewDeskTools.cs`, `Metrics/ReviewToolCalculators*.cs`, tests `ReviewToolTests.cs`. The entries marked as page tools are server tools returning a table or editable text.

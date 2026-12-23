@@ -11,6 +11,10 @@ public static class SiteToolParameters
     public const decimal VisitsPerDay = 4m;
     public const int CreditDays = 30;
     public const int PatrolWeeks = 4;
+    public const decimal TestsPerWeek = 5m;
+    /// <summary>Sample sizes by rating (risk times likelihood, 1 to 9) and the share of a sample that may fail.</summary>
+    public const int HighRating = 6, MiddleRating = 3, HighSample = 40, MiddleSample = 25, LowSample = 15;
+    public const decimal FailShare = 0.05m;
 }
 
 /// <summary>Arithmetic of the utility, energy, condition, network and access review tools. Nothing is billed, ordered or sent.</summary>

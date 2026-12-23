@@ -77,4 +77,19 @@ public class SiteToolTests
         Assert.Equal(1m, Fact(r, "overdue"));
         Assert.Equal(1m, Fact(r, "soon"));
     }
+
+    [Fact]
+    public void Moving_half_the_difference_evens_two_queues()
+    {
+        var queues = new[] { ("A", 30), ("B", 10) }.Select(q => new TeamQueueRow { TeamCode = q.Item1, WeekStartDate = AsOf, WaitingCount = q.Item2 }).ToList();
+        Assert.Equal(20m, Fact(ToolCalculators.QueueRebalance(queues, None), "after"));
+    }
+
+    [Fact]
+    public void A_high_rated_control_takes_the_large_sample()
+    {
+        var r = ToolCalculators.SampleSize([new ControlRow { ControlCode = "C", RiskLevel = 3, LikelihoodLevel = 2 }], NoChoice);
+        Assert.Equal(40m, Fact(r, "sample"));
+        Assert.Equal(2m, Fact(r, "allowed"));
+    }
 }

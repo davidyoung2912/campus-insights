@@ -91,6 +91,10 @@ Untuned: `ToolCalculators.NoShowMinutes` (15), `AssistantShiftDays` (14), `Short
 | People to train for the floor | 8 of 11 trained, floor 90% | 2 |
 | Relocation capacity, Drill and plan calendar | Latest month: 5 and 20 empty; a plan review 400 days old, no drill | 5 near, 25 in all; 1 overdue, 1 due now |
 
+| Queue rebalance, Sample size | Queues of 30 and 10; a control rated 3 by 2 | 20 and 20; 40 items, 2 may fail |
+
+Untuned: `SiteToolParameters.TestsPerWeek` (5), the sample sizes (40, 25, 15), rating bands (6, 3) and `FailShare` (5%).
+
 Untuned: `SiteToolParameters.VisitsPerDay` (4), `CreditDays` (30), `PatrolWeeks` (4).
 
 Untuned: `MoneyToolParameters.CoverWeeks` (8), `MoneyToolParameters.PunchWeeks` (8), `MoneyToolParameters.RateShiftPercent` (1), `MoneyToolParameters.Instalments` (3). The approval limit is `SupplyParameters.PurchaseApprovalLimit` and the autopay target `PaymentReviews.AutopayTarget`.

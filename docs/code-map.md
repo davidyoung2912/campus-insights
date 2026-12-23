@@ -580,6 +580,7 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 ## Tool expansion TE3 (money, building, people and risk reviews)
 
 - Server: `Domain/Tools/MoneyToolSpecs.cs`, `Services/Tools/MoneyDeskTools.cs` (reads through `IReviewFactsReader`), `Metrics/ReviewToolCalculators.{Money,Plan,Build}.cs`, tests `MoneyToolTests.cs`, fixtures `docs/tool-fixtures.md`. Parts 1 to 3 cover assurance, payments, add-ons, contracts, capital, close, tax, cash, deals, agreements, openings and supplychain.
+- Parts 4 to 6 (utilities, energy, condition, network, access, people, risk, emergencies, licences, sharedservices, controls): `Domain/Tools/SiteToolSpecs.cs`, `Services/Tools/SiteDeskTools.cs`, `Metrics/ReviewToolCalculators.{Site,People,Service}.cs`, tests `SiteToolTests.cs`.
 
 ## Tool expansion TE2 (leasing, resident and market reviews)
 
