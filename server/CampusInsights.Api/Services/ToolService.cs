@@ -30,7 +30,7 @@ public sealed partial class ToolService(IForecastStore paceHistory, IForecastSer
     IFindingReader findings, IKpiService kpis, IPropertyStructureReader structures, IScenarioReader savedScenarios,
     ICrewPerformanceService crewPerformance, ICrewReviewReader crewReviews, IProcessTimeReader processTimes, IResidentCommsReader residentComms,
     IAutomationReader automations, IPredictionReader predictions, ISeasonReader seasons, IValueRecordReader valueRecords,
-    IInboxReader inboxes, IOutcomeReader outcomes, ICycleReader cycles, IRollOutReader rollOuts, IClock clock) : IToolService
+    IInboxReader inboxes, IOutcomeReader outcomes, ICycleReader cycles, IRollOutReader rollOuts, ICommentaryReader commentary, IDecisionReader decisions, IClock clock) : IToolService
 {
     public Task<ToolRun> RunAsync(UserRecord user, IReadOnlySet<string> permissions, ToolSpec tool, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds,
         IReadOnlyDictionary<string, string> choices, CancellationToken ct)
@@ -72,7 +72,7 @@ public sealed partial class ToolService(IForecastStore paceHistory, IForecastSer
             "hold-sell" => AssetAsync(userKey, scope, a => ToolCalculators.HoldSell(a.CurrencyCode, a.Result.CapRate, inputs), ct),
             _ => ReviewTool(tool.Code, userKey, permissions, scope, inputs, choices, ct) ?? ReviewDeskTool(tool.Code, userKey, permissions, scope, inputs, choices, ct) ?? MoneyDeskTool(tool.Code, userKey, scope, inputs, choices, ct) ?? SiteDeskTool(tool.Code, userKey, scope, inputs, choices, ct) ?? RecordTool(tool.Code, user, permissions, scope, choices, ct)
                 ?? InsightTool(tool.Code, user, permissions, scope, inputs, choices, ct) ?? OfficeTool(tool.Code, user, scope, inputs, choices, ct)
-                ?? EngineTool(tool.Code, user, permissions, choices, ct) ?? WorkTool(tool.Code, user, permissions, scope, choices, ct) ?? throw ApiException.NotFound(),
+                ?? EngineTool(tool.Code, user, permissions, choices, ct) ?? WorkTool(tool.Code, user, permissions, scope, inputs, choices, ct) ?? throw ApiException.NotFound(),
         };
     }
 

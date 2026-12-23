@@ -644,3 +644,5 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 ## Tool expansion TE7 parts 1 to 3 (Work: inbox and actions, exceptions and cases, cycles and roll-outs)
 
 23 server tools: `Domain/Tools/WorkToolSpecs.cs` (catalogue version 17), `Services/Tools/WorkDeskTools.cs` (reads through the Work services as the person), `Metrics/WorkToolCalculators.cs` (pure; `WorkToolParameters`), fixtures in `docs/tool-fixtures.md` and `WorkToolTests.cs`. Read-only views `IInboxReader`, `IOutcomeReader`, `ICycleReader`, `IRollOutReader`. Page keys: `work:inbox|actions|cases|exceptions`, `work-action|exception|case`, `work-cycles|cycle`, `work-roll-outs|roll-out`.
+
+Part 4 (7 tools, catalogue version 18): `Metrics/WorkToolCalculators.Decisions.cs`; read-only views `ICommentaryReader` and `IDecisionReader`; page keys `work-commentary`, `work-decisions`, `work-decision`. The empty stores for every Work tool in the API tests are `EmptyWorkStores.cs` (`EmptyStore`, a proxy).

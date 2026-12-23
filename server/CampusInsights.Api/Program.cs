@@ -300,12 +300,14 @@ services.AddScoped<ICycleService, CycleService>();
 services.AddScoped<ICycleReader>(sp => sp.GetRequiredService<ICycleService>());
 services.AddScoped<ICommentaryStore, DapperCommentaryStore>();
 services.AddScoped<ICommentaryService, CommentaryService>();
+services.AddScoped<ICommentaryReader>(sp => sp.GetRequiredService<ICommentaryService>());
 services.AddScoped<IPublicationStore, DapperPublicationStore>();
 services.AddScoped<IPublicationService, PublicationService>();
 services.AddScoped<IMeetingStore, DapperMeetingStore>();
 services.AddScoped<IMeetingService, MeetingService>();
 services.AddScoped<IDecisionAskStore, DapperDecisionAskStore>();
 services.AddScoped<IDecisionAskService, DecisionAskService>();
+services.AddScoped<IDecisionReader>(sp => sp.GetRequiredService<IDecisionAskService>());
 services.AddScoped<ICommChangeStore, DapperCommChangeStore>();
 // Slack, simulated (collaboration SL1): no real adapter exists, so anything but Slack:Mode=Simulated sends nothing.
 services.AddScoped<ISlackOutboxStore, DapperSlackOutboxStore>();

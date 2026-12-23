@@ -6,9 +6,14 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 
-public interface ICommentaryService
+/// <summary>Commentary, read only.</summary>
+public interface ICommentaryReader
 {
     Task<CommentaryBoard> BoardAsync(UserRecord user, IReadOnlySet<string> have, DateOnly? period, CancellationToken ct);
+}
+
+public interface ICommentaryService : ICommentaryReader
+{
     Task<CommentaryBoard> SaveAsync(UserRecord user, IReadOnlySet<string> have, CommentaryRequest request, CancellationToken ct);
     Task<CommentaryBoard> SubmitAsync(UserRecord user, IReadOnlySet<string> have, Guid id, CancellationToken ct);
     Task<CommentaryBoard> ReviewAsync(UserRecord user, IReadOnlySet<string> have, Guid id, CancellationToken ct);

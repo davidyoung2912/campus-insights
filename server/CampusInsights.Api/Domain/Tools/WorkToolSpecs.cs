@@ -3,10 +3,12 @@ using static CampusInsights.Api.Domain.ToolCatalog;
 
 namespace CampusInsights.Api.Domain;
 
-/// <summary>The tools of the Work tab (docs/tool-expansion-plan.md, TE7): inbox and actions, exceptions and cases, cycles and roll-outs. They read and draft; each step is taken on the page.</summary>
+/// <summary>The tools of the Work tab (docs/tool-expansion-plan.md, TE7): inbox and actions, exceptions and cases, cycles and roll-outs, commentary and decisions. They read and draft; each step is taken on the page.</summary>
 internal static class WorkToolSpecs
 {
     private static ToolInput Day(string key, string label, string? hint = null) => new(key, label, ToolInputKinds.Date, 0m, 0m, hint);
+
+    private static ToolInput Weight(int n) => new($"weight{n}", $"Weight for figure {n}", ToolInputKinds.Number, -100m, 100m, "Starts at 1. A minus weight means lower is better.");
 
     public static readonly IReadOnlyList<ToolSpec> All =
     [
@@ -128,5 +130,41 @@ internal static class WorkToolSpecs
             ["PROPERTY_MANAGER", "REGIONAL_MANAGER", "COO", "EXECUTIVE", "LEASING_MANAGER", "ASSET_MANAGER", "ANALYST", "FINANCE", "FACILITIES"],
             ["work-roll-outs", "work-roll-out"],
             [], choices: ["rollOut"]),
+        // Part 4: commentary and decisions.
+        T("commentary-facts", "Variance facts per slot", "Actual against budget for each money block, with the suggested words for those not yet written.",
+            [PermissionCodes.PortfolioRead, PermissionCodes.FinanceRead],
+            ["REGIONAL_MANAGER", "ASSET_MANAGER", "FINANCE"],
+            ["work-commentary"],
+            [], choices: ["period"]),
+        T("commentary-missing", "What is missing", "Required blocks not written, still in draft or waiting for review.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER", "COO", "EXECUTIVE", "LEASING_MANAGER", "ASSET_MANAGER", "ANALYST", "FINANCE", "FACILITIES"],
+            ["work-commentary"],
+            [], choices: ["period"]),
+        T("commentary-followed", "Did last period's plan show up", "What last month said was being done, beside what this month shows.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER", "COO", "EXECUTIVE", "LEASING_MANAGER", "ASSET_MANAGER", "ANALYST", "FINANCE", "FACILITIES"],
+            ["work-commentary"],
+            [], choices: ["period"]),
+        T("decision-weigh", "Weighted options", "The stored figures of each option under weights you type.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER", "COO", "EXECUTIVE", "LEASING_MANAGER", "ASSET_MANAGER", "ANALYST", "FINANCE", "FACILITIES"],
+            ["work-decisions", "work-decision"],
+            [Weight(1), Weight(2), Weight(3), Weight(4)], choices: ["decision"]),
+        T("decision-votes", "Votes in and days left", "Who has not answered, the days left and a reminder to copy.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER", "COO", "EXECUTIVE", "LEASING_MANAGER", "ASSET_MANAGER", "ANALYST", "FINANCE", "FACILITIES"],
+            ["work-decisions", "work-decision"],
+            [], choices: ["decision"]),
+        T("decision-calibration", "Calibration for this kind", "How reviewed figures of this kind of decision compared with what was projected.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER", "COO", "EXECUTIVE", "LEASING_MANAGER", "ASSET_MANAGER", "ANALYST", "FINANCE", "FACILITIES"],
+            ["work-decisions", "work-decision"],
+            [], choices: ["decision"]),
+        T("decision-minute", "Minute draft", "The question, options, views and choice, as a minute to edit and copy.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER", "COO", "EXECUTIVE", "LEASING_MANAGER", "ASSET_MANAGER", "ANALYST", "FINANCE", "FACILITIES"],
+            ["work-decisions", "work-decision"],
+            [], choices: ["decision"]),
     ];
 }

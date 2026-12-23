@@ -30,7 +30,8 @@ const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dat
   'ds-method': Sigma, 'ds-arrangement': FileText, 'ds-tie-out': BadgeCheck, 'ds-small-groups': ShieldCheck, 'ds-pivot': ChartColumn,
   'inbox-clear': Inbox, 'week-plan': CalendarRange, 'absence-gap': UserPlus, 'actions-finish': Gauge, 'action-load': Users, 'overdue-chase': AlarmClock, 'action-worked': TrendingUp, 'date-move': CalendarClock, 'status-draft': StickyNote,
   'case-ageing': AlarmClock, 'case-stake': Coins, 'case-stages': CalendarDays, 'case-summary': FileText, 'exception-exposure': Coins, 'exception-repeats': RefreshCw, 'exception-unowned': Users, 'exception-waiting': AlarmClock, 'exception-similar': ArchiveRestore,
-  'cycle-finish': CalendarCheck, 'cycle-slow': Gauge, 'cycle-backplan': CalendarRange, 'rollout-forecast': TrendingUp, 'rollout-chase': StickyNote }
+  'cycle-finish': CalendarCheck, 'cycle-slow': Gauge, 'cycle-backplan': CalendarRange, 'rollout-forecast': TrendingUp, 'rollout-chase': StickyNote,
+  'commentary-facts': FileText, 'commentary-missing': ListChecks, 'commentary-followed': RefreshCw, 'decision-weigh': Scale, 'decision-votes': Users, 'decision-calibration': Gauge, 'decision-minute': StickyNote }
 
 /** The picture beside a tool's name. Decorative: the name says what it is. */
 export const ToolIcon = ({ code }: { code: string }) => createElement(TOOL_ICONS[code] ?? PencilRuler, { 'aria-hidden': true })

@@ -15,14 +15,22 @@
 | TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | **built** (25 tools) |
 | TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | **built** (25 tools) |
 | TE6 | Insights: engines, DataScope, records, findings | 2 | ~15 | **built** (14 tools), waiting on `dotnet build` and `dotnet test` |
-| TE7 | Work (stop after part 3) | 6 | ~55 | parts 1 to 3 **built** (23 tools), waiting on `dotnet build` and `dotnet test`; parts 4 to 6 not started |
+| TE7 | Work (stop after part 3) | 6 | ~55 | parts 1 to 4 **built** (30 tools), waiting on `dotnet build` and `dotnet test`; parts 5 and 6 not started |
 | TE8 | Me, governance, Mycroft, Winston admin | 3 | ~32 | not started |
 | TA6 | Campus Crew | 3 | ~34 | not started |
 | TA7 | Campus Connect | 2 | ~20 | not started |
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE7 parts 1 to 3 are built and committed. Once the user's `dotnet build` and `dotnet test` pass, start TE7 part 4 (commentary and decisions), then 5 and 6.
+**Resume here:** TE7 parts 1 to 4 are built. Once the user's `dotnet build` and `dotnet test` pass, do TE7 part 5 (announcements, incidents, notices, day, field), then 6.
+
+**TE7 part 4, what shipped differently:**
+- 7 tools, all run on the server; **Minute draft** is a server tool returning text.
+- **Variance facts per slot** needs finance access, and fills no block: the words are copied to the commentary page. Its suggestions cover unwritten blocks only.
+- **Did last period's plan show up** puts last month's "doing" text beside this month's gap and words. It judges nothing.
+- **Weighted options** weighs the first 4 figure names, each divided by the largest of its name. Weights start at 1 and are not kept.
+- **Votes in and days left** gives a reminder to copy; it sends none. For a request with no committee it counts the consulted people's views.
+- The API tests had no fake stores for the Work pages of parts 1 to 3, so "every tool runs" could not have passed for them; `EmptyWorkStores.cs` adds them.
 
 **TE7 parts 1 to 3, what shipped differently:**
 - 23 tools, all run on the server: `Domain/Tools/WorkToolSpecs.cs`, `Services/Tools/WorkDeskTools.cs`, `Metrics/WorkToolCalculators.cs`, tests `WorkToolTests.cs`. The entries marked as page tools are server tools returning text.

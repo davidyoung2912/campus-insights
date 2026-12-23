@@ -69,6 +69,50 @@ public class WorkToolTests
         Assert.Contains("- 2 Apr 2026: First (Finance)\n- 6 Apr 2026: Second (Finance)", data.Draft);
     }
 
+    private static CommentaryBoard Board(int month, decimal actual, string? status, string? doing)
+    {
+        var slot = new CommentarySlot(null, "UTILITIES", "Utilities", true, status, status is null ? null : "What happened", null, doing, null, null, null, null,
+            actual, 100m, null, null, false, null, null, false, false, false);
+        return new(new(2026, month, 1), [], [new(CommentaryRules.PropertyLevel, Guid.Empty, "Alder", null, [], [slot])]);
+    }
+
+    [Fact]
+    public void Last_months_plan_is_set_beside_this_months_gap()
+    {
+        var data = ToolCalculators.CommentaryFollowed(Board(1, 130m, CommentaryRules.Reviewed, "Fix the meters"), Board(2, 110m, null, null), NoChoice);
+        Assert.Equal(1m, Value(data, "plans"));
+        Assert.Equal(1m, Value(data, "narrowed"));
+        Assert.Equal(1m, Value(ToolCalculators.CommentaryMissing(Board(2, 110m, null, null), NoChoice), "unwritten"));
+    }
+
+    private static DecisionAskDetail Decision(IReadOnlyList<DecisionFigureData> figures, IReadOnlyList<DecisionViewData> views) =>
+        new(new(Guid.NewGuid(), "Locks", DecisionAskRules.Open, new(2026, 3, 27), false, true, null, "Sam", "Kim", "REQUESTER", false), "Which?", ["First", "Second"], 1, null,
+            views, [], null, null, null, null, null, null, null, 2, 1, null, false, false, false, false, false, false, null, "VENDOR", figures);
+
+    [Fact]
+    public void Options_are_scored_on_the_typed_weights()
+    {
+        List<DecisionFigureData> figures =
+        [
+            new(1, 1, "Saving", "CURRENCY", 100m, "Quote", null), new(1, 2, "Days", "DAYS", 10m, "Quote", null),
+            new(2, 1, "Saving", "CURRENCY", 50m, "Quote", null), new(2, 2, "Days", "DAYS", 5m, "Quote", null),
+        ];
+        var data = ToolCalculators.WeighOptions(Decision(figures, []), new Dictionary<string, decimal> { ["weight1"] = 3m, ["weight2"] = -1m }, NoChoice);
+        Assert.Equal([50m, 25m], data.Table!.Rows[^1].Values.Select(v => v!.Value));
+        Assert.Equal("Option 1 scores highest on these weights.", data.Summary);
+    }
+
+    [Fact]
+    public void Votes_still_to_come_are_named_with_the_days_left()
+    {
+        DecisionViewData Voter(string name, string? response) => new(name, DecisionAskRules.Voter, response, null, null, new(2026, 3, 25), null);
+        var data = ToolCalculators.VotesLeft(Decision([], [Voter("Ana", DecisionAskRules.Abstain), Voter("Ben", null), Voter("Cy", null)]), Today, NoChoice);
+        Assert.Equal(1m, Value(data, "in"));
+        Assert.Equal(2m, Value(data, "waiting"));
+        Assert.Equal(7m, Value(data, "days"));
+        Assert.Contains("- Ben, by 25 Mar 2026", data.Draft);
+    }
+
     [Fact]
     public void A_roll_out_with_no_completions_has_no_forecast()
     {

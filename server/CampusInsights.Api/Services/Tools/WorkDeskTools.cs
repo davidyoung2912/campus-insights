@@ -9,7 +9,7 @@ namespace CampusInsights.Api.Services;
 /// <summary>The tools of the Work tab. Each source is read as the person, by its own page's rules; nothing is written.</summary>
 public sealed partial class ToolService
 {
-    private Task<ToolRun>? WorkTool(string code, UserRecord user, IReadOnlySet<string> permissions, ToolScope scope, IReadOnlyDictionary<string, string> choices, CancellationToken ct) => code switch
+    private Task<ToolRun>? WorkTool(string code, UserRecord user, IReadOnlySet<string> permissions, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct) => code switch
     {
         "inbox-clear" => ClearQueueAsync(user, ct),
         "week-plan" => WeekPlanAsync(user, ct),
@@ -34,6 +34,13 @@ public sealed partial class ToolService
         "cycle-backplan" => BackPlanAsync(user, permissions, choices, ct),
         "rollout-forecast" => RollOutAsync(user, choices, ToolCalculators.RollOutForecast, ct),
         "rollout-chase" => RollOutAsync(user, choices, ToolCalculators.RollOutChase, ct),
+        "commentary-facts" => CommentaryAsync(user, permissions, scope, choices, ToolCalculators.CommentaryFacts, ct),
+        "commentary-missing" => CommentaryAsync(user, permissions, scope, choices, ToolCalculators.CommentaryMissing, ct),
+        "commentary-followed" => FollowedAsync(user, permissions, scope, choices, ct),
+        "decision-weigh" => DecisionAsync(user, choices, (d, chooser) => ToolCalculators.WeighOptions(d, inputs, chooser), ct),
+        "decision-votes" => DecisionAsync(user, choices, (d, chooser) => ToolCalculators.VotesLeft(d, clock.Today, chooser), ct),
+        "decision-calibration" => CalibrationAsync(user, choices, ct),
+        "decision-minute" => DecisionAsync(user, choices, ToolCalculators.MinuteDraft, ct),
         _ => null,
     };
 
@@ -259,6 +266,64 @@ public sealed partial class ToolService
             capped = more || rest;
         }
         return Recorded(ToolCalculators.Similar(found, others, actions, capped, chooser), found is not null);
+    }
+
+    // ---- commentary ----
+
+    /// <summary>The board of the month chosen, else the last one, cut to the page's property or region.</summary>
+    private async Task<(CommentaryBoard Board, ToolChooserData Chooser)> CommentaryBoardAsync(UserRecord user, IReadOnlySet<string> permissions, ToolScope s, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var board = await commentary.BoardAsync(user, permissions, ChosenDay(choices, "period"), ct);
+        static string Value(DateOnly d) => d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var chooser = new ToolChooserData("period", "Month", Value(board.PeriodStart),
+            board.Periods.Select(p => new ToolOptionData(Value(p), p.ToString("MMMM yyyy", CultureInfo.InvariantCulture))).ToList());
+        return (Within(board, s), chooser);
+    }
+
+    private static CommentaryBoard Within(CommentaryBoard board, ToolScope s) => board with
+    {
+        Places = board.Places.Where(p => (s.Filter.PropertyId is not { } property || p.PlaceId == property)
+            && (s.Filter.RegionId is not { } region || p.RegionId == region || p.PlaceId == region)).ToList(),
+    };
+
+    private async Task<ToolRun> CommentaryAsync(UserRecord user, IReadOnlySet<string> permissions, ToolScope s, IReadOnlyDictionary<string, string> choices,
+        Func<CommentaryBoard, ToolChooserData, ToolResultData> work, CancellationToken ct)
+    {
+        var (board, chooser) = await CommentaryBoardAsync(user, permissions, s, choices, ct);
+        return Recorded(work(board, chooser), board.Places.Count > 0);
+    }
+
+    private async Task<ToolRun> FollowedAsync(UserRecord user, IReadOnlySet<string> permissions, ToolScope s, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var (board, chooser) = await CommentaryBoardAsync(user, permissions, s, choices, ct);
+        var before = Within(await commentary.BoardAsync(user, permissions, board.PeriodStart.AddMonths(-1), ct), s);
+        return Recorded(ToolCalculators.CommentaryFollowed(before, board, chooser), board.Places.Count > 0);
+    }
+
+    // ---- decisions ----
+
+    /// <summary>The request named, else the first that needs the person, else the first still open. Only people named on a request can read it.</summary>
+    private async Task<(DecisionAskDetail? Decision, ToolChooserData Chooser)> ChosenDecisionAsync(UserRecord user, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var list = (await decisions.ListAsync(user, ct)).Items;
+        var id = ChosenId(choices, "decision") ?? (list.FirstOrDefault(d => d.NeedsMe)
+            ?? list.FirstOrDefault(d => d.Status is DecisionAskRules.Open or DecisionAskRules.Returned) ?? list.FirstOrDefault())?.Id;
+        var found = id is { } x ? await decisions.GetAsync(user, x, ct) : null;
+        var chooser = Over("decision", "Decision", list.Select(d => (d.Id, d.Title)), found is null ? null : (found.Summary.Id, found.Summary.Title));
+        return (found, chooser);
+    }
+
+    private async Task<ToolRun> DecisionAsync(UserRecord user, IReadOnlyDictionary<string, string> choices, Func<DecisionAskDetail?, ToolChooserData, ToolResultData> work, CancellationToken ct)
+    {
+        var (found, chooser) = await ChosenDecisionAsync(user, choices, ct);
+        return Recorded(work(found, chooser), found is not null);
+    }
+
+    private async Task<ToolRun> CalibrationAsync(UserRecord user, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var (found, chooser) = await ChosenDecisionAsync(user, choices, ct);
+        var calibration = found?.Kind is null ? null : await decisions.CalibrationAsync(ct);
+        return Recorded(ToolCalculators.Calibration(found, calibration, chooser), found is not null);
     }
 
     // ---- cycles and roll-outs ----

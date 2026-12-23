@@ -4,10 +4,16 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IDecisionAskService
+/// <summary>Decision requests, read only.</summary>
+public interface IDecisionReader
 {
     Task<DecisionAskList> ListAsync(UserRecord user, CancellationToken ct);
     Task<DecisionAskDetail> GetAsync(UserRecord user, Guid requestId, CancellationToken ct);
+    Task<CalibrationData> CalibrationAsync(CancellationToken ct);
+}
+
+public interface IDecisionAskService : IDecisionReader
+{
     Task<DecisionAskDetail> AskAsync(UserRecord user, DecisionAskRequest request, CancellationToken ct);
     Task<DecisionAskDetail> RespondAsync(UserRecord user, Guid requestId, DecisionRespondRequest request, CancellationToken ct);
     Task<DecisionAskDetail> ReturnAsync(UserRecord user, Guid requestId, DecisionTextRequest request, CancellationToken ct);
@@ -16,7 +22,6 @@ public interface IDecisionAskService
     Task<DecisionAskDetail> WithdrawAsync(UserRecord user, Guid requestId, CancellationToken ct);
     Task<DecisionAskDetail> ReviewAsync(UserRecord user, Guid requestId, DecisionReviewRequest request, CancellationToken ct);
     Task<int> SweepAsync(CancellationToken ct);
-    Task<CalibrationData> CalibrationAsync(CancellationToken ct);
 }
 
 /// <summary>Decision requests (collaboration C8). Only the people named on one can read it; each step checks who is asking.</summary>

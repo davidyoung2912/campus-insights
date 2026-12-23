@@ -398,7 +398,7 @@ public class ToolCalculatorTests
             typeof(IWorkItemReader), typeof(ICaseReader), typeof(IBlockerReader), typeof(IDutyReader), typeof(IFindingReader), typeof(IKpiService), typeof(IPropertyStructureReader), typeof(IScenarioReader),
             typeof(ICrewPerformanceService), typeof(ICrewReviewReader), typeof(IProcessTimeReader), typeof(IResidentCommsReader),
             typeof(IAutomationReader), typeof(IPredictionReader), typeof(ISeasonReader), typeof(IValueRecordReader),
-            typeof(IInboxReader), typeof(IOutcomeReader), typeof(ICycleReader), typeof(IRollOutReader), typeof(IClock) };
+            typeof(IInboxReader), typeof(IOutcomeReader), typeof(ICycleReader), typeof(IRollOutReader), typeof(ICommentaryReader), typeof(IDecisionReader), typeof(IClock) };
         var used = typeof(ToolService).GetConstructors().Single().GetParameters().Select(p => p.ParameterType);
         Assert.Empty(used.Except(allowed));
     }

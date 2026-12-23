@@ -203,3 +203,14 @@ Starting values, untuned (`EngineToolParameters`): limits tried at 80, 90, 100, 
 | Finish forecast | 2 done in 28 days, 2 left: 4 weeks, 17 Apr, 21 days past 27 Mar; none done: no figure |
 
 Starting values, untuned (`WorkToolParameters`): rate over 28 days; due soon is 7 days; a moved date starts 7 days on; 30 records read in full; 5 pages of a queue; 15 lines listed.
+
+## TE7 part 4: commentary and decisions (`WorkToolTests.cs`)
+
+| Tool | Hand-worked case |
+|---|---|
+| Did last period's plan show up | Budget 100; actual 130 last month with something under way, 110 now: 1 plan, 1 gap narrowed |
+| What is missing | One required block with no words: 1 not written |
+| Weighted options | Savings 100 and 50, days 10 and 5, weights 3 and -1: scores 50 and 25 |
+| Votes in and days left | 1 of 3 votes in, needed 27 Mar, read 20 Mar: 2 waiting, 7 days |
+
+Starting values, untuned: a weight starts at 1 and lies from -100 to 100; the first 4 figure names are weighed.
