@@ -1,3 +1,6 @@
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { agreementRowId, reviewRailPicture, summaryBedsPicture, summaryOccupancyPicture } from '../domain/connectPictures'
 import { isApiError } from '../../../shared/api/errors'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
@@ -19,6 +22,7 @@ import { ReportingPackages, Scorecard } from './ConnectReporting'
 /** The read-only property summary under one agreement: bed counts only, small counts hidden by the server and said so. */
 function PropertySummary({ agreementId, relationshipId }: { agreementId: string; relationshipId: string | undefined }) {
   const q = useConnectSummary(agreementId, relationshipId, true)
+  const ask = useHelpAboutPictures()
   if (q.isPending) return <Skeleton height="5rem" />
   if (!q.data) return <p className="muted" role="status">The property summary could not load. Nothing was changed.</p>
   const s = q.data.data
@@ -26,6 +30,8 @@ function PropertySummary({ agreementId, relationshipId }: { agreementId: string;
   return (
     <section aria-label={`Property summary for ${s.propertyName}`}>
       <h4>Property summary</h4>
+      <Picture id={`connect-beds-${agreementId}`} data={summaryBedsPicture(s)} points={[]} onAsk={ask} />
+      <Picture id={`connect-occupancy-${agreementId}`} data={summaryOccupancyPicture(s)} points={[]} onAsk={ask} />
       <dl>
         <dt>Rentable beds</dt><dd>{countText(s.rentableBeds, f)}</dd>
         <dt>Leased beds</dt><dd>{countText(s.leasedBeds, f)}</dd>
@@ -52,6 +58,7 @@ function PropertySummary({ agreementId, relationshipId }: { agreementId: string;
 export function ConnectAgreements() {
   const { me } = useConstituent()
   const query = useConnectAgreements(me?.relationship.id)
+  const ask = useHelpAboutPictures()
   if (!query.data) {
     if (query.isPending) return <Skeleton height="8rem" />
     return (
@@ -72,8 +79,9 @@ export function ConnectAgreements() {
       {d.agreements.map((a) => (
         <Card key={a.id} labelledBy={`con-ag-${a.id}`}>
           <h3 id={`con-ag-${a.id}`}>{a.agreementCode}: {a.propertyName}</h3>
+          <Picture id={`connect-review-${a.id}`} data={reviewRailPicture(a, d.asOfDate)} points={[]} onAsk={ask} />
           <p><span className={`family-badge family-badge--${agreementTone(a.state)}`}>{a.stateLabel}</span></p>
-          <p role="status">{accessSummary(a)}</p>
+          <p role="status" id={agreementRowId(a.id)}>{accessSummary(a)}</p>
           <p className="muted">{a.universityName}. Shown at this level: {a.aggregationLevelTitle.toLowerCase()}. {reviewSummary(a, formatDay)}{a.endDate ? ` Access ends ${formatDay(a.endDate)}.` : ''}</p>
           {a.entitlements.length > 0 && (
             <ul>

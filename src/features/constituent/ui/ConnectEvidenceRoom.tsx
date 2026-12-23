@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { commentRowId, roomEvidenceRowId, roomPackageRowId, roomTimelinePicture } from '../domain/connectPictures'
 import type { ConnectRoomPackageData } from '../../../shared/api/types'
 import { COMMENT_MAX, noteProblem } from '../../../shared/connect/connectRoom'
 import { Banner } from '../../../shared/ui/Banner'
@@ -36,24 +39,26 @@ function CommentForm({ agreementId, relationshipId, pkg }: { agreementId: string
 /** The evidence room (CON6): approved packages with comments and Campus replies, and the evidence Campus accepted. Opening it is recorded by role and time. */
 export function EvidenceRoom({ agreementId, relationshipId }: { agreementId: string; relationshipId: string | undefined }) {
   const q = useConnectRoom(agreementId, relationshipId, true)
+  const ask = useHelpAboutPictures()
   if (q.isPending) return <Skeleton height="5rem" />
   if (!q.data) return <p className="muted" role="status">The evidence room could not load. Nothing was changed.</p>
   const d = q.data.data
   return (
     <section aria-label={`Evidence room for ${d.agreementCode}`}>
       <h4>Evidence room</h4>
+      <Picture id={`connect-room-${agreementId}`} data={roomTimelinePicture(d)} points={[]} onAsk={ask} />
       {d.packagesShown && (
         <>
           <h5>Approved packages</h5>
           {d.packages.length === 0 && <p>No approved package yet.</p>}
           {d.packages.map((p) => (
-            <article key={p.id} aria-label={p.title}>
+            <article key={p.id} aria-label={p.title} id={roomPackageRowId(p.id)}>
               <h5>{p.title}</h5>
               <p className="muted">As of {formatDay(p.asOfDate)}{p.approvedOn ? `, approved ${formatDay(p.approvedOn)}` : ''}.</p>
               {p.comments.length > 0 && (
                 <ul className="plain">
                   {p.comments.map((c) => (
-                    <li key={c.id}><strong>{c.sideLabel}</strong> on {formatDay(c.on)}: {c.note}</li>
+                    <li key={c.id} id={commentRowId(c.id)}><strong>{c.sideLabel}</strong> on {formatDay(c.on)}: {c.note}</li>
                   ))}
                 </ul>
               )}
@@ -67,7 +72,7 @@ export function EvidenceRoom({ agreementId, relationshipId }: { agreementId: str
       {d.evidence.length === 0 ? <p>No evidence has been accepted yet.</p> : (
         <ul className="plain">
           {d.evidence.map((e) => (
-            <li key={`${e.obligationCode}-${e.referenceCode}`}>{e.title} ({e.referenceCode}) for {e.obligationName}, accepted {formatDay(e.reviewedOn)}.</li>
+            <li key={`${e.obligationCode}-${e.referenceCode}`} id={roomEvidenceRowId(e.obligationCode, e.referenceCode)}>{e.title} ({e.referenceCode}) for {e.obligationName}, accepted {formatDay(e.reviewedOn)}.</li>
           ))}
         </ul>
       )}

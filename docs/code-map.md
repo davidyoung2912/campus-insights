@@ -485,3 +485,7 @@ Plan: `visual-pages-plan.md` (VP8 as built). Front end only. Consultant pictures
 ## Visual pages VP9 (Campus Leasing manager and marketing)
 
 Plan: `visual-pages-plan.md` (VP9 as built). Front end only. The manager's recovery pictures map in `constituent/domain/leasingRecoveryPictures.ts` and marketing ones in `leasingMarketingPictures.ts` (row ids exported in each); fixtures in `gates/leasingManagerPictures.test.ts`. The nine measure pages wait for VP13.
+
+## Visual pages VP10 (Campus Connect)
+
+Plan: `visual-pages-plan.md` (VP10 as built). Front end only. The `/connect/me` section pictures and the preview pages' paths (`ui/ConnectFlowPicture.tsx`, mounted by `ConstituentHome` and `ConstituentTabPage`) map in `constituent/domain/connectPictures.ts` (row ids exported there); fixtures in `gates/connectPictures.test.ts`.

@@ -30,7 +30,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VP7 | Leasing: public, applicant and supporter | None | Built (not yet looked at) |
 | VP8 | Leasing: consultant and tour coordinator | None | Built (not yet looked at) |
 | VP9 | Leasing: manager and marketing | None | Built (not yet looked at) |
-| VP10 | Connect | None | Proposed |
+| VP10 | Connect | None | Built (not yet looked at) |
 | VP11 | Living roommate and staff, and the new team pages | None | Proposed |
 | VP12 | Home pages, shared frame, proposed apps, placeholders | None | Proposed |
 | VP13 | Pictures that need new fields | `dotnet` | Proposed |
@@ -1143,6 +1143,20 @@ Changes from the plan:
 | Decisions | Flow | proposed to recorded |
 | Packs | Flow | draft to approved pack |
 | Room | Flow | publish, read, comment, reply |
+
+#### VP10 as built (23 December 2026)
+
+The live sections on `/connect/me` and the nine preview pages have pictures, mapped in `constituent/domain/connectPictures.ts` (paths drawn by `ui/ConnectFlowPicture.tsx`). Tests: `src/gates/connectPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- Leased and vacant beds are bars, not split bars: a suppressed part would leave the other filling the whole bar. With no building list, they are the property's own two counts.
+- Occupancy is one bar of the server's ratio, not a ring, as in VP6. The scorecard is bars too, beds and rates apart.
+- A package with a measure hidden is left out of that measure's dots, and a measure shown in fewer than two packs has none.
+- The calendar is one rail with "Campus" or "Partner" in each label, not two lanes: a rail has no lanes.
+- The obligation ring fills only for what the server calls complete.
+
+**Resume here (after VP10):** VP11 next (Campus Living roommate and staff, and the new team pages).
 
 ### VP11 Campus Living roommate and staff
 

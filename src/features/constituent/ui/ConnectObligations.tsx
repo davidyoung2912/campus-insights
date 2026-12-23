@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { calendarRailPicture, calendarRowId, obligationRingPicture, obligationRowId, submissionStepsPicture } from '../domain/connectPictures'
 import { formatDay } from '../domain/familyTasks'
 import { countsText, referenceProblem, timingTone, titleProblem, TITLE_MAX, REFERENCE_MAX } from '../../../shared/connect/connectObligations'
 import { useConnectObligations, useSubmitConnectEvidence } from '../hooks/useConnectReporting'
@@ -39,6 +42,7 @@ function EvidenceForm({ agreementId, relationshipId, o }: { agreementId: string;
 /** The obligations register of one agreement: what is due, the evidence submitted and what Campus staff decided, the shared minutes, decisions and remediation steps, and a calendar. */
 export function Obligations({ agreementId, relationshipId }: { agreementId: string; relationshipId: string | undefined }) {
   const q = useConnectObligations(agreementId, relationshipId, true)
+  const ask = useHelpAboutPictures()
   if (q.isPending) return <Skeleton height="6rem" />
   if (!q.data) return <p className="muted" role="status">The obligations could not load. Nothing was changed.</p>
   const d = q.data.data
@@ -46,13 +50,16 @@ export function Obligations({ agreementId, relationshipId }: { agreementId: stri
     <section aria-label={`Obligations for ${d.agreementCode}`}>
       <h4>Obligations</h4>
       <p role="status">{countsText(d.counts)}</p>
+      <Picture id={`connect-obligations-${agreementId}`} data={obligationRingPicture(d)} points={[]} onAsk={ask} />
+      <Picture id={`connect-submissions-${agreementId}`} data={submissionStepsPicture(d)} points={[]} onAsk={ask} />
+      <Picture id={`connect-calendar-${agreementId}`} data={calendarRailPicture(d)} points={[]} onAsk={ask} />
 
       {d.calendar.length > 0 && (
         <>
           <h5>Calendar</h5>
           <ol className="plain">
             {d.calendar.map((c, i) => (
-              <li key={`${c.kind}-${c.date}-${i}`}>
+              <li key={`${c.kind}-${c.date}-${i}`} id={calendarRowId(d.agreementId, i)}>
                 {formatDay(c.date)}: {c.title}
                 <span className={`badge badge--${timingTone(c.timing as ConnectObligationData['timing'])}`}>{c.timingLabel}</span>
                 {c.ownerSide && <span className="muted"> Owner: {c.ownerSide === 'CAMPUS' ? 'Campus' : 'Partner'}.</span>}
@@ -64,7 +71,7 @@ export function Obligations({ agreementId, relationshipId }: { agreementId: stri
 
       <ul className="plain">
         {d.obligations.map((o) => (
-          <li key={o.code}>
+          <li key={o.code} id={obligationRowId(d.agreementId, o.code)}>
             <strong>{o.name}</strong> <span className={`badge badge--${timingTone(o.timing)}`}>{o.timingLabel}</span>
             <br />
             <span className="muted">Due {formatDay(o.dueDate)}. {o.isComplete ? 'Complete, with its evidence.' : 'Not complete yet: it needs its evidence too.'}</span>

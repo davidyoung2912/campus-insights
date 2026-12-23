@@ -11,6 +11,7 @@ import { constituentTabIcon } from '../shell/constituentIcons'
 import { isLivePage } from '../domain/familyTasks'
 import { LeasingPropertyPage, LeasingSearchPage } from './LeasingBrowse'
 import { LeasingComparePage, LeasingPricingPage } from './LeasingCompare'
+import { ConnectFlowPicture } from './ConnectFlowPicture'
 import { PagePlan } from './PagePlan'
 import { SubNav } from './SubNav'
 import TeamInbox from './TeamInbox'
@@ -88,6 +89,7 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
         {showPlan && (
           <>
             <SubNav app={app} tab={home} pages={pages} current={current.key} />
+            {app.id === 'connect' && <ConnectFlowPicture page={current.key} />}
             {isLivePage(app.id, 'home', current.key) ? <BrowsePage page={current.key} /> : <PagePlan page={current} />}
           </>
         )}

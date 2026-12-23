@@ -112,6 +112,7 @@ import { FamilyGuarantyPage, FamilyInsurancePage, FamilyTasksPage } from './Fami
 import { FamilyChargesPage, FamilyPayPage } from './FamilyMoney'
 import { CrewQueuePage } from './CrewJobs'
 import { CrewFlowPicture } from './CrewFlowPicture'
+import { ConnectFlowPicture } from './ConnectFlowPicture'
 import { CrewBatchesPage, CrewSchedulePage } from './CrewBatches'
 import { FamilyArrivalPage, FamilyChecklistPage, FamilyNoticesPage } from './FamilyMoveIn'
 import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../domain/livingPersonas'
@@ -261,6 +262,7 @@ export default function ConstituentTabPage() {
       <div className="page">
         <SubNav app={app} tab={tab} pages={pages} current={page.key} />
         {app.id === 'crew' && <CrewFlowPicture page={page.key} />}
+        {app.id === 'connect' && <ConnectFlowPicture page={page.key} />}
         {app.base === LIVING_HOUSEHOLD_APP.base ? <HouseholdPage source={page.source} /> : app.base === LIVING_TEAM_APP.base && page.source.startsWith('LV05-') ? <DeskPage feature={page.source} /> : app.base === LIVING_TEAM_APP.base && page.source.startsWith('LV03-') ? <AssistantPage feature={page.source} /> : app.base === LIVING_TEAM_APP.base && page.source.startsWith('LV04-') ? <LivingManagerPage feature={page.source} /> : !app.base && isLivePage(app.id, tab.key, page.key) && (tab.key !== 'application' || profile.code === 'applicant' || PARTY_PROFILES.has(profile.code)) ? <LivePage page={page.key} app={app.id as AppId} party={PARTY_PROFILES.has(profile.code)} /> : <PagePlan page={page} />}
       </div>
     </>

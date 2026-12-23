@@ -172,8 +172,8 @@ export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageV
     'milestones': show('VP10', 'flow'),
     'decisions': show('VP10', 'flow'),
     'packs': show('VP10', 'flow'),
-    'room': show('VP10', 'timeline'),
-    'me': show('VP10', 'rail split ring dots steps timeline'),
+    'room': show('VP10', 'flow'),
+    'me': show('VP10', 'rail bars ring dots steps timeline'),
   },
   'capital': {
     'home': show('VP12', 'flow'),
