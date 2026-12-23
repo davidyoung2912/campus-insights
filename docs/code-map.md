@@ -481,3 +481,7 @@ Plan: `visual-pages-plan.md` (VP7 as built). Front end only. Visitor and prospec
 ## Visual pages VP8 (Campus Leasing consultant and tour coordinator)
 
 Plan: `visual-pages-plan.md` (VP8 as built). Front end only. Consultant pictures map in `constituent/domain/leasingDeskPictures.ts` and coordinator ones in `leasingTourDayPictures.ts` (row ids exported in each; the roster's stay in `tourPictures.ts`); fixtures in `gates/leasingDeskPictures.test.ts`.
+
+## Visual pages VP9 (Campus Leasing manager and marketing)
+
+Plan: `visual-pages-plan.md` (VP9 as built). Front end only. The manager's recovery pictures map in `constituent/domain/leasingRecoveryPictures.ts` and marketing ones in `leasingMarketingPictures.ts` (row ids exported in each); fixtures in `gates/leasingManagerPictures.test.ts`. The nine measure pages wait for VP13.

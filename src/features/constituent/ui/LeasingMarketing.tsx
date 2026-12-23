@@ -10,6 +10,12 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { Archive, Check, CircleStop, FilePlus, ListPlus, Play, RefreshCw, Save, Send, ThumbsUp, Upload } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { TableWrap } from '../../../shared/ui/TableWrap'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import {
+  audienceSplitPicture, campaignFormsPicture, campaignSpanPicture, coverageBarsPicture, experimentBarsPicture, feedbackRowId, landingRowId, landingStepsPicture, listingRailPicture,
+  listingTilesPicture, packBarsPicture, qualityBarsPictures, ratingDotsPicture, spendBarsPicture, themeBarsPicture, versionRowId, versionStepsPicture,
+} from '../domain/leasingMarketingPictures'
 import { formatDay } from '../domain/familyTasks'
 import { money, PACING_WORDS } from '../domain/leasingMarketing'
 import { useMarketing, useMarketingWrite } from '../hooks/useLeasingMarketing'
@@ -84,14 +90,16 @@ function ContentForm({ d, write }: { d: MarketingWorkspace; write: Write }) {
 }
 
 export function MarketingContentPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d, write) => (
         <>
           <p className="muted">Publishing changes the public property page. Someone other than the author publishes, and earlier versions are kept.</p>
+          <Picture id="leasing-marketing-content" data={versionStepsPicture(d.versions)} points={[]} onAsk={ask} />
           <ul className="family-tasks">
             {d.versions.map((v) => (
-              <li key={v.id} className="family-task">
+              <li key={v.id} id={versionRowId(v.id)} className="family-task">
                 <div>
                   <strong>{v.propertyName}, version {v.versionNo}</strong> <Status status={v.status} />
                   <p><strong>{v.headline}</strong><br />{v.summary}{v.walkNote && <><br />{v.walkNote}</>}</p>
@@ -113,10 +121,13 @@ export function MarketingContentPage() {
 }
 
 export function MarketingListingsPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d) => (
         <>
+          <Picture id="leasing-marketing-listings" data={listingTilesPicture(d.listings)} points={[]} onAsk={ask} />
+          <Picture id="leasing-marketing-listing-dates" data={listingRailPicture(d.listings, d.today)} points={[]} onAsk={ask} />
           {d.listings.map((l) => (
             <Block key={l.propertyId} id={`mk-l-${l.propertyId}`} title={l.propertyName}>
               <p className="muted">{l.owner ? `Owner of the words: ${l.owner}.` : 'No published words with an owner.'} {l.verifiedOn ? `Checked ${formatDay(l.verifiedOn)}.` : 'Never checked.'}</p>
@@ -155,13 +166,15 @@ function LandingForm({ d, write }: { d: MarketingWorkspace; write: Write }) {
 }
 
 export function MarketingLandingPageBuilder() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d, write) => (
         <>
+          <Picture id="leasing-marketing-landing" data={landingStepsPicture(d.landingPages)} points={[]} onAsk={ask} />
           <ul className="family-tasks">
             {d.landingPages.map((p) => (
-              <li key={p.id} className="family-task">
+              <li key={p.id} id={landingRowId(p.id)} className="family-task">
                 <div>
                   <strong>{p.campaignCode}, version {p.versionNo}</strong> <Status status={p.status} />
                   <p>{p.heroTitle}</p>
@@ -222,11 +235,14 @@ function UnknownCodes({ d, write }: { d: MarketingWorkspace; write: Write }) {
 }
 
 export function MarketingRegistryPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d, write) => (
         <>
           <Block id="mk-campaigns" title="Campaigns">
+            <Picture id="leasing-marketing-coverage" data={coverageBarsPicture(d.sourceCoveragePercent)} points={[]} onAsk={ask} />
+            <Picture id="leasing-marketing-campaign-forms" data={campaignFormsPicture(d.campaigns, 'Interest forms by campaign')} points={[]} onAsk={ask} />
             <Table empty="No campaign yet." columns={['Campaign', 'Code', 'Channel', 'Property', 'Runs', 'Forms']}
               rows={d.campaigns.map((c) => [c.name, c.code, c.channelLabel, c.propertyName, `${formatDay(c.startDate)} to ${formatDay(c.endDate)}`, c.leads])} />
             <p>{d.sourceCoveragePercent == null ? 'No interest form yet.' : `${percent(d.sourceCoveragePercent)} of interest forms have a known campaign.`}</p>
@@ -262,6 +278,7 @@ function ExperimentForm({ d, write }: { d: MarketingWorkspace; write: Write }) {
 }
 
 export function MarketingExperimentsPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d, write) => (
@@ -270,6 +287,7 @@ export function MarketingExperimentsPage() {
             <Card key={e.id} labelledBy={`mk-e-${e.id}`}>
               <h2 id={`mk-e-${e.id}`}>{e.campaignCode}: {e.variantTitle}</h2>
               <p><Status status={e.status} /> {formatDay(e.startDate)} to {formatDay(e.endDate)}. {e.hypothesis}</p>
+              <Picture id={`leasing-experiment-${e.id}`} data={experimentBarsPicture(e)} points={[]} onAsk={ask} />
               <Table empty="" columns={['Title', 'Words', 'Views', 'Forms']} rows={[['A', e.currentTitle ?? 'No published page', e.viewsA, e.leadsA], ['B', e.variantTitle, e.viewsB, e.leadsB]]} />
               <p className="muted">{e.note}</p>
               {e.status === 'DRAFT' && (e.mine
@@ -286,10 +304,12 @@ export function MarketingExperimentsPage() {
 }
 
 export function MarketingCalendarPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d) => (
         <>
+          <Picture id="leasing-marketing-calendar" data={campaignSpanPicture(d.campaigns, d.today)} points={[]} onAsk={ask} />
           {d.campaigns.map((c) => (
             <Block key={c.id} id={`mk-c-${c.id}`} title={`${c.name}, ${c.propertyName}`}>
               <p>{formatDay(c.startDate)} to {formatDay(c.endDate)}{c.termCode ? `, for ${words(c.termCode)}` : ''}.</p>
@@ -303,6 +323,7 @@ export function MarketingCalendarPage() {
 }
 
 export function MarketingReferralPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d) => {
@@ -311,6 +332,7 @@ export function MarketingReferralPage() {
           <>
             <p className="muted">Share the link or the code. A campus contact gets these public words only, never anything about a person. A QR image is not built.</p>
             {list.length === 0 && <p className="muted">No referral or university campaign yet.</p>}
+            <Picture id="leasing-marketing-referral" data={campaignFormsPicture(list, 'Interest forms by link')} points={[]} onAsk={ask} />
             {list.map((c) => (
               <Block key={c.id} id={`mk-r-${c.id}`} title={c.name}>
                 <p>{c.channelLabel}, {c.propertyName}. Code <strong>{c.code}</strong>.</p>
@@ -326,10 +348,12 @@ export function MarketingReferralPage() {
 }
 
 export function MarketingSpendPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d) => (
         <Block id="mk-spend" title="Spend against plan">
+          <Picture id="leasing-marketing-spend" data={spendBarsPicture(d.campaigns)} points={[]} onAsk={ask} />
           <Table empty="No campaign yet." columns={['Campaign', 'Budget', 'Planned to date', 'Spent', 'Pace', 'Loaded to', 'Missing months', 'Reported by the source', 'Forms here']}
             rows={d.campaigns.map((c) => [c.name, money(c.budget), money(c.plannedToDate), money(c.spent),
               <Badge key="p" tone={c.pacing === 'ON' ? 'good' : c.pacing === 'NO_DATA' ? 'neutral' : 'warn'}>{PACING_WORDS[c.pacing] ?? c.pacing}</Badge>,
@@ -356,6 +380,7 @@ function PackForm({ d, write }: { d: MarketingWorkspace; write: Write }) {
 }
 
 export function MarketingPackPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d, write) => (
@@ -364,6 +389,7 @@ export function MarketingPackPage() {
             <Card key={p.id} labelledBy={`mk-p-${p.id}`}>
               <h2 id={`mk-p-${p.id}`}>{formatDay(p.periodStart)} to {formatDay(p.periodEnd)}, version {p.versionNo}</h2>
               <p><Status status={p.status} /> By {p.createdBy}{p.approvedBy ? `, approved by ${p.approvedBy}` : ''}. Figures as of {formatDay(p.content.lastRefreshed)}.</p>
+              <Picture id={`leasing-pack-${p.id}`} data={packBarsPicture(p)} points={[]} onAsk={ask} />
               <Table empty="No campaign ran in this period." columns={['Campaign', 'Property', 'Channel', 'Spent', 'Forms', 'Toured', 'Applied']}
                 rows={p.content.rows.map((r) => [r.campaignCode, r.propertyName, r.channel, money(r.spent), r.leads, r.toured, r.applied])} />
               <p>Spend with no matching form: {money(p.content.unmatchedSpend)}. Forms with no known campaign: {p.content.unattributedLeads}.</p>
@@ -382,10 +408,12 @@ export function MarketingPackPage() {
 }
 
 export function MarketingQualityPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d) => (
         <Block id="mk-quality" title="Lead quality by source">
+          {qualityBarsPictures(d.quality).map((p, i) => <Picture key={p.title} id={`leasing-marketing-quality-${i}`} data={p} points={[]} onAsk={ask} />)}
           <Table empty="No interest form yet." columns={['Source', 'Forms', 'Contacted', 'Toured', 'Applied', 'Repeat forms']}
             rows={d.quality.map((q) => [
               <>{q.source} {q.tooFew && <Badge tone="neutral">Too few to compare</Badge>}</>, q.leads,
@@ -412,17 +440,20 @@ function Reply({ id, write }: { id: string; write: Write }) {
 }
 
 export function MarketingReputationPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d, write) => (
         <>
           <Block id="mk-themes" title="Themes">
+            <Picture id="leasing-marketing-themes" data={themeBarsPicture(d.themes)} points={[]} onAsk={ask} />
+            <Picture id="leasing-marketing-ratings" data={ratingDotsPicture(d.feedback)} points={[]} onAsk={ask} />
             <Table empty="No review or survey theme." columns={['Theme', 'Comments', 'Rated 2 or less']} rows={d.themes.map((t) => [t.label, t.count, t.lowRatings])} />
             <p className="muted">Fictional, seeded comments. A reply is written by a person, recorded here and never sent.</p>
           </Block>
           <ul className="family-tasks">
             {d.feedback.map((f) => (
-              <li key={f.id} className="family-task">
+              <li key={f.id} id={feedbackRowId(f.id)} className="family-task">
                 <div>
                   <strong>{f.themeLabel}</strong> <Badge tone={f.rating <= 2 ? 'warn' : 'neutral'}>{f.rating} of 5</Badge>
                   <p>{f.comment}</p>
@@ -439,6 +470,7 @@ export function MarketingReputationPage() {
 }
 
 export function MarketingPreferencesPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d, write) => (
@@ -446,6 +478,7 @@ export function MarketingPreferencesPage() {
           <p>{d.preferenceRule}</p>
           {d.audiences.map((a) => (
             <Block key={a.campaignId} id={`mk-a-${a.campaignId}`} title={a.campaignCode}>
+              <Picture id={`leasing-audience-${a.campaignId}`} data={audienceSplitPicture(a)} points={[]} onAsk={ask} />
               <Table empty="" columns={['People with a form', 'No marketing consent', 'At the limit', 'Can be sent']} rows={[[a.people, a.noConsent, a.atLimit, a.eligible]]} />
               <Button icon={Send} disabled={write.isPending || a.eligible === 0} onClick={() => write.mutate(() => api.sendPromotion(a.campaignId))}>Record a send to {a.eligible}</Button>
               <p className="muted">Simulated: nothing is sent.</p>

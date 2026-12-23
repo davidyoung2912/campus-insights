@@ -29,7 +29,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VP6 | Crew | None | Built (not yet looked at) |
 | VP7 | Leasing: public, applicant and supporter | None | Built (not yet looked at) |
 | VP8 | Leasing: consultant and tour coordinator | None | Built (not yet looked at) |
-| VP9 | Leasing: manager and marketing | None | Proposed |
+| VP9 | Leasing: manager and marketing | None | Built (not yet looked at) |
 | VP10 | Connect | None | Proposed |
 | VP11 | Living roommate and staff, and the new team pages | None | Proposed |
 | VP12 | Home pages, shared frame, proposed apps, placeholders | None | Proposed |
@@ -1101,6 +1101,20 @@ Changes from the plan:
 | Qualified lead quality scorecard | Bars | reached, toured, applied per source |
 | Reputation and feedback theme monitor | Bars, Dots | themes; ratings |
 | Audience and message preference rules | Split | eligible, no consent, at limit |
+
+#### VP9 as built (23 December 2026)
+
+The three recovery pages and the twelve marketing pages have pictures, mapped in `constituent/domain/{leasingRecoveryPictures,leasingMarketingPictures}.ts`. Tests: `src/gates/leasingManagerPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- Findings are tiles grouped by severity and a rail of the days they were opened, not bars: the server sends no count by severity and no age.
+- The listing monitor is tiles of each listing's issues and a rail of the days the words were checked, not bars of days since verified, which the client would have to work out.
+- Source coverage is one bar of the server's percentage, not a ring.
+- Lead quality is three bar pictures (contacted, toured, applied), one bar for each source.
+- The pack's bars are spend for each campaign, with forms, toured and applied in the words: money and counts have no common scale.
+
+**Resume here (after VP9):** VP10 next (Campus Connect).
 
 ### VP10 Campus Connect
 

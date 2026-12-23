@@ -9,6 +9,9 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { Check, CircleSlash, FilePlus, ListPlus, RefreshCw, Save, ThumbsUp } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { TableWrap } from '../../../shared/ui/TableWrap'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { briefTilesPicture, findingRailPicture, findingRowId, findingTilesPicture, planBarsPicture, planRailPicture } from '../domain/leasingRecoveryPictures'
 import { formatDay } from '../domain/familyTasks'
 import { EXTRA_OPTIONS, managerRoute, type ManagerPage } from '../domain/leasingManager'
 import {
@@ -126,12 +129,16 @@ function ReviewForm({ finding, data }: { finding: ManagerFinding; data: ManagerR
 }
 
 export function ManagerFindingsPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Recovery>
       {(d) => d.findings.length === 0 ? <p className="muted">Mycroft has no open leasing finding at your properties.</p> : (
+        <>
+        <Picture id="leasing-manager-findings" data={findingTilesPicture(d.findings)} points={[]} onAsk={ask} />
+        <Picture id="leasing-manager-finding-dates" data={findingRailPicture(d.findings, d.today)} points={[]} onAsk={ask} />
         <ul className="family-tasks">
           {d.findings.map((f) => (
-            <li key={f.id} className="family-task">
+            <li key={f.id} id={findingRowId(f.id)} className="family-task">
               <div>
                 <strong>{f.title}</strong> <Badge tone={f.severity === 'HIGH' || f.severity === 'CRITICAL' ? 'warn' : 'neutral'}>{words(f.severity)}</Badge>
                 <p>{f.summary}</p>
@@ -145,12 +152,14 @@ export function ManagerFindingsPage() {
             </li>
           ))}
         </ul>
+        </>
       )}
     </Recovery>
   )
 }
 
-function PlanCard({ plan }: { plan: ManagerPlan }) {
+function PlanCard({ plan, today }: { plan: ManagerPlan; today: string }) {
+  const ask = useHelpAboutPictures()
   const milestone = useMilestone()
   const check = usePlanCheck()
   const close = useClosePlan()
@@ -160,6 +169,8 @@ function PlanCard({ plan }: { plan: ManagerPlan }) {
     <Card labelledBy={`pl-${plan.id}`}>
       <h2 id={`pl-${plan.id}`}>{plan.measureLabel}, {plan.propertyName}</h2>
       <p>Baseline {percent(plan.baseline)} on {formatDay(plan.baselineDate)}, now {percent(plan.current)}, target {percent(plan.target)}.</p>
+      <Picture id={`leasing-plan-${plan.id}`} data={planBarsPicture(plan)} points={[]} onAsk={ask} />
+      <Picture id={`leasing-plan-dates-${plan.id}`} data={planRailPicture(plan, today)} points={[]} onAsk={ask} />
       <p><Badge tone={plan.verdict === 'TARGET_MET' || plan.verdict === 'IMPROVING' ? 'good' : plan.verdict === 'WORSE' ? 'warn' : 'neutral'}>{words(plan.verdict)}</Badge> {plan.verdictText}</p>
       <p className="muted">{words(plan.status)}. Owner {plan.owner}, review on {formatDay(plan.reviewOn)}. {plan.tactics.join('. ')}.</p>
       {plan.milestones.map((m) => (
@@ -250,7 +261,7 @@ export function ManagerPlansPage() {
         <>
           <LateOpeningsCard />
           {d.plans.length === 0 && <p className="muted">No recovery plan yet.</p>}
-          {d.plans.map((p) => <PlanCard key={p.id} plan={p} />)}
+          {d.plans.map((p) => <PlanCard key={p.id} plan={p} today={d.today} />)}
           <PlanForm data={d} />
         </>
       )}
@@ -259,6 +270,7 @@ export function ManagerPlansPage() {
 }
 
 export function ManagerBriefPage() {
+  const ask = useHelpAboutPictures()
   const draft = useDraftBrief()
   const approve = useApproveBrief()
   return (
@@ -276,6 +288,7 @@ export function ManagerBriefPage() {
               <p>
                 <Badge tone={b.status === 'APPROVED' ? 'good' : 'neutral'}>{b.status === 'APPROVED' ? 'Approved to share' : 'Draft'}</Badge> Drafted {day(b.createdAtUtc)}.
               </p>
+              <Picture id={`leasing-brief-${b.id}`} data={briefTilesPicture(b)} points={[]} onAsk={ask} />
               {([['What was recorded', b.content.facts], ['Possible readings, not findings', b.content.interpretations], ['Missing', b.content.missing], ['Still open', b.content.openItems]] as const)
                 .filter(([, lines]) => lines.length > 0)
                 .map(([heading, lines]) => (
