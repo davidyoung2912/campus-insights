@@ -2,6 +2,7 @@
  * What the suite can now do, beyond reading figures (industry expansion V0 and V5 to V7). Each entry names what is built, where a person finds it in Campus Insights and who
  * uses it. src/gates/aboutSuite.test.ts keeps the counts and the review list in step with the code.
  */
+import { MORE_KINDS } from '../../../../shared/widgets/logic/formsMore'
 
 export interface Feature { title: string; where: string; who: string; text: string; items: readonly string[] }
 
@@ -44,5 +45,5 @@ export const REVIEW_AREAS: readonly { title: string; codes: readonly string[] }[
   { title: 'People and risk', codes: ['people', 'risk', 'emergencies', 'licences', 'conduct', 'accommodations', 'sharedservices', 'controls'] },
 ]
 
-/** The chart forms shown live on the work page, drawn from the gallery’s own made-up samples. */
-export const LIVE_FORMS: readonly string[] = ['SURVIVAL', 'ROOMBOARD', 'CRITICALPATH', 'PROCESSMAP', 'METRICTREE', 'TORNADO']
+/** The chart forms shown live on the work page: every newer form, drawn from the gallery’s own made-up samples. */
+export const LIVE_FORMS: readonly string[] = MORE_KINDS

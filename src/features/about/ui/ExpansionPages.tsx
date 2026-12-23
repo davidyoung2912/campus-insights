@@ -14,8 +14,8 @@ import { TOPIC_ICONS, TOPIC_POSES } from './topicArt'
 const SAMPLES = SAMPLE_GROUPS.flatMap((g) => g.samples)
 
 /** A live chart from the gallery's made-up figures, to show the shape a page draws. */
-function AreaChart({ area }: { area: Area }) {
-  const sample = SAMPLES.find((s) => s.kind === area.chart)
+function AreaChart({ kind }: { kind: Area['chart'] }) {
+  const sample = SAMPLES.find((s) => s.kind === kind)
   if (!sample) return null
   const chart: ChartWidgetData = { widgetType: sample.kind as ChartWidgetData['widgetType'], title: sample.title, description: `A sample with made-up figures. ${sample.use}`, series: sample.series, xAxisLabel: sample.xAxisLabel, yAxisLabel: sample.yAxisLabel }
   return <ChartWidget chart={chart} headingLevel={3} />
@@ -34,7 +34,8 @@ function AreaBand({ area, tone }: { area: Area; tone?: 'warm' }) {
           <h3>What you can do</h3>
           <ul className="mk-checks">{area.act.map((a) => <li key={a}>{a}</li>)}</ul>
         </section>
-        <AreaChart area={area} />
+        <AreaChart kind={area.chart} />
+        <AreaChart kind={area.also} />
       </div>
       <p><strong>Where to find it.</strong> {area.where}</p>
       <p className="muted"><strong>What it will not do.</strong> {area.guard}</p>

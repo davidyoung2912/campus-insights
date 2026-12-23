@@ -60,7 +60,7 @@ function Deeper() {
       <Band id="w-deep" title="Look behind a figure" lead="Four places that answer what the numbers do not.">
         <Features items={LOOK_DEEPER} />
       </Band>
-      <Band id="w-forms" tone="warm" title="Chart forms made for the new questions" lead="Six of the newer views, live, over made-up figures. Tap, read the table or open the menu.">
+      <Band id="w-forms" tone="warm" title="Chart forms made for the new questions" lead={`All ${SAMPLES.length} newer views, live, over made-up figures. Tap, read the table or open the menu.`}>
         <ChartLinkProvider>
           <div className="mk-gallery">
             {SAMPLES.map((s) => <ChartWidget key={s.kind} chart={{ widgetType: s.kind as ChartWidgetData['widgetType'], title: s.title, description: s.use, series: s.series, xAxisLabel: s.xAxisLabel, yAxisLabel: s.yAxisLabel }} />)}

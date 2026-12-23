@@ -24,6 +24,8 @@ export interface Area {
   guard: string
   /** A sample from the chart gallery drawn live under the words. */
   chart?: ChartKind
+  /** A second sample, where one shape does not say it all. */
+  also?: ChartKind
 }
 
 export interface Topic {
@@ -38,12 +40,12 @@ export interface Topic {
 }
 
 /** An area that is one of the reviews: its title, what you see and what you can do come from the review's own card. */
-function review(code: string, rest: { who: string; scene: string; more: readonly string[]; guard: string; chart?: ChartKind }): Area {
+function review(code: string, rest: { who: string; scene: string; more: readonly string[]; guard: string; chart?: ChartKind; also?: ChartKind }): Area {
   const card = REVIEW_CARDS.find((c) => c.code === code)
   if (!card) throw new Error(`no review card for ${code}`)
   return {
     id: code, title: card.title, icon: card.icon, where: `Me, then Reviews, then ${card.title}. It is also a quick task you can pin to Home.`, route: `/reviews/${code}`,
-    who: rest.who, scene: rest.scene, see: [card.see, ...rest.more], act: card.act, guard: rest.guard, chart: rest.chart,
+    who: rest.who, scene: rest.scene, see: [card.see, ...rest.more], act: card.act, guard: rest.guard, chart: rest.chart, also: rest.also,
   }
 }
 
@@ -61,7 +63,7 @@ const WORK: Topic = {
     review('leads', { who: 'Leasing consultants and managers', scene: 'A property has a full inbox on Monday. The desk lists the inquiries that have waited longest, so the oldest is answered first.', more: ['Reply times and follow-up waiting, by property', 'Why leads are lost, as a reason code'], guard: 'It asks a property for follow-up. It does not send anything to a prospect.', chart: 'FUNNEL' }),
     review('renewals', { who: 'Leasing Operations, with property managers', scene: 'Weeks before the deadline, the desk shows the beds with no answer, so an offer can be sent or another price proposed while there is time.', more: ['Offer, answer and deadline for each expiring lease'], guard: 'A price outside the offer is proposed by one person and approved by another.', chart: 'SURVIVAL' }),
     review('screening', { who: 'Leasing, with Legal and Risk seeing escalations', scene: 'An application has sat for days waiting on one document. The list shows it, you ask for the document and record the result.', more: ['Checks still open, how long they have taken and what is flagged'], guard: 'Nobody is scored. Results are codes, and screening has its own permission.', chart: 'SANKEY' }),
-    review('changes', { who: 'Leasing Manager before move-in, Property Manager for moves', scene: 'A signed resident asks to cancel. The case is recorded, a re-let is offered and the bed is reopened, with what was recovered kept beside it.', more: ['Cancellations, no-shows, transfers and early ends', 'Arrivals nobody has confirmed. Residents can confirm from their own app'], guard: 'A fee waiver is asked for by one person and decided by another.' }),
+    review('changes', { who: 'Leasing Manager before move-in, Property Manager for moves', scene: 'A signed resident asks to cancel. The case is recorded, a re-let is offered and the bed is reopened, with what was recovered kept beside it.', more: ['Cancellations, no-shows, transfers and early ends', 'Arrivals nobody has confirmed. Residents can confirm from their own app'], guard: 'A fee waiver is asked for by one person and decided by another.', chart: 'SURVIVAL' }),
     review('assignments', { who: 'Property managers, with Leasing Operations seeing fill', scene: 'Signed for fall but no bed yet: the list shows who, which units are part filled, and proposes one to accept.', more: ['Residents’ roommate preferences and room change requests'], guard: 'A proposed bed is only a proposal until you accept it.', chart: 'ROOMBOARD' }),
     review('movedays', { who: 'Property managers, with front desk and turn crews', scene: 'Saturday morning, 200 arrivals. You see the slots, the queue and the faults, open more slots and raise a fault to maintenance.', more: ['Arrivals against plan and readiness by property'], guard: 'Bookings made in Campus Living are not merged into this review.', chart: 'PUNCHCARD' }),
     review('shortstays', { who: 'Leasing, with partnership managers for partner blocks', scene: 'A summer programme wants a block of rooms in August. You quote it, ask for approval and flag it if it collides with the turn.', more: ['Revenue by source across summer and conference stays'], guard: 'A group block is approved by someone other than the person who asked.', chart: 'DONUT' }),
@@ -81,7 +83,7 @@ const MONEY: Topic = {
   areas: [
     review('opportunities', { who: 'Executives and managers; you see only findings from reviews you may read', scene: 'You have an hour. The board puts the largest finding at the top, says whether it is owed once, missed monthly, an estimated saving or at risk, and opens the review that owns it.', more: ['What already has a record raised against it'], guard: 'A kind you may not read is absent, not zero. Overlapping kinds are never added together.', chart: 'PARETO' }),
     review('assurance', { who: 'Finance, with property managers correcting charges', scene: 'A concession was meant to end in August and is still running in October. The page shows the lease and offers to end it.', more: ['How many leases are clean, differ or are not yet checked'], guard: 'Back-billing and write-offs need approval. Nothing is charged by itself.', chart: 'WAFFLE' }),
-    review('deposits', { who: 'Property managers, with Finance approving', scene: 'A move-out is four days from its return deadline. You build the statement from the charges, someone else approves it and the refund is recorded.', more: ['Late returns and open disputes. Residents can dispute a line from their app'], guard: 'Refunds are recorded, not paid: payments are simulated. Deadlines are tracked, not legal advice.' }),
+    review('deposits', { who: 'Property managers, with Finance approving', scene: 'A move-out is four days from its return deadline. You build the statement from the charges, someone else approves it and the refund is recorded.', more: ['Late returns and open disputes. Residents can dispute a line from their app'], guard: 'Refunds are recorded, not paid: payments are simulated. Deadlines are tracked, not legal advice.', chart: 'HISTOGRAM' }),
     review('payments', { who: 'Finance, with property managers setting up plans', scene: 'Rent comes back on the first of the month around aid disbursement. You see the pattern, start an autopay drive and set a plan around the aid day.', more: ['Autopay take-up and returned payments'], guard: 'Payments are simulated. No card or bank details are held.', chart: 'CALENDAR' }),
     review('addons', { who: 'Property managers, with asset managers pricing', scene: 'Parking is full, one space is held by someone not being billed and four people wait. Send it for billing and offer the next space.', more: ['Revenue by property and kind, with what is held but unbilled'], guard: 'A new price is proposed by one person and approved by another.', chart: 'MARIMEKKO' }),
     review('fees', { who: 'Finance with Legal for the register, Marketing for listings', scene: 'A listing shows the rent but not a mandatory monthly fee. Record the check, and the public listing shows mandatory monthly fees beside the rent.', more: ['Advertised rent against total monthly cost'], guard: 'It tracks fees and checks; it does not give legal advice.' }),
@@ -129,7 +131,7 @@ const RESIDENTS: Topic = {
     review('reputation', { who: 'Marketing and demand generation, with property managers', scene: 'A low public review about wifi is waiting. Assign a response, record it sent and open a recovery plan.', more: ['Themes and rating rank over time'], guard: 'Public review data is seeded and synthetic. Replies are recorded, not posted.', chart: 'BUMP' }),
     review('conduct', { who: 'Community managers, with Legal and property managers seeing counts', scene: 'Noise concerns cluster in one building on weekends. Log the code, record a notice and close with an outcome.', more: ['Quiet-hours timing and notice to outcome'], guard: 'No names. It never says why something happened.', chart: 'PUNCHCARD' }),
     review('accommodations', { who: 'Property managers, with Legal and Risk deciding', scene: 'A resident asks for a ground-floor room from their own app. It is acknowledged, its due date shows and a second person records the decision.', more: ['Days in each stage and what is due'], guard: 'It never suggests an outcome, and residents are asked to leave medical details out.', chart: 'BOXPLOT' }),
-    review('network', { who: 'Facilities leaders, with procurement claiming credits', scene: 'The provider promises a speed the building does not get. Open a ticket, claim the service credit and plan the upgrade.', more: ['Uptime day by day and devices a bed'], guard: 'Figures are measured in the demonstration data, not from a real provider.', chart: 'UPTIME' }),
+    review('network', { who: 'Facilities leaders, with procurement claiming credits', scene: 'The provider promises a speed the building does not get. Open a ticket, claim the service credit and plan the upgrade.', more: ['Uptime day by day and devices a bed'], guard: 'Figures are measured in the demonstration data, not from a real provider.', chart: 'UPTIME', also: 'HORIZON' }),
     review('access', { who: 'Property managers for keys, facilities for doors and patrols', scene: 'A resident reports a lost fob from their app. Deactivate the fob record, raise any fault and adjust patrol cover.', more: ['A plain site plan of faults and keys not returned'], guard: 'It records; it does not control real doors or cameras.', chart: 'SITEPLAN' }),
     review('sharedservices', { who: 'The COO, with regional managers', scene: 'One task type is done differently at every property. Move it to a central team on a few properties and set a service target.', more: ['Volume, time per step and cost to serve a bed'], guard: 'Teams, never people.', chart: 'SANKEY' }),
     review('campus', { who: 'Marketing analysts, partnership managers and property teams', scene: 'A football weekend and move-in fall together. Add the event, plan cover and check the university’s rule changes.', more: ['Admitted to housed, and shuttle and walk access'], guard: 'Area-level counts only, never individuals.', chart: 'TIMELINE' }),
@@ -158,8 +160,8 @@ const RECORDS: Topic = {
       scene: 'NOI is under budget. Open revenue, concessions or expenses, then the category, the property and the account, largest effect first.',
       see: ['A tree where the parts add up exactly to the part above', 'The role that owns each category', 'Related measures on a dashed line: related, not proven'],
       act: ['Ask at a property, so the question sits on the figure', 'Jump to the review that looks into that category'],
-      guard: 'It states a measured difference from budget, never a cause. With no actual or no budget, the difference is unknown, not zero.', chart: 'METRICTREE' }),
-    area({ ...review('benchmarks', { who: 'Anyone with portfolio access', scene: 'Is one property’s NOI margin low, or is the region? Pick the measure and see the strip, the rank by month and the year before.', more: ['Physical occupancy, leased occupancy or NOI margin'], guard: 'Governed measures only, as ratios of sums.', chart: 'STRIP' }) }),
+      guard: 'It states a measured difference from budget, never a cause. With no actual or no budget, the difference is unknown, not zero.', chart: 'METRICTREE', also: 'DIVERGING' }),
+    area({ ...review('benchmarks', { who: 'Anyone with portfolio access', scene: 'Is one property’s NOI margin low, or is the region? Pick the measure and see the strip, the rank by month and the year before.', more: ['Physical occupancy, leased occupancy or NOI margin'], guard: 'Governed measures only, as ratios of sums.', chart: 'STRIP', also: 'DUMBBELL' }) }),
   ],
 }
 

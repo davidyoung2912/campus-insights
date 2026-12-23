@@ -1,7 +1,7 @@
 import { createElement, useState } from 'react'
 import type { ChartWidgetData } from '../../../shared/api/types'
 import { Button, LinkButton } from '../../../shared/ui/Button'
-import { CalendarRange, ChartPie, Columns2, LayoutGrid, LogIn, Presentation, TrendingUp, type LucideIcon } from '../../../shared/ui/icons'
+import { CalendarRange, ChartPie, ChartScatter, Columns2, Grid3x3, LayoutGrid, LogIn, MapPin, Presentation, TrendingUp, type LucideIcon } from '../../../shared/ui/icons'
 import { ChartLinkProvider } from '../../../shared/widgets/ui/ChartLinkProvider'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { FanChart } from '../../../shared/widgets/ui/FanChart'
@@ -19,7 +19,7 @@ import { SampleWorkspace } from './SampleWorkspace'
 import { MORE_KINDS } from '../../../shared/widgets/logic/formsMore'
 import { SiteTable } from './Blocks'
 
-const GROUP_ICONS: Record<string, LucideIcon> = { time: TrendingUp, compare: Columns2, parts: ChartPie, plans: CalendarRange, more: LayoutGrid }
+const GROUP_ICONS: Record<string, LucideIcon> = { time: TrendingUp, compare: Columns2, parts: ChartPie, plans: CalendarRange, spread: ChartScatter, mix: Grid3x3, places: MapPin, more: LayoutGrid }
 
 /** The server sends only some kinds; the rest are views a person switches to. The widget accepts them all, so the gallery can open on any of them. */
 const widget = (s: Sample): ChartWidgetData => ({ widgetType: s.kind as ChartWidgetData['widgetType'], title: s.title, description: s.use, series: s.series, xAxisLabel: s.xAxisLabel, yAxisLabel: s.yAxisLabel })

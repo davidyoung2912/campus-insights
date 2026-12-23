@@ -4,6 +4,7 @@ import { OUTSIDE_STEPS, TOPICS, WALKTHROUGHS, WALK_PATH } from '../features/abou
 import { SITE_PAGES } from '../features/about/domain/content'
 import { REVIEW_CARDS, TOOL_SHELVES } from '../features/about/domain/latest'
 import { SAMPLE_GROUPS } from '../features/about/domain/samples'
+import { MORE_KINDS } from '../shared/widgets/logic/formsMore'
 import { DEMO_ACCOUNTS } from '../shared/auth/demoAccounts'
 
 /** The pages about the industry expansion name parts of the server; this reads them so a change there fails here until the words catch up. */
@@ -17,6 +18,11 @@ const EARLIER = ['contracts', 'utilities', 'market', 'experience', 'capital', 'c
 describe('the About pages for the industry expansion', () => {
   it('has a page in the menu for every topic and the walkthroughs', () => {
     expect(SITE_PAGES.filter((p) => p.group === 'work').map((p) => p.path)).toEqual([...TOPICS.map((t) => t.path), WALK_PATH])
+  })
+
+  it('shows every newer chart form on one of the topic pages', () => {
+    const shown = new Set<string | undefined>(areas.flatMap((a) => [a.chart, a.also]))
+    expect(MORE_KINDS.filter((k) => !shown.has(k))).toEqual([])
   })
 
   it('tells every newer review exactly once', () => {
