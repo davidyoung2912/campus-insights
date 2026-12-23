@@ -146,4 +146,29 @@ public class ReviewToolTests
             new ProgrammeEventRow { EventCode = "2", TypeCode = "SOCIAL", EventDate = AsOf, ActualCost = 100m, Attendance = 99 } };
         Assert.Equal(2m, Fact(ToolCalculators.AttendeeCost(events, AsOf), "per"));
     }
+
+    [Fact]
+    public void A_unit_takes_only_residents_of_its_plan_with_no_clash()
+    {
+        var facts = new AssignmentFacts(
+            [new BedRow { PropertyCode = "A", UnitCode = "101", BedCode = "101-A", FloorPlanName = "4x4", LeaseCode = "IN", EarlyRiser = true },
+             new BedRow { PropertyCode = "A", UnitCode = "101", BedCode = "101-B", FloorPlanName = "4x4" }],
+            [new ResidentToPlaceRow { LeaseCode = "Y", PropertyCode = "A", FloorPlanName = "4x4", EarlyRiser = true },
+             new ResidentToPlaceRow { LeaseCode = "N", PropertyCode = "A", FloorPlanName = "4x4", EarlyRiser = false }], [], []);
+        Assert.Equal(1m, Fact(ToolCalculators.WhoFits(facts, Name, NoChoice), "fits"));
+        Assert.Equal(1m, Fact(ToolCalculators.UnitsNeeded(facts, Name), "short"));
+    }
+
+    [Fact]
+    public void A_peer_figure_is_the_peers_sums_divided()
+    {
+        var month = new DateOnly(2026, 2, 1);
+        BenchmarkRow Row(string code, decimal top, decimal bottom) => new() { PropertyCode = code, PropertyName = code, RegionName = "R", MonthStart = month, Numerator = top, Denominator = bottom };
+        var rows = new[] { Row("A", 90m, 100m), Row("B", 9m, 10m), Row("C", 50m, 100m) };
+        var properties = new[] { "A", "B", "C" }.Select(c => new ReviewPropertyRow { PropertyId = Guid.NewGuid(), PropertyCode = c, Beds = 100 }).ToList();
+        var measure = BenchmarkReviews.Measures[0];
+        var peers = ToolCalculators.PeerPick(rows, measure, properties, NoChoice, properties[0].PropertyId);
+        Assert.Equal(0.5364m, Fact(peers, "peers"));
+        Assert.Equal(0.9m, Fact(ToolCalculators.BenchmarkGap(rows, measure, properties, NoChoice, null), "median"));
+    }
 }

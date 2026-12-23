@@ -7,7 +7,7 @@
 | TA0 | App framework: the other ten apps get page-aware tools | 4 | 0 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA1 | Campus Living, residents | 3 | 38 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA2 | Campus Living, team and roommates | 3 | 34 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TE2 | Reviews: leasing, residents, market | 4 | ~51 | not started |
+| TE2 | Reviews: leasing, residents, market | 4 | 51 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | not started |
 | TA3 | Campus Family | 3 | ~27 | not started |
 | TA4 | Campus Leasing, visitor to lease | 2 | ~23 | not started |
@@ -22,7 +22,20 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TA2 is built. Once the user's `dotnet build` and `dotnet test` pass (they cover TE1, TA0, TA1 and TA2), start TE2: the leasing, resident and market reviews (confirm each entry's data fields first).
+**Resume here:** TE2 is built. Once the user's `dotnet build` and `dotnet test` pass, start TE3: the money, buildings, people and risk reviews, stopping after part 3 (confirm each entry's data fields first).
+
+**TE2, what shipped differently:**
+- 51 tools, all run on the server: `Domain/Tools/ReviewToolSpecs.cs`, `Services/Tools/ReviewDeskTools.cs`, `Metrics/ReviewToolCalculators*.cs`, tests `ReviewToolTests.cs`. The entries marked as page tools are server tools returning a table or editable text.
+- A tool about one row uses the row selected on the review (`reviewRow`), else the first, with a chooser.
+- The arrows in the catalogue (propose a price, request a document and so on) are done on the review; no tool prefills them.
+- **Signed beds per 100 inquiries** became **Signed per 100 inquiries**: the lead records count signed prospects, not beds.
+- **Move-out reasons in rent** prices each move-out at a typed rent for a typed number of months, starting from the average listed rent. It also needs `PORTFOLIO.READ`.
+- **Listing fee disclosure** lists every mandatory fee: a listing check counts how many are shown, not which.
+- **Peer pick** is three properties of the same region first, then closest in beds.
+- **Who fits this unit** compares only the early-riser and quiet answers, and lists by signing date.
+- Accommodation tools read stage and date only; conduct tools give counts by building.
+- The opportunity board's source gathering is now shared by the board and the tools (`ReviewService.OpportunitySourcesAsync`).
+- Result handoffs are the drawer's standard ones.
 
 **TA2, what shipped differently:**
 - 34 tools, all run on the server: `Domain/Tools/TeamToolSpecs.cs`, `Services/Tools/TeamToolService.cs`, `Metrics/TeamToolCalculators.*.cs`. 6 for the roommate, 8 desk, 8 assistant, 10 manager, 2 shared staff.

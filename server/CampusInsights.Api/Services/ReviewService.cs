@@ -177,14 +177,14 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
         var scope = new ReviewScope(user.Id, clock.UtcNow, clock.Today, null);
         var properties = await store.PropertiesAsync(scope, ct);
         var names = properties.ToDictionary(p => p.PropertyCode, p => p.PropertyName, StringComparer.Ordinal);
-        var facts = await OpportunitySourcesAsync(scope, permissions, ct);
+        var facts = await OpportunitySourcesAsync(store, scope, permissions, ct);
         return (OpportunityReviews.Find(facts, scope.AsOf, code => names.GetValueOrDefault(code) ?? code), properties);
     }
 
     private sealed record Page(BuiltReview Built, ReviewScope Scope, IReadOnlyList<ReviewPropertyRow> Properties, IReadOnlyList<ReviewRecordRow> Records);
 
     /// <summary>The board's sources, each read only when the person may read the review it belongs to.</summary>
-    private async Task<OpportunityFacts> OpportunitySourcesAsync(ReviewScope scope, IReadOnlySet<string> permissions, CancellationToken ct)
+    internal static async Task<OpportunityFacts> OpportunitySourcesAsync(IReviewFactsReader store, ReviewScope scope, IReadOnlySet<string> permissions, CancellationToken ct)
     {
         bool May(string review) => permissions.Contains(ReviewCatalog.Find(review)!.ReadPermission);
         var records = new Dictionary<string, IReadOnlyList<ReviewRecordRow>>(StringComparer.Ordinal);
@@ -270,7 +270,7 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
             "supplychain" => SupplyChainReviews.SupplyChain(page, await store.SupplyChainAsync(scope, ct)),
             "campus" => CampusSignalReviews.CampusSignal(page, await store.CampusSignalAsync(scope, ct)),
             "openings" => OpeningReviews.Openings(page, await store.OpeningsAsync(scope, ct)),
-            OpportunityReviews.Code => OpportunityReviews.Board(page, await OpportunitySourcesAsync(scope, permissions, ct)),
+            OpportunityReviews.Code => OpportunityReviews.Board(page, await OpportunitySourcesAsync(store, scope, permissions, ct)),
             BenchmarkReviews.Code => await BenchmarkAsync(page, scope, permissions, properties, measure, ct),
             _ => throw ApiException.NotFound(),
         };

@@ -1,3 +1,4 @@
+using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
@@ -63,6 +64,25 @@ public sealed partial class ToolService
         }, ct),
         "spare-slots" => DeskAsync(userKey, scope, async r => ToolCalculators.SpareSlots((await reviews.MoveDaysAsync(r, ct)).Slots, r.AsOf, await NamesAsync(r, ct)), ct),
         "slots-needed" => DeskAsync(userKey, scope, async r => ToolCalculators.SlotsNeeded((await reviews.MoveDaysAsync(r, ct)).Slots, r.AsOf, await NamesAsync(r, ct), inputs), ct),
+        "units-needed" => DeskAsync(userKey, scope, async r => ToolCalculators.UnitsNeeded(await reviews.AssignmentsAsync(r, ct), await NamesAsync(r, ct)), ct),
+        "who-fits" => DeskAsync(userKey, scope, async r => ToolCalculators.WhoFits(await reviews.AssignmentsAsync(r, ct), await NamesAsync(r, ct), choices), ct),
+        "statement-preview" => DeskAsync(userKey, scope, async r => ToolCalculators.StatementPreview((await reviews.DepositsAsync(r, ct)).Deposits, r.AsOf, await NamesAsync(r, ct), choices), ct),
+        "deduction-mix" => DeskAsync(userKey, scope, async r => ToolCalculators.DeductionMix((await reviews.DepositsAsync(r, ct)).Deductions), ct),
+        "accommodation-clock" => DeskAsync(userKey, scope, async r => ToolCalculators.AccommodationClock((await reviews.AccommodationAsync(r, ct)).Requests, r.AsOf), ct),
+        "accommodation-load" => DeskAsync(userKey, scope, async r => ToolCalculators.AccommodationLoad((await reviews.AccommodationAsync(r, ct)).Requests, r.AsOf), ct),
+        "repeat-rate" => DeskAsync(userKey, scope, async r => ToolCalculators.RepeatRate((await reviews.ConductAsync(r, ct)).Cases, await NamesAsync(r, ct)), ct),
+        "followup-week" => DeskAsync(userKey, scope, async r => ToolCalculators.FollowUpWeek((await reviews.ConductAsync(r, ct)).Cases, r.AsOf, await NamesAsync(r, ct)), ct),
+        "work-plan" => DeskAsync(userKey, scope, async r => ToolCalculators.WorkPlan(await FindingsAsync(r, permissions, ct), await NamesAsync(r, ct)), ct),
+        "findings-pace" => DeskAsync(userKey, scope, async r => ToolCalculators.FindingsPace(await FindingsAsync(r, permissions, ct), inputs), ct),
+        "property-findings" => DeskAsync(userKey, scope, async r =>
+        {
+            // Every property is read so any can be chosen; the page's one is only the starting choice.
+            var all = r with { PropertyId = null };
+            return ToolCalculators.PropertyFindings(await FindingsAsync(all, permissions, ct), await reviews.PropertiesAsync(all, ct), choices, r.PropertyId);
+        }, ct),
+        "benchmark-gap" => BenchmarkToolAsync(userKey, permissions, scope, choices, ToolCalculators.BenchmarkGap, ct),
+        "rank-why" => BenchmarkToolAsync(userKey, permissions, scope, choices, ToolCalculators.RankWhy, ct),
+        "peer-pick" => BenchmarkToolAsync(userKey, permissions, scope, choices, ToolCalculators.PeerPick, ct),
         _ => null,
     };
 
@@ -71,6 +91,25 @@ public sealed partial class ToolService
     {
         var names = (await reviews.PropertiesAsync(scope, ct)).ToDictionary(p => p.PropertyCode, p => p.PropertyName, StringComparer.Ordinal);
         return code => names.GetValueOrDefault(code) ?? code;
+    }
+
+    /// <summary>The findings on the opportunity board the person may read, gathered exactly as the board gathers them.</summary>
+    private async Task<IReadOnlyList<Opportunity>> FindingsAsync(ReviewScope scope, IReadOnlySet<string> permissions, CancellationToken ct) =>
+        OpportunityReviews.Find(await ReviewService.OpportunitySourcesAsync(reviews, scope, permissions, ct), scope.AsOf, await NamesAsync(scope, ct));
+
+    private delegate ToolResultData BenchmarkTool(IReadOnlyList<BenchmarkRow> rows, BenchmarkMeasure measure, IReadOnlyList<ReviewPropertyRow> properties,
+        IReadOnlyDictionary<string, string> choices, Guid? pageProperty);
+
+    /// <summary>A measure needs its own permission, as on the benchmark page, and every property in scope is compared.</summary>
+    private Task<ToolRun> BenchmarkToolAsync(long userKey, IReadOnlySet<string> permissions, ToolScope scope, IReadOnlyDictionary<string, string> choices, BenchmarkTool tool, CancellationToken ct)
+    {
+        var measure = !choices.TryGetValue("measure", out var code) ? BenchmarkReviews.Measures[0] : BenchmarkReviews.Measures.FirstOrDefault(m => m.Code == code) ?? throw ApiException.NotFound();
+        if (!permissions.Contains(measure.Permission)) throw ApiException.Forbidden();
+        return DeskAsync(userKey, scope, async r =>
+        {
+            var all = r with { PropertyId = null };
+            return tool(await reviews.BenchmarkAsync(all, measure.Code, ct), measure, await reviews.PropertiesAsync(all, ct), choices, r.PropertyId);
+        }, ct);
     }
 
     /// <summary>The records of every review the person may read, and of no other.</summary>

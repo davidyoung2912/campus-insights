@@ -1,4 +1,5 @@
 using CampusInsights.Api.Auth;
+using CampusInsights.Api.Metrics;
 using static CampusInsights.Api.Domain.ToolCatalog;
 
 namespace CampusInsights.Api.Domain;
@@ -8,6 +9,9 @@ internal static class ReviewToolSpecs
 {
     /// <summary>The choice the drawer fills from the row selected on the review.</summary>
     private const string Row = "reviewRow";
+
+    private static readonly ToolInput Measure = new("measure", "Measure", ToolInputKinds.Choice, 0m, 0m, null,
+        BenchmarkReviews.Measures.Select(m => new ToolOption(m.Code, m.Label)).ToList());
 
     public static readonly IReadOnlyList<ToolSpec> All =
     [
@@ -196,5 +200,75 @@ internal static class ReviewToolSpecs
             ["PROPERTY_MANAGER", "REGIONAL_MANAGER"],
             ["review-movedays"],
             [new("extra", "Further arrivals to fit", ToolInputKinds.Integer, 0m, 1000m)]),
+        T("units-needed", "Units for the unplaced", "Unplaced residents against free beds and whole units.",
+            [PermissionCodes.OperationsRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+            ["review-assignments"],
+            []),
+        T("who-fits", "Who fits this unit", "Unplaced residents who suit a unit with a free bed.",
+            [PermissionCodes.OperationsRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+            ["review-assignments"],
+            [], choices: [Row]),
+        T("statement-preview", "Statement preview", "What a held deposit returns, and the days left.",
+            [PermissionCodes.PortfolioRead],
+            ["LEASING_MANAGER", "PROPERTY_MANAGER"],
+            ["review-deposits"],
+            [], choices: [Row]),
+        T("deduction-mix", "Deduction mix", "What is taken from deposits, by kind.",
+            [PermissionCodes.PortfolioRead],
+            ["LEASING_MANAGER", "PROPERTY_MANAGER"],
+            ["review-deposits"],
+            []),
+        T("accommodation-clock", "Due-date clock", "Requests by stage and the date each step is due.",
+            [PermissionCodes.AccommodationRead],
+            ["PROPERTY_MANAGER"],
+            ["review-accommodations"],
+            []),
+        T("accommodation-load", "Workload by stage", "Open requests at each step and how long they have waited.",
+            [PermissionCodes.AccommodationRead],
+            ["PROPERTY_MANAGER"],
+            ["review-accommodations"],
+            []),
+        T("repeat-rate", "Building repeat rate", "Repeat cases as a share of each building's cases.",
+            [PermissionCodes.ConductRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+            ["review-conduct"],
+            []),
+        T("followup-week", "Follow-up week plan", "Follow-ups due or late in the coming week, by building.",
+            [PermissionCodes.ConductRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+            ["review-conduct"],
+            []),
+        T("work-plan", "Work plan", "The largest findings not yet raised, group by group.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+            ["review-opportunities"],
+            []),
+        T("findings-pace", "Time to clear findings", "Weeks to work through the findings at a pace.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+            ["review-opportunities"],
+            [new("perWeek", "Findings a week", ToolInputKinds.Number, 1m, 500m)]),
+        T("property-findings", "Property findings sheet", "One property's findings by kind.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+            ["review-opportunities"],
+            [], choices: ["property"]),
+        T("benchmark-gap", "Gap to median", "Where a property stands against the median and top quarter.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+            ["review-benchmarks"],
+            [Measure], choices: ["property"]),
+        T("rank-why", "Why the rank moved", "The top and bottom of the ratio, then and now.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+            ["review-benchmarks"],
+            [Measure], choices: ["property"]),
+        T("peer-pick", "Peer pick", "Properties of about the same size, on the same measure.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+            ["review-benchmarks"],
+            [Measure], choices: ["property"]),
     ];
 }

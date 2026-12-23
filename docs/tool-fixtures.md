@@ -34,6 +34,8 @@ Starting values, untuned (`ReviewToolParameters`): cover 9:00 to 17:00, renewal 
 | Deposit lag in beds | Half deposited last year, 40 of 100 now: 10 behind; no like day, no figure |
 | Extra slots needed, Spare-slot finder | 3 over and 3 added, 1 free, slots of 4: 2 slots; 1 place free |
 | Cost per attendee | 200 over 100 people is 2.00, not the mean of 100 and 1.01 |
+| Who fits this unit, Units for the unplaced | A late riser does not fit beside an early one; 2 to place and 1 free bed: 1 short |
+| Peer pick, Gap to median | Peers 9/10 and 50/100 are 59/110 together (0.5364); 0.9, 0.9 and 0.5: median 0.9 |
 
 ## TA1: Campus Living resident tools (`LivingToolTests.cs`)
 
