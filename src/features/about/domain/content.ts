@@ -16,8 +16,8 @@ export interface SitePage {
   label: string
   title: string
   summary: string
-  /** Pages for a technical reader sit apart in the menu, after the rest. */
-  group?: 'technical'
+  /** Pages for a technical reader sit apart in the menu, after the rest; 'work' pages (one per part of the work) have a row of their own. */
+  group?: 'technical' | 'work'
   /** A page that lives at another address (the Campus One menu links to the Campus Insights technical pages). */
   href?: string
 }
@@ -29,7 +29,16 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'campus-one', label: 'Campus One', title: 'Campus Insights in Campus One', summary: 'The control room: where everything the other apps do becomes something a team can see, decide and act on.' },
   { path: 'story', label: 'Story', title: 'One problem, followed to the end', summary: 'A property falls behind. Watch it get noticed, understood, fixed and checked.' },
   { path: 'product', label: 'Products', title: 'See it, then do something about it', summary: 'Leasing, pricing, collections, finance, operations and risk: the figures, the work and the decisions in one place.' },
-  { path: 'tools', label: 'Tools', title: 'The right instrument, already filled in', summary: 'Forty tools that work from the page you are on.' },
+  { path: 'work-middle', label: 'Leasing Work', title: 'The work in the middle of the business', summary: 'Leads, renewals, screening, lease changes, rooms, move days and summer: where leasing work is done, not only counted.', group: 'work' },
+  { path: 'money', label: 'Money', title: 'Money and protection', summary: 'One ranked list of findings, then billing, deposits, payments, add-ons and fees.', group: 'work' },
+  { path: 'costs', label: 'Costs & Compliance', title: 'Costs, capital and compliance', summary: 'Tax, cash, deals, agreements, energy, licences, emergencies, controls, supplies and openings.', group: 'work' },
+  { path: 'residents', label: 'Residents & Buildings', title: 'Residents, buildings and how the company works', summary: 'Requests, condition, programmes, reputation, conduct, accommodations, networks, doors and shared services.', group: 'work' },
+  { path: 'records', label: 'Records & Why', title: 'One record, the whole story', summary: 'Record pages, a tree for why NOI moved and benchmarks across every property.', group: 'work' },
+  { path: 'planners', label: 'Planners & Field', title: 'Planners that propose, checks on the ground', summary: 'Six planners, field checks on a phone and a suggested plan for every warning.', group: 'work' },
+  { path: 'worth', label: 'Time & Worth', title: 'Where time goes, and what it was worth', summary: 'Days by step and team, and what each finding came to: measured, estimated or not known.', group: 'work' },
+  { path: 'rehearse', label: 'Rehearse & Predict', title: 'Rehearse, decide, predict and automate', summary: 'A season that answers your choices, figures on decisions, predictions with a record and automations that only draft.', group: 'work' },
+  { path: 'walkthroughs', label: 'Walkthroughs', title: 'Follow one problem through the work', summary: 'Six stories across the new pages, with who to sign in as at each step.', group: 'work' },
+  { path: 'tools', label: 'Tools', title: 'The right instrument, already filled in', summary: 'Sixty tools that work from the page you are on.' },
   { path: 'mycroft', label: 'Mycroft', title: 'Mycroft never stops watching', summary: 'The always-on intelligence behind Winston: it watches the data, decides by rule, keeps the evidence and tells the right people.' },
   { path: 'charts', label: 'Charts', title: 'Every chart, live', summary: 'Forty-five honest views that point things out, are watched by Mycroft and explained by Winston.' },
   { path: 'assistant', label: 'Winston', title: 'Winston is on every page', summary: 'He explains, guides and prepares the next step. Answers use only what you can see, and nothing changes until you confirm.' },
@@ -102,7 +111,7 @@ export const CAPABILITIES: readonly Capability[] = [
   ] },
   { icon: 'actions', title: 'Exceptions and actions', lead: 'A rules engine watches the numbers so people do not have to.', items: [
     'Rules are data: change a threshold without a release',
-    'Twenty-eight kinds of rule, checked every hour',
+    'Sixty kinds of rule, checked every hour',
     'Exceptions turn into actions with owners, helpers, checklists and escalation',
     'Actions can link to a business-plan initiative or the report they follow up',
     'Incidents with named roles, first tasks, situation reports, a kept log and a review. Not an alarm system',
@@ -144,22 +153,22 @@ export type RoleGroup = DemoAccountGroup
 export const ROLE_GROUPS: readonly RoleGroup[] = DEMO_ACCOUNT_GROUPS
 
 export const ROLE_BLURBS: Readonly<Record<string, string>> = {
-  'demo.ceo': 'An executive cockpit: briefing, scorecard and the material movements across all 16 properties.',
-  'demo.coo': 'Properties needing attention, staffing, meeting packs and the decision register.',
-  'demo.cfo': 'NOI bridge, ledger, forecast quality, capital and covenants, and approvals.',
-  'demo.asset.east': 'Asset watchlist and investment measures for one region.',
-  'demo.regional.east': 'Ranked properties, a weekly review, approvals waiting and a team page.',
-  'demo.pm.e001': 'One property: its turn board, collections and budget, and nothing outside the grant.',
-  'demo.leasing': 'Pace, funnel, renewals and floor-plan pricing, with rate changes to propose.',
-  'demo.analyst': 'Pace curves, the forecast workbench and a report builder to schedule from.',
-  'demo.marketing': 'Channels, campaigns to plan or pause, resident scores and move-out reasons.',
-  'demo.partner': 'Partner obligations, packs, issues and commitments, with evidence.',
-  'demo.facilities': 'Turn board, triage, equipment and utility investigations for four properties.',
-  'demo.procurement': 'Contracts, purchase approvals, invoice checks and vendor performance.',
-  'demo.development': 'Capital projects, change orders and draws, and stage gates that need evidence.',
+  'demo.ceo': 'An executive cockpit: briefing, scorecard and the material movements across all 16 properties. Also the opportunity board, benchmarks, the value record and acquisitions.',
+  'demo.coo': 'Properties needing attention, staffing, meeting packs and the decision register. Also agreements, shared services, where time goes, running seasons and switching on automations.',
+  'demo.cfo': 'NOI bridge, ledger, forecast quality, capital and covenants, and approvals. Also revenue assurance, payments, property tax, cash and reserves, deals and controls.',
+  'demo.asset.east': 'Asset watchlist and investment measures for one region. Also appeals, reserves, deals, add-on prices and the capital planner.',
+  'demo.regional.east': 'Ranked properties, a weekly review, approvals waiting and a team page. Also approvals of billing and deposit statements, why NOI moved, seasons and automations.',
+  'demo.pm.e001': 'One property: its turn board, collections and budget, and nothing outside the grant. Also room assignment, deposits, move-in days, accommodation requests and field checks.',
+  'demo.leasing': 'Pace, funnel, renewals and floor-plan pricing, with rate changes to propose. Also the lead desk, renewals, screening, lease changes and summer stays.',
+  'demo.analyst': 'Pace curves, the forecast workbench and a report builder to schedule from. Also benchmarks, predictions and the leasing reviews.',
+  'demo.marketing': 'Channels, campaigns to plan or pause, resident scores and move-out reasons. Also reputation, listing and fee checks and campus events.',
+  'demo.partner': 'Partner obligations, packs, issues and commitments, with evidence. Also the campus calendar and partner blocks for short stays.',
+  'demo.facilities': 'Turn board, triage, equipment and utility investigations for four properties. Also condition reports, energy, networks, stores and the turn and technician planners.',
+  'demo.procurement': 'Contracts, purchase approvals, invoice checks and vendor performance. Also stores, warranties and the vendor planner.',
+  'demo.development': 'Capital projects, change orders and draws, and stage gates that need evidence. Also new-building openings and deal diligence.',
   'demo.investor': 'Ownership position and distributions, by vehicle, per currency.',
   'demo.dataadmin': 'Data health, refresh and certification, plus access governance.',
-  'demo.legal': 'Obligations, the risk register, inspections and insurance, never documents.',
+  'demo.legal': 'Obligations, the risk register, inspections and insurance, never documents. Also licences and rules, conduct counts, accommodation decisions and control sign-off.',
 }
 
 export const FRESHNESS_LABELS: readonly { label: string; text: string }[] = [

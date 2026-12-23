@@ -8,6 +8,7 @@ import { PageLoading } from '../../../shared/ui/Skeleton'
 import { WinstonBriefing } from '../../../shared/winston/WinstonBriefing'
 import { homeDashboardOf } from '../logic/home'
 import { CockpitHome } from './CockpitHome'
+import { NewForYou } from './NewForYou'
 import { QuickTasks } from './QuickTasks'
 import { SinceCard } from '../../../shared/since/SinceCard'
 
@@ -35,6 +36,7 @@ export default function HomeScreen() {
         <WinstonBriefing />
         <SinceCard />
         <QuickTasks />
+        <NewForYou />
         <Card info>
           <h2>Your workspace</h2>
           <p>

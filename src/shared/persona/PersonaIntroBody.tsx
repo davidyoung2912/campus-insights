@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Card } from '../ui/Card'
 import { Mascot } from '../ui/Mascot'
-import { personaFitFor, toolsFor, winstonFor, type PersonaIntro } from './personaIntros'
+import { featureGroups, personaFitFor, toolsFor, winstonFor, type PersonaIntro } from './personaIntros'
 
 /** The introduction's content for one role, drawn the same on the first-sign-in screen and in the About site's Roles dialog. `action` is the button under the opening text. */
 export function PersonaIntroBody({ intro, action }: { intro: PersonaIntro; action?: ReactNode }) {
@@ -38,15 +38,20 @@ export function PersonaIntroBody({ intro, action }: { intro: PersonaIntro; actio
 
       <section aria-labelledby="pi-features">
         <h2 id="pi-features">How Campus Insights meets those needs</h2>
-        <ul className="persona__features">
-          {intro.features.map((f) => (
-            <li key={f.title} className="persona__feature">
-              <h3>{f.title}</h3>
-              <p>{f.text}</p>
-              <p className="persona__where">Find it in: <strong>{f.where}</strong></p>
-            </li>
-          ))}
-        </ul>
+        {featureGroups(intro.features).map(({ title, features }) => (
+          <div key={title}>
+            <h3 className="persona__group">{title}</h3>
+            <ul className="persona__features">
+              {features.map((f) => (
+                <li key={f.title} className="persona__feature">
+                  <h4>{f.title}</h4>
+                  <p>{f.text}</p>
+                  <p className="persona__where">Find it in: <strong>{f.where}</strong></p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
       </section>
 
       {fit && (

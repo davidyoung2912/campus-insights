@@ -89,7 +89,7 @@ export const VISION_BETS = {
   prevention: { title: 'Preventive Care for Buildings', text: 'Repeat faults and early warning signs are spotted and looked at before they disrupt anyone. A risk score never declares a building safe or unsafe.' },
   learning: { title: 'Portfolio Learning Network', text: 'What worked, where and under what conditions becomes a reviewed playbook that another property can adopt, adapt or reject.' },
   exchange: { title: 'Campus Outcome Exchange', text: 'Commitments between residents, partners, vendors and the team, each with an owner, a date and the evidence that closes it.' },
-  simulator: { title: 'Campus Market Simulator', text: 'Try a pricing, staffing or building decision before making it, with the assumptions and the uncertainty in plain view.' },
+  simulator: { title: 'Campus Market Simulator', text: 'A model of a real market, fitted to real evidence, to try a pricing, staffing or building decision with its uncertainty in plain view. It goes beyond today’s rehearsal, which follows fixed demonstration rules.' },
   workforce: { title: 'Workforce Exoskeleton', text: 'The right context at the moment of work: what changed, what matters, what to do next and why you are seeing it.' },
   services: { title: 'Resident Experience as a Service', text: 'Optional services around moving in and living well. Declining one never affects a home.' },
   control: { title: 'Campus One Control Room', text: 'Campus Insights is where today’s team sees, decides and acts. The Control Room would add a longer view: a queue of decisions from this week to the next term and beyond, each with its evidence and owner.' },
@@ -108,7 +108,7 @@ export type VisionBetId = keyof typeof VISION_BETS
 
 /** In order, with no dates: an order of work, not a commitment. */
 export const VISION_HORIZONS: readonly VisionText[] = [
-  { title: 'First, measure what helps', text: 'Keep a record of each action and its result, make promises to residents visible and plan readiness bed by bed.' },
+  { title: 'First, measure what helps', text: 'Make promises to residents visible, plan readiness bed by bed and show which actions truly caused a result.' },
   { title: 'Then, model the buildings', text: 'A living picture for a few properties and preventive care where it is worth most.' },
   { title: 'Then, keep commitments across parties', text: 'Shared outcomes with a partner, and one thread for a resident from move-in to move-out.' },
   { title: 'Last, simulate and learn at scale', text: 'Test decisions before making them and share proven practice across the portfolio.' },
@@ -160,7 +160,7 @@ export const VISION_APPS: Readonly<Record<VisionAppId, VisionApp>> = {
     ideas: [
       { bet: 'control', title: 'A decision queue', text: 'What changed, why it matters, who decides and by when, in place of a wall of alerts.' },
       { bet: 'twin', title: 'Readiness you can trust', text: 'Verified, likely, blocked and unknown told apart, property by property.' },
-      { bet: 'simulator', title: 'Try it before doing it', text: 'Compare leasing, staffing and capital choices with their assumptions shown.' },
+      { bet: 'simulator', title: 'Rehearse with real evidence', text: 'Compare leasing, staffing and capital choices in a model of the real market, with its uncertainty shown.' },
       { bet: 'learning', title: 'Practice that travels', text: 'See which actions worked, where, and whether they would work elsewhere.' },
     ],
     keeps: ['A person decides anything that matters.', 'Every figure carries its definition, its date and its quality.', 'A correlation is never presented as a cause.'],

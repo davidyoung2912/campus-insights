@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { LIVING_ACCOUNTS } from '../shared/living/livingAccounts'
 import { LIVING_INTROS } from '../shared/living/livingIntros'
-import { CATALOGUE_COUNTS, CHANNELS, LIVE_ROUTES, LIVING_SITE_PAGES, NOTIFICATION_CATEGORIES, PREVIEW_ROUTES, QUIET_HOURS } from '../features/about/living/domain/content'
+import { ASK_OPTIONS, CATALOGUE_COUNTS, CHANNELS, LIVE_ROUTES, LIVING_SITE_PAGES, NOTIFICATION_CATEGORIES, PREVIEW_ROUTES, QUIET_HOURS } from '../features/about/living/domain/content'
 import { PRODUCTS } from '../shared/product/product'
 
 const read = (p: string) => readFileSync(p, 'utf8')
@@ -31,7 +31,7 @@ describe('Campus Living About site claims match the code', () => {
     expect([...LIVE_ROUTES].sort()).toEqual(pages.filter((p) => live.has(p.key)).map((p) => p.route).sort())
   })
   it('calls only real pages Preview or Planned in the journey', () => {
-    const known = new Set([...pages.map((p) => p.route), '/living/updates'])
+    const known = new Set([...pages.map((p) => p.route), '/living/updates', '/living/me'])
     for (const i of LIVING_INTROS) for (const f of i.features) expect(known.has(f.route), f.route).toBe(true)
   })
   it('names every demonstration resident the sign-in page offers, and seeds them', () => {
@@ -52,10 +52,15 @@ describe('Campus Living About site claims match the code', () => {
   })
   it('has unique pages that the app routes', () => {
     expect(new Set(LIVING_SITE_PAGES.map((p) => p.path)).size).toBe(LIVING_SITE_PAGES.length)
-    expect(LIVING_SITE_PAGES).toHaveLength(16)
+    expect(LIVING_SITE_PAGES).toHaveLength(18)
     expect(PRODUCTS.living.aboutPath).toBe('/living/about')
     expect(read('src/app/App.tsx')).toContain('living/about/*')
     expect(read('src/app/LivingApp.tsx')).toContain('living/about/*')
+  })
+  it('lists the things a resident can ask exactly as the server offers them', () => {
+    const asks = [...read('server/CampusInsights.Api/Domain/AskCatalog.cs').matchAll(/new\("[A-Z_]+", "([^"]+)", "([a-z]+)"/g)].map((m) => [m[1], m[2]] as const)
+    const reviews = new Map([...read('server/CampusInsights.Api/Domain/ReviewCatalog.cs').matchAll(/new\("([a-z]+)", "([^"]+)"/g)].map((m) => [m[1]!, m[2]!]))
+    expect(ASK_OPTIONS.map((a) => [a.label, a.goesTo])).toEqual(asks.map(([label, code]) => [label, reviews.get(code)]))
   })
   it('says nothing about a real company', () => {
     const text = read('src/features/about/living/domain/content.ts') + read('src/features/about/living/ui/LivingPages.tsx')

@@ -16,11 +16,15 @@ import { DetailsView, NextView, SubPages } from './EnginePages'
 import { CHARTS_FUTURE, CHARTS_NEXT, CHART_DETAILS, CHART_OVERVIEW } from '../domain/engines'
 import { HERO_LOGOS } from './heroLogos'
 import { SampleWorkspace } from './SampleWorkspace'
+import { MORE_KINDS } from '../../../shared/widgets/logic/formsMore'
+import { SiteTable } from './Blocks'
 
 const GROUP_ICONS: Record<string, LucideIcon> = { time: TrendingUp, compare: Columns2, parts: ChartPie, plans: CalendarRange, more: LayoutGrid }
 
 /** The server sends only some kinds; the rest are views a person switches to. The widget accepts them all, so the gallery can open on any of them. */
 const widget = (s: Sample): ChartWidgetData => ({ widgetType: s.kind as ChartWidgetData['widgetType'], title: s.title, description: s.use, series: s.series, xAxisLabel: s.xAxisLabel, yAxisLabel: s.yAxisLabel })
+
+const newer = SAMPLE_GROUPS.flatMap((g) => g.samples).filter((s) => (MORE_KINDS as readonly string[]).includes(s.kind))
 
 const regions = new Map(MAP_SAMPLE.map((m) => [m.label, m.region]))
 
@@ -73,6 +77,9 @@ export default function ChartGallery({ page }: { page: SitePage }) {
   const overview = (
     <>
       <Band id="ch-over" title="Charts that lead somewhere" lead="Every chart answers a question, says how sure it is and offers what to do next."><PointGrid points={CHART_OVERVIEW} /></Band>
+      <Band id="newer" title={`${newer.length} newer forms`} lead="Added with the latest work, for shapes a bar or a line cannot show honestly: spread, survival, uptime, site plans, critical paths and more. Each comes with a table that says the same thing.">
+        <SiteTable caption="The newer chart forms and the question each answers" head={['Form', 'Question it answers']} rows={newer.map((s) => [s.title, s.use])} />
+      </Band>
       <Band id="explore" tone="warm" title="What you can do with any of them"><PointGrid points={CHART_POINTS} /></Band>
     </>
   )

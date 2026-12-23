@@ -86,8 +86,8 @@ export const HERO_LOGOS = {
 /** The badge of each constituent and proposed app's product page, by app and page path. */
 export const PRODUCT_LOGOS: Readonly<Record<AppId, Readonly<Record<string, string>>>> = {
   family: { relationships: familyYourRelationship, tasks: familyTasksDocuments, money: familyChargesPaying, movein: familyMoveInNotices },
-  crew: { queue: crewWorkQueue, field: crewInTheField, review: crewReviewTurnCrews, scorecards: crewScorecards },
-  leasing: { browse: leasingBrowseCompare, tours: leasingTours, ask: leasingQuestionsHandoff, apply: leasingSaveApply },
+  crew: { queue: crewWorkQueue, field: crewInTheField, unit: crewInTheField, review: crewReviewTurnCrews, scorecards: crewScorecards },
+  leasing: { browse: leasingBrowseCompare, tours: leasingTours, ask: leasingQuestionsHandoff, apply: leasingSaveApply, group: leasingSaveApply, team: leasingQuestionsHandoff },
   capital: { access: capitalAccess, reporting: capitalReporting, activity: capitalActivity, oversight: capitalOversight },
   projects: { governance: projectsGovernance, controls: projectsControls, handover: projectsHandover, lifecycle: projectsLifecycle },
   talent: { onboarding: talentOnboarding, learning: talentLearning, workforce: talentWorkforce, privacy: talentPrivacy },

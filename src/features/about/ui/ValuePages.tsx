@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { Button, LinkButton } from '../../../shared/ui/Button'
-import { ArrowLeft, ArrowRight, Calculator, Copy, LogIn, RotateCcw } from '../../../shared/ui/icons'
+import { ArrowLeft, ArrowRight, Calculator, Copy, LogIn, RotateCcw, Workflow } from '../../../shared/ui/icons'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import type { SitePage } from '../domain/content'
 import { STORY_CHART, STORY_STEPS } from '../domain/preview'
@@ -40,6 +40,9 @@ export function Story({ page }: { page: SitePage }) {
             ? <Button icon={ArrowRight} onClick={() => setAt(at + 1)}>Next step</Button>
             : <LinkButton icon={LogIn} to="/sign-in">Try it in the demo</LinkButton>}
         </div>
+      </Band>
+      <Band id="more-stories" title="More stories" lead="Six more, through the newer parts of the work, each with the account to sign in as.">
+        <div className="row"><LinkButton icon={Workflow} to="/about/walkthroughs">Walkthroughs</LinkButton></div>
       </Band>
       <Band id="worth" tone="warm" title="What is a gap like that worth?" lead="Put your own beds and rent into the calculator.">
         <div className="row"><LinkButton icon={Calculator} to="/about/value">Work it out</LinkButton></div>

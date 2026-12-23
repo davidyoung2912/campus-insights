@@ -7,11 +7,13 @@ import { SUITE_PAGES, SUITE_SITE, suitePageFor } from '../domain/content'
 import { Architecture } from '../../ui/ArchitecturePages'
 import { SuiteIntelligence } from './SuiteIntelligence'
 import { VisionPage } from './VisionPages'
+import { SuiteJourneys } from './SuiteJourneys'
+import { SuiteWork } from './SuiteWork'
 import { Entrata } from '../../ui/EntrataPages'
 import { Security, Status, Trust } from '../../ui/Pages'
 import { SuiteApps, SuiteNext, SuiteOverview, SuitePlatform } from './SuitePages'
 
-const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = { '': SuiteOverview, apps: SuiteApps, platform: SuitePlatform, next: SuiteNext, architecture: Architecture, intelligence: SuiteIntelligence, entrata: Entrata, trust: Trust, security: Security, status: Status, 'north-star': VisionPage }
+const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = { '': SuiteOverview, work: SuiteWork, together: SuiteJourneys, apps: SuiteApps, platform: SuitePlatform, next: SuiteNext, architecture: Architecture, intelligence: SuiteIntelligence, entrata: Entrata, trust: Trust, security: Security, status: Status, 'north-star': VisionPage }
 
 /** The Campus One About site, mounted at /one/* outside every app frame so it works signed in or out. It holds no data from the API. */
 export default function SuiteAboutSite() {

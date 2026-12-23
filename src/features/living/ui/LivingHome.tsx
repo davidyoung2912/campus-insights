@@ -4,8 +4,9 @@ import { Link } from 'react-router'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Companion } from '../../../shared/ui/Companion'
-import { House, ListChecks, Pin, SlidersHorizontal } from '../../../shared/ui/icons'
+import { House, ListChecks, Pin, Send, SlidersHorizontal } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { askLine } from '../domain/newForResident'
 import { allSections, HOME_ROUTE, landingOf, phaseLine, phaseTabs } from '../domain/livingNav'
 import type { HomeBlockId } from '../domain/homeLayout'
 import { useHomeLayout } from '../hooks/useHomeLayout'
@@ -93,6 +94,11 @@ function HomeBody() {
               {next && <p className="muted">Next: {next}</p>}
             </div>
           </div>
+        </Card>
+        <Card labelledBy="lv-new-h">
+          <h2 id="lv-new-h">Ask the office</h2>
+          <p>{askLine(stage.code)}</p>
+          <p className="row"><LinkButton icon={Send} to="/living/me" variant="secondary">Send a request</LinkButton></p>
         </Card>
         {layout.order.filter((id) => !layout.hidden.includes(id)).map((id) => <Fragment key={id}>{blocks[id]}</Fragment>)}
         <p className="row">

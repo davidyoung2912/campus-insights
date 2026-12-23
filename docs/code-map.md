@@ -387,3 +387,7 @@ V7e Winston: "plan my day" and "rehearse" phrases in `Services/Ai/AiModels.cs`; 
 V7g: the other four seasons (`SeasonCatalog`, `SeasonRules.Work`); `usp_SimAdvanceWeek` also adds and clears work orders and turns, and reset removes them with anything attached.
 
 V7f: `app.SimWatermark`; `usp_SimReset` removes work added in the season for its properties; `ExportService` adds a note line while a season is held.
+
+## About, introductions and Home for the industry expansion (`docs/about-expansion-plan.md`)
+
+Insights words in `features/about/domain/expansion.ts` with `ui/ExpansionPages.tsx` and `gates/aboutExpansion.test.ts`; Campus One stories and work list in `suite/domain/journeys.ts` and `work.ts`; introductions in `shared/persona/expansionIntros.ts`; Home card in `features/home/logic/newForYou.ts` (Living and constituent homes: `living/domain/newForResident.ts`, `constituent/domain/newForProfile.ts`).

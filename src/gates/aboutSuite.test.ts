@@ -1,4 +1,10 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { REVIEW_CARDS } from '../features/about/domain/latest'
+import { SAMPLE_GROUPS } from '../features/about/domain/samples'
+import { reviewGroups } from '../features/reviews/logic/reviewAreas'
+import { JOURNEYS, JOURNEYS_NOTE } from '../features/about/suite/domain/journeys'
+import { AUTOMATE, BENCH, LIVE_FORMS, LOOK_DEEPER, PLAN_AND_DECIDE, REVIEW_AREAS } from '../features/about/suite/domain/work'
 import { SITE_PAGES } from '../features/about/domain/content'
 import { SUITE_APPS, SUITE_FUTURE, SUITE_NEXT, SUITE_NAME, SUITE_PAGES, SUITE_SITE, SUITE_STORY } from '../features/about/suite/domain/content'
 import { LAUNCHER_CARDS } from '../features/launcher/domain/launcher'
@@ -14,7 +20,7 @@ describe('the Campus One About site', () => {
   })
   it('has Overview, Intelligence, two middle pages, What’s Next and the North Star, then the other Campus Insights technical pages unchanged', () => {
     const own = SUITE_PAGES.filter((p) => !p.group)
-    expect(own.map((p) => p.label)).toEqual(['Overview', 'Intelligence', 'The Apps', 'One Platform', "What's Next", 'North Star'])
+    expect(own.map((p) => p.label)).toEqual(['Overview', 'Intelligence', 'What You Can Do', 'Across the Apps', 'The Apps', 'One Platform', "What's Next", 'North Star'])
     const tech = SUITE_PAGES.filter((p) => p.group === 'technical')
     expect(tech.map((p) => p.path)).toEqual(SITE_PAGES.filter((p) => p.group === 'technical').map((p) => p.path))
     for (const p of [...own, ...tech]) expect(p.href).toBeUndefined() // drawn inside the Campus One frame at /one/<path>, so /about is untouched
@@ -26,6 +32,19 @@ describe('the Campus One About site', () => {
     const sets = [SITE_PAGES, LIVING_SITE_PAGES, ...APP_IDS.map((id) => constituentPages(id))]
     for (const pages of sets) { expect(pages[2]?.path).toBe(SUITE_ROLE_PATH); expect(pages[2]?.label).toBe('Campus One') }
     for (const r of Object.values(SUITE_ROLES)) { expect(r.gives.length).toBeGreaterThanOrEqual(3); expect(r.with.length).toBeGreaterThanOrEqual(2); expect(JSON.stringify(r)).not.toMatch(/\bAI\b|language model/) }
+  })
+  it('tells the expansion truthfully: every review listed under an area, and journeys that say what they do not do', () => {
+    const catalog = readFileSync('server/CampusInsights.Api/Domain/ReviewCatalog.cs', 'utf8')
+    const codes = [...catalog.matchAll(/new\("([a-z]+)", "[^"]+", "[^"]+", PermissionCodes\./g)].map((m) => m[1]!)
+    expect(REVIEW_CARDS.map((c) => c.code).sort()).toEqual(codes.sort())
+    expect(JSON.stringify(SUITE_ROLES.insights.proof)).toContain(codes.length + ' working reviews')
+    for (const j of JOURNEYS) { expect(j.steps.length, j.id).toBeGreaterThanOrEqual(3); expect(j.limits.length, j.id).toBeGreaterThanOrEqual(1) }
+    expect(REVIEW_AREAS.flatMap((a) => a.codes).sort()).toEqual(codes.slice().sort())
+    expect(reviewGroups(REVIEW_CARDS.map((c) => ({ reviewCode: c.code, title: c.title, subtitle: c.see })), '').map((g) => [g.title, g.reviews.map((x) => x.reviewCode).sort()]))
+      .toEqual(REVIEW_AREAS.map((a) => [a.title, [...a.codes].sort()]))
+    for (const kind of LIVE_FORMS) expect(SAMPLE_GROUPS.flatMap((g) => g.samples.map((s) => s.kind as string)), kind).toContain(kind)
+    const words = JSON.stringify([JOURNEYS, JOURNEYS_NOTE, BENCH, PLAN_AND_DECIDE, LOOK_DEEPER, AUTOMATE])
+    expect(words).not.toMatch(/\bAI\b|language model|\bLLM\b|Entrata|Yardi|RealPage/)
   })
   it('wears the Campus Living colours without becoming Campus Living', () => {
     expect(isSuitePath('/one')).toBe(true)

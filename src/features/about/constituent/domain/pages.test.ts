@@ -9,9 +9,10 @@ import { isVisionApp } from '../../suite/domain/vision'
 const REAL = /Entrata|Yardi|RealPage|University of|State University|FERPA/i
 
 describe('Campus Family, Crew, Leasing and Connect product pages', () => {
-  it('gives each app four product pages, What\'s Next and Try it before the technical pages', () => {
+  it('gives each app its product pages, What\'s Next and Try it before the technical pages', () => {
     for (const id of APP_IDS) {
-      expect(PRODUCT_PAGES[id], id).toHaveLength(4)
+      // Crew and Leasing gained pages with the industry expansion (unit records; group stays and the leasing team).
+      expect(PRODUCT_PAGES[id], id).toHaveLength(id === 'crew' ? 5 : id === 'leasing' ? 6 : 4)
       const paths = constituentPages(id).map((p) => p.path)
       expect(new Set(paths).size).toBe(paths.length)
       const own = paths.slice(0, -4)

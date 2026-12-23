@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { LAUNCHER_ACCENTS, PRODUCTS } from '../../../../shared/product/product'
 import { LinkButton } from '../../../../shared/ui/Button'
-import { Compass, Handshake, House, Layers, LogIn, Rocket, Users, type LucideIcon } from '../../../../shared/ui/icons'
+import { ClipboardCheck, Compass, Handshake, House, Layers, LogIn, Rocket, Users, type LucideIcon } from '../../../../shared/ui/icons'
 import type { SitePage } from '../../domain/content'
 import { Band, Checklist, Hero, SiteTable, StepList } from '../../ui/Blocks'
 import { Tabs } from '../../ui/Tabs'
@@ -13,7 +13,7 @@ import { PRODUCT_LOGOS } from '../../../../shared/product/productLogos'
 import { HERO_LOGOS } from '../../ui/heroLogos'
 import whatsNext from '../../../../assets/logos/whats-next-logo.webp'
 import {
-  PLATFORM_RULES, SIX_FACES, SUITE_APPS, SUITE_FIGURES, SUITE_FUTURE, SUITE_LEDE, SUITE_NAME, SUITE_NEXT, SUITE_PILLARS, SUITE_PROMISES, SUITE_STORY, type SuiteApp,
+  PLATFORM_RULES, SIX_FACES, SUITE_APPS, SUITE_FIGURES, SUITE_FUTURE, SUITE_LEDE, SUITE_NAME, SUITE_NEW, SUITE_NEXT, SUITE_NEXT_ROUND, SUITE_ONE_RECORD, SUITE_PILLARS, SUITE_PROMISES, SUITE_STORY, type SuiteApp,
 } from '../domain/content'
 
 const SECTION_ICONS: Readonly<Record<string, LucideIcon>> = { team: Users, residents: House, partners: Handshake }
@@ -64,6 +64,13 @@ export function SuiteOverview({ page }: { page: SitePage }) {
           </div>
         ))}
         <div className="row"><LinkButton icon={Users} to="/one/apps" variant="secondary">See what each one does</LinkButton></div>
+      </Band>
+      <Band id="suite-new" tone="warm" title="More than a dashboard" lead="The suite now runs much of the work, not only reports on it.">
+        <ul className="mk-grid mk-grid--3">{SUITE_NEW.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
+        <div className="row">
+          <LinkButton icon={ClipboardCheck} to="/one/work">What you can do</LinkButton>
+          <LinkButton icon={Compass} to="/one/together" variant="secondary">Follow one event across the apps</LinkButton>
+        </div>
       </Band>
       <Band id="suite-story" title="One lease year, seen from every side" lead="The same building, met by seven different people in turn. Each step names the app and says only what it does today.">
         <StepList steps={SUITE_STORY} />
@@ -126,6 +133,10 @@ export function SuitePlatform({ page }: { page: SitePage }) {
       <Band id="plat-faces" tone="warm" title="Many faces, one design system" lead="The apps look related because they are built from the same parts, and different because each audience should know at a glance where it is.">
         <ul className="mk-grid mk-grid--3">{SIX_FACES.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
       </Band>
+      <Band id="plat-one" title="One record, seen from each side" lead="A request, a treatment or a fee is written once. Each app reads its own slice, and a person decides what happens next.">
+        <ul className="mk-grid mk-grid--3">{SUITE_ONE_RECORD.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
+        <div className="row"><LinkButton icon={Compass} to="/one/together" variant="secondary">Follow the stories</LinkButton></div>
+      </Band>
       <Band id="plat-see" title="Who sees what, in plain words" lead="A starting point, enforced by the server. Hiding a button is never the control.">
         <SiteTable caption="What each audience may see" head={['', 'Prospect', 'Resident', 'Guarantor or payer', 'Vendor', 'Partner']} rows={[
           ['Their own lease and account', 'Never', 'Yes', 'Only what their relationship covers', 'Never', 'Never'],
@@ -150,7 +161,7 @@ export function SuiteNext({ page }: { page: SitePage }) {
     <>
       <Hero page={page} pose="presenting" kicker={SUITE_NAME} art={<Badge src={whatsNext} />} />
       <VisionLadder here="next" links={{ today: '/one', vision: '/one/north-star' }} />
-      <NextView name="Suite" planned={SUITE_NEXT} plannedLead="What the suite still has to deliver, each labelled for how much exists today." future={SUITE_FUTURE} futureLead="Directions the suite could take, each keeping the promises above." />
+      <NextView name="Suite" planned={[...SUITE_NEXT, ...SUITE_NEXT_ROUND]} plannedLead="What the suite still has to deliver, each labelled for how much exists today." future={SUITE_FUTURE} futureLead="Directions the suite could take, each keeping the promises above." />
     </>
   )
 }

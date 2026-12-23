@@ -95,6 +95,7 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
             w('Your charges', 'A simulated authority\'s record for each relationship: the charge, its status and its due date. It is not a ledger and is never added to the resident\'s.'),
             w('Pay', 'A hand-off to a simulated hosted payment page that records a reference. The amount is never in the request, and no card or bank field appears anywhere in the app.'),
             w('A confirmation', 'After paying, the reference and status show on the charge.'),
+            w('An autopay record', 'An authorized payer can set up an autopay record with a limit and end date, and end it. It is a record only: nothing is collected.'),
           ] },
         { id: 'limits', tone: 'warm', title: 'Limits worth knowing', list: [
           'Nothing moves money. The demonstration connects to no payment system.',
@@ -102,7 +103,6 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
           'An emergency contact has no Money page at all.',
         ] },
         { id: 'plan', title: 'Planned', items: [
-          p('Autopay', 'Only where a payment mandate allows it. Not built.'),
           p('Plain-words statements', 'Explaining each line of a statement without making a second ledger. Not built.'),
         ] },
       ],
@@ -160,6 +160,10 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
           { title: 'Show it', text: 'Attach one of five sample pictures as evidence. In the demonstration it is a code, never a file.' },
           { title: 'Hand over', text: 'Complete the visit. The page lists what is still missing before it can be handed over.' },
         ] },
+        { id: 'unit', title: 'New: notes on the unit', lead: 'Two things you can add beside the visit.', items: [
+          w('Unit checks', 'Pest, water or unit inspection checks, answered item by item on the visit page once you have arrived.'),
+          w('Record on unit', 'From the work queue, say a unit was treated, something needs replacing, a part was used or a door or lock was repaired.'),
+        ] },
         { id: 'blocked', tone: 'warm', title: 'When it cannot be done', lead: 'Four fixed reasons can block a visit (for example no access), so the property sees why, not just that it stopped.', list: [
           'A blocked visit is kept with its reason and shown to the property.',
           'Nothing here changes the formal work order status: the property decides.',
@@ -167,6 +171,34 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
         { id: 'plan', title: 'Planned', items: [
           p('Door and access credentials', 'Time-bound credentials from an access-control system. Not built, and no credential is issued.'),
           p('Real photo upload', 'The demonstration takes a sample code, not a file.'),
+        ] },
+      ],
+    },
+    {
+      path: 'unit', label: 'Unit records and checks', title: 'Say what you found in the unit', summary: 'Record a treatment, a replacement, a used part or a door repair, and run a pest, water or unit check, without a single photo or name.', kicker: 'Unit records and checks', pose: 'thumbs-up',
+      bands: [
+        { id: 'record', title: 'Record on unit', lead: 'On an accepted job that names a unit, the work queue has a Record on unit button. Add a note of up to 200 characters, leaving out names, emails and phone numbers.',
+          table: { caption: 'What you can record and where the office sees it', head: ['What happened', 'Where the office sees it'], rows: [
+            ['The unit was treated', 'Furniture, pests and water review'],
+            ['Something needs replacing', 'Furniture, pests and water review'],
+            ['A part was used', 'Stores, turn materials and warranties review'],
+            ['A door or lock was repaired', 'Access, keys and site security review'],
+          ] } },
+        { id: 'rules', tone: 'warm', title: 'How it behaves', list: [
+          'The property office sees the record and closes it. It does not change the work order.',
+          'Only jobs you can already see are offered, and only once accepted.',
+          'The same record already waiting on a unit is not added twice.',
+        ] },
+        { id: 'checks', title: 'Unit checks', lead: 'On the visit page, after you have arrived, the person assigned to the job can record a check. Every item gets one answer, including Not checked, so a check never reads as passing what nobody looked at.',
+          table: { caption: 'The three checks', head: ['Check', 'Looks at', 'Answers'], rows: [
+            ['Pest check', 'Kitchen, bathroom, bedrooms, entry, bins and storage', 'Clear, Signs seen, Pests seen, Not checked'],
+            ['Water check', 'Kitchen sink, bathroom sink, shower or tub, toilet, ceilings', 'Dry, Damp or stain, Leaking, Not checked'],
+            ['Unit inspection', 'Smoke alarm, fire extinguisher, windows and locks, outlets and switches, taps and drains, heating and cooling', 'Good, Worn, Damaged, Missing, Not checked'],
+          ] } },
+        { id: 'honest', title: 'Kept simple on purpose', list: [
+          'A check is codes only: no photos, files or free text, and nothing about who lives there.',
+          'Checks are online only.',
+          'Move-in and move-out checks belong to the property team, who have their own Field checks page in Campus Insights under Work.',
         ] },
       ],
     },
@@ -223,11 +255,13 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
             w('Properties and amenities', 'Each property has a page with its amenities and a plain description.'),
             w('Open beds', 'A count with its as-of date and a label for how recent it is. Few left, none left and unknown are told apart.'),
             w('Rent', 'The rate card alone. It is never an all-in price, and no revenue assumption is used.'),
+            w('Fees on every lease', 'Under the rent, a property page lists the monthly fees every lease carries, by name and amount, on top of rent. When none is recorded, nothing is shown.'),
           ] },
         { id: 'honest', tone: 'warm', title: 'How it stays honest', list: [
           'An unknown count says unknown. It is never shown as zero.',
           'The labels are Recent, Older and No count, so you can judge the number.',
           'Nothing here promises a bed, a price or a date.',
+          'The fee list covers monthly fees charged on every lease. It is not a total of everything you might pay.',
         ] },
         { id: 'plan', title: 'Planned', items: [
           p('Roommate search', 'Finding people to share with. Not built.'),
@@ -282,6 +316,48 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
           'Codes last 15 minutes, allow five tries and five codes a day per channel (untuned).',
         ] },
         { id: 'plan', title: 'Planned', items: [p('Screening, the lease and payment', 'They stay with their own systems. Nothing here replaces them.')] },
+      ],
+    },
+    {
+      path: 'group', label: 'Group and summer stays', title: 'Need several beds? Ask once', summary: 'A short enquiry for a summer, intern or group stay, from an organisation that needs more than one bed.', kicker: 'Group and summer stays', pose: 'wave',
+      bands: [
+        { id: 'steps', title: 'How to ask', lead: 'It works for a verified prospect or an applicant, on the Me page.', steps: [
+          { title: 'Verify first', text: 'Sign in as a verified prospect or an applicant and open Me.' },
+          { title: 'Fill in four things', text: 'The property, who is asking (up to 100 characters), how many beds (1 to 500) and the arrival date, after today.' },
+          { title: 'Send', text: 'It goes to the leasing team, who see it in the Summer and short stays review in Campus Insights.' },
+          { title: 'Wait for a person', text: 'Nothing is held or priced until the team answers.' },
+        ] },
+        { id: 'works', title: 'What works today', items: [
+          w('Group or summer stay card', 'One short form on Me for a property with a public listing.'),
+          w('A person on the other side', 'The enquiry lands in the leasing team\'s short stay review, with the organisation, beds and arrival date.'),
+        ] },
+        { id: 'honest', tone: 'warm', title: 'What it does not do', list: [
+          'It does not hold a block of beds or quote a price.',
+          'No confirmation is emailed. The page says it was sent.',
+          'It is not an application, and nothing is signed or paid.',
+        ] },
+      ],
+    },
+    {
+      path: 'team', label: 'For the leasing team', title: 'Why leads are lost, and openings that run late', summary: 'Two additions for staff: record why a lead did not go ahead, and see signed beds in units that will not be ready in time.', kicker: 'For the leasing team', pose: 'thinking',
+      bands: [
+        { id: 'lost', title: 'Lost reasons', lead: 'For a leasing consultant: on the Follow up tab, the next step page of a lead has a Did not go ahead? card.',
+          table: { caption: 'The six reasons', head: ['Reason', 'Use it when'], rows: [
+            ['Price', 'The cost is what put them off.'],
+            ['Location', 'The place does not suit them.'],
+            ['No reply from them', 'They stopped answering.'],
+            ['Chose somewhere else', 'They took another place.'],
+            ['Plans changed', 'They no longer need a place as they did.'],
+            ['Nothing available', 'There was no bed that fitted.'],
+          ] } },
+        { id: 'where', tone: 'warm', title: 'Where the reasons go', list: [
+          'The Lead desk review in Campus Insights counts them, shown beside the warehouse history and never added to it.',
+          'Recording a reason is what the person said or did, not a proof of why.',
+        ] },
+        { id: 'late', title: 'Openings running late', lead: 'For the leasing manager, on the Recovery tab. It appears only when an opening is running late.', items: [
+          w('Signed beds affected', 'For each late opening: the property, the planned opening date, the units now forecast later and the signed beds they hold.'),
+          p('Fee waiver proposal', 'A leasing manager proposing to waive a fee. Not built.'),
+        ] },
       ],
     },
   ],
@@ -375,7 +451,7 @@ export const TRY_PEOPLE: Readonly<Record<AppId, readonly TryPerson[]>> = {
   crew: [
     { name: 'Vendor administrator', story: 'Runs the company account', intro: 'Runs a fictional company\'s account, its workers and its documents.', sees: ['The company, its coverage and documents', 'Every job and batch of the company', 'The company\'s scorecard'], never: ['Any other company', 'The property\'s internal notes'] },
     { name: 'Dispatcher', story: 'Accepts and assigns work', intro: 'Accepts offers and gives work to the right worker.', sees: ['The work queue', 'Turn batches', 'The company\'s scorecard'], never: ['Company administration', 'Invoices'] },
-    { name: 'Field technician', story: 'Does the work on site', intro: 'Does the work and records it.', sees: ['Only the job or batch they are assigned or lead', 'The visit, checklist and evidence'], never: ['Other workers\' jobs', 'The company\'s scorecard'] },
+    { name: 'Field technician', story: 'Does the work on site', intro: 'Does the work and records it.', sees: ['Only the job or batch they are assigned or lead', 'The visit, checklist and evidence', 'Unit checks and records on their own job'], never: ['Other workers\' jobs', 'The company\'s scorecard'] },
   ],
   leasing: [
     { name: 'Visitor', story: 'Just looking, not signed in', intro: 'Looks around with no account.', sees: ['Properties, amenities and rate-card rent', 'Open beds with their as-of date', 'Tours and approved answers'], never: ['Anything saved', 'Any resident or lease data'] },
@@ -384,7 +460,7 @@ export const TRY_PEOPLE: Readonly<Record<AppId, readonly TryPerson[]>> = {
     { name: 'Co-applicant', story: 'Invited to someone’s application', intro: 'Was invited to another person’s application with an account of their own.', sees: ['Their own tasks on that application'], never: ['The main applicant’s documents and details', 'Screening decisions'] },
     { name: 'Guarantor', story: 'Guaranteeing someone’s lease', intro: 'Was invited to guarantee another person’s lease, with an account of their own made from the invitation link.', sees: ['Their own tasks and where the application stands'], never: ['The applicant’s documents and details', 'Payments and screening'] },
     { name: 'Family supporter', story: 'Helping a student choose', intro: 'Helps a student compare places and attend a tour without taking over their account.', sees: ['Public property content', 'What the student chooses to share'], never: ['Application status and lease documents', 'Payments and resident data'] },
-    { name: 'Leasing consultant', story: 'Follows up and books tours', intro: 'Responds to prospects and moves them towards an application, at assigned properties.', sees: ['Their assigned properties', 'The lead and follow-up sections'], never: ['Unrelated properties', 'Screening detail'] },
+    { name: 'Leasing consultant', story: 'Follows up and books tours', intro: 'Responds to prospects and moves them towards an application, at assigned properties.', sees: ['Their assigned properties', 'The lead and follow-up sections, with a reason when a lead does not go ahead'], never: ['Unrelated properties', 'Screening detail'] },
     { name: 'Tour coordinator', story: 'Runs tour day', intro: 'Makes sure each tour is safe, prepared and recorded.', sees: ['Their assigned property', 'The tour day sections'], never: ['Unrelated prospect records', 'Resident information'] },
     { name: 'Leasing manager', story: 'Leads leasing results', intro: 'Watches the funnel, the team and the recovery plan.', sees: ['Their assigned properties', 'The funnel, team and recovery sections'], never: ['Applicant-sensitive records', 'Properties outside their scope'] },
     { name: 'Marketing manager', story: 'Creates qualified demand', intro: 'Manages property content, campaigns and lead quality for a region.', sees: ['Their assigned region', 'The content, campaign and audience sections'], never: ['Applicant screening', 'Resident private data'] },

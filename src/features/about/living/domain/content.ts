@@ -15,6 +15,8 @@ export const LIVING_SITE_PAGES: readonly SitePage[] = [
   { path: 'campus-one', label: 'Campus One', title: 'Campus Living in Campus One', summary: 'The home: where the lease becomes a life, and every other app’s work becomes something a resident feels.' },
   { path: 'journey', label: 'Your journey', title: 'Six phases, one app that follows you', summary: 'From the weeks before you arrive to the day you hand back the keys, the app shows what matters now.' },
   { path: 'fix', label: 'Fix it fast', title: 'A repair you can follow like a delivery', summary: 'Ask once, see where it is and say how it went. This is planned; here is what it will do.' },
+  { path: 'ask', label: 'Ask the office', title: 'One short form, and you can see where it stands', summary: 'Eight things you can ask the office from Me: arriving, cancelling, roommates, a room change, extras, an accommodation, a lockout or a lost fob.' },
+  { path: 'access', label: 'Access and lockouts', title: 'Accessibility, lockouts and lost keys', summary: 'Ask for an accommodation without writing medical details, and report a lockout or a lost fob. A person handles each one.' },
   { path: 'loop', label: 'Always in the loop', title: 'Told what you need to know, when you need it', summary: 'Updates, requests and things to confirm, with limits on how often and when you are bothered.' },
   { path: 'community', label: 'Community', title: 'Find your people', summary: 'Events, roommates and neighbours. Planned; nothing is posted about you without your say.' },
   { path: 'renew', label: 'Renew and move out', title: 'Stay, switch or go, without surprises', summary: 'Your offer, your roommates\' answers, your self-audit and your deposit work in the demonstration. No money moves.' },
@@ -76,6 +78,7 @@ export const WORKING: readonly Item[] = [
   { title: 'Navigation that follows your phase', text: 'The server decides which tabs and pages you have from where you are in your lease. A phone shows at most five tabs.', status: 'Working' },
   { title: 'Home and Me', text: 'Home shows where you are and what is next. Me holds your details, settings and a way to replay your introduction.', status: 'Working' },
   { title: 'A welcome for each phase', text: 'The first time you reach a phase, Hudson introduces it. Replay it from Me whenever you like.', status: 'Working' },
+  { title: 'Ask the office', text: 'On Me, pick what you need, add an optional short note and send it. Arriving as planned, asking to cancel, roommate preferences, a room change, parking, pet, furniture or storage, an accommodation, a lockout or a lost fob. Each shows as Waiting or Handled.', status: 'Working' },
   { title: 'Updates', text: 'Notices, status updates, requests, things to confirm and short check-ins, with the ones that need you first.', status: 'Working' },
   { title: 'How you are told', text: 'Choose which kinds of message reach you and how, and when to be left alone. Nothing is actually sent; a log shows what would have been.', status: 'Working' },
   { title: 'Three themes, text size and reduced motion', text: 'Light, dark and high contrast, a text size you choose and motion you can switch off.', status: 'Working' },
@@ -163,6 +166,8 @@ export const GUARANTOR_ITEMS: readonly Item[] = [
 /* ---------- Privacy ---------- */
 
 export const PRIVACY_POINTS: readonly { title: string; text: string }[] = [
+  { title: 'What you ask is for the office', text: 'Something you ask from Me goes to the staff review that handles it, with your lease code and your note. The audit log keeps the kind of request only, never your note.' },
+  { title: 'Accommodation requests are restricted', text: 'Only people with a separate accommodation permission can read them, nothing about them is posted to Slack, and the form asks you not to include medical details.' },
   { title: 'Your own page is yours alone', text: 'The server decides what you can see, from who you are signed in as. Changing an address in the browser shows you nothing more.' },
   { title: 'Two separate apps', text: 'A resident account cannot open Campus Insights, and a staff account cannot open Campus Living. The server turns each away, not just the screen.' },
   { title: 'No card numbers, no signatures', text: 'Campus Living will hand you to the building\'s payment and signing providers. It never takes your card details.' },
@@ -170,4 +175,60 @@ export const PRIVACY_POINTS: readonly { title: string; text: string }[] = [
   { title: 'Nothing is sent', text: 'Push, text message and email are simulated. A log shows what would have been sent, and nothing leaves the app.' },
   { title: 'Your copy', text: 'Privacy and my data, under Me, gives you your own record as a file the server builds. It leaves out codes that open things and says nothing about anyone else.' },
   { title: 'On this device', text: 'Only your display settings, which introductions and tips you have seen, your Home arrangement and your sign-in session are kept on the device. Reset Demonstration on the sign-in page clears them.' },
+]
+
+/* ---------- Ask the office (industry expansion) ---------- */
+
+export interface AskOption { label: string; choices: readonly string[]; goesTo: string; note: string }
+
+/** The eight things a resident can ask from Me. A gate checks the labels and their reviews against AskCatalog.cs. */
+export const ASK_OPTIONS: readonly AskOption[] = [
+  { label: 'I am arriving as planned', choices: [], goesTo: 'Lease changes', note: 'Tells the office you still plan to arrive.' },
+  { label: 'Ask to cancel my lease', choices: ['Transferring school', 'Personal', 'Financial', 'Other'], goesTo: 'Lease changes', note: 'A request only. Your lease does not change until the office acts.' },
+  { label: 'My roommate preferences', choices: ['Quiet', 'Social', 'Early riser', 'Night owl'], goesTo: 'Room assignment', note: 'A preference for matching, not a promise of a match.' },
+  { label: 'Ask to change room', choices: ['Noise', 'Roommate', 'Accessibility', 'Other'], goesTo: 'Room assignment', note: 'Says why you would like to move.' },
+  { label: 'Ask for parking, a pet, furniture or storage', choices: ['Parking', 'Pet', 'Furniture', 'Storage'], goesTo: 'Add-on revenue', note: 'A request or a place in line. Nothing is charged here.' },
+  { label: 'Ask for an accommodation', choices: ['Ground floor', 'Accessible room', 'Assistance animal', 'Other'], goesTo: 'Accommodation requests', note: 'Do not include medical details. A person will contact you.' },
+  { label: 'I am locked out', choices: [], goesTo: 'Access, keys and site security', note: 'Records the lockout. It does not send anyone or open a door.' },
+  { label: 'I lost my key or fob', choices: [], goesTo: 'Access, keys and site security', note: 'Records the loss. It does not cancel or issue a fob.' },
+]
+
+export const ASK_STEPS: readonly { title: string; text: string }[] = [
+  { title: 'Open Me', text: 'Choose Me in Campus Living and find Ask the office. The server says what can be asked.' },
+  { title: 'Pick and send', text: 'Choose what you need and which kind, add up to 300 characters if it helps, then press Send.' },
+  { title: 'See where it stands', text: 'Your list shows each request as Waiting or Handled, with what you chose.' },
+  { title: 'A person acts', text: 'It appears in the matching Campus Insights review. Nothing changes until someone there does something about it.' },
+]
+
+export const ASK_SCENARIOS: readonly { who: string; steps: readonly string[] }[] = [
+  { who: 'Before you move in', steps: ['Say you are arriving as planned, so the office knows to expect you.', 'Set a roommate preference such as Quiet or Early riser.', 'Ask for parking or a storage unit, or a place in line.', 'Need a ground-floor or accessible room? Ask for an accommodation.'] },
+  { who: 'While you live here', steps: ['Locked out? Report it from Me, and use the building contacts if you need someone now.', 'Lost your fob? Report it so the office knows.', 'Ask to change room and say why: noise, a roommate or accessibility.', 'Ask to add a pet or furniture.'] },
+  { who: 'If plans change', steps: ['Ask to cancel and pick a reason.', 'Watch the request: Waiting until the office has acted, then Handled.', 'Your lease is unchanged until the office tells you otherwise.'] },
+]
+
+export const ASK_RULES: readonly string[] = [
+  'One open request of each kind at a time. A second one says you have already asked.',
+  'Sending a request changes nothing by itself: not your lease, your room, your bill or a door.',
+  'A note is optional and at most 300 characters.',
+  'No payment is taken and no price is quoted here.',
+]
+
+export const ACCESS_ASKS: readonly Item[] = [
+  { title: 'Ground floor, accessible room or assistance animal', text: 'Pick one, or Other. The office records where the request is and what is due. The demonstration makes no decision for you and does not promise one.', status: 'Working' },
+  { title: 'Locked out', text: 'Tell the office from Me. It is a record in the access review, not a dispatch: for an emergency use the building contacts or emergency services.', status: 'Working' },
+  { title: 'Lost key or fob', text: 'Report it from Me. No fob is cancelled or issued by the app, and no door credential exists here.', status: 'Working' },
+  { title: 'Front desk records a lockout', text: 'The desk entering a lockout for a resident who comes in. Not built.', status: 'Planned' },
+]
+
+export const ACCESS_PRIVACY: readonly string[] = [
+  'Do not put medical details in the form. A person will contact you.',
+  'Accommodation records sit behind their own permission and send nothing to Slack.',
+  'The audit log holds the kind of request, never your words.',
+  'No automated rule reads the accommodation records.',
+]
+
+export const ACCESS_FAQ: readonly { q: string; a: string }[] = [
+  { q: 'Does asking mean it is approved?', a: 'No. It records that you asked. A person looks at it, and the app promises no outcome or date.' },
+  { q: 'Will someone come if I report a lockout?', a: 'The report does not send anyone. Use the building contacts, and in an emergency call emergency services.' },
+  { q: 'Do I have to say why I need an accommodation?', a: 'No. Choose the kind and leave medical details out. A person follows up.' },
 ]

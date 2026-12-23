@@ -338,6 +338,10 @@ export const BUILD_PHASES: readonly Beat[] = [
   { title: 'Campus Living', text: 'A second app for residents, with a lease-phase engine, notices and acknowledgements, resident messages, and pre-arrival and move-in.' },
   { title: 'Home, alerts and sections', text: 'A board of widgets, quick tasks, one alerts page, and long pages folded into sections you can jump between.' },
   { title: 'Working the business', text: 'Pricing, collections, turns, maintenance, reviews, teamwork, exports and a movable demonstration date.' },
+  { title: 'The work in the middle', text: 'A review workbench and new chart forms, then lead and renewal desks, screening, lease changes, rooms, deposits, payments, add-ons, short stays and move days.' },
+  { title: 'Costs, buildings and the company', text: 'Tax, cash, deals, agreements, emergencies, energy, licences, condition and openings, then fees, requests, programmes, reputation, conduct, accommodations, networks, access, controls, supplies and the campus.' },
+  { title: 'Deciding faster', text: 'The opportunity board, benchmarks, field checks and more tools, then record pages, why NOI moved, planners, where time goes and the value record.' },
+  { title: 'A world that answers', text: 'A simulated season that resets, a decision lab, predictions with a track record and an automation builder that only drafts.' },
 ]
 
 /* ---------- Demo ---------- */
@@ -373,6 +377,6 @@ export const DEMO_FAQ: readonly Faq[] = [
   { q: 'What is the password?', a: 'Every demonstration account shares one public, intentionally weak password, which the sign-in page uses when you tap a persona. It exists only for this demonstration.' },
   { q: 'How do I start again?', a: 'Use Reset Demonstration at the bottom of the sign-in page. It clears the settings and saved choices Campus Insights keeps on this device, including the role introductions, and returns everything to the defaults.' },
   { q: 'Will I break anything?', a: 'Little can break. The data is synthetic and changes are audited. What you create is stored in the demonstration database until it is reset.' },
-  { q: 'Does moving the date react to what I decide?', a: 'No. It reveals data loaded in advance. Leasing, occupancy and the ledger move; some other records stop at 1 December 2026 and read as ageing.' },
+  { q: 'Does moving the date react to what I decide?', a: 'Moving the date does not: it reveals data loaded in advance. Leasing, occupancy and the ledger move; some other records stop at 1 December 2026 and read as ageing. A simulated season is different: it answers your choices week by week, and Reset puts the data back.' },
   { q: 'Where is my role introduction?', a: 'Each role opens with its own introduction the first time you sign in. You can read it again from Me, under Your role introduction.' },
 ]

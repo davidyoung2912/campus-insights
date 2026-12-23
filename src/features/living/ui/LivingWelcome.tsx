@@ -39,7 +39,7 @@ export default function LivingWelcome() {
   }
   const features = intro.features.map((f) => {
     const found = findPage(f.route, me.tabs)
-    return { ...f, status: found ? STATUS[found.page.availability] : f.route === '/living/updates' ? null : 'Planned' }
+    return { ...f, status: found ? STATUS[found.page.availability] : f.route === '/living/updates' || f.route === '/living/me' ? null : 'Planned' }
   })
   const unfinished = features.some((f) => f.status)
   const title = me.phaseChanged ? `You are now in ${me.stage.label}` : `Your phase: ${me.stage.label}`

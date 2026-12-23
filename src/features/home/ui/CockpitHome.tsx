@@ -18,6 +18,7 @@ import { useHomeLayout } from '../hooks/useHomeLayout'
 import { keyOf, orderedCodes, pageOf, sourcesOf, visibleCodes, widgetCode, widgetFrom } from '../logic/board'
 import { isStandalone, type HomeDashboard } from '../logic/home'
 import { ArrangePanel } from './ArrangePanel'
+import { NewForYou } from './NewForYou'
 import { QuickTasks } from './QuickTasks'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
@@ -82,7 +83,7 @@ export function CockpitHome({ page }: { page: HomeDashboard }) {
       <PageHeader title={workspace?.workspaceTitle ?? 'Home'} subtext={subtext} icon={House} />
       <div className="page">
         <SectionedPage page="home" scope={page} items={[
-          { id: 'today', title: 'Needs you today', icon: 'queue', node: <><WinstonBriefing /><QuickTasks /></> },
+          { id: 'today', title: 'Needs you today', icon: 'queue', node: <><WinstonBriefing /><QuickTasks /><NewForYou /></> },
           { id: 'board', title: 'My widgets', icon: 'overview', node: (
             <>
         {canSave && all.length > 0 && (

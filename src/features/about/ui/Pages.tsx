@@ -6,6 +6,8 @@ import {
   HOW_IT_WORKS, MORE_TOUR, NOT_CLAIMED, ONE_QUESTION, OVERVIEW_FAQ, PIPELINE, PROBLEMS, RULES, SESSION_STEPS, TRY_THESE, VIGNETTES, WORKSPACE_POINTS,
 } from '../domain/sections'
 import { WinstonPreview } from './Previews'
+import { TopicCards } from './ExpansionPages'
+import { EXPANSION_GAPS, TOPICS } from '../domain/expansion'
 import { LOOP, NEW_DOORS, PREPARED_STEPS, PROOF, WINSTON_MOMENTS } from '../domain/latest'
 import { Band, Checklist, FaqList, Hero, PointGrid, SiteTable, StepList } from './Blocks'
 import { Link } from 'react-router'
@@ -57,6 +59,9 @@ export function Overview({ page }: { page: SitePage }) {
         <ul className="mk-also">
           {SITE_PAGES.filter((p) => ['charts', 'roles', 'trust', 'security', 'status', 'demo'].includes(p.path)).map((p) => <li key={p.path}><Link to={`/about/${p.path}`}>{p.label}</Link> <span className="muted">{p.summary}</span></li>)}
         </ul>
+      </Band>
+      <Band id="work-new" tone="warm" title="New: the work itself" lead="The product now does the work behind the figures. Eight pages, one for each part of it, and six stories that cross them.">
+        <TopicCards />
       </Band>
       <NextTeaser />
       <section className="mk-stats" aria-label="What is in the product">
@@ -413,6 +418,9 @@ export function Demo({ page }: { page: SitePage }) {
           }),
         ]} />
       </Band>
+      <Band id="walk" title="Six stories through the new work" lead="Follow money that slipped, a bed from inquiry to key, a deposit, a fall in NOI, a rent rehearsal and a warning that drafts its own next step.">
+        <div className="row"><LinkButton icon={Workflow} to="/about/walkthroughs">Follow a story</LinkButton></div>
+      </Band>
       <Band id="try" tone="warm" title="Things to try" lead="Small experiments that show the care in the details.">
         <PointGrid points={TRY_THESE} />
       </Band>
@@ -435,6 +443,11 @@ export function Status({ page }: { page: SitePage }) {
         <ul className="mk-coverage">
           {COVERAGE.map((c) => <li key={c.label}><strong>{c.value}</strong><span>{c.label}</span><p>{c.text}</p></li>)}
         </ul>
+      </Band>
+      <Band id="expansion" title="The work in the middle: what is built" lead="The latest expansion, and the parts of it that are not there yet.">
+        <SiteTable caption="The expansion by part, with what each page covers" head={['Part', 'What it covers']} rows={TOPICS.map((t) => [t.title, t.areas.map((a) => a.title).join(', ')])} />
+        <h3 className="mk-h3">Not built</h3>
+        <Checklist items={EXPANSION_GAPS} />
       </Band>
       <Band id="phases" tone="warm" title="How it was built" lead="In phases, each with a plan, a commit and hand-calculated fixtures.">
         <StepList steps={BUILD_PHASES} />

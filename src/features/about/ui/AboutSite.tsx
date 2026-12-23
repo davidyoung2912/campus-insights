@@ -10,6 +10,8 @@ import { Entrata } from './EntrataPages'
 import { Ecosystem } from './EcosystemPages'
 import { Product, Teamwork, Tools } from './FeaturePages'
 import { Story, Value } from './ValuePages'
+import { TopicPage, Walkthroughs } from './ExpansionPages'
+import { TOPICS } from '../domain/expansion'
 import { SiteLayout } from './SiteLayout'
 import { ConceptPage, NextHub } from './NextPages'
 import { SuiteRolePage } from '../suite/ui/SuiteRolePage'
@@ -20,7 +22,7 @@ const ChartGallery = lazy(() => import('./ChartGallery'))
 const Charts = ({ page }: { page: SitePage }) => <Suspense fallback={<p className="mk-wrap mk-band" role="status">Loading charts</p>}><ChartGallery page={page} /></Suspense>
 
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
-  '': Overview, 'campus-one': ({ page }) => <SuiteRolePage id="insights" page={page} />, story: Story, product: Product, value: Value, tools: Tools, mycroft: Mycroft, charts: Charts, together: Teamwork, next: NextHub, ecosystem: Ecosystem, roles: Roles, architecture: Architecture, intelligence: Intelligence, entrata: Entrata, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo, 'north-star': ({ page }) => <VisionAppPage id="insights" page={page} />,
+  ...Object.fromEntries(TOPICS.map((t) => [t.path, TopicPage])), walkthroughs: Walkthroughs, '': Overview, 'campus-one': ({ page }) => <SuiteRolePage id="insights" page={page} />, story: Story, product: Product, value: Value, tools: Tools, mycroft: Mycroft, charts: Charts, together: Teamwork, next: NextHub, ecosystem: Ecosystem, roles: Roles, architecture: Architecture, intelligence: Intelligence, entrata: Entrata, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo, 'north-star': ({ page }) => <VisionAppPage id="insights" page={page} />,
 }
 
 /**

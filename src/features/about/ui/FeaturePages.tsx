@@ -1,5 +1,5 @@
 import { LinkButton } from '../../../shared/ui/Button'
-import { Bell, CalendarDays, ChartColumn, ClipboardCheck, Download, LayoutGrid, ListChecks, LogIn, Presentation, TrendingUp, TriangleAlert, Wrench } from '../../../shared/ui/icons'
+import { Bell, CalendarDays, ChartColumn, ClipboardCheck, Download, FlaskConical, LayoutGrid, Lightbulb, ListChecks, LogIn, Presentation, TrendingUp, TriangleAlert, Wrench } from '../../../shared/ui/icons'
 import { Tabs } from './Tabs'
 import { BedsToTargetPreview, TurnBoardPreview } from './Interactive'
 import { CAPABILITIES, type SitePage } from '../domain/content'
@@ -12,6 +12,7 @@ import {
 import type { MascotPose } from '../../../shared/ui/mascotPoses'
 import { Band, CapabilityCard, Checklist, Chips, Hero, PointGrid, SiteIcon, SpotlightRow } from './Blocks'
 import { HERO_LOGOS } from './heroLogos'
+import { TopicCards } from './ExpansionPages'
 
 const POSES: Readonly<Record<string, MascotPose>> = { pricing: 'upward-trend', collections: 'calculating', turns: 'checklist', maintenance: 'analyzing' }
 
@@ -64,11 +65,14 @@ export function Product({ page }: { page: SitePage }) {
           ) },
         ]} />
       </Band>
+      <Band id="work-pages" title="The work, part by part" lead="Each part of the work has a page of its own, with what you see, what you can do, where to find it and what it will not do.">
+        <TopicCards />
+      </Band>
       <Band id="ahead" title="It looks ahead for you" lead="Warnings before you go looking, and forecasts that are checked.">
         <Tabs label="Looking ahead" tabs={[
           { label: 'Warning rules', icon: TriangleAlert, content: (
             <>
-              <p className="mk-lead">Twenty-eight kinds of rule run every hour and raise an exception you can turn into an action. The thresholds are starting values a data administrator can change.</p>
+              <p className="mk-lead">Sixty kinds of rule run every hour and raise an exception you can turn into an action. The thresholds are starting values a data administrator can change.</p>
               <ThresholdPreview />
               <div className="mk-grid">
                 {RULE_GROUPS.map((g) => (
@@ -105,7 +109,7 @@ export function Tools({ page }: { page: SitePage }) {
       <Band id="try-one" title="Try one" lead="Drag the sliders and watch the working change.">
         <BedsToTargetPreview />
       </Band>
-      <Band id="shelves" tone="warm" title="On the shelves" lead="Six everyday tools for everyone, and thirty that calculate on the server for the roles that need them.">
+      <Band id="shelves" tone="warm" title="On the shelves" lead="Six everyday tools for everyone, and fifty-four that calculate on the server for the roles that need them.">
         <section className="mk-group" aria-labelledby="shelf-everyday">
           <h3 id="shelf-everyday">Everyday</h3>
           <Chips items={EVERYDAY_TOOLS} />
@@ -116,6 +120,9 @@ export function Tools({ page }: { page: SitePage }) {
             <Chips items={s.tools} />
           </section>
         ))}
+      </Band>
+      <Band id="planners-tools" tone="warm" title="When one answer is not enough" lead="Planners draft a whole schedule or choice for you to edit and accept, and automations draft the next step when a warning fires.">
+        <div className="row"><LinkButton icon={Lightbulb} to="/about/planners">See the planners</LinkButton><LinkButton icon={FlaskConical} to="/about/rehearse" variant="secondary">Rehearse and predict</LinkButton></div>
       </Band>
       <Band id="charts" title="And forty-five ways to draw it" lead="Switch views, explore, present and share, wherever a reading is true.">
         <div className="row"><LinkButton icon={ChartColumn} to="/about/charts">Try the charts</LinkButton></div>

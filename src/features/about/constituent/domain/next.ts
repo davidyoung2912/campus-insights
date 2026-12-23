@@ -46,16 +46,19 @@ const item = (title: string, status: Build, text: string, today: string, missing
 export const NEXT_PLANS: Readonly<Record<NextProduct, NextPlan>> = {
   ...EXTENDED_NEXT,
   living: {
-    summary: 'What is built across the six phases of a lease, what is a preview and what comes next.',
-    principle: 'The order follows the lease: the earliest phases came first, so the later ones are previews or ideas.',
+    summary: 'What is built across the six phases of a lease, what you can now ask the office and what comes next.',
+    principle: 'The order follows the lease, then closing the loop with the people who act on what residents say.',
     horizons: [
-      { id: 'now', title: 'Closest: finishing the lease', lead: 'The phases a resident reaches last are the least built.', items: [
-        item('Renewal offer and answers', 'Partly built', 'See your offer, your roommates\' answers and what each choice means before you decide.', 'The first renewal page is a read-only preview that shows its shape.', 'The offer, roommate answers and a way to reply are not built.'),
-        item('Move-out checklist and deposit', 'Partly built', 'A checklist for handing back the keys and a plain explanation of the deposit.', 'The first move-out page is a read-only preview.', 'Checklist progress, the inspection and the deposit explanation are not built.'),
-        item('Staff side of community', 'Partly built', 'Property staff add events and announcements, and moderate the board.', 'Residents read events, post to a moderated board and join clubs; a demonstration control approves their own post.', 'Staff moderation and adding events from Campus Insights are not built.'),
+      { id: 'now', title: 'Closest: finishing the lease', lead: 'All six phases now work. This is what has joined them and what is still partial.', items: [
+        item('Ask the office', 'Built', 'Confirm arrival, ask to cancel, set roommate preferences, ask to change room or for parking, a pet, furniture or storage, request an accommodation, or report a lockout or a lost fob.', 'One form on Me, with each request shown as Waiting or Handled and sent to the matching Campus Insights review.', ''),
+        item('Renewal offer and answers', 'Built', 'See your offer, your roommates\' answers and what each choice means before you decide.', 'Your offer with its closing date, four choices side by side, your answer and who in your household has answered.', ''),
+        item('Move-out checklist and deposit', 'Built', 'A checklist for handing back the keys and a plain explanation of the deposit.', 'A self-audit, booking the inspection and key return, and a deposit with each deduction explained, on simulated money.', ''),
+        item('Staff side of community', 'Partly built', 'Property staff add events and announcements, and moderate the board.', 'Residents read events, post to a moderated board and join clubs; a community manager adds events and decides building announcements on the team pages; a demonstration control approves a resident\'s own post.', 'Staff moderation of the board and adding events from Campus Insights are not built.'),
       ] },
       { id: 'next', title: 'Next: closing the loop with staff', lead: 'Everything a resident tells the building should reach the people who can act on it.', items: [
         item('Updates and requests staff can answer', 'Partly built', 'What a resident asks and acknowledges reaches the right team, and replies come back.', 'Residents get updates, acknowledge with an explicit tick and track repairs; staff can send a template broadcast, and more than three residents needs a second person.', 'Reminder and expiry jobs and extension approval are not built.'),
+        item('Front desk lockout entry', 'Proposed', 'The desk records a lockout for a resident who comes in person.', '', 'Residents report lockouts from Me today.'),
+        item('Conduct notice to a resident', 'Proposed', 'Tell a resident about a conduct matter through a careful, private notice.', '', 'No conduct notice reaches a resident today.'),
         item('Mediation and quiet-hours ping', 'Proposed', 'An anonymous nudge about noise and a path to mediation between roommates.', '', 'Nothing of it exists. It needs privacy review before anything is built.'),
         item('Pass and key codes as QR', 'Proposed', 'Fast-pass and guest codes drawn as a QR code.', '', 'Today each is a plain code shown on screen.'),
       ] },
@@ -74,7 +77,7 @@ export const NEXT_PLANS: Readonly<Record<NextProduct, NextPlan>> = {
     horizons: [
       { id: 'now', title: 'Closest: reviewing what you send', lead: 'The part of the loop where staff answer a guarantor.', items: [
         item('Review of proof', 'Proposed', 'A property employee accepts or returns the proof a guarantor sends.', '', 'A status and a reference code are shown, and nothing reviews them.'),
-        item('Autopay', 'Proposed', 'Set up or manage autopay only where a payment mandate allows it.', '', 'Paying is a one-off hand-off to a simulated hosted page.'),
+        item('Autopay', 'Partly built', 'Set up or manage autopay only where a payment mandate allows it.', 'An authorized payer sets up an autopay record with a limit and an end date, and can end it.', 'No mandate or payment system is connected, and nothing is collected.'),
         item('Plain-words statements', 'Proposed', 'Explain each line of a statement without making a second ledger.', '', 'A charge shows its status and due date only.'),
       ] },
       { id: 'next', title: 'Next', lead: 'Things the proposal puts after the first pilot.', items: [
@@ -94,6 +97,11 @@ export const NEXT_PLANS: Readonly<Record<NextProduct, NextPlan>> = {
     summary: 'What vendors and turn crews can do today, and what is proposed next.',
     principle: 'The order follows the proposal: identity and the queue first, then field work and review, with access and money last because they carry the most risk.',
     horizons: [
+      { id: 'done', title: 'Just added', lead: 'What the crew can now tell the office.', items: [
+        item('Unit records from a job', 'Built', 'Say a unit was treated, needs a replacement, had a part used or a door repaired.', 'A Record on unit button on an accepted job; the office sees it in the matching review and closes it.', ''),
+        item('Unit checks on site', 'Built', 'Pest, water and unit inspection checks, answered item by item.', 'The assigned person records them on the visit page after arriving, as codes only.', ''),
+        item('Punch items for openings', 'Proposed', 'Work a new building\'s punch items from Crew.', '', 'The opening programme holds weekly punch counts only, with no items to close.'),
+      ] },
       { id: 'now', title: 'Closest: access and money', lead: 'The last two steps of the loop, held back on purpose.', items: [
         item('Door and access credentials', 'Proposed', 'A time-bound credential for one unit and one window that expires after the work.', '', 'No credential is issued; access is arranged outside the app.'),
         item('Invoices and payment status', 'Proposed', 'Submit an invoice against approved work and follow it to payment.', '', 'Nothing here authorizes a posting or a payment, and submitting an invoice would never approve it.'),
@@ -122,6 +130,9 @@ export const NEXT_PLANS: Readonly<Record<NextProduct, NextPlan>> = {
       ] },
       { id: 'next', title: 'Next', lead: 'Joining up with the rest of the platform.', items: [
         item('Application hand-off', 'Partly built', 'Move from saved places to an application and on to a lease.', 'A simulated application reports its status, and a signed lease issues a Campus Living invitation code.', 'No real application, screening or lease system is connected.'),
+        item('Group and summer stays', 'Built', 'Ask for many beds at once.', 'A verified prospect or applicant sends the property, organisation, bed count and arrival date to the leasing team.', ''),
+        item('Fees on the listing', 'Built', 'See the monthly fees every lease carries.', 'Listed on the property page, on top of rent, when recorded.', ''),
+        item('Why leads are lost', 'Built', 'Record why a lead did not go ahead.', 'Six reasons on the consultant\'s next step page, counted in the Lead desk review.', ''),
         item('Staff funnel and follow-up', 'Built', 'The property team sees lead response, tour and application conversion and works their own queue.', 'Seven funnel measures, a work queue and recording a tour outcome in Campus Insights.', ''),
         item('A prospect assistant', 'Proposed', 'Ask in your own words and get an approved answer, with a person offered.', '', 'It has a named slot and stays off. Fourteen approved answers serve today.'),
       ] },

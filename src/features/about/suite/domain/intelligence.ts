@@ -87,6 +87,16 @@ export const SUITE_PROVING: readonly Card[] = cards([
   ['Claim only what it caused', 'Seasons, staffing and markets move results too. Improvement is compared fairly, not simply credited.'],
 ])
 
+/** What is in Campus Insights now that keeps these principles. */
+export const SUITE_NOW: readonly Card[] = cards([
+  ['Show the record', 'A prediction says how often it was tried and how far off it was, and is withheld when that record is poor.'],
+  ['Only draft', 'Automations combine listed triggers and steps, run a dry run, need a second person and create nothing on their own.'],
+  ['Count what came of it', 'The value record keeps measured, estimated and not known apart.'],
+  ['Rehearse, then decide', 'A season and a decision lab let a choice be tried and later compared with what happened.'],
+  ['Plan the day', 'Winston lines up inbox, calendar and duties when asked, and confirms before anything changes.'],
+  ['Never a person', 'Where time goes counts steps and teams; nothing scores an employee.'],
+])
+
 export const SUITE_FIRST: readonly Step[] = [
   { title: 'Move-in readiness first', text: 'It crosses Insights, Crew and Living, uses the academic calendar and has a date that cannot move. If coordination works here, it works.' },
   { title: 'Then quicker answers for prospects', text: 'Approved content only, with staff able to take over at any point.' },
@@ -103,6 +113,7 @@ export const SUITE_JOURNEYS: readonly { title: string; text: string; steps: read
 ]
 
 export const SUITE_FAQ = faqs([
+  ['What changed recently?', 'Winston now knows the new reviews and can plan your day or send you to rehearse a decision. Predictions show their record, automations only draft, and a value record says what findings came to. All of it stays in Campus Insights.'],
   ['Is this built?', 'Partly. Mycroft’s rules and Winston work today in Campus Insights. The other five working apps run on rules and approved text, and the five further apps are proposals. Each agent on these pages is labelled.'],
   ['Does a model talk to residents, families, vendors or prospects today?', 'No. That would be a separate decision for each audience, with its own tests, consent and way to a person.'],
   ['Will it replace staff?', 'No. It takes the searching, cross-checking and first draft. Judgement, approval and relationships stay with people.'],

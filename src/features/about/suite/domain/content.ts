@@ -28,6 +28,8 @@ const INTELLIGENCE: SitePage = { path: 'intelligence', label: 'Intelligence', ti
 export const SUITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: 'One platform. Multiple experiences. Every stakeholder.', summary: 'Campus One is one platform for student housing: eleven apps, six working and five proposed, so each person gets an app of their own and every app tells the same truth.' },
   INTELLIGENCE,
+  { path: 'work', label: 'What You Can Do', title: 'From reading the numbers to running the work', summary: 'Reviews that act, an opportunity board, planners, a season to rehearse in, predictions that show their record and automations that only draft.' },
+  { path: 'together', label: 'Across the Apps', title: 'One event, many apps', summary: 'Follow an arrival, a fee, a treatment, a building opening and more as each crosses from one app to the next.' },
   { path: 'apps', label: 'The Apps', title: 'An app for each person in the story', summary: 'Eleven apps, six working and five proposed: who each is for, what it does today and what comes next.' },
   { path: 'platform', label: 'One Platform', title: 'Many experiences, one foundation', summary: 'Shared data, shared definitions and shared rules, with a hard wall between audiences, so each app can be simple and all of them can be trusted.' },
   { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea for the suite is labelled Built, Partly built or Proposed against what the demonstration does today.' },
@@ -62,6 +64,22 @@ export const SUITE_PILLARS: readonly { title: string; text: string }[] = [
   { title: 'Every stakeholder', text: 'The person who signs, the person who pays, the person who fixes, the person who funds and the person who decides all see their part, at the level their relationship allows.' },
 ]
 
+/** What the suite gained when it began to run the work, not only report it. */
+export const SUITE_NEW: readonly { title: string; text: string }[] = [
+  { title: 'Reviews that act', text: 'Dozens of areas, from leads and deposits to tax, openings and access, each with rows you can work, history, evidence references and a second person for money.' },
+  { title: 'Money you can find', text: 'One ranked board of findings with money on them, each with its basis, and no total across kinds.' },
+  { title: 'Plans you approve', text: 'Six planners propose room, turn, move-day, technician, capital and vendor choices, and say what they could not satisfy.' },
+  { title: 'Rehearse first', text: 'A simulated season answers your choices week by week, then puts the data back. Decisions are reviewed against what was projected.' },
+  { title: 'Asked once, heard everywhere', text: 'A resident asks in Living, a crew records on a unit, a leasing manager hears an opening is late, and each lands where the work is done.' },
+  { title: 'Help that drafts', text: 'Automations, suggested plans, tools and Winston prepare. A person decides and confirms.' },
+]
+
+export const SUITE_ONE_RECORD: readonly { title: string; text: string }[] = [
+  { title: 'Residents ask', text: 'Arrival, cancellation, room change, add-ons, accommodation, lockout and lost fob each become a record on the review that handles them. The resident sees Waiting or Handled.' },
+  { title: 'Crews record', text: 'A treatment, replacement, part used or door repair on an assigned unit job reaches the matching review.' },
+  { title: 'Leasing learns', text: 'Mandatory fees show on public listings, lost-lead reasons add up and late openings reach the leasing manager.' },
+]
+
 export interface SuiteApp { id: ProductId; role: string; headline: string; today: readonly string[]; next: readonly string[] }
 
 /** What each app does today (built, per the project notes) and what is still ahead, in the order the choose-your-app page shows them. */
@@ -70,19 +88,19 @@ const APPS: Readonly<Record<ProductId, Omit<SuiteApp, 'id'>>> = {
   insights: {
     role: 'The team: corporate, regional and property staff, finance, asset, development, partners, investors and legal.',
     headline: 'Sixteen role workspaces over one fictional portfolio, with a watcher and an assistant.',
-    today: ['A home for each role, built for the decisions that role makes', 'Leasing, occupancy, renewals, pricing, collections, finance, facilities, development, partnerships and risk, each figure with its definition', 'Exceptions that become owned actions, approvals, meetings, reports and forecasts', 'Mycroft watches the data and finds problems while they are small, and Winston explains, guides and prepares the next step'],
+    today: ['A home for each role, built for the decisions that role makes', 'Leasing, occupancy, renewals, pricing, collections, finance, facilities, development, partnerships and risk, each figure with its definition', 'Reviews that run the work: leads, renewals, deposits, payments, tax, cash, openings, fees, access and many more, with history, evidence and a second person for money', 'An opportunity board, benchmarks, record pages, why NOI moved, where time goes and a value record', 'Planners that propose, a season to rehearse in, predictions that show their record and automations that only draft', 'Exceptions that become owned actions, approvals, meetings, reports and forecasts', 'Mycroft watches the data and finds problems while they are small, and Winston explains, guides and prepares the next step'],
     next: ['A connection to a customer’s own system of record (Proposed)'],
   },
   leasing: {
     role: 'Prospects, applicants and touring families, and the property team that answers them.',
     headline: 'Browse, tour, apply: with the date every number was checked.',
-    today: ['Published properties with amenities, availability and rent, each with the date it was checked; an unknown count is never shown as zero', 'Approved answers to common questions, and a hand-off of a question to a person', 'Staffed tours that can be moved or cancelled by reference', 'A verified prospect saves places and hands off to the application; a lease report issues a Campus Living invitation', 'For the property team, a funnel from lead to tour to application'],
+    today: ['Published properties with amenities, availability and rent, each with the date it was checked; an unknown count is never shown as zero', 'Approved answers to common questions, and a hand-off of a question to a person', 'Staffed tours that can be moved or cancelled by reference', 'A verified prospect saves places and hands off to the application; a lease report issues a Campus Living invitation', 'For the property team, a funnel from lead to tour to application, a recorded reason when a lead does not go ahead and a card for openings running late', 'Mandatory monthly fees on each public listing, and a form for group or summer stays'],
     next: ['Self-guided tours (Planned)', 'Roommate exploration (Planned)'],
   },
   living: {
     role: 'Residents, from the weeks before arrival to the day they hand back the keys.',
     headline: 'One app that follows you through your lease.',
-    today: ['A journey of six lease phases; the server decides which tabs you see', 'Notices and things to confirm, where silence is never taken as agreement', 'Move-in readiness, a booked arrival and an inspection', 'Repairs you can follow, parcels, guest passes, amenity booking and a balance in plain words', 'A household: roommate introductions, an agreement, a chore rota, a packing list and a bill split', 'Events, a moderated board and clubs at your own property'],
+    today: ['A journey of six lease phases; the server decides which tabs you see', 'Notices and things to confirm, where silence is never taken as agreement', 'Move-in readiness, a booked arrival and an inspection', 'Repairs you can follow, parcels, guest passes, amenity booking and a balance in plain words', 'A household: roommate introductions, an agreement, a chore rota, a packing list and a bill split', 'Events, a moderated board and clubs at your own property', 'Ask the office: confirm arrival, ask to cancel, change room, roommate preferences, add-ons, an accommodation, a lockout or a lost fob, and see whether it is handled'],
     next: ['Renewal and move-out beyond their first preview page'],
   },
   family: {
@@ -94,7 +112,7 @@ const APPS: Readonly<Record<ProductId, Omit<SuiteApp, 'id'>>> = {
   crew: {
     role: 'Vendors, contractors and turn crews, and the property team that reviews their work.',
     headline: 'A queue, a checklist, evidence and a clean hand-over.',
-    today: ['A company, its roster and its compliance documents, with state worked out from the dates', 'A work queue: accept, decline with a reason, assign a worker, ask a question', 'Work on site: arrival, checklist, hours and materials, sample pictures and exceptions', 'The property team’s review: accept, send back for rework or reject, with a fixed reason', 'Turn crews working a floor in one phase, and seven performance measures watched by Mycroft'],
+    today: ['A company, its roster and its compliance documents, with state worked out from the dates', 'A work queue: accept, decline with a reason, assign a worker, ask a question', 'Work on site: arrival, checklist, hours and materials, sample pictures and exceptions', 'The property team’s review: accept, send back for rework or reject, with a fixed reason', 'Turn crews working a floor in one phase, and seven performance measures watched by Mycroft', 'Record on a unit (treatment, replacement, part used, door repair) and short pest, water and unit checks on the job'],
     next: ['Invoices and door credentials come later (Proposed)'],
   },
   connect: {
@@ -113,13 +131,13 @@ export interface Step { title: string; text: string }
 
 /** One lease year across the suite, in the order a person meets it. Each step names an app and says only what that app does today. */
 export const SUITE_STORY: readonly Step[] = [
-  { title: 'A family finds a place', text: 'In Campus Leasing a family browses a property, sees how recently its availability was checked, asks a question and books a staffed tour. Nothing is promised that has not been checked.' },
+  { title: 'A family finds a place', text: 'In Campus Leasing a family browses a property, sees how recently its availability was checked and which monthly fees are mandatory, asks a question and books a staffed tour. Nothing is promised that has not been checked.' },
   { title: 'A lease is reported, and an invitation follows', text: 'When the application system reports a lease, Campus Leasing issues a Campus Living invitation. The application itself stays in the system that owns it.' },
   { title: 'A guarantor is brought in', text: 'In Campus Family the guarantor is invited by link, sees only the documents and charges their own relationship covers, and hands off to signing and payment.' },
   { title: 'The unit is made ready', text: 'Campus Crew turn crews work a floor in one phase, and the property team sees each unit’s readiness on the turn board in Campus Insights before the move-in date.' },
-  { title: 'A resident moves in and settles', text: 'In Campus Living the resident confirms the checklist, books an arrival hour, inspects the room and meets the household. Repairs, parcels and events follow.' },
+  { title: 'A resident moves in and settles', text: 'In Campus Living the resident confirms the checklist, books an arrival hour, inspects the room and meets the household. Repairs, parcels, requests to the office and events follow.' },
   { title: 'A partner sees the same truth', text: 'In Campus Connect a university representative sees an agreed scorecard of bed counts, approved by a second person. Never a resident, and never a count that could identify one.' },
-  { title: 'The team sees it all, and acts', text: 'In Campus Insights the team sees pace, occupancy, turns and receivables. Mycroft finds what slips, Winston explains it, and a person decides.' },
+  { title: 'The team sees it all, and acts', text: 'In Campus Insights the team sees pace, occupancy, turns and receivables, works the reviews, ranks findings on the opportunity board and plans the next steps. Mycroft finds what slips, Winston explains it, and a person decides.' },
 ]
 
 export const SUITE_PROMISES: readonly string[] = [
@@ -143,6 +161,12 @@ export const SUITE_NEXT: readonly Capability[] = [
   cap('O4', 'Partner results linked to project and asset performance', 'Partly built', 'Show a partner how the agreement’s obligations connect to the project and the asset it serves.', ['Obligations, evidence and scorecards are already there', 'A link from partner performance to project and asset results'], 'Agreements, scorecards, obligations and the evidence room are built.', 'The link between partner performance and project or asset results.'),
   cap('O5', 'One sign-in, several apps', 'Proposed', 'A person who plays more than one part, such as a guarantor who is also a prospect, should not need to juggle accounts.', ['One account that switches between its relationships', 'No mixing of what each relationship may see'], 'Each app has its own sign-in, and a person belongs to one access domain.', 'Switching between apps from one sign-in.'),
   cap('O6', 'An assistant in the other apps', 'Proposed', 'A bounded assistant for the people who are not staff, with the same limits: fixed read-only tools, their own scope and a person confirming.', ['Only after approval for each audience', 'Never over another audience’s data'], 'Winston is for Campus Insights staff only. The other five working apps run on rules and approved text.', 'Any assistant outside Campus Insights.'),
+]
+
+export const SUITE_NEXT_ROUND: readonly Capability[] = [
+  cap('O7', 'Hand-offs left to close', 'Partly built', 'The last steps between apps that were planned and are not there yet.', ['A conduct notice to a resident', 'A lockout entry at the front desk', 'A leasing manager proposing a fee waiver', 'Arrival slots booked in Campus Living on the Move-in days review'], 'Residents can ask, report and confirm; crews record on units; the leasing manager sees late openings.', 'These four hand-offs.'),
+  cap('O8', 'Workrooms around the reviews', 'Proposed', 'Digests of counts, incident channels and announcements tied to the new reviews.', ['Counts only, never details, in a digest', 'A temporary channel for a move day'], '', 'Nothing exists yet.'),
+  cap('O9', 'Punch items worked in the field', 'Proposed', 'Close an opening’s punch list from Campus Crew, item by item.', ['Each item with an owner and a state'], '', 'The programme holds weekly counts only, with no items to close.'),
 ]
 
 export const SUITE_FUTURE: readonly Capability[] = [

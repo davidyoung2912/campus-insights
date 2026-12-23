@@ -21,6 +21,12 @@ export function SiteNav({ site, icons = SITE_ICONS, navRef, label = 'About', cla
     <nav className={className} aria-label={label} ref={navRef}>
       <PhoneMenu overlay label={label + ' pages'} current={here ? titleCase(here.label) : 'Menu'} icon={here ? icons[here.path] ?? Info : Compass}>
         <ul className="mk-wrap mk-nav__list">{site.pages.filter((p) => !p.group).map(item)}</ul>
+        {site.pages.some((p) => p.group === 'work') && (
+          <div className="mk-wrap mk-nav__tech">
+            <span className="mk-nav__label" id="mk-nav-work">The work</span>
+            <ul className="mk-nav__list" aria-labelledby="mk-nav-work">{site.pages.filter((p) => p.group === 'work').map(item)}</ul>
+          </div>
+        )}
         <div className="mk-wrap mk-nav__tech">
           <span className="mk-nav__label" id="mk-nav-tech">{site.groupLabel}</span>
           <ul className="mk-nav__list" aria-labelledby="mk-nav-tech">{site.pages.filter((p) => p.group === 'technical').map(item)}</ul>

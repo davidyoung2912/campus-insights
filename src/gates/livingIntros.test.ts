@@ -10,7 +10,7 @@ const pages = [...catalogue.matchAll(/P\("([^"]+)", "([^"]+)", "([^"]+)", "([^"]
   stage: m[1]!, label: m[4]!, route: m[6] === 'true' ? `/living/${m[1]}/${m[2]}` : `/living/${m[1]}/${m[2]}/${m[3]}`,
 }))
 const STAGE_SLUG: Record<string, string> = { PRE_ARRIVAL: 'pre-arrival', MOVE_IN: 'move-in', DAILY: 'daily', COMMUNITY: 'community', RENEWAL: 'renewal', MOVE_OUT: 'move-out' }
-const FRAME = { '/living/updates': 'Updates' } as Record<string, string>
+const FRAME = { '/living/updates': 'Updates', '/living/me': 'Me' } as Record<string, string>
 
 describe('Campus Living phase introductions', () => {
   it('has one for each lease phase, in the server order', () => {

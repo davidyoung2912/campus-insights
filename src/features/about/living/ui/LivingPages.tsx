@@ -14,7 +14,7 @@ import { chosenLivingState } from '../../../../shared/living/livingChosen'
 import { LIVING_INTROS } from '../../../../shared/living/livingIntros'
 import {
   ACK_RULES, CATALOGUE_COUNTS, CHANNELS, COMMUNITY_ITEMS, FIX_STEPS, GUARANTOR_ITEMS, NOTIFICATION_CATEGORIES, OVERVIEW_FAQ, OVERVIEW_POINTS, PHASE_ITEMS, LIVE_ROUTES, PREVIEW_ROUTES, PRIVACY_POINTS,
-  QUIET_HOURS, RENEW_ITEMS, TOUCHPOINT_KINDS, WORKING, type Availability, type Item,
+  ACCESS_ASKS, ACCESS_FAQ, ACCESS_PRIVACY, ASK_OPTIONS, ASK_RULES, ASK_SCENARIOS, ASK_STEPS, QUIET_HOURS, RENEW_ITEMS, TOUCHPOINT_KINDS, WORKING, type Availability, type Item,
 } from '../domain/content'
 
 const living = PRODUCTS.living
@@ -55,6 +55,7 @@ export function Overview({ page }: { page: SitePage }) {
       </Band>
       <Band id="today" tone="warm" title="What works today" lead="Described honestly: what you can do now, and what is still a plan.">
         <Items items={WORKING.slice(0, 4)} />
+        <p>New: <Link to="/living/about/ask">ask the office</Link> to confirm your arrival, change room, add parking or a pet, request an accommodation or report a lockout.</p>
         <p><Link to="/living/about/status">See everything that works, and everything that does not yet</Link></p>
       </Band>
       <Band id="faq" title="Questions">
@@ -67,7 +68,7 @@ export function Overview({ page }: { page: SitePage }) {
 const PHASE_ICONS: Readonly<Record<string, LucideIcon>> = { PRE_ARRIVAL: CalendarDays, MOVE_IN: KeyRound, DAILY: Wrench, COMMUNITY: Users, RENEWAL: ClipboardCheck, MOVE_OUT: BookOpen }
 const PHASE_NAMES: Readonly<Record<string, string>> = { PRE_ARRIVAL: 'Pre-Arrival', MOVE_IN: 'Move-In', DAILY: 'Daily Routine', COMMUNITY: 'Community', RENEWAL: 'Renewal', MOVE_OUT: 'Move-Out' }
 
-const statusOf = (route: string): Availability => (route === '/living/updates' || LIVE_ROUTES.includes(route) ? 'Working' : PREVIEW_ROUTES.includes(route) ? 'Preview' : 'Planned')
+const statusOf = (route: string): Availability => (route === '/living/updates' || route === '/living/me' || LIVE_ROUTES.includes(route) ? 'Working' : PREVIEW_ROUTES.includes(route) ? 'Preview' : 'Planned')
 
 export function Journey({ page }: { page: SitePage }) {
   return (
@@ -121,6 +122,39 @@ export function Loop({ page }: { page: SitePage }) {
         <SiteTable caption="Kinds of message" head={['Kind', 'What it covers']} rows={NOTIFICATION_CATEGORIES.map((c) => [c.label, c.text])} />
         <p>Channels: {CHANNELS.map((c) => `${c.label}${c.real ? '' : ' (simulated)'}`).join(', ')}. Quiet hours start at {QUIET_HOURS.start} and end at {QUIET_HOURS.end} unless you change them; urgent messages ignore them.</p>
       </Band>
+    </>
+  )
+}
+
+export function Ask({ page }: { page: SitePage }) {
+  return (
+    <>
+      <Hero page={page} pose="idea" kicker="Ask the office" />
+      <Band id="steps" title="Four steps" lead="It works today on the Me page, on fictional data.">
+        <ol className="mk-grid">{ASK_STEPS.map((s, n) => <li key={s.title} className="mk-tile"><p className="mk-tag">Step {n + 1}</p><h3>{s.title}</h3><p>{s.text}</p></li>)}</ol>
+      </Band>
+      <Band id="kinds" tone="warm" title="The eight things you can ask" lead="Each goes to the Campus Insights review that handles it.">
+        <SiteTable caption="What a resident can ask the office" head={['You ask', 'You pick', 'The office sees it in', 'Good to know']}
+          rows={ASK_OPTIONS.map((a) => [a.label, a.choices.length ? a.choices.join(', ') : 'Nothing to pick', a.goesTo, a.note])} />
+      </Band>
+      <Band id="moments" title="Three moments" lead="How it fits a year.">
+        <Tabs label="Moments" tabs={ASK_SCENARIOS.map((s, n) => ({ label: s.who, icon: [CalendarDays, Wrench, ClipboardCheck][n] ?? CalendarDays, content: <Checklist items={s.steps} /> }))} />
+      </Band>
+      <Band id="rules" tone="warm" title="The rules"><Checklist items={ASK_RULES} /></Band>
+      <Band id="more" title="Keep reading">
+        <p>For accommodations, lockouts and fobs see <Link to="/living/about/access">Access and lockouts</Link>. For messages back to you see <Link to="/living/about/loop">Always in the loop</Link>.</p>
+      </Band>
+    </>
+  )
+}
+
+export function Access({ page }: { page: SitePage }) {
+  return (
+    <>
+      <Hero page={page} pose="thumbs-up" kicker="Access and lockouts" />
+      <Band id="asks" title="What you can ask or report" lead="From Ask the office on Me. Each says whether it works or is still planned."><Items items={ACCESS_ASKS} /></Band>
+      <Band id="privacy" tone="warm" title="Handled with care" lead="These are the records where care matters most."><Checklist items={ACCESS_PRIVACY} /></Band>
+      <Band id="faq" title="Questions"><FaqList items={ACCESS_FAQ} /></Band>
     </>
   )
 }
@@ -247,7 +281,7 @@ export function Status({ page }: { page: SitePage }) {
       </Band>
       <Band id="working" tone="warm" title="What works today"><Items items={WORKING} /></Band>
       <Band id="next" title="What is not built" lead="Paying, signing and moving money are planned. An open conversation with Hudson, and the assistant on the staff side, are out of scope for now.">
-        <p className="muted">Where staff will see and act on what residents tell the building is the next piece of work.</p>
+        <p className="muted">What you ask from Me already reaches the matching staff review. A front desk entry for lockouts, and a notice to a resident about a conduct case, are not built.</p>
       </Band>
     </>
   )

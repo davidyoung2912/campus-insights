@@ -1556,7 +1556,7 @@ export const NEXT_HUB = {
       "title": "Winston: Guidance & Assistance",
       "text": "Helps people interpret findings, ask questions, compare options and prepare actions.",
       "status": "Built",
-      "today": "Eight read-only tools, page guidance, a briefing and proposals you confirm."
+      "today": "Nine read-only tools, page guidance, a briefing and proposals you confirm."
     }
   ],
   "shared": [

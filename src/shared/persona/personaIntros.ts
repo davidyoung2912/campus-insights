@@ -1,11 +1,13 @@
 import type { MascotPose } from '../ui/mascotPoses'
+import { PERSONA_EXPANSION } from './expansionIntros'
 
 /**
  * The first-sign-in introduction for each persona, as data. Every claim describes something that is built for that role (see CLAUDE.md and
  * docs/requirements-coverage.md): a feature a role has no permission for is never listed. The key is the role code the server reports as the
  * active persona. Every person, property and figure in the product is fictional; so is anything these pages imply about a company.
  */
-export interface PersonaFeature { title: string; text: string; where: string }
+/** `group` heads a run of features; those without one are the role's essentials. */
+export interface PersonaFeature { title: string; text: string; where: string; group?: string }
 
 export interface PersonaIntro {
   /** The role code (`activePersonaCode` from /workspace). */
@@ -25,7 +27,7 @@ export interface PersonaIntro {
   features: readonly PersonaFeature[]
 }
 
-export const PERSONA_INTROS: readonly PersonaIntro[] = [
+const BASE_INTROS: readonly PersonaIntro[] = [
   {
     code: 'EXECUTIVE', name: 'Executive Leadership', subtext: 'Run the whole portfolio from one briefing', pose: 'presenting',
     intro: [
@@ -36,9 +38,6 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Fill the portfolio to target every term, with early warning when pace slips', 'Never be surprised in a meeting by a number someone else can contradict', 'Know the three things that need you today'],
     needs: ['One briefing I can read in a minute, in sentences, not widgets', 'Every number to say how current and how certain it is', 'To see movements that are material and skip the noise', 'A way to turn a worry into an action with an owner'],
     features: [
-      { title: 'Rehearse a season', text: 'A simulated lease-up that answers your choices week by week and then puts the data back. It shows how its rules behave, not what a market would do.', where: 'Me, then Simulated season' },
-      { title: 'What the app was worth', text: 'Each finding with money on it, what was done and what it came to: measured, estimated or not known, never added together.', where: 'Me, then Value record' },
-      { title: 'Deals, risk and openings', text: 'The deal pipeline, what a storm would cost under the deductibles and whether the next building opens on time.', where: 'Me, then Reviews' },
       { title: 'The executive cockpit', text: 'A briefing whose sentences print the same certified numbers as the cards beneath it, a portfolio scorecard and an occupancy trend, so the words and the figures can never disagree.', where: 'Home' },
       { title: 'Material movements', text: 'The changes large enough to matter, ranked, with the property behind each one. Open one and you are in the detail.', where: 'Home' },
       { title: 'Exceptions and actions', text: 'A rules engine raises exceptions from the numbers. Turn one into an action with an owner, a due date, comments and notifications, and follow it to done.', where: 'Home and Work' },
@@ -59,9 +58,6 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Every unit ready when the lease starts', 'Backlogs shrinking, not hiding', 'A single list of what needs a decision today'],
     needs: ['A ranked list of properties needing attention, with the reason', 'Work orders counted honestly, including the ones past their target', 'To compare properties like for like', 'Actions with owners and a trail'],
     features: [
-      { title: 'Automations that only draft', text: 'When an exception or knock-on happens, draft an action with a checklist and tell a role. Another person switches it on.', where: 'Me, then Automations' },
-      { title: 'Where the time goes', text: 'Days by step and team for turns, purchases, deposits and approvals: where work waits and how often it comes back. Never by person.', where: 'Me, then Where time goes' },
-      { title: 'Agreements, emergencies and openings', text: 'Service measures owed to owners, events by property and the items an opening waits on.', where: 'Me, then Reviews' },
       { title: 'Properties needing attention', text: 'The operations cockpit ranks the properties that need you, with the measure that put them there, so triage starts with the answer.', where: 'Home' },
       { title: 'Facilities in one place', text: 'Open work orders, how many are past target, SLA on completed work, unit turns and the availability exposure they create. Open work past its target stays in the backlog; it is never quietly dropped.', where: 'Facilities' },
       { title: 'Property comparison', text: 'Compare properties on the same definitions, with the prior year at the same point, and open any one for the detail.', where: 'Home and Performance' },
@@ -81,10 +77,6 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['A bridge from budget to actual that reconciles to the dollar', 'Forecasts that get better, with the proof', 'Cash collected on time, and a view of what is coming'],
     needs: ['Parts that add up to the total, always', 'To know when a figure is provisional and why', 'Ledger-level detail without resident or transaction identity', 'Forecast accuracy and bias scored honestly'],
     features: [
-      { title: 'Predictions with a record', text: 'Each prediction shows how close it came on past data, and is withheld when that record is poor.', where: 'Me, then Predictions' },
-      { title: 'Why NOI moved', text: 'A tree from the budget difference down to the accounts behind it, each branch with the function that owns it.', where: 'Finance, then Why NOI moved' },
-      { title: 'Tax and cash', text: 'Appeal windows before they close, cash week by week against its floor and hedges about to lapse.', where: 'Me, then Reviews' },
-      { title: 'Revenue protected', text: 'Leases billed short of their contract, returned payments, cash by week and deposits, each decided by a second person where money changes.', where: 'Me, then Reviews' },
       { title: 'Resident collections', text: 'Balances by age, how they moved in 30 days, and write-offs that need a second person.', where: 'Finance' },
       { title: 'The finance briefing and basis line', text: 'Home opens on finance KPIs with a basis line that states the period, currency, budget version and certification of everything shown.', where: 'Home' },
       { title: 'NOI bridge and profit and loss', text: 'A bridge whose categories reconcile to the total, a full P&L, and account classes drawn from the effective-dated account mapping. An unmapped account or an unclosed month makes the result provisional.', where: 'Finance' },
@@ -105,7 +97,6 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['No asset drifts for a quarter without someone noticing', 'Plans that are met, or missed with a clear explanation', 'Owner reporting that reconciles first time'],
     needs: ['An early, rule-based watchlist, not a gut feel', 'NOI and its drivers side by side with leasing', 'Underwriting against actuals, honestly flagged where data is a best guess', 'Growth measured on the same definitions as everything else'],
     features: [
-      { title: 'Capital and owners', text: 'Tax assessments, reserves, deals in progress and energy limits, each with a tool to try a change.', where: 'Me, then Reviews' },
       { title: 'Asset workspace', text: 'NOI against budget, the basis for each figure, a trend, and the asset watchlist, all as your home page and as its own tab.', where: 'Home and Assets' },
       { title: 'The asset watchlist', text: 'A pure rule over finance results surfaces assets that need attention, so the list is explainable and consistent every time.', where: 'Assets' },
       { title: 'Investment measures', text: 'Underwriting NOI, plan milestones, valuation, debt service and project benefit measured against actuals. Where the data is a synthetic best guess it says so.', where: 'Assets' },
@@ -146,7 +137,6 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Full by move-in, with no last-minute scramble', 'Fewer cancellations, faster conversion', 'No work order ageing unseen'],
     needs: ['My property, clearly, without other properties cluttering the screen', 'Pace against target and last year', 'To know what to do next', 'Honest figures I can repeat to my regional manager'],
     features: [
-      { title: 'Licences, units and openings', text: 'Renewals due at your property, units to hold or treat and signed beds affected by a late building.', where: 'Me, then Reviews' },
       { title: 'Turns, maintenance and collections', text: 'See which units may miss move-in, triage open work and chase past-due accounts, shown as codes and units rather than names.', where: 'Quick tasks' },
       { title: 'Property performance', text: 'Pace, funnel, occupancy and readiness for your property, with prior-cycle comparison and a definition one tap from every figure.', where: 'Performance' },
       { title: 'Scoped to you', text: 'You see your property and nothing else. Paste the address of one outside your scope and the answer is Not available to you, revealing nothing about it.', where: 'Everywhere' },
@@ -155,7 +145,6 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Ask Winston', text: 'Ask a plain-language question and get an answer built from your certified numbers, with the evidence shown.', where: 'Me' },
       { title: 'Budget and close', text: 'Tick off close tasks, explain variances and submit next year\'s budget for review.', where: 'Me, then Reviews' },
       { title: 'Team page and following', text: 'A property\'s open work and notes in one place, and a notice when something you follow changes materially.', where: 'Me, then Team' },
-      { title: 'Move-ins, rooms and deposits', text: 'Arrival slots over capacity, residents with no bed yet and deposits near their return date, each with the step to take.', where: 'Me, then Reviews' },
     ],
   },
   {
@@ -175,7 +164,6 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Lead performance and readiness', text: 'Lead performance and unit readiness measures, so demand and the product being ready are read together.', where: 'Performance' },
       { title: 'Leasing pace forecast', text: 'A baseline pace forecast with a backtest, and what-if scenarios that are always labelled hypothetical.', where: 'Analysis' },
       { title: 'Actions and exports', text: 'Own actions on leasing exceptions and export the view you are looking at, never more than the dashboard shows.', where: 'Work and Me' },
-      { title: 'Leads, renewals and changes', text: 'Leads waiting for a reply, offers not yet sent, open screening checks, leases that fell through and summer enquiries, with a tool for each.', where: 'Me, then Reviews' },
     ],
   },
   {
@@ -244,8 +232,6 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Backlog down and ageing under control', 'SLA met on completed work', 'No unit unready on its start date'],
     needs: ['A backlog that includes work past its target', 'Turns and readiness against the calendar', 'Which properties are worst, and why', 'Owners and a trail for each fix'],
     features: [
-      { title: 'Planners that propose', text: 'A turn or move-day plan that states its goal and what it could not satisfy. You untick lines and accept; nothing applies itself.', where: 'Me, then Planners' },
-      { title: 'Energy, condition and emergencies', text: 'Properties over an energy limit, units with pests, water or mould, and continuity drills.', where: 'Me, then Reviews' },
       { title: 'Turn board and maintenance', text: 'Move turns through their stages, triage work orders and plan preventive visits and replacements.', where: 'Facilities' },
       { title: 'The facilities briefing', text: 'Open work orders, how many are past target and SLA on completed work, as your home page and as its own tab.', where: 'Home and Facilities' },
       { title: 'Backlog by age', text: 'Work orders counted by how long they have waited. Open work past its target stays in the backlog; the SLA rate covers completed work only.', where: 'Facilities' },
@@ -620,6 +606,21 @@ export const toolsFor = (code: string): readonly string[] => [
   ...(ROLE_TOOLS[code]?.length ? [`For your role: ${ROLE_TOOLS[code].join(', ')}.`] : []),
   'Tools read only what you can already see and change nothing. Pin the ones you use most.',
 ]
+
+export const PERSONA_INTROS: readonly PersonaIntro[] = BASE_INTROS.map((p) => {
+  const more = PERSONA_EXPANSION[p.code]
+  return more ? { ...p, responsibilities: [...p.responsibilities, ...more.responsibilities], needs: [...p.needs, ...more.needs], features: [...p.features.filter((f) => !more.features.some((m) => m.title === f.title)), ...more.features] } : p
+})
+
+/** The features under their headings, in the order the headings first appear; those with no group are the essentials, first. */
+export function featureGroups(features: readonly PersonaFeature[]): { title: string; features: PersonaFeature[] }[] {
+  const groups = new Map<string, PersonaFeature[]>()
+  for (const f of features) {
+    const title = f.group ?? 'The essentials'
+    groups.set(title, [...(groups.get(title) ?? []), f])
+  }
+  return [...groups].map(([title, list]) => ({ title, features: list }))
+}
 
 export const personaIntroFor = (code: string | null | undefined): PersonaIntro | undefined =>
   code ? PERSONA_INTROS.find((p) => p.code === code) : undefined

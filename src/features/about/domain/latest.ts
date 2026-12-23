@@ -9,7 +9,7 @@ import type { Beat } from './sections'
 /* ---------- Overview ---------- */
 
 export const PROOF: readonly Stat[] = [
-  { value: '40', label: 'tools beside the page' },
+  { value: '60', label: 'tools beside the page' },
   { value: '42', label: 'working reviews' },
   { value: '60', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
@@ -21,7 +21,7 @@ export interface Door { to: string; title: string; text: string }
 export const NEW_DOORS: readonly Door[] = [
   { to: '/about/story', title: 'Follow one problem to the end', text: 'A property falls behind. Seven steps from the warning to the result.' },
   { to: '/about/product', title: 'Work the business, not just watch it', text: 'Set a rate, chase a balance, move a unit turn along, approve a purchase. Reviews and four operating pages.' },
-  { to: '/about/tools', title: 'Tools that read the page', text: 'Forty instruments that start from what is on screen and show their working.' },
+  { to: '/about/tools', title: 'Tools that read the page', text: 'Sixty instruments that start from what is on screen and show their working.' },
   { to: '/about/assistant', title: 'Winston on every page', text: 'Explains a figure, walks you through a screen and prepares the next step for you to confirm.' },
   { to: '/about/together', title: 'Work that moves between people', text: 'Hand-offs, approvals, meeting mode, decisions and snapshots, all tied to the records they are about.' },
   { to: '/about/value', title: 'What is it worth to you?', text: 'Put your own beds and rent in and see the arithmetic.' },
@@ -131,6 +131,8 @@ export const TOOL_SHELVES: readonly { title: string; tools: readonly string[] }[
   { title: 'Finance', tools: ['NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Variance commentary', 'Close check', 'Collections what-if', 'Refinance check', 'Hold or sell', 'Total monthly cost'] },
   { title: 'Properties and operations', tools: ['Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire', 'Property visit sheet', 'Payment plan', 'Reorder point'] },
   { title: 'Suppliers, projects and demand', tools: ['Vendor review sheet', 'Contract renewal', 'Budget headroom', 'Gate readiness', 'Move marketing budget', 'Beds per student'] },
+  { title: 'The work in the middle', tools: ['Lead follow-up plan', 'Renewal offer price', 'Billing put-right', 'Screening queue', 'Re-let value', 'Bed filling', 'Deposit deadline clock', 'Add-on price', 'Summer block', 'Move weekend staffing'] },
+  { title: 'Costs, capital and compliance', tools: ['Thirteen-week cash', 'Appeal value', 'Cash stress', 'Price at a cap rate', 'Fees kept', 'Storm loss', 'Energy penalty', 'Renewal runway', 'Replacement budget', 'Opening slip'] },
   { title: 'Registers and data', tools: ['Deadline radar', 'Capital position', 'Missed-date exposure', 'What does this dataset touch?'] },
 ]
 
@@ -151,6 +153,8 @@ export const WINSTON_MOMENTS: readonly Beat[] = [
   { title: '“Walk me through it”', text: 'Pages have their own help and starter questions, fitted to your role.' },
   { title: '“And the next property?”', text: 'Follow-ups work. Winston keeps only your last question and property, not a conversation.' },
   { title: '“Save this view”', text: 'Type a command. Review says what will happen and what will not, and Confirm does it.' },
+  { title: '“Plan my day”', text: 'A short list of what needs you, including board items at risk and flagged field checks.' },
+  { title: '“Rehearse”', text: 'He takes you to the season, where choices can be tried and then put back.' },
   { title: '“Approve this report”', text: 'He will not. Approving, publishing and deciding stay with people.' },
 ]
 
@@ -204,6 +208,9 @@ export const TWO_PEOPLE: readonly Point[] = [
   { icon: 'users', title: 'Delegated access', text: 'Temporary access lasts at most 30 days and is decided by someone who is neither the person lending it nor the person receiving it.' },
   { icon: 'lock', title: 'Report recipients', text: 'The report owner asks for a recipient; an access administrator who is neither of them approves. Each run then goes out under the recipient’s own access.' },
   { icon: 'actions', title: 'Messages to residents', text: 'A broadcast to more than three residents needs a second person, and only from approved templates.' },
+  { icon: 'finance', title: 'Money on a lease or a deposit', text: 'Back-billing, write-offs, deposit statements and waivers are asked for by one person and decided by another.' },
+  { icon: 'flow', title: 'Automations', text: 'The person who composes a rule cannot switch it on.' },
+  { icon: 'asset', title: 'Deals, openings and controls', text: 'A committee submission, a date declared at risk and a control sign-off each need someone else.' },
 ]
 
 /** Boundaries that make sharing safe. */
@@ -223,6 +230,8 @@ export const HANDOFFS: readonly { from: string; to: string; what: string }[] = [
   { from: 'Analyst', to: 'Leasing manager', what: 'A finding with the evidence table attached, as a note or a draft action.' },
   { from: 'Finance', to: 'Investor reporting', what: 'A drafted report, approved by someone else before it can be exported.' },
   { from: 'University partnerships', to: 'Legal and risk', what: 'An obligation or issue with its evidence reference, so that complete means evidenced.' },
+  { from: 'Leasing manager', to: 'Property manager', what: 'A cancellation or a bed to fill, moved from the lead desk to room assignment with the history on the record.' },
+  { from: 'Property manager', to: 'Finance', what: 'A deposit statement or a billing difference, built by one and approved by the other.' },
   { from: 'Facilities', to: 'Procurement', what: 'A vendor question from the backlog, with the work orders counted, not listed.' },
 ]
 

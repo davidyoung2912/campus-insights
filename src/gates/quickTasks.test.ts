@@ -12,7 +12,7 @@ const added = read('db/seed/02-collaboration.sql')
 const reviews = read('db/seed/05-supply-utilities.sql')
 const grantBlock = seed.slice(seed.indexOf('INSERT INTO app.RolePermission'), seed.indexOf('INSERT INTO app.AppUser')) + added.slice(added.indexOf('INSERT INTO app.RolePermission'), added.indexOf('INSERT INTO app.ActionDetail'))
   + reviews.slice(reviews.indexOf('INSERT INTO app.RolePermission'), reviews.indexOf('The risk persona'))
-  + read('db/seed/68-v2-screening.sql')
+  + ['68-v2-screening', '84-v3-deals', '98-v4-conduct', '99-v4-accommodations', '103-v4-controls', '123-v7-season'].map((f) => read(`db/seed/${f}.sql`)).join('\n')
 const quoted = (text: string) => [...text.matchAll(/N'([^']+)'/g)].map((m) => m[1]!)
 const grants = new Map<string, Set<string>>()
 for (const [, one, many, permissions, single] of grantBlock.matchAll(/r\.RoleCode(?:=N'(\w+)'| IN\(([^)]*)\)) AND p\.PermissionCode(?: IN\(([^)]*)\)|=(N'[A-Z.]+'))/g)) {

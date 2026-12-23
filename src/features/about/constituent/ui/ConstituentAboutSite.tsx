@@ -17,7 +17,7 @@ import { isVisionApp } from '../../suite/domain/vision'
 const ICONS: Readonly<Record<string, LucideIcon>> = {
   '': House, 'north-star': Star, intelligence: Sparkles, 'campus-one': LayoutGrid, architecture: Layers, trust: BadgeCheck, security: ShieldCheck, status: Gauge, next: Lightbulb, try: Compass,
   relationships: Users, tasks: ClipboardCheck, money: Wallet, movein: KeyRound,
-  queue: Truck, field: Wrench, review: HardHat, scorecards: Gauge,
+  queue: Truck, field: Wrench, unit: ClipboardCheck, group: Users, team: Gauge, review: HardHat, scorecards: Gauge,
   browse: Search, tours: MapPin, ask: MessageSquare, apply: FileText,
   access: KeyRound, reporting: BookOpen, activity: Wallet, oversight: ShieldCheck, governance: ClipboardCheck, controls: CalendarDays, handover: HardHat, lifecycle: MapPin,
   onboarding: Users, learning: BookOpen, workforce: CalendarDays, privacy: ShieldCheck, catalog: Search, orders: Truck, providers: Handshake, support: MessageSquare,

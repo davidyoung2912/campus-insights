@@ -39,6 +39,8 @@ export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
       { title: 'One set of numbers for everyone', text: 'Occupancy, pace, funnel, renewal and financial measures are defined once and calculated once. The apps around it are built on the same definitions, so a figure means the same thing wherever it appears.' },
       { title: 'A place to govern the other apps', text: 'The property team offers Campus Family invitations, reviews Campus Crew’s finished work, answers Campus Leasing’s leads, builds and approves Campus Connect’s reporting packages and writes the notices Campus Living’s residents read, all from Insights, with a second person for the weightier decisions.' },
       { title: 'Eyes that never close', text: 'Mycroft watches the data, including the work Campus Crew does for each property, and tells the right people when something slips. Winston explains it in plain words and drafts the next step.' },
+      { title: 'Where the work is run', text: 'Reviews, the opportunity board, planners, field checks and record pages let the team act on a finding, not only read it. Money and policy wait for a second person.' },
+      { title: 'A place to rehearse', text: 'A simulated season, a decision lab with projected figures and predictions that show their record let people test a choice before living with it.' },
       { title: 'The audit trail', text: 'Every change in every app writes an audit event with who, what and when, tied to the request, so the suite can always say what happened.' },
     ],
     draws: [
@@ -54,7 +56,7 @@ export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
       { app: 'connect', text: 'Prepares, approves and audits what partners see.' },
     ],
     without: 'Without Campus Insights the other apps would still work for their own audiences, but nobody would be able to see the portfolio as a whole, notice a slipping figure early or govern what the other audiences are shown.',
-    proof: ['16 role workspaces over one fictional portfolio', 'Nineteen monitors running, and nine fixed read-only tools for Winston', 'Every figure carries its definition, as-of date and quality'],
+    proof: ['16 role workspaces over one fictional portfolio', '42 working reviews and six planners', 'Nineteen monitors running, and nine fixed read-only tools for Winston', 'Every figure carries its definition, as-of date and quality'],
   },
   leasing: {
     line: 'The front door: where a stranger becomes a prospect, and a prospect becomes a resident.',
@@ -63,6 +65,8 @@ export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
     gives: [
       { title: 'Demand, seen early', text: 'Every lead, question and tour is counted. The property team gets a funnel with response time, lead-to-tour, tour-to-application and no-show rates, as ratios of sums.' },
       { title: 'Honest availability', text: 'Open beds and rent are shown with the date they were checked, and an unknown count is never shown as zero. A prospect is never promised what has not been checked.' },
+      { title: 'Honest total cost', text: 'A public listing shows its mandatory monthly fees beside the rent.' },
+      { title: 'Why demand was lost', text: 'The desk records why a lead did not go ahead, and verified prospects can send group or summer stay enquiries.' },
       { title: 'A clean hand-off into living', text: 'When the application system reports a lease, Campus Leasing issues a Campus Living invitation carrying a first name, the property and the source, and no resident account is created behind anyone’s back.' },
     ],
     draws: [
@@ -84,6 +88,7 @@ export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
     gives: [
       { title: 'The resident’s side of every promise', text: 'Notices, things to confirm, move-in readiness, repairs and community are where a resident experiences what the property team prepared. Silence is never taken as agreement.' },
       { title: 'Signals the team can trust', text: 'Acknowledgements, disputes, ratings and follow-ups come back as counts and states the property team can act on, with no resident named where a count will do.' },
+      { title: 'Asked once', text: 'Ask the office covers arrival, cancellation, room change, roommate preferences, add-ons, accommodation, lockout and lost fob, and each lands on the review that handles it.' },
       { title: 'Community, not just service', text: 'Events, a moderated board and clubs at the resident’s own property turn a building into a place.' },
     ],
     draws: [
@@ -127,6 +132,7 @@ export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
     part: 'Campus Crew turns the work of outside companies into something the property can rely on: assigned, evidenced, reviewed and measured.',
     gives: [
       { title: 'Work that arrives finished', text: 'A checklist, hours and materials, sample pictures and a clean hand-over come with every job, and the property team accepts, sends back or rejects with a fixed reason.' },
+      { title: 'What happened at the door', text: 'Treatments, replacements, parts used, door repairs and short unit, pest and water checks reach the team’s reviews.' },
       { title: 'Units ready on time', text: 'Turn crews work a floor in one phase, and the property sees each unit’s readiness on the turn board before move-in.' },
       { title: 'A scorecard that is fair', text: 'Seven measures, from acceptance time to document expiry, are worked out by property across companies, and a vendor sees only its own company’s.' },
     ],

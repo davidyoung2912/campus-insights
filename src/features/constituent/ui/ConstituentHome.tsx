@@ -1,9 +1,11 @@
 import { Link } from 'react-router'
+import { LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { Lock } from '../../../shared/ui/icons'
+import { Lock, Sparkles } from '../../../shared/ui/icons'
 import { tipKey } from '../../../domain/constituentApps/tipKey'
 import { PageHeader } from '../../../shared/ui/PageHeader'
-import { canReachTab, homeTab, pagesFor, tabRoute } from '../domain/apps'
+import { newForProfile } from '../domain/newForProfile'
+import { appBase, canReachTab, homeTab, pagesFor, tabRoute } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
 import { isLivePage } from '../domain/familyTasks'
@@ -30,6 +32,7 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
   // The two staff apps drawn by this frame: Campus Living's team and Campus Leasing's team.
   const team = !signedIn ? null : app.base === '/living/team' ? 'living' : app.id === 'leasing' && profile.team ? 'leasing' : null
   const home = homeTab(app, profile)
+  const fresh = newForProfile(app.id, profile.code)
   const pages = pagesFor(profile, home)
   const current = pages.find((p) => p.key === pageKey) ?? pages[0]
   const showPlan = home.pages.length > 1 && current
@@ -47,6 +50,13 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
           <h3>Not included</h3>
           <ul>{profile.excludes.map((x) => <li key={x}>{x}</li>)}</ul>
         </Card>
+        {fresh && (
+          <Card labelledBy="cs-new-h">
+            <h2 id="cs-new-h">New for you</h2>
+            <p>{fresh.text}</p>
+            <p className="row"><LinkButton icon={Sparkles} variant="secondary" to={fresh.path ? `${appBase(app)}/${fresh.path}` : appBase(app)}>{fresh.link}</LinkButton></p>
+          </Card>
+        )}
         {me && me.assignedProperties.length > 0 && (
           <Card labelledBy="cs-props-h">
             <h2 id="cs-props-h">Your properties</h2>
