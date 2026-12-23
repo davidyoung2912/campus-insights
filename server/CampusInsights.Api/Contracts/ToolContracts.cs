@@ -3,7 +3,7 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Contracts;
 
-public sealed record ToolInputData(string Key, string Label, string Kind, decimal Min, decimal Max, string? Hint);
+public sealed record ToolInputData(string Key, string Label, string Kind, decimal Min, decimal Max, string? Hint, IReadOnlyList<ToolOptionData>? Options = null);
 
 public sealed record ToolData(string Code, string Title, string Summary, IReadOnlyList<string> Permissions, IReadOnlyList<string> Personas, IReadOnlyList<string> Pages,
     IReadOnlyList<ToolInputData> Inputs, int MinProperties, int MaxProperties, IReadOnlyList<string> Choices);
@@ -42,5 +42,5 @@ public sealed record ToolResultData(string Code, bool Hypothetical, string? Curr
 public static class ToolMapper
 {
     public static ToolData Map(ToolSpec t) => new(t.Code, t.Title, t.Summary, t.Permissions, t.Personas, t.Pages,
-        t.Inputs.Select(i => new ToolInputData(i.Key, i.Label, i.Kind, i.Min, i.Max, i.Hint)).ToList(), t.MinProperties, t.MaxProperties, t.Choices ?? []);
+        t.Inputs.Select(i => new ToolInputData(i.Key, i.Label, i.Kind, i.Min, i.Max, i.Hint, i.Options?.Select(o => new ToolOptionData(o.Value, o.Label)).ToList())).ToList(), t.MinProperties, t.MaxProperties, t.Choices ?? []);
 }

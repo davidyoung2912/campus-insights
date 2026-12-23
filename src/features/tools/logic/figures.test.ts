@@ -40,6 +40,15 @@ describe('quote check', () => {
   })
 })
 
+describe('briefing lists', () => {
+  it('carries the first rows of each list and says how many there are', () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ({ name: `Unit ${i + 1}` }))
+    const text = briefingText('Turns', 'Turns', { cards: [], statuses: [] }, [{ title: 'Open', columns: [{ key: 'name', label: 'Name', dataType: 'TEXT' }], rows, total: 30 }])
+    expect(text).toContain('Open (first 10 of 30):\n- Name: Unit 1')
+    expect(text).not.toContain('Unit 11')
+  })
+})
+
 describe('briefing', () => {
   const figures = { cards: [card('Occupancy', { certificationStatus: 'ILLUSTRATIVE', targetValue: 0.95 }), card('Pace', { value: undefined })], statuses: [{ dataStatus: 'CURRENT', asOfUtc: '2026-11-30T00:00:00Z', warnings: [] }] }
   it('quotes the oldest as-of date', () => {

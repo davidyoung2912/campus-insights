@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ToolResultData } from '../../../shared/api/types'
-import { actionTitle, resultText, scenarioRequest, winstonQuestion } from './handoffs'
+import { actionTitle, resultText, scenarioRequest, winstonQuestion, actionState } from './handoffs'
 
 const data: ToolResultData = {
   code: 'whatif', hypothetical: true, currencyCode: 'USD',
@@ -32,5 +32,13 @@ describe('tool handoffs', () => {
   it('has a question only where Winston has something to answer', () => {
     expect(winstonQuestion('dscr')).toBe('Why is NOI off budget?')
     expect(winstonQuestion('capital')).toBeNull()
+  })
+})
+
+describe('actionState', () => {
+  it('links a selected exception, else carries the draft into the details', () => {
+    expect(actionState('Tool', { line: 'All', subject: { type: 'exception', id: 'e', label: 'x' } }, {})).toEqual({ draftException: { exceptionId: 'e', propertyId: undefined, title: 'Follow up: Tool (All)' } })
+    expect(actionState('Tool', { line: 'All' }, { draft: 'd'.repeat(3000) })).toMatchObject({ draftDetails: 'd'.repeat(2000) })
+    expect(actionState('Tool', { line: 'All' }, {})).toEqual({ draftAction: 'Follow up: Tool (All)' })
   })
 })

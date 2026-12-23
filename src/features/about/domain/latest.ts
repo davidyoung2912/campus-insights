@@ -126,7 +126,8 @@ export const TOOL_POINTS: readonly Point[] = [
 
 export const EVERYDAY_TOOLS: readonly string[] = ['Calculator', 'Term clock', 'Show the working', 'Can I quote this?', 'Copy a briefing', 'Notes here']
 
-export const TOOL_SHELVES: readonly { title: string; tools: readonly string[] }[] = [
+/** A shelf names its tools; once it is long, the rest are counted in `more`. Named and counted together are the whole catalogue (gates/about.test.ts). */
+export const TOOL_SHELVES: readonly { title: string; tools: readonly string[]; more?: number }[] = [
   { title: 'Leasing and planning', tools: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Rate change check', 'Quick what-if', 'Compare properties'] },
   { title: 'Finance', tools: ['NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Variance commentary', 'Close check', 'Collections what-if', 'Refinance check', 'Hold or sell', 'Total monthly cost'] },
   { title: 'Properties and operations', tools: ['Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire', 'Property visit sheet', 'Payment plan', 'Reorder point'] },

@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -27,6 +29,7 @@ export default function HandoversScreen() {
   const { owner, user } = useWorkspace()
   const query = useQuery({ queryKey: queryKeys.work(owner, 'handovers'), queryFn: ({ signal }) => listHandovers(signal) })
   const packs = query.data?.data ?? []
+  useReportRows(...LISTS.handovers, packs)
   const onAsk = useAskAboutMark('Handovers')
   return (
     <>

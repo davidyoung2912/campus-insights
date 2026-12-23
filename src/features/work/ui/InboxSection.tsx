@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { createElement, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
@@ -43,9 +45,10 @@ export function InboxSection() {
   const onAsk = useAskAboutMark('Inbox')
   const run = useWorkMutation((call: () => Promise<unknown>) => call())
   const gate = <QueryGate query={query} label="your inbox" />
+  const current = LANES.find((l) => l.key === lane)!
+  useReportRows(...LISTS.inbox, query.data?.data[current.field] ?? [])
   if (query.isPending || query.isError) return gate
   const data = query.data.data
-  const current = LANES.find((l) => l.key === lane)!
   const rows = data[current.field]
 
   const act = (key: RowActionKey, row: InboxRow) => {

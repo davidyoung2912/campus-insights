@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
@@ -25,6 +27,7 @@ export function CasesSection() {
     queryFn: ({ signal }) => listCases({ state: closed ? 'closed' : undefined, propertyId }, signal),
   })
   const cases = query.data?.data ?? []
+  useReportRows(...LISTS.cases, cases)
   return (
     <>
       <div className="button-row">

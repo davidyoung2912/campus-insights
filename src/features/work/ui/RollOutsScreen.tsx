@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { getRollOut, listRollOuts } from '../../../shared/api/knowledgeEndpoints'
@@ -30,6 +32,7 @@ function RollOutList() {
   const { owner } = useWorkspace()
   const query = useQuery({ queryKey: queryKeys.work(owner, 'roll-outs'), queryFn: ({ signal }) => listRollOuts(signal) })
   const rows = query.data?.data ?? []
+  useReportRows(...LISTS.rollOuts, rows)
   const onAsk = useAskAboutMark('Roll-outs')
   return (
     <>

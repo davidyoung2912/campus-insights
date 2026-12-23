@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { OCCUPANCY_RULE, RULE_GROUPS, SCORECARD_SAMPLE } from '../features/about/domain/preview'
 import { PROOF, REVIEW_CARDS, EVERYDAY_TOOLS, TOOL_SHELVES } from '../features/about/domain/latest'
+import { toolCatalogueText } from '../testing/toolSources'
 import { DAYS_PER_STAGE, INTERESTS, STAGES } from '../features/about/domain/interactive'
 import { PAGE_TOOLS } from '../shared/tools/toolModel'
 import { KIND_LABEL } from '../shared/widgets/logic/chartViews'
@@ -12,7 +13,7 @@ import { KIND_LABEL } from '../shared/widgets/logic/chartViews'
  */
 const read = (path: string) => readFileSync(path, 'utf8')
 const reviews = [...read('server/CampusInsights.Api/Domain/ReviewCatalog.cs').matchAll(/new\("([a-z]+)", "[^"]+", "[^"]+", PermissionCodes\./g)].map((m) => m[1]!)
-const toolCatalogue = read('server/CampusInsights.Api/Domain/ToolCatalog.cs')
+const toolCatalogue = toolCatalogueText()
 const rules = [...read('server/CampusInsights.Api/Domain/ExceptionRules.cs').matchAll(/public const string \w+ = "[A-Z0-9_]+_(?:BELOW|ABOVE|AT_LEAST|ABOVE_\d+)";/g)]
 const proposals = read('server/CampusInsights.Api/Domain/WinstonProposals.cs')
 // The prepared steps are the kinds from ANNOTATE to RECORD_MEETING; the ones before them only open a page.
@@ -26,10 +27,12 @@ describe('About site claims match the code', () => {
     expect(proof('working reviews')).toBe(reviews.length)
   })
 
-  it('names every tool and counts them', () => {
+  it('names tools that exist and counts every one', () => {
     for (const name of shelved) expect(toolCatalogue, name).toContain(`"${name}"`)
     expect(EVERYDAY_TOOLS).toEqual(expect.arrayContaining(PAGE_TOOLS.map((t) => t.title)))
-    expect(proof('tools beside the page')).toBe(EVERYDAY_TOOLS.length + shelved.length)
+    const counted = shelved.length + TOOL_SHELVES.reduce((n, s) => n + (s.more ?? 0), 0)
+    expect(counted).toBe([...toolCatalogue.matchAll(/\bT\("/g)].length)
+    expect(proof('tools beside the page')).toBe(EVERYDAY_TOOLS.length + counted)
     expect(new Set(shelved).size).toBe(shelved.length)
   })
 

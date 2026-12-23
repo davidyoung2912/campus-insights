@@ -30954,7 +30954,12 @@ export interface components {
             key: string;
             label: string;
             /** @enum {string} */
-            kind: "NUMBER" | "INTEGER" | "RANGE";
+            kind: "NUMBER" | "INTEGER" | "RANGE" | "DATE" | "TEXT" | "CHOICE";
+            /** @description The fixed options of a CHOICE input. A DATE, TEXT or CHOICE value is sent in the run request's choices under the input's key. */
+            options?: {
+                value: string;
+                label: string;
+            }[];
             /** Format: double */
             min: number;
             /** Format: double */

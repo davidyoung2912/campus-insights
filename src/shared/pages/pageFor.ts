@@ -19,9 +19,12 @@ export function pageFor(pathname: string, pages: readonly WinstonPageData[]): Wi
   return pages.filter((p) => matches(p.route, pathname)).sort((a, b) => specificity(b.route) - specificity(a.route))[0]
 }
 
-/** The value of one `:name` segment of a pattern in a path, when the path fits the pattern. */
-export function routeParam(pattern: string, pathname: string, name: string): string | undefined {
-  if (!matches(pattern, pathname)) return undefined
-  const at = segments(pattern).indexOf(`:${name}`)
-  return at < 0 ? undefined : segments(pathname)[at]
+/** Every `:name` segment of a pattern, with its value in the path; empty when the path does not fit. */
+export function routeParams(pattern: string, pathname: string): Readonly<Record<string, string>> {
+  if (!matches(pattern, pathname)) return {}
+  const q = segments(pathname)
+  return Object.fromEntries(segments(pattern).flatMap((seg, i) => (seg.startsWith(':') ? [[seg.slice(1), q[i]!]] : [])))
 }
+
+/** The value of one `:name` segment of a pattern in a path, when the path fits the pattern. */
+export const routeParam = (pattern: string, pathname: string, name: string): string | undefined => routeParams(pattern, pathname)[name]

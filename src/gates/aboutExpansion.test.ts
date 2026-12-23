@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { OUTSIDE_STEPS, TOPICS, WALKTHROUGHS, WALK_PATH } from '../features/about/domain/expansion'
 import { SITE_PAGES } from '../features/about/domain/content'
-import { REVIEW_CARDS, TOOL_SHELVES } from '../features/about/domain/latest'
+import { REVIEW_CARDS } from '../features/about/domain/latest'
 import { SAMPLE_GROUPS } from '../features/about/domain/samples'
 import { MORE_KINDS } from '../shared/widgets/logic/formsMore'
 import { DEMO_ACCOUNTS } from '../shared/auth/demoAccounts'
@@ -41,11 +41,6 @@ describe('the About pages for the industry expansion', () => {
   it('counts the kinds of record page', () => {
     const kinds = [...domain('RecordCatalog.cs').matchAll(/new\(\w+, "[A-Za-z]+", ThreadSubjects/g)]
     expect(kinds.length).toBe(9)
-  })
-
-  it('shelves every tool the server offers', () => {
-    const shelved: string[] = TOOL_SHELVES.flatMap((s) => [...s.tools])
-    for (const m of domain('ToolCatalog.cs').matchAll(/^\s*T\("[a-z0-9-]+", "([^"]+)"/gm)) expect(shelved, m[1]).toContain(m[1])
   })
 
   it('links only to screens the app has, and draws only samples the gallery has', () => {

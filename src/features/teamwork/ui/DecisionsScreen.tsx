@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/api/queryKeys'
@@ -25,6 +27,7 @@ export default function DecisionsScreen() {
   const [detail, setDetail] = useState('')
   const onAsk = useAskAboutMark('Decision register')
   const list = useQuery({ queryKey: queryKeys.team(owner, 'decisions', { propertyId }), queryFn: ({ signal }) => listDecisions(propertyId || undefined, signal) })
+  useReportRows(...LISTS.decisions, list.data?.data.items ?? [])
   const save = useMutation({
     mutationFn: () => recordDecision({ title: title.trim(), detail: detail.trim() || undefined, propertyId: propertyId || undefined }),
     onSuccess: () => { setTitle(''); setDetail(''); void client.invalidateQueries({ queryKey: queryKeys.team(owner) }) },

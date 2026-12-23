@@ -3,6 +3,7 @@
  * Winston is a fixed sentence (no input or result goes with it), and copying is text only.
  */
 import type { ScenarioRequest, ToolResultData, ToolRunRequest } from '../../../shared/api/types'
+import type { ToolContext } from '../../../shared/tools/toolContext'
 import { toolDelta, toolValue } from './calcTool'
 
 const OCCUPANCY = 'Why did leased occupancy change?'
@@ -22,6 +23,20 @@ export const winstonQuestion = (code: string): string | null => QUESTIONS[code] 
 const MAX_TITLE = 200
 
 export const actionTitle = (toolTitle: string, scope: string): string => `Follow up: ${toolTitle} (${scope})`.slice(0, MAX_TITLE)
+
+/** The longest details the New action form takes. */
+const MAX_DETAILS = 2000
+
+/**
+ * What the New action form opens with (router state; the person reviews and saves). With an exception selected the action is linked to it; otherwise a tool's draft or answer goes
+ * into the details.
+ */
+export function actionState(toolTitle: string, context: Pick<ToolContext, 'line' | 'propertyId' | 'subject'>, data: Pick<ToolResultData, 'draft' | 'summary'>) {
+  const title = actionTitle(toolTitle, context.line)
+  if (context.subject?.type === 'exception') return { draftException: { exceptionId: context.subject.id, propertyId: context.propertyId, title } }
+  const details = (data.draft ?? data.summary)?.slice(0, MAX_DETAILS)
+  return { draftAction: title, ...(details ? { draftDetails: details } : {}) }
+}
 
 /** The result as plain text: the scope, the figures, and how they were worked out, so a pasted figure keeps its basis. */
 export function resultText(title: string, scope: string, data: ToolResultData, asOf: string | null): string {

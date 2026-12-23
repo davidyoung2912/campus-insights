@@ -1,12 +1,18 @@
 /**
- * The record a page has selected (a project, agreement, vehicle, vendor or exception) when its address does not say. A screen reports it with `usePageSubject`; the tool drawer reads it.
- * Memory only. Framework-free.
+ * The record in view: one a screen has selected (reported with `usePageSubject`) or one its address names (`toolContext`). The tool drawer reads it. A type that is also a tool's picker
+ * key (project, vendor, loan, meter and the rest) starts that picker. Memory only. Framework-free.
  */
+export type SubjectType =
+  | 'project' | 'agreement' | 'vehicle' | 'vendor' | 'contract' | 'loan' | 'meter' | 'equipment' | 'account' | 'position' | 'campus' | 'plan'
+  | 'action' | 'exception' | 'case' | 'decision' | 'incident' | 'cycle' | 'rollOut' | 'announcement' | 'finding' | 'metric' | 'record' | 'reviewRow'
+
 export interface PageSubject {
-  type: 'project' | 'agreement' | 'vehicle' | 'vendor' | 'exception'
-  /** A public id. */
+  type: SubjectType
+  /** A public id or a business code, never an internal key. */
   id: string
   label: string
+  /** Other pickers the record settles, by key (a loan row may also name its property). */
+  choices?: Readonly<Record<string, string>>
 }
 
 let current: PageSubject | null = null

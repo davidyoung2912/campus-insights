@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { updateAction } from '../../../shared/api/endpoints'
 import { createElement, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
@@ -143,6 +145,7 @@ function ActionList({ assignedToMe, view }: { assignedToMe: boolean; view: (type
   const complete = useWorkMutation((id: string) => updateAction(id, { statusCode: 'COMPLETED' }))
   const onAsk = useAskAboutMark('Actions')
   const gate = <QueryGate query={query} label="actions" />
+  useReportRows(...LISTS.actions, query.data ? applyActionView(view, query.data.data.items) : [])
   if (query.isPending || query.isError) return gate
   const rows = applyActionView(view, query.data.data.items)
   if (rows.length === 0) return <Card info><p>Nothing here. Actions that match this view will appear when they exist.</p></Card>
@@ -158,6 +161,7 @@ function ActionList({ assignedToMe, view }: { assignedToMe: boolean; view: (type
 
 function ExceptionList() {
   const query = useExceptions()
+  useReportRows(...LISTS.exceptions, query.data?.data.items ?? [])
   if (query.isPending || query.isError) return <QueryGate query={query} label="exceptions" />
   const rows = query.data.data.items
   if (rows.length === 0) return <Card info><p>No exceptions in your scope.</p></Card>

@@ -563,3 +563,10 @@ Elsewhere: `WorkScreen` and `AnswersScreen` now clear the router state that open
 ## DataScope About pages
 
 Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on every About site except Campus Family (`about/domain/datascope/`, `suite/domain/datascope.ts`), design ideas for DataScope and Collaboration in each What's Next tab (`about/domain/future/`), and `shared/datascope/DataScopePromo.tsx` on the launcher, overviews and welcomes. Gate `gates/aboutDataScope.test.ts`: dataset names match the registry, proposed apps claim nothing built.
+
+## Tool expansion TE0 (framework; docs/tool-expansion-plan.md)
+
+- Context: `shared/tools/toolContext.ts` (app, persona, tab as `page:tab`, route ids), `pageSubject.ts` and `hooks/usePageSubject.ts` (selected row or record), `pageRows.ts`, `useReportRows.ts`, `listColumns.ts` (rows on screen; `ManagedTable` reports unless `sensitive`).
+- Drawer: `toolCategory.ts` (kind chips), groups for the row and recent; `RightSlotContext` in `openToolContext.ts` shares the right-hand slot between a review's row panel and the drawer.
+- Server: `Services/Tools/*.cs` (parts of `ToolService`), `Metrics/ToolFamilies.cs` (`ToolFamilyTests.cs`), input kinds DATE, TEXT, CHOICE sent in `choices`.
+- Gates read the catalogue and seed grants through `testing/toolSources.ts`.

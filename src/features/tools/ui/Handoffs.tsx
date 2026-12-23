@@ -12,7 +12,7 @@ import { Field } from '../../../shared/ui/Field'
 import { Compass, Copy, ListChecks, Save, StickyNote } from '../../../shared/ui/icons'
 import { AskWinstonContext } from '../../../shared/winston/askContext'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { actionTitle, resultText, scenarioRequest, winstonQuestion } from '../logic/handoffs'
+import { actionState, resultText, scenarioRequest, winstonQuestion } from '../logic/handoffs'
 
 interface Props {
   tool: Tool
@@ -41,7 +41,7 @@ export function Handoffs({ tool, context, request, data, asOf, onOpenTool }: Pro
       <ul className="winston-chips">
         <li><Button icon={Copy} variant="secondary" className="btn--small" onClick={copy}>Copy result</Button></li>
         {permissions.includes('ACTIONS.WRITE') && (
-          <li><Button icon={ListChecks} variant="secondary" className="btn--small" onClick={() => void navigate('/work', { state: { draftAction: actionTitle(tool.title, context.line) } })}>Create an action</Button></li>
+          <li><Button icon={ListChecks} variant="secondary" className="btn--small" onClick={() => void navigate('/work', { state: actionState(tool.title, context, data) })}>Create an action</Button></li>
         )}
         {context.propertyId && permissions.includes('PORTFOLIO.READ') && (
           <li><Button icon={StickyNote} variant="secondary" className="btn--small" onClick={() => onOpenTool('notes')}>Add a note</Button></li>

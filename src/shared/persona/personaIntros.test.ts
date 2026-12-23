@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { MASCOT_POSES } from '../ui/mascotPoses'
 import { readFileSync } from 'node:fs'
 import { PERSONA_FIT, PERSONA_INTROS, personaIntroFor, INTRO_FOR_ACCOUNT, WINSTON_ASKING_ROLES, winstonFor, ROLE_TOOLS, toolsFor } from './personaIntros'
+import { toolCatalogueText } from '../../testing/toolSources'
 
 /** The sixteen role codes seeded in db/seed/01-synthetic-seed.sql (app.Role). */
 const ROLE_CODES = ['EXECUTIVE', 'COO', 'FINANCE', 'ASSET_MANAGER', 'REGIONAL_MANAGER', 'PROPERTY_MANAGER', 'LEASING_MANAGER', 'ANALYST', 'MARKETING', 'UNIVERSITY_PARTNERSHIP', 'FACILITIES', 'PROCUREMENT', 'DEVELOPMENT', 'INVESTOR_REPORTING', 'DATA_ADMIN', 'LEGAL_RISK']
@@ -54,7 +55,7 @@ describe('Winston in the introductions', () => {
 
 describe('Tools in the introductions', () => {
   it('names the tools the server lists for each role', () => {
-    const catalogue = readFileSync('server/CampusInsights.Api/Domain/ToolCatalog.cs', 'utf8')
+    const catalogue = toolCatalogueText()
     const tools = [...catalogue.matchAll(/T\("[\w-]+", "([^"]+)",[^\n]*\n\s*\[[^\]]*\],\s*\n\s*\[([^\]]*)\],/g)]
     for (const role of ROLE_CODES) expect(ROLE_TOOLS[role], role).toEqual(tools.filter((t) => t[2]!.includes(`"${role}"`)).map((t) => t[1]))
   })

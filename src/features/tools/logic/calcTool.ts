@@ -14,6 +14,11 @@ export interface BuiltRequest {
   problems: Record<string, string>
 }
 
+/** Kinds whose value is not a number; they travel with the choices. */
+const WRITTEN: readonly string[] = ['DATE', 'TEXT', 'CHOICE']
+export const MAX_TEXT = 200
+export const isWritten = (kind: string): boolean => WRITTEN.includes(kind)
+
 /** A tool that asks for properties compares those, so the page's region and property do not apply to it. */
 export function buildRequest(context: ToolContext, inputs: readonly ToolInputSpec[], typed: TypedValues, propertyIds?: readonly string[], choices: Readonly<Record<string, string>> = {}): BuiltRequest {
   const filters: Record<string, string> = {}
@@ -27,7 +32,13 @@ export function buildRequest(context: ToolContext, inputs: readonly ToolInputSpe
 
   const values: Record<string, number> = {}
   const problems: Record<string, string> = {}
+  const chosen: Record<string, string> = { ...choices }
   for (const input of inputs) {
+    if (isWritten(input.kind)) {
+      const written = typed[input.key]?.trim()
+      if (written) chosen[input.key] = written
+      continue
+    }
     // An empty box means "use the page's value".
     const text = typed[input.key]?.replace(/,/g, '').trim()
     if (!text) continue
@@ -36,7 +47,7 @@ export function buildRequest(context: ToolContext, inputs: readonly ToolInputSpe
     else if (input.kind === 'INTEGER' && !Number.isInteger(n)) problems[input.key] = 'Enter a whole number.'
     else values[input.key] = n
   }
-  return { request: { filters, inputs: values, ...(propertyIds ? { propertyIds: [...propertyIds] } : {}), ...(Object.keys(choices).length > 0 ? { choices: { ...choices } } : {}) }, problems }
+  return { request: { filters, inputs: values, ...(propertyIds ? { propertyIds: [...propertyIds] } : {}), ...(Object.keys(chosen).length > 0 ? { choices: chosen } : {}) }, problems }
 }
 
 const money = (value: number, currency: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }).format(value)

@@ -9,9 +9,20 @@ public static class ToolInputKinds
     public const string Integer = "INTEGER";
     /// <summary>A slider between Min and Max.</summary>
     public const string Range = "RANGE";
+    /// <summary>A day, sent as yyyy-MM-dd.</summary>
+    public const string Date = "DATE";
+    /// <summary>A short line the person writes. It is used for that run only: never logged, stored or sent to a model.</summary>
+    public const string Text = "TEXT";
+    /// <summary>One of the input's own fixed options; the first is the starting one.</summary>
+    public const string Choice = "CHOICE";
+
+    /// <summary>The kinds whose value is not a number. They travel with the choices.</summary>
+    public static readonly IReadOnlyList<string> Written = [Date, Text, Choice];
 }
 
-public sealed record ToolInput(string Key, string Label, string Kind, decimal Min, decimal Max, string? Hint = null);
+public sealed record ToolOption(string Value, string Label);
+
+public sealed record ToolInput(string Key, string Label, string Kind, decimal Min, decimal Max, string? Hint = null, IReadOnlyList<ToolOption>? Options = null);
 
 /// <param name="Permissions">Every one is required. They decide access, and are checked again when the tool runs.</param>
 /// <param name="Personas">Whose "For your role" list it is on. Relevance only, not a security control.</param>
@@ -43,6 +54,9 @@ public static class ToolCatalog
 
     /// <summary>The longest value a choice may send: a public id or a business code.</summary>
     public const int MaxChoiceLength = 64;
+
+    /// <summary>The longest text input.</summary>
+    public const int MaxTextLength = 200;
 
     private const decimal MaxAmount = 1_000_000_000m;
 
@@ -388,13 +402,18 @@ public static class ToolCatalog
     {
         foreach (var (key, value) in choices ?? new Dictionary<string, string>())
         {
+            if (spec.Inputs.FirstOrDefault(i => i.Key == key && ToolInputKinds.Written.Contains(i.Kind)) is { } written)
+            {
+                if (WrittenProblem(written, value) is { } problem) return (key, problem);
+                continue;
+            }
             if (spec.Choices?.Contains(key) != true) return ("choices", $"The tool has no choice '{key}'.");
             if (string.IsNullOrWhiteSpace(value) || value.Length > MaxChoiceLength) return ("choices", "A choice is not one of the options.");
         }
         foreach (var (key, value) in inputs)
         {
             var input = spec.Inputs.FirstOrDefault(i => i.Key == key);
-            if (input is null) return ("inputs", $"The tool has no input '{key}'.");
+            if (input is null || ToolInputKinds.Written.Contains(input.Kind)) return ("inputs", $"The tool has no input '{key}'.");
             if (value < input.Min || value > input.Max) return (key, $"{input.Label} must be between {input.Min} and {input.Max}.");
             if (input.Kind == ToolInputKinds.Integer && value != decimal.Truncate(value)) return (key, $"{input.Label} must be a whole number.");
         }
@@ -403,4 +422,11 @@ public static class ToolCatalog
             return ("propertyIds", $"Choose {spec.MinProperties} to {spec.MaxProperties} different properties.");
         return null;
     }
+
+    private static string? WrittenProblem(ToolInput input, string value) => input.Kind switch
+    {
+        ToolInputKinds.Date => DateOnly.TryParseExact(value, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _) ? null : $"{input.Label} must be a date.",
+        ToolInputKinds.Text => string.IsNullOrWhiteSpace(value) || value.Length > MaxTextLength ? $"{input.Label} must be 1 to {MaxTextLength} characters." : null,
+        _ => input.Options?.Any(o => o.Value == value) == true ? null : $"{input.Label} is not one of the options.",
+    };
 }

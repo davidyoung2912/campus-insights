@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -23,6 +25,7 @@ export default function IncidentsScreen() {
   const onAsk = useAskAboutMark('Incidents')
   const query = useQuery({ queryKey: ['incidents', ''], queryFn: ({ signal }) => listIncidents('', signal), enabled: !incidentId })
   const list = query.data?.data
+  useReportRows(...LISTS.incidents, list?.items ?? [])
   return (
     <>
       <PageHeader title="Incidents" subtext="Storms, leaks and outages, run from one place" icon={Siren} back />

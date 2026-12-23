@@ -55698,6 +55698,23 @@ components:
           - NUMBER
           - INTEGER
           - RANGE
+          - DATE
+          - TEXT
+          - CHOICE
+        options:
+          type: array
+          description: The fixed options of a CHOICE input. A DATE, TEXT or CHOICE value is sent in the run request's choices under the input's key.
+          items:
+            type: object
+            properties:
+              value:
+                type: string
+              label:
+                type: string
+            required:
+            - value
+            - label
+            additionalProperties: false
         min:
           type: number
           format: double

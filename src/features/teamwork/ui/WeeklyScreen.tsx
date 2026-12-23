@@ -1,3 +1,4 @@
+import { useReportFigures } from '../../../shared/tools/useReportFigures'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getDashboard, listActions } from '../../../shared/api/endpoints'
@@ -28,6 +29,7 @@ export default function WeeklyScreen() {
   const dashboard = useQuery({ queryKey: queryKeys.analytics(owner, 'weekly', query), queryFn: ({ signal }) => getDashboard('regional', query, signal) })
   const actions = useQuery({ queryKey: queryKeys.work(owner, 'weekly'), queryFn: ({ signal }) => listActions({ pageSize: 100 }, signal) })
   const decisions = useQuery({ queryKey: queryKeys.team(owner, 'decisions', { propertyId: '' }), queryFn: ({ signal }) => listDecisions(undefined, signal) })
+  useReportFigures(dashboard.data)
   const inRegion = new Set((filters?.properties ?? []).filter((p) => !regionId || p.regionId === regionId).map((p) => p.propertyId))
   const summary = teamSummary((actions.data?.data.items ?? []).filter((a) => !regionId || (a.propertyId && inRegion.has(a.propertyId))), new Date(now).toISOString().slice(0, 10))
   const weekAgo = new Date(now - 7 * 86_400_000).toISOString().slice(0, 10)

@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { useQuery } from '@tanstack/react-query'
 import { getApprovals } from '../../../shared/api/expansionEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
@@ -18,6 +20,7 @@ export default function ApprovalsScreen() {
   const { owner } = useWorkspace()
   const onAsk = useAskAboutMark('Approvals')
   const query = useQuery({ queryKey: queryKeys.work(owner, 'approvals'), queryFn: ({ signal }) => getApprovals(signal) })
+  useReportRows(...LISTS.approvals, query.data?.data.items ?? [])
   return (
     <>
       <PageHeader title="Approvals" subtext="What is waiting for your decision" icon={ThumbsUp} back />

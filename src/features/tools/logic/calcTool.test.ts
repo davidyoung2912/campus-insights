@@ -20,6 +20,16 @@ describe('buildRequest', () => {
     expect(listed.filters).toEqual({ academicYearId: 'y', termType: 'FALL' })
     expect(listed.propertyIds).toEqual(['a', 'b'])
   })
+  it('sends dates, text and fixed options with the choices', () => {
+    const written: ToolInputSpec[] = [
+      { key: 'on', label: 'On', kind: 'DATE', min: 0, max: 0 },
+      { key: 'note', label: 'Note', kind: 'TEXT', min: 0, max: 0 },
+      { key: 'way', label: 'Way', kind: 'CHOICE', min: 0, max: 0, options: [{ value: 'a', label: 'A' }] },
+    ]
+    const r = buildRequest(context, written, { on: '2026-10-31', note: ' one, two ', way: '' }, undefined, { property: 'p' })
+    expect(r.request.choices).toEqual({ property: 'p', on: '2026-10-31', note: 'one, two' })
+    expect(r.request.inputs).toEqual({})
+  })
   it('names what is outside the limits instead of sending it', () => {
     const r = buildRequest(context, inputs, { leases: '1.5', percent: '101' })
     expect(Object.keys(r.problems)).toEqual(['leases', 'percent'])

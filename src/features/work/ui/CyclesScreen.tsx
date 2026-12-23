@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
@@ -23,6 +25,7 @@ export default function CyclesScreen() {
   const [starting, setStarting] = useState(false)
   const onAsk = useAskAboutMark('Cycles')
   const data = query.data?.data
+  useReportRows(...LISTS.cycles, data?.items ?? [])
   return (
     <>
       <PageHeader title="Cycles" subtext="Month close, turn season and other recurring work" icon={RefreshCw} back />

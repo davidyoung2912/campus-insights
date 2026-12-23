@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { use, useState } from 'react'
 import { useParams } from 'react-router'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { actOnReview, actOnReviewRows, getReview, getReviewWorkbook } from '../../../shared/api/reviewEndpoints'
@@ -15,11 +15,14 @@ import { ChartColumn, Download, List, ListChecks, RefreshCw, Send } from '../../
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { WhoHandlesButton } from '../../../shared/responsibility/WhoHandles'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { RightSlotContext } from '../../../shared/tools/openToolContext'
+import { usePageSubject } from '../../../shared/hooks/usePageSubject'
 import { useReportFigures } from '../../../shared/tools/useReportFigures'
 import { ChartPickContext } from '../../../shared/widgets/ui/ChartPickContext'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { sameLabel } from '../../../shared/widgets/logic/chartLink'
 import { formatValue } from '../../../shared/widgets/logic/format'
+import { cellText, type ColumnInput } from '../../../shared/widgets/logic/table'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { reviewIcon } from '../logic/reviewIcons'
 import { actionRequest, incomplete, pickable, queueCounts, startValues } from '../logic/reviewModel'
@@ -63,7 +66,20 @@ export default function ReviewScreen() {
     },
   })
   const [picked, setPicked] = useState<Picked | null>(null)
+  // The row last opened or acted on stays selected for the tool drawer after its panel or dialog closes.
+  const slot = use(RightSlotContext)
+  const [row, setRow] = useState<{ scope: string; rowRef: string; label: string } | null>(null)
+  const scope = `${reviewCode}-${propertyId ?? ''}`
+  const select = (rowRef: string) => {
+    for (const list of query.data?.data.lists ?? []) {
+      const found = list.rows.find((r) => r.rowRef === rowRef)
+      const first = (list.columns as ColumnInput[])[0]
+      if (found) return setRow({ scope, rowRef, label: first ? cellText(first, found.cells) : rowRef })
+    }
+  }
+  usePageSubject('reviewRow', row?.scope === scope ? row.rowRef : undefined, row?.label)
   const pick = (next: Picked) => {
+    if (next.rowRef) select(next.rowRef)
     save.reset()
     setOutcome(null)
     if (next.action.fields.length === 0) save.mutate({ picked: next, values: {} })
@@ -74,7 +90,7 @@ export default function ReviewScreen() {
     busy: save.isPending,
     onPick: (action, rowRef, subject) => pick({ action, rowRef, subject }),
     onBulk: (action, rowRefs) => pick({ action, rowRefs, subject: `${rowRefs.length} rows` }),
-    onOpen: (list, rows, rowRef) => setOpened({ listKey: list.key, rowRefs: rows.map((r) => r.rowRef), rowRef }),
+    onOpen: (list, rows, rowRef) => { slot?.release(); select(rowRef); setOpened({ listKey: list.key, rowRefs: rows.map((r) => r.rowRef), rowRef }) },
   }
   const openList: ReviewList | undefined = data?.lists.find((l) => l.key === opened?.listKey)
   const openRow: ReviewListRow | undefined = openList?.rows.find((r) => r.rowRef === opened?.rowRef)
@@ -106,10 +122,11 @@ export default function ReviewScreen() {
         </div>
         {propertyId && <NotesPanel anchor={{ propertyId }} heading="Notes on this property" />}
       </div>
-      {opened && openList && openRow && !picked && (
+      {opened && openList && openRow && !picked && !slot?.taken && (
         <ReviewRowPanel reviewCode={reviewCode} list={openList} row={openRow} at={opened.rowRefs.indexOf(opened.rowRef)} of={opened.rowRefs.length} busy={save.isPending}
           problem={save.isError ? saveProblem(save.error) : undefined}
-          onStep={(by) => { save.reset(); const next = opened.rowRefs[opened.rowRefs.indexOf(opened.rowRef) + by]; if (next) setOpened({ ...opened, rowRef: next }) }}
+          onTools={slot?.openTools}
+          onStep={(by) => { save.reset(); const next = opened.rowRefs[opened.rowRefs.indexOf(opened.rowRef) + by]; if (next) { select(next); setOpened({ ...opened, rowRef: next }) } }}
           onAct={(action, subject) => pick({ action, rowRef: openRow.rowRef, subject })} onClose={() => setOpened(null)} />
       )}
       {picked && (

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { FilterContextData, WinstonPageData } from '../api/types'
 import type { ContextSelection } from '../context/contextModel'
-import { pageSubject } from './pageSubject'
+import { pageSubject, type PageSubject } from './pageSubject'
 import { toolContext } from './toolContext'
 import { createToolMemory } from './toolMemory'
 
 const P1 = '11111111-1111-1111-1111-111111111111'
 const P2 = '22222222-2222-2222-2222-222222222222'
 const page = (key: string, route: string, title: string) => ({ key, route, title }) as WinstonPageData
-const pages = [page('home', '/', 'Home'), page('property', '/portfolio/properties/:propertyId', 'Property'), page('legal', '/legal', 'Legal')]
+const pages = [page('home', '/', 'Home'), page('work', '/work', 'Work'), page('work-case', '/work/cases/:caseId', 'Case'), page('property', '/portfolio/properties/:propertyId', 'Property'), page('legal', '/legal', 'Legal')]
 const filters = {
   regions: [{ regionId: 'r', regionName: 'North' }],
   properties: [{ propertyId: P1, propertyName: 'Alder Hall', regionId: 'r' }, { propertyId: P2, propertyName: 'Birch Court', regionId: 'r' }],
@@ -32,6 +32,21 @@ describe('toolContext', () => {
     expect(c.line).toBe('Legal · Fund II')
     expect(c.propertyId).toBeUndefined()
     expect(c.subject).toBe(subject)
+  })
+})
+
+describe('what the address says', () => {
+  const at = (pathname: string, search = '', subject: PageSubject | null = null) => toolContext({ pathname, search, pages, selection: null, filters: undefined, subject, persona: 'COO' })
+
+  it('reads the tab of a tabbed page as the screen does', () => {
+    expect(at('/work').pageTab).toBe('inbox')
+    expect(at('/work', '?view=mine').pageTab).toBe('actions')
+    expect(at('/work', '?tab=cases')).toMatchObject({ pageKey: 'work', pageTab: 'cases', persona: 'COO', app: 'insights' })
+    expect(at('/legal').pageTab).toBeUndefined()
+  })
+  it('takes the record from the address unless the screen has selected one', () => {
+    expect(at('/work/cases/c1')).toMatchObject({ params: { caseId: 'c1' }, subject: { type: 'case', id: 'c1' }, line: 'Case' })
+    expect(at('/work/cases/c1', '', { type: 'vendor', id: 'v', label: 'Acme' }).subject?.type).toBe('vendor')
   })
 })
 

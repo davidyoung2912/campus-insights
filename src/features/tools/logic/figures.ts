@@ -2,6 +2,8 @@
 import type { KpiCardData, MetricValue } from '../../../shared/api/types'
 import type { FigureStatus, PageFigures } from '../../../shared/tools/pageFigures'
 import { formatDate, formatValue, formatVariance, isNumber, NOT_AVAILABLE, unavailableText } from '../../../shared/widgets/logic/format'
+import type { RowTable } from '../../../shared/tools/pageRows'
+import { cellText } from '../../../shared/widgets/logic/table'
 import { trustFor, trustForCertification, worstTrust } from '../../../shared/widgets/logic/trust'
 
 export const valueText = (m: MetricValue): string => (isNumber(m.value) ? m.displayValue || formatValue(m.value, m.unit) : NOT_AVAILABLE)
@@ -70,7 +72,10 @@ function worstTrustCode(statuses: readonly FigureStatus[]): string | undefined {
 }
 
 /** The page's headline figures as plain text, with the scope, the as-of date and the basis, ready to paste into a message or an agenda. */
-export function briefingText(title: string, scope: string, figures: PageFigures): string {
+/** Rows of each list a briefing carries; the rest are counted. */
+export const BRIEF_ROWS = 10
+
+export function briefingText(title: string, scope: string, figures: PageFigures, tables: readonly RowTable[] = []): string {
   const asOf = asOfFor(figures)
   const lines = [title === scope ? title : `${title}: ${scope}`, asOf ? `As of ${formatDate(asOf)}` : 'As-of date not stated', '']
   for (const { title: name, metric: m } of figures.cards) {
@@ -81,6 +86,11 @@ export function briefingText(title: string, scope: string, figures: PageFigures)
     lines.push(`- ${name}: ${valueText(m)}${extra.length ? ` (${extra.join('; ')})` : ''}`)
   }
   for (const f of figures.plain ?? []) lines.push(`- ${f.label}: ${f.value}`)
+  for (const t of tables) {
+    const shown = t.rows.slice(0, BRIEF_ROWS)
+    lines.push('', `${t.title} (${shown.length < t.total ? `first ${shown.length} of ${t.total}` : t.total}):`)
+    for (const row of shown) lines.push(`- ${t.columns.map((c) => `${c.label}: ${cellText(c, row)}`).join('; ')}`)
+  }
   lines.push('', 'Source: Campus Insights, synthetic demonstration data.')
   return lines.join('\n')
 }

@@ -11,7 +11,7 @@ import { Field } from '../../../shared/ui/Field'
 import { TrustBadge } from '../../../shared/widgets/ui/TrustBadge'
 import { unavailableText } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { buildRequest, pageValue, scopeKey, toolDelta, toolValue, type TypedValues } from '../logic/calcTool'
+import { buildRequest, MAX_TEXT, pageValue, scopeKey, toolDelta, toolValue, type TypedValues } from '../logic/calcTool'
 import { Handoffs } from './Handoffs'
 import type { ToolViewProps } from './toolViews'
 import { useToolState } from './useToolState'
@@ -47,7 +47,9 @@ export default function CalcTool({ context, memory, tool, onOpenTool }: ToolView
   const scope = scopeKey(context)
   // What the page has selected is the starting choice, until the person picks another in the drawer.
   const subject = context.subject
-  const fromPage: Record<string, string> = subject && tool.choices?.includes(subject.type) ? { [subject.type]: subject.id } : {}
+  const fromPage: Record<string, string> = subject
+    ? Object.fromEntries(Object.entries({ ...subject.choices, [subject.type]: subject.id }).filter(([key]) => tool.choices?.includes(key)))
+    : {}
   const choices = { ...fromPage, ...(state.chosen?.scope === scope ? state.chosen.values : {}) }
 
   const built = buildRequest(context, inputs, state.applied, wantsProperties ? compared : undefined, choices)
@@ -116,6 +118,18 @@ export default function CalcTool({ context, memory, tool, onOpenTool }: ToolView
             const yours = typed !== undefined && typed.trim() !== ''
             const set = (v: string) => update({ typed: { ...state.typed, [input.key]: v } })
             const hint = [yours ? 'Your value.' : undefined, input.hint].filter(Boolean).join(' ') || undefined
+            if (input.kind === 'CHOICE') return (
+              <div key={input.key} className="field">
+                <div className="field__top"><label htmlFor={`${listId}-${input.key}`}>{input.label}</label></div>
+                <select id={`${listId}-${input.key}`} className="field__input" value={typed ?? input.options?.[0]?.value ?? ''} onChange={(e) => set(e.target.value)}>
+                  {input.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                </select>
+              </div>
+            )
+            if (input.kind === 'DATE' || input.kind === 'TEXT') return (
+              <Field key={input.key} label={input.label} hint={input.hint} type={input.kind === 'DATE' ? 'date' : 'text'} maxLength={input.kind === 'TEXT' ? MAX_TEXT : undefined} autoComplete="off"
+                value={typed ?? ''} onChange={(e) => set(e.target.value)} />
+            )
             return input.kind === 'RANGE' ? (
               <div key={input.key} className="field">
                 <div className="field__top"><label htmlFor={`${listId}-${input.key}`}>{input.label}: <output>{value || '0'}</output></label></div>

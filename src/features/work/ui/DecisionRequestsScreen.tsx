@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -25,6 +27,7 @@ export default function DecisionRequestsScreen() {
   const [asking, setAsking] = useState(false)
   const onAsk = useAskAboutMark('Decisions')
   const data = query.data?.data
+  useReportRows(...LISTS.decisionRequests, data ? needsMeFirst(data.items) : [])
   return (
     <>
       <PageHeader title="Decisions" subtext="Asked of you or by you" icon={Gavel} back />

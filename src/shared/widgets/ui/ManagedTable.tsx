@@ -22,6 +22,7 @@ import { statusTone } from '../logic/statusTone'
 import { CircleHelp } from '../../ui/icons'
 import { tableInsights, tableSteps, type TableInsight } from '../logic/tableInsight'
 import { buildTableHandoff, chartContext, questionFor } from '../logic/winstonHandoff'
+import { useReportRows } from '../../tools/useReportRows'
 import { applyLayout, filterRows, fullOrder, isDefaultLayout, moveColumn, moveColumnTo, nextSorts, sortRowsMulti, sortState, toggleColumn, DEFAULT_LAYOUT } from '../logic/tableLayout'
 import type { Sort } from '../logic/table'
 import { safeRoute } from '../logic/widgetModel'
@@ -104,6 +105,8 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
   const { shown: limited, hidden: hiddenRows } = limitRows(matched, view.rows)
   const held = initialRows !== undefined && !view.rows && limited.length > initialRows
   const rows = held && !expanded ? limited.slice(0, initialRows) : limited
+  // The tool drawer works on the list as it is shown, including rows still folded away.
+  useReportRows(sensitive ? null : title, cols, limited, totalRows ?? allRows.length)
   const cards = toCards(rows, cols)
   const totals = totalCells(cols, new Set(additive), totalsRow)
   const totalLabel = matched.length === allRows.length ? 'Total' : `Total of all ${allRows.length} rows`

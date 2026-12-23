@@ -12,7 +12,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { DockPanel } from '../../../shared/ui/DockPanel'
 import { Field } from '../../../shared/ui/Field'
-import { ChevronLeft, ChevronRight, FileText, Plus, Trash2 } from '../../../shared/ui/icons'
+import { ChevronLeft, ChevronRight, FileText, PencilRuler, Plus, Trash2 } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { formatDate, formatValue } from '../../../shared/widgets/logic/format'
 import { cellText, type ColumnInput } from '../../../shared/widgets/logic/table'
@@ -35,10 +35,12 @@ interface Props {
   onClose: () => void
   busy: boolean
   problem?: string
+  /** Opens the tools drawer for this row; the panel steps aside while it is open. */
+  onTools?: () => void
 }
 
 /** One row on its own: its figures, what can be done, and the records about it. Beside the list on a wide screen, over it on a phone. */
-export function ReviewRowPanel({ reviewCode, list, row, at, of, onStep, onAct, onClose, busy, problem }: Props) {
+export function ReviewRowPanel({ reviewCode, list, row, at, of, onStep, onAct, onClose, busy, problem, onTools }: Props) {
   const Frame = useWide() ? DockPanel : Dialog
   const { owner, selection } = useWorkspace()
   const propertyId = selection?.propertyId
@@ -52,6 +54,7 @@ export function ReviewRowPanel({ reviewCode, list, row, at, of, onStep, onAct, o
       <div className="work-actions">
         <Button icon={ChevronLeft} variant="secondary" disabled={at === 0} onClick={() => onStep(-1)}>Previous</Button>
         <Button icon={ChevronRight} variant="secondary" disabled={at >= of - 1} onClick={() => onStep(1)}>Next</Button>
+        {onTools && <Button icon={PencilRuler} variant="secondary" onClick={onTools}>Tools for this row</Button>}
       </div>
       {problem && <Banner kind="danger" title="That was not saved"><p>{problem}</p></Banner>}
       <dl className="review-row">{columns.map((c) => <div key={c.key}><dt>{c.label}</dt><dd>{cellText(c, row.cells)}</dd></div>)}</dl>

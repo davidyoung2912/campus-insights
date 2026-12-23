@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { usePageSubject } from '../../../shared/hooks/usePageSubject'
 import { getPartnerOutcomes } from '../../../shared/api/endpoints'
 import type { PartnerIssueData } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
@@ -24,6 +25,7 @@ export function PartnerWork() {
   const agreements = list.data?.data.agreements ?? []
   const [picked, setPicked] = useState('')
   const id = picked || agreements[0]?.agreementId || ''
+  usePageSubject('agreement', id || undefined, agreements.find((a) => a.agreementId === id)?.agreementCode)
   if (list.isSuccess && agreements.length === 0) return null
   return (
     <section aria-labelledby="pw-h" className="page__section">

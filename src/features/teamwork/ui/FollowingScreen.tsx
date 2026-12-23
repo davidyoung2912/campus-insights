@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router'
@@ -29,6 +31,7 @@ export default function FollowingScreen() {
   const list = useQuery({ queryKey: queryKeys.team(owner, 'follows'), queryFn: ({ signal }) => listFollows(signal) })
   const change = useMutation({ mutationFn: (run: () => Promise<unknown>) => run(), onSuccess: () => client.invalidateQueries({ queryKey: queryKeys.team(owner) }) })
   const items = list.data?.data.items ?? []
+  useReportRows(...LISTS.following, items)
   return (
     <>
       <PageHeader title="Following" subtext="Be told when something changes" icon={Eye} back />

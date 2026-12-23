@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -18,6 +20,7 @@ export default function AnnouncementsScreen() {
   const [writing, setWriting] = useState(false)
   const query = useQuery({ queryKey: ['announcements', ''], queryFn: ({ signal }) => listAnnouncements('', signal), enabled: !announcementId })
   const list = query.data?.data
+  useReportRows(...LISTS.announcements, list?.items ?? [])
   return (
     <>
       <PageHeader title="Announcements" subtext="Said once, with who has confirmed it" icon={Megaphone} back />

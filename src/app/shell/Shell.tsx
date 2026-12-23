@@ -11,7 +11,7 @@ import { pageFor } from '../../shared/pages/pageFor'
 import { AskWinstonContext, type AskRequest } from '../../shared/winston/askContext'
 import { useWide } from '../../shared/hooks/useWide'
 import { createToolMemory } from '../../shared/tools/toolMemory'
-import { OpenToolContext } from '../../shared/tools/openToolContext'
+import { OpenToolContext, RightSlotContext } from '../../shared/tools/openToolContext'
 import { isToolsShortcut, visiblePanel, type RightPanel } from '../routes/rightPanel'
 import { useRouteFocus } from '../../shared/hooks/useRouteFocus'
 import { useCardTilt } from '../../shared/hooks/useCardTilt'
@@ -100,6 +100,13 @@ export function Shell() {
     setAsked(null)
     setPanel({ kind: 'tools', at: pageKey })
   }, [toolMemory, pageKey])
+  // A page with a side panel of its own (a review's row) shares the slot: it steps aside for these, and clears them when a row is opened.
+  const taken = shown !== null
+  const rightSlot = useMemo(() => ({
+    taken,
+    release: () => { setAsked(null); setPanel(null) },
+    openTools: () => { toolMemory.set('open', null); setToolAsked((n) => n + 1); setAsked(null); setPanel({ kind: 'tools' as const, at: pageKey }) },
+  }), [taken, toolMemory, pageKey])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input, textarea, select'))
@@ -122,6 +129,7 @@ export function Shell() {
   return (
     <AskWinstonContext value={askWinston}>
     <OpenToolContext value={openTool}>
+    <RightSlotContext value={rightSlot}>
     <div className="shell" data-area={area} style={{ ['--tab-count' as string]: tabs.length }}>
       <a className="skip-link" href="#main">Skip to main content</a>
       <div className="shell__top">
@@ -190,6 +198,7 @@ export function Shell() {
       {toolsOpen && <Suspense fallback={null}><ToolDrawer key={`${activePersona ?? ''}:${toolAsked}`} pages={winstonPages.data?.data.pages ?? []} memory={toolMemory} onClose={() => setPanel(null)} /></Suspense>}
       {shown === 'winston' && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={canAsk} jobs={winstonPages.data?.data.jobs ?? []} destinations={winstonPages.data?.data.destinations ?? []} request={asked?.at === location.key ? asked : null} onClose={() => { setAsked(null); setPanel(null) }} /></Suspense>}
     </div>
+    </RightSlotContext>
     </OpenToolContext>
     </AskWinstonContext>
   )

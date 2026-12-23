@@ -1,3 +1,5 @@
+import { LISTS } from '../../../shared/tools/listColumns'
+import { useReportRows } from '../../../shared/tools/useReportRows'
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams, useNavigate } from 'react-router'
@@ -40,6 +42,7 @@ export default function AnswersScreen() {
   const query = useQuery({ queryKey: queryKeys.work(owner, 'knowledge', { noteId: one ?? '' }), queryFn: ({ signal }) => listKnowledge({ noteId: one }, signal) })
   const list = query.data?.data
   const onAsk = useAskAboutMark('Saved answers')
+  useReportRows(...LISTS.answers, list?.notes ?? [])
   return (
     <>
       <PageHeader title="How we do this" subtext="Answers worth keeping" back icon={BookOpen} />

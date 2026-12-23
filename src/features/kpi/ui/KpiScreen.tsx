@@ -1,3 +1,4 @@
+import { useReportFigures } from '../../../shared/tools/useReportFigures'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 import { getKpiDetail, listActions, listExceptions } from '../../../shared/api/endpoints'
@@ -37,6 +38,7 @@ export default function KpiScreen() {
     retry: false,
   })
   const data = detail.data?.data
+  useReportFigures(detail.data)
   const header = <PageHeader title={data?.definition.name ?? 'Measure'} subtext="Where it stands and what is behind it" icon={Gauge} back />
   if (detail.isError) {
     const gone = isApiError(detail.error) && (detail.error.code === 'notFound' || detail.error.code === 'forbidden')

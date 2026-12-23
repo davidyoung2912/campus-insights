@@ -1,0 +1,161 @@
+# Tool expansion: a useful drawer on every page of every app
+
+| Phase | Scope | Parts | New tools | Status |
+|---|---|---|---|---|
+| TE0 | Framework: context, rows, handoffs, inputs, drawer for many tools | 5 | 0 | **built**, waiting on `dotnet build` and `dotnet test` |
+| TE1 | Tools that follow the selection, on every list and record | 3 | 15 | not started |
+| TA0 | App framework: the other ten apps get page-aware tools | 4 | 0 | not started |
+| TA1 | Campus Living, residents | 3 | ~39 | not started |
+| TA2 | Campus Living, team and roommates | 3 | ~35 | not started |
+| TE2 | Reviews: leasing, residents, market | 4 | ~51 | not started |
+| TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | not started |
+| TA3 | Campus Family | 3 | ~27 | not started |
+| TA4 | Campus Leasing, visitor to lease | 2 | ~23 | not started |
+| TA5 | Campus Leasing, team | 3 | ~31 | not started |
+| TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | not started |
+| TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | not started |
+| TE6 | Insights: engines, DataScope, records, findings | 2 | ~15 | not started |
+| TE7 | Work (stop after part 3) | 6 | ~55 | not started |
+| TE8 | Me, governance, Mycroft, Winston admin | 3 | ~32 | not started |
+| TA6 | Campus Crew | 3 | ~34 | not started |
+| TA7 | Campus Connect | 2 | ~20 | not started |
+| TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
+| TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
+
+**Resume here:** TE0 is built. Once the user's `dotnet build` and `dotnet test` pass, start TE1.
+
+**TE0, what shipped differently:**
+- The service is split by area as parts of `ToolService` under `Services/Tools/`, each with its own switch, not one handler class per tool. The review-record tools moved there; the rest stay in `ToolService.cs`. Catalogue entries stay in `ToolCatalog.cs`; new areas go in `Domain/Tools/`, which the gates already read.
+- `DATE`, `TEXT` and `CHOICE` values travel in the run request's existing `choices`, so the request did not change.
+- The families (`Metrics/ToolFamilies.cs`: due list, ageing, gap to target, even split, percentage change, concentration, checklist) have no tool using them yet; TE1 is the first.
+- The prefill handoff built so far is Create an action: it links a selected exception, else carries a draft into the details. Other dialogs are prefilled as their tools arrive.
+- `GET /tools` was **not** narrowed by page: the drawer's "For your role" and "All other tools" groups need the whole list. Revisit if its size becomes a problem.
+- A tool shelf on the About site can now count its tail (`more`) instead of naming every tool.
+
+Rows are in build order. Resume from this file, then the phase's section of `docs/tool-expansion-catalogue.md`. This follows `docs/tool-drawer-plan.md` (T0 to T7, built).
+
+## Summary
+
+The catalogue lists about **540 new tools** (about 370 calculated on the server, the rest page tools), against 54 server tools and 6 page tools today. Counts are of catalogue entries and will move as data fields are confirmed.
+
+Three things make this work, and they come before the volume:
+
+1. **Context.** The drawer learns the app, persona, page, tab, selected row or record, and the rows on screen. Without this most of the list cannot be built.
+2. **Generic tools first.** About 15 tools that act on "whatever is selected" light up every list in the estate at once.
+3. **Tool families.** Most calculators are one of a few shapes (due list, ageing, gap to target, split, what-if, concentration, checklist). Build each shape once; a tool is then a definition, a data reader and a fixture.
+
+Rules that do not change: tools never write; permissions decide access; calculations are in C# and SQL; a missing value is Unavailable, never 0; no causal claims or promised outcomes; nothing new can be seen.
+
+## What the code does today
+
+| Area | Today | Where |
+|---|---|---|
+| Server catalogue | 54 tools, version 9, one file of declarations and one switch | `Domain/ToolCatalog.cs`, `Services/ToolService.cs:50` |
+| Coverage | 140 catalogued Insights pages: 89 have no tool of their own, 30 have one | `Domain/WinstonPageCatalogue.cs` |
+| Other apps | Living, Family, Crew, Leasing, Connect and the proposed apps offer the calculator and term clock only | `src/shared/tools/toolModel.ts:47`, `features/tools/ui/EverydayToolDrawer.tsx` |
+| Who may call | Tool endpoints are staff only, so app accounts get 403 | `Endpoints/ToolEndpoints.cs:26,45` |
+| Context | Property from the route or context bar; review code. No metric, record, finding or tab | `src/shared/tools/toolContext.ts:31-42` |
+| Selection | Five subject types; one screen reports one | `shared/tools/pageSubject.ts:6`, `ProjectWork.tsx:30` |
+| Page figures | Cards and headline pairs only, no rows; several screens report nothing, so Show the working, Can I quote this and Copy a briefing are empty there | `shared/tools/pageFigures.ts` |
+| Review rows | The row panel docks on the right outside the shared slot, so it and Tools collide; on a phone it is a modal, which blocks Alt+T | `features/reviews/ui/ReviewRowPanel.tsx:42` |
+| Inputs | Numbers, choices up to 64 characters, property ids. No date or text | `Domain/ToolCatalog.cs` |
+| Handoffs | Copy, create action, add note, ask Winston, save scenario | `features/tools/ui/Handoffs.tsx` |
+| Pins | `/me/preferences`, staff only | `Endpoints/IdentityEndpoints.cs:36-55` |
+| Gates | Tool pages and roles checked from a regex over the catalogue and a fixed list of seed files | `src/gates/tools.test.ts:16-19` |
+
+## Proposals
+
+### 1. Context (TE0)
+
+- `ToolContext` gains `app`, `persona`, `pageKey` with a tab suffix (`work:actions`), route ids (metric, record, finding, property) and `subject`.
+- `usePageSubject` accepts any public id or business code with a type and label, and carries extra picker values (a loan row fills `loan`).
+- A new `useReportRows(columns, rows, capped)` beside `useReportFigures`, held in memory only. `ReviewScreen`, `DataTable` and the Work and Me lists report through it.
+- "Selected" is separate from "open": the last row acted on stays the subject after its panel closes.
+
+### 2. The drawer with many tools (TE0)
+
+- Order: **For this row** (new), **On this page**, **Pinned**, **For your role**, **Everyday**, then **All tools** folded.
+- A group shows five, then "Show all". Chips filter by what the tool does: Calculate, Check, Draft, Dates.
+- Search also matches keywords. Recent tools are kept for the session.
+- A tool that needs a row says so ("Select a renewal") instead of being hidden on its own page.
+- The review row panel joins the right-hand slot and gets a **Tools for this row** button.
+- Compact, answer first, per the existing interface preferences.
+
+### 3. Framework (TE0)
+
+- Split the catalogue and service by area (`Domain/Tools/*.cs`, one handler per tool registered by code) so 370 entries do not sit in one switch.
+- **Tool families**: a pure calculator per shape, taking rows from a narrow read-only reader. Fixtures test the family once and each tool's mapping once.
+- Input kinds `DATE`, `TEXT` (short, never logged, never sent to a model) and `CHOICE`.
+- **Prefill handoff**: a result opens an existing dialog with values, through router state the screen reads. Nothing is submitted for the person.
+- Update the gates: discover seed files and catalogue entries without a hand list, and let the About tests count tools by shelf rather than name each one.
+- `GET /tools` returns only permitted tools for the page asked about, so the payload stays small.
+
+### 4. The other apps (TA0)
+
+- One catalogue per audience behind its own routes: `/living/tools`, `/living/household-member/tools`, `/living/team/tools`, `/family/tools`, `/leasing/public/tools-calc` (visitor), `/leasing/me/tools`, `/leasing/team/tools`, `/crew/tools`, `/connect/tools`. One route never mixes audiences, and each tool reads through that app's existing services as "me". (`/leasing/public/tours` already exists; keep names clear of it.)
+- The client drawer takes an injected catalogue, runner and context per app, so `shared/` still imports no feature.
+- Result handoffs are per app. Insights actions, notes and Winston do not apply; Living, Family, Crew, Leasing and Connect get links into their own forms.
+- Pins for app audiences are kept on the device (`deviceStorage`), so no schema change.
+- Privacy: no tool calls a read that writes an access log without the person asking; codes (pass, pickup, check-in) and roommate details never go into copied text; group suppression floors hold.
+- A new gate ties app tool pages to each app's page registry and roles to its seeded permissions.
+
+### 5. Owners
+
+Each catalogue section names the owning persona. Where Leasing and Insights share a role name, the Leasing app does the leasing work and renewals stay with Insights.
+
+### 6. Verification
+
+Each part is one commit. Front end: `npm run test`, `lint`, `npx tsc -b`, `build`, `api:check`, `api:gen:check`. Server: your `dotnet build` and `dotnet test`, asked for at the end of each phase. No SQL script change is planned; entries marked ‡ are checked at the start of their phase and either get a read-only endpoint or move to the backlog. Every calculating tool gets a hand-worked fixture in a new `docs/tool-fixtures.md`, and starting values are named constants flagged untuned.
+
+## Phases
+
+Stop at the end of each phase. Before building a phase's tools, confirm each entry's data fields against its contract and drop or mark any the data cannot support; record that here.
+
+| Phase | Parts |
+|---|---|
+| TE0 | 1 context and subjects; 2 rows and figure reporting on all screens; 3 drawer layout and review panel; 4 server split, families, input kinds; 5 prefill handoffs and gates |
+| TE1 | 1 page tools over rows; 2 open items, who to ask, clock; 3 record brief |
+| TA0 | 1 audience routes and catalogues; 2 app drawer, context and handoffs; 3 the existing calculators as families for app use; 4 gates and helper intro |
+| TA1, TA2 | by stage, then by persona |
+| TE2, TE3 | about ten reviews a part, starting with the twelve that have no tool |
+| TA3 to TA7 | by persona |
+| TE4, TE5, TE6 | by desk |
+| TE7 | 1 inbox and actions; 2 exceptions and cases; 3 cycles and roll-outs; 4 commentary and decisions; 5 announcements, incidents, notices, day, field; 6 places, ahead, handovers, answers, approvals |
+| TE8 | 1 Me; 2 governance, access, responsibilities, reports; 3 Mycroft and Winston |
+| TA8 | 1 shared tools for all five; 2 Capital and Projects; 3 Talent, Marketplace, Safety |
+| TZ | 1 pins, introductions, tips, About; 2 docs, demo script, accessibility read |
+
+Backlog (needs schema, seed or accounts): Crew invoice amounts; Connect partner milestones and decisions; guaranty charge coverage rule; club meeting times; holiday calendar for working days; records and accounts for the five proposed apps.
+
+## Risks
+
+| Risk | Answer |
+|---|---|
+| Volume buries the useful tool | Row and page groups first, five per group, chips, search, pins; TZ prunes what reads as filler |
+| Thin tools that restate the page | Entry test per tool: it must compute, combine or draft something the page does not show. Cut those that fail and record it |
+| 370 server tools is a lot of code and fixtures | Families; per-phase stops; catalogue order lets any tail be dropped |
+| A wrong audience sees data | Separate routes per audience, existing services only, scope tests per app, no shared catalogue |
+| Figures disagree with the page | Same services as the page; base figure shown beside the result |
+| A tool ranks or judges a person | Totals by role, property or team. Screening, conduct, accommodations and Talent use stages and dates only |
+| Drafts read as sent | Every draft says "Copy. Nothing is sent." |
+| Safety read as dispatch | Emergency line on every Safety and incident tool; no triage or reassurance |
+| About pages and tool gates become slow to keep | Count by shelf; generate shelf lists from the catalogue |
+| Bundle size | One chunk per family and per app, lazy loaded |
+
+## Decisions
+
+All seven recommendations were accepted on 2026-12-23.
+
+| # | Question | Decided |
+|---|---|---|
+| 1 | Build order | As above: framework, selection tools, then the apps that have nothing. Alternative: finish Insights (TE2 to TE8) first |
+| 2 | May the proposed apps do business arithmetic on typed figures (**$** in TA8)? | Yes, through a signed-out, stateless, rate-limited endpoint that reads no data. Not in the browser |
+| 3 | Show tools that have no page yet (Preview personas)? | Only the shared ones |
+| 4 | Visitors (signed out) on Leasing get calculating tools? | Yes, public data only; needs the drawer on the landing and sign-in free pages, which do not have it today |
+| 5 | Reach tools from inside a dialog (Crew on-site work, review row on a phone)? | A Tools button in the dialog header that swaps the frame, not a second stacked dialog |
+| 6 | Open-work-by-owner tools | Keep to the person's own team, counts only, no ranking or scoring |
+| 7 | Count tool use to prune later? | Not yet; it needs a table |
+
+## Research notes
+
+A read-only sweep on 2026-12-23 covered seven areas: Insights desks; Reviews; Work, Me and platform; Living; Family and Leasing; Crew and Connect; the proposed apps. It read code, not the running app, and several page descriptions come from route and contract names, which is why each phase starts by confirming data fields.

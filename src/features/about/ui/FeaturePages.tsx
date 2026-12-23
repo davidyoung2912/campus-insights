@@ -117,7 +117,7 @@ export function Tools({ page }: { page: SitePage }) {
         {TOOL_SHELVES.map((s, i) => (
           <section key={s.title} className="mk-group" aria-labelledby={`shelf-${i}`}>
             <h3 id={`shelf-${i}`}>{s.title}</h3>
-            <Chips items={s.tools} />
+            <Chips items={s.more ? [...s.tools, `And ${s.more} more`] : s.tools} />
           </section>
         ))}
       </Band>
