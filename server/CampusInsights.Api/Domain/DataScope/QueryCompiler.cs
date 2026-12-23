@@ -4,7 +4,11 @@ using CampusInsights.Api.Metrics;
 namespace CampusInsights.Api.Domain.DataScope;
 
 /// <summary>SQL text built only from registry fragments, with every value a parameter. The store adds <c>@userKey</c>, <c>@utc</c> and <c>@asOf</c>.</summary>
-public sealed record CompiledQuery(string Sql, IReadOnlyDictionary<string, object> Parameters, ValidSpec Spec, IReadOnlyList<DimensionDef> Keys, IReadOnlyList<string> Parts, bool Money);
+public sealed record CompiledQuery(string Sql, IReadOnlyDictionary<string, object> Parameters, ValidSpec Spec, IReadOnlyList<DimensionDef> Keys, IReadOnlyList<string> Parts, bool Money)
+{
+    /// <summary>Parts also summed from the budget or forecast amounts, in columns named <c>cmp_…</c>.</summary>
+    public IReadOnlyList<string> CompareParts { get; init; } = [];
+}
 
 /// <summary>
 /// ADR-020: assembles hand-written fragments chosen by registry code. Rows roll up at every level and each level is taken with and without the columns
@@ -15,14 +19,39 @@ public static class QueryCompiler
 {
     public const string CurrencyMin = "CurrencyMin";
     public const string CurrencyMax = "CurrencyMax";
+    public const string ComparePrefix = "cmp_";
+    private const string Amount = "{amount}";
 
-    public static CompiledQuery Compile(ValidSpec spec)
+    public static CompiledQuery Compile(ValidSpec spec) => Build(spec, spec.From, spec.To, 0, 0);
+
+    /// <summary>The same question of the earlier period. Its dates are moved forward before they are grouped or filtered, so its members line up with this period's.</summary>
+    public static CompiledQuery CompileEarlier(ValidSpec spec)
+    {
+        var (from, to, months, days) = spec.Earlier();
+        return Build(spec, from, to, months, days);
+    }
+
+    private static CompiledQuery Build(ValidSpec spec, DateOnly from, DateOnly to, int shiftMonths, int shiftDays)
     {
         var dataset = spec.Dataset;
-        var date = dataset.DateColumns[spec.Basis];
         var keys = spec.Rows.Concat(spec.Columns).ToList();
         var parts = spec.Measures.SelectMany(m => new[] { m.Part, m.Over }).Where(p => p is not null).Select(p => p!).Distinct(StringComparer.Ordinal).ToList();
-        var parameters = new Dictionary<string, object>(StringComparer.Ordinal) { ["from"] = spec.From, ["to"] = spec.To };
+        var compareParts = spec.Compare is DataScopeLens.Budget or DataScopeLens.Forecast ? parts : [];
+        var money = dataset.CurrencyColumn is not null && spec.Measures.Any(m => m.Unit == DataScopeRegistry.Currency);
+
+        var columns = parts.Select(p => $"{Part(dataset, p, DataScopeLens.Actual)} AS [{p}]")
+            .Concat(compareParts.Select(p => $"{Part(dataset, p, spec.Compare!)} AS [{ComparePrefix}{p}]")).ToList();
+        if (money) columns.Add($"MIN(x.{dataset.CurrencyColumn}) AS {CurrencyMin}, MAX(x.{dataset.CurrencyColumn}) AS {CurrencyMax}");
+
+        var sets = new List<IReadOnlyList<int>>();
+        for (var depth = 0; depth <= spec.Rows.Count; depth++)
+        {
+            var row = Enumerable.Range(0, depth).ToList();
+            sets.Add(row);
+            if (spec.Columns.Count > 0) sets.Add(row.Concat(Enumerable.Range(spec.Rows.Count, spec.Columns.Count)).ToList());
+        }
+
+        var (sql, parameters) = Assemble(dataset, spec.Basis, keys, columns, spec.Filters, from, to, shiftMonths, shiftDays, sets);
         if (parts.Contains("OnTime"))
         {
             parameters["slaCritical"] = FacilitiesParameters.CriticalSlaDays;
@@ -30,21 +59,50 @@ public static class QueryCompiler
             parameters["slaMedium"] = FacilitiesParameters.MediumSlaDays;
             parameters["slaLow"] = FacilitiesParameters.LowSlaDays;
         }
+        return new(sql, parameters, spec, keys, parts, money) { CompareParts = compareParts };
+    }
+
+    /// <summary>
+    /// The beds behind a per-bed figure: by each combination of the place and time fields in the analysis, since a cell's beds depend only on those.
+    /// A filter on anything else, such as an account, does not change how many beds there are and is left out.
+    /// </summary>
+    public static CompiledQuery CompileBeds(ValidSpec spec)
+    {
+        var beds = DataScopeRegistry.Beds;
+        var keys = spec.Rows.Concat(spec.Columns).Select(d => beds.Dimension(d.Code)).Where(d => d is not null).Select(d => d!).ToList();
+        var filters = spec.Filters.Where(f => beds.Dimension(f.Dimension.Code) is not null).Select(f => f with { Dimension = beds.Dimension(f.Dimension.Code)! }).ToList();
+        var parts = beds.Parts.Keys.ToList();
+        // At most five fields, so at most 32 sets.
+        var sets = Enumerable.Range(0, 1 << keys.Count)
+            .Select(mask => (IReadOnlyList<int>)Enumerable.Range(0, keys.Count).Where(i => (mask & (1 << i)) != 0).ToList()).ToList();
+        var (sql, parameters) = Assemble(beds, "MONTH", keys, parts.Select(p => $"{beds.Parts[p]} AS [{p}]").ToList(), filters, spec.From, spec.To, 0, 0, sets);
+        return new(sql, parameters, spec, keys, parts, false);
+    }
+
+    private static string Part(DatasetDef dataset, string part, string basis) =>
+        dataset.AmountColumns.Count == 0 ? dataset.Parts[part] : dataset.Parts[part].Replace(Amount, dataset.AmountColumns[basis]);
+
+    private static (string Sql, Dictionary<string, object> Parameters) Assemble(DatasetDef dataset, string basis, IReadOnlyList<DimensionDef> keys, IReadOnlyList<string> columns,
+        IReadOnlyList<ValidFilter> filters, DateOnly from, DateOnly to, int shiftMonths, int shiftDays, IReadOnlyList<IReadOnlyList<int>> sets)
+    {
+        var date = dataset.DateColumns[basis];
+        var parameters = new Dictionary<string, object>(StringComparer.Ordinal) { ["from"] = from, ["to"] = to };
+        var shifted = shiftMonths != 0 ? $"DATEADD(MONTH, @shift, v.{date})" : shiftDays != 0 ? $"DATEADD(DAY, @shift, v.{date})" : null;
+        if (shifted is not null) parameters["shift"] = shiftMonths != 0 ? shiftMonths : shiftDays;
+        string Fragment(string text) => (shifted is null ? text : text.Replace("v.{date}", shifted)).Replace("{date}", date);
 
         var sql = new StringBuilder("SELECT ");
         for (var i = 0; i < keys.Count; i++) sql.Append($"x.k{i}, x.l{i}, GROUPING(x.k{i}) AS g{i}, ");
-        sql.Append(string.Join(", ", parts.Select(p => $"{dataset.Parts[p]} AS [{p}]")));
-        var money = dataset.CurrencyColumn is not null && spec.Measures.Any(m => m.Unit == DataScopeRegistry.Currency);
-        if (money) sql.Append($", MIN(x.{dataset.CurrencyColumn}) AS {CurrencyMin}, MAX(x.{dataset.CurrencyColumn}) AS {CurrencyMax}");
+        sql.Append(string.Join(", ", columns));
 
         sql.Append("\nFROM (\n  SELECT v.*");
         for (var i = 0; i < keys.Count; i++)
-            sql.Append($", {keys[i].KeySql.Replace("{date}", date)} AS k{i}, {keys[i].LabelSql.Replace("{date}", date)} AS l{i}");
+            sql.Append($", {Fragment(keys[i].KeySql)} AS k{i}, {Fragment(keys[i].LabelSql)} AS l{i}");
         sql.Append($"\n  FROM {dataset.FromSql} v\n  WHERE v.{date} BETWEEN @from AND @to");
 
-        for (var i = 0; i < spec.Filters.Count; i++)
+        for (var i = 0; i < filters.Count; i++)
         {
-            var f = spec.Filters[i];
+            var f = filters[i];
             // The underscore keeps the names Dapper makes when it expands a list (f1_1, f1_2) apart from another filter's (f11).
             var name = $"f{i}_";
             if (f.Dimension.Kind == DimensionKind.Id)
@@ -56,23 +114,14 @@ public static class QueryCompiler
             }
             else
             {
-                sql.Append($"\n    AND {f.Dimension.KeySql.Replace("{date}", date)} IN @{name}");
+                sql.Append($"\n    AND {Fragment(f.Dimension.KeySql)} IN @{name}");
                 parameters[name] = f.Values;
             }
         }
         sql.Append("\n) x");
+        sql.Append($"\nGROUP BY GROUPING SETS ({string.Join(", ", sets.Select(Set))});");
+        return (sql.ToString(), parameters);
 
-        var sets = new List<string>();
-        for (var depth = 0; depth <= spec.Rows.Count; depth++)
-        {
-            var row = Enumerable.Range(0, depth).ToList();
-            sets.Add(Set(row));
-            if (spec.Columns.Count > 0) sets.Add(Set(row.Concat(Enumerable.Range(spec.Rows.Count, spec.Columns.Count))));
-        }
-        sql.Append($"\nGROUP BY GROUPING SETS ({string.Join(", ", sets)});");
-
-        return new(sql.ToString(), parameters, spec, keys, parts, money);
-
-        static string Set(IEnumerable<int> indexes) => "(" + string.Join(", ", indexes.Select(i => $"x.k{i}, x.l{i}")) + ")";
+        static string Set(IReadOnlyList<int> indexes) => "(" + string.Join(", ", indexes.Select(i => $"x.k{i}, x.l{i}")) + ")";
     }
 }

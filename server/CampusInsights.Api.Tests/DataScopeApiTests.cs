@@ -48,11 +48,12 @@ public class DataScopeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task The_catalogue_and_queries_follow_permissions()
     {
         var catalogue = (await Json(await (await As("demo.analyst")).GetAsync("/api/v1/datascope/datasets"))).GetProperty("data");
-        Assert.Equal("WORK", Assert.Single(catalogue.GetProperty("datasets").EnumerateArray()).GetProperty("code").GetString());
+        Assert.Equal(["WORK", "RESULTS", "FUNNEL"], catalogue.GetProperty("datasets").EnumerateArray().Select(d => d.GetProperty("code").GetString()));
 
-        // Marketing holds DATASCOPE.USE and no operations permission: no dataset, and a direct query is refused.
+        // Marketing holds DATASCOPE.USE and reads leasing only: the funnel and nothing else, and a direct query of another is refused.
         var marketing = await As("demo.marketing");
-        Assert.Empty((await Json(await marketing.GetAsync("/api/v1/datascope/datasets"))).GetProperty("data").GetProperty("datasets").EnumerateArray());
+        var theirs = (await Json(await marketing.GetAsync("/api/v1/datascope/datasets"))).GetProperty("data").GetProperty("datasets").EnumerateArray();
+        Assert.Equal("FUNNEL", Assert.Single(theirs).GetProperty("code").GetString());
         Assert.Equal(HttpStatusCode.Forbidden, (await marketing.PostAsJsonAsync(Query, Spec())).StatusCode);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await (await As("demo.investor")).GetAsync("/api/v1/datascope/datasets")).StatusCode);
@@ -67,6 +68,23 @@ public class DataScopeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.DoesNotContain(dataset.GetProperty("measures").EnumerateArray(), m => m.GetProperty("unit").GetString() == "CURRENCY");
         foreach (var measure in new[] { "COST", "COST_PER_ORDER" })
             Assert.Equal(HttpStatusCode.Forbidden, (await facilities.PostAsJsonAsync(Query, new { dataset = "WORK", rows = new[] { "VENDOR" }, measures = new[] { measure } })).StatusCode);
+    }
+
+    [Fact]
+    public async Task Explain_and_ties_out_follow_the_same_permissions()
+    {
+        var facilities = await As("demo.facilities");
+        var money = new { dataset = "RESULTS", measures = new[] { "EXPENSE" }, compare = "BUDGET" };
+        var before = factory.DataScope.Queries.Count;
+        Assert.Equal(HttpStatusCode.Forbidden, (await facilities.PostAsJsonAsync("/api/v1/datascope/explain", new { spec = money, measure = "EXPENSE" })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await facilities.PostAsJsonAsync("/api/v1/datascope/tieout", money)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await (await As("demo.analyst")).PostAsJsonAsync("/api/v1/datascope/explain", new { spec = new { dataset = "WORK" }, measure = "ORDERS" })).StatusCode);
+        Assert.Equal(before, factory.DataScope.Queries.Count);
+
+        // Work measured by date opened is not how the facilities page counts it, so it says so and runs nothing.
+        var tie = (await Json(await facilities.PostAsJsonAsync("/api/v1/datascope/tieout", Spec()))).GetProperty("data");
+        Assert.Equal("NOT_COMPARABLE", tie.GetProperty("status").GetString());
+        Assert.Equal(before, factory.DataScope.Queries.Count);
     }
 
     [Fact]

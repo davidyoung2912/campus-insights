@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { canPlace, cycleSort, defaultAnalysis, place, readAnalysis, removeField, setFilter, shift, stepInto, toSpec, toggleMeasure, writeAnalysis } from './spec'
+import { canPlace, carry, compareChoices, cycleSort, defaultAnalysis, lensChoices, place, readAnalysis, removeField, setFilter, setShown, shift, shownValue, stepInto, toSpec, toggleMeasure, writeAnalysis } from './spec'
 import type { Dataset } from './types'
 
 const dim = (code: string) => ({ code, label: code, group: 'WHAT', kind: 'CODE', synonyms: [] })
-const measure = (code: string) => ({ code, label: code, unit: 'COUNT', better: 'NONE', addsUp: true, formula: code })
+const measure = (code: string) => ({ code, label: code, unit: 'COUNT', better: 'NONE', addsUp: true, formula: code, comparable: true })
 const d: Dataset = {
   code: 'WORK', label: 'Maintenance work', description: '', defaultBasis: 'OPENED', bases: ['OPENED', 'COMPLETED'],
   dimensions: ['REGION', 'CATEGORY', 'VENDOR', 'MONTH'].map(dim), measures: ['ORDERS', 'COST', 'DAYS'].map(measure),
+  monthGrain: false, compares: ['PRIOR_YEAR', 'PRIOR_PERIOD'], lenses: ['SHARE', 'RANK', 'RUNNING', 'INDEX'],
 }
 const limits = { maxRowDimensions: 3, maxColumnDimensions: 2, maxMeasures: 8, maxRows: 500, maxColumns: 24 }
 const start = defaultAnalysis(d)
@@ -57,5 +58,25 @@ describe('edits', () => {
     expect(setFilter(a, 'VENDOR', []).filters).toEqual([])
     const s = stepInto(start, 'CATEGORY', 'HVAC', 'VENDOR', limits)
     expect([s.rows, s.filters]).toEqual([['VENDOR'], [{ dimension: 'CATEGORY', values: ['HVAC'] }]])
+  })
+})
+
+describe('comparisons and lenses', () => {
+  it('offers only what the server would accept', () => {
+    expect(compareChoices(d, start)).toEqual(['PRIOR_YEAR', 'PRIOR_PERIOD'])
+    expect(compareChoices(d, { ...start, rows: ['MONTH'] })).toEqual(['PRIOR_YEAR'])
+    expect(lensChoices(d, start)).toEqual(['SHARE', 'RANK'])
+    expect(lensChoices(d, { ...start, rows: ['MONTH'] })).toEqual(['SHARE', 'RANK', 'RUNNING', 'INDEX'])
+  })
+  it('holds one at a time and drops one that no longer fits', () => {
+    const compared = setShown(start, 'cmp:PRIOR_YEAR')
+    expect(shownValue(compared)).toBe('cmp:PRIOR_YEAR')
+    expect(setShown(compared, 'lens:SHARE')).toMatchObject({ compare: undefined, lens: 'SHARE' })
+    expect(readAnalysis(writeAnalysis({ ...start, lens: 'RUNNING' }), d, limits).lens).toBeUndefined()
+    expect(readAnalysis(writeAnalysis(compared), d, limits).compare).toBe('PRIOR_YEAR')
+  })
+  it('takes only place filters to another dataset', () => {
+    const narrowed = setFilter(setFilter(start, 'REGION', ['r1']), 'CATEGORY', ['HVAC'])
+    expect(carry(narrowed, d).carried).toEqual(['REGION'])
   })
 })

@@ -32230,6 +32230,73 @@ paths:
         '429': *id009
         '500': *id001
         '503': *id002
+  /api/v1/datascope/explain:
+    post:
+      summary: Explain this number
+      operationId: explainDataScope
+      tags:
+      - DataScope
+      description: 'Ranks the cuts of the data by how concentrated a change in one figure is, against budget, forecast or an earlier period. It says where a change is, never why. Same permissions as a query. The spec''s rows, columns and lens are not read.'
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - DATASCOPE.USE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExplainRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataScopeExplainEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/datascope/tieout:
+    post:
+      summary: Check a total against its page
+      operationId: tieOutDataScope
+      tags:
+      - DataScope
+      description: 'Works the same totals out the way the finance, leasing or facilities page does and returns MATCH, DIFFERENT or NOT_COMPARABLE with the reason. Same permissions as a query. Changes nothing.'
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - DATASCOPE.USE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisSpec'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataScopeTieEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+
 components:
   securitySchemes:
     bearerAuth:
@@ -63701,21 +63768,29 @@ components:
     DecisionAskDetailEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DecisionAskDetail"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     MeetingDetailEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/MeetingDetail"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     DataScopeDimensionData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"group":{"type":"string"},"kind":{"type":"string"},"parent":{"type":"string","nullable":true},"synonyms":{"type":"array","items":{"type":"string"}}},"required":["code","label","group","kind","synonyms"]}
-    DataScopeMeasureData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"unit":{"type":"string"},"better":{"type":"string"},"addsUp":{"type":"boolean"},"metricCode":{"type":"string","nullable":true},"formula":{"type":"string"}},"required":["code","label","unit","better","addsUp","formula"]}
-    DataScopeDatasetData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"description":{"type":"string"},"defaultBasis":{"type":"string"},"bases":{"type":"array","items":{"type":"string"}},"dimensions":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeDimensionData"}},"measures":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeMeasureData"}}},"required":["code","label","description","defaultBasis","bases","dimensions","measures"]}
+    DataScopeMeasureData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"unit":{"type":"string"},"better":{"type":"string"},"addsUp":{"type":"boolean"},"metricCode":{"type":"string","nullable":true},"formula":{"type":"string"},"comparable":{"type":"boolean"}},"required":["code","label","unit","better","addsUp","formula","comparable"]}
+    DataScopeDatasetData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"description":{"type":"string"},"defaultBasis":{"type":"string"},"bases":{"type":"array","items":{"type":"string"}},"dimensions":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeDimensionData"}},"measures":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeMeasureData"}},"monthGrain":{"type":"boolean"},"compares":{"type":"array","items":{"type":"string"}},"lenses":{"type":"array","items":{"type":"string"}}},"required":["code","label","description","defaultBasis","bases","dimensions","measures","monthGrain","compares","lenses"]}
     DataScopeLimitsData: {"type":"object","properties":{"maxRowDimensions":{"type":"integer"},"maxColumnDimensions":{"type":"integer"},"maxMeasures":{"type":"integer"},"maxRows":{"type":"integer"},"maxColumns":{"type":"integer"}},"required":["maxRowDimensions","maxColumnDimensions","maxMeasures","maxRows","maxColumns"]}
     DataScopeCatalogData: {"type":"object","properties":{"registryVersion":{"type":"string"},"datasets":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeDatasetData"}},"limits":{"$ref":"#/components/schemas/DataScopeLimitsData"}},"required":["registryVersion","datasets","limits"]}
     DataScopeCatalogEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DataScopeCatalogData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     SpecFilter: {"type":"object","properties":{"dimension":{"type":"string"},"values":{"type":"array","items":{"type":"string"}}},"required":["dimension","values"]}
     SpecPeriod: {"type":"object","properties":{"from":{"type":"string","format":"date","nullable":true},"to":{"type":"string","format":"date","nullable":true},"basis":{"type":"string","nullable":true}},"required":[]}
     SpecSort: {"type":"object","properties":{"measure":{"type":"string","nullable":true},"direction":{"type":"string","nullable":true}},"required":[]}
-    AnalysisSpec: {"type":"object","properties":{"dataset":{"type":"string"},"method":{"type":"string","nullable":true},"rows":{"type":"array","items":{"type":"string"},"nullable":true},"columns":{"type":"array","items":{"type":"string"},"nullable":true},"measures":{"type":"array","items":{"type":"string"}},"filters":{"type":"array","items":{"$ref":"#/components/schemas/SpecFilter"},"nullable":true},"period":{"$ref":"#/components/schemas/SpecPeriod","nullable":true},"sort":{"$ref":"#/components/schemas/SpecSort","nullable":true},"top":{"type":"integer","nullable":true},"asOfDate":{"type":"string","format":"date","nullable":true}},"required":["dataset","measures"]}
+    AnalysisSpec: {"type":"object","properties":{"dataset":{"type":"string"},"method":{"type":"string","nullable":true},"rows":{"type":"array","items":{"type":"string"},"nullable":true},"columns":{"type":"array","items":{"type":"string"},"nullable":true},"measures":{"type":"array","items":{"type":"string"}},"filters":{"type":"array","items":{"$ref":"#/components/schemas/SpecFilter"},"nullable":true},"period":{"$ref":"#/components/schemas/SpecPeriod","nullable":true},"sort":{"$ref":"#/components/schemas/SpecSort","nullable":true},"top":{"type":"integer","nullable":true},"asOfDate":{"type":"string","format":"date","nullable":true},"compare":{"type":"string","nullable":true},"lens":{"type":"string","nullable":true}},"required":["dataset","measures"]}
     Member: {"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string"}},"required":["key","label"]}
-    Cell: {"type":"object","properties":{"value":{"type":"number","nullable":true},"numerator":{"type":"number","nullable":true},"denominator":{"type":"number","nullable":true},"reason":{"type":"string","nullable":true}},"required":[]}
+    Cell: {"type":"object","properties":{"value":{"type":"number","nullable":true},"numerator":{"type":"number","nullable":true},"denominator":{"type":"number","nullable":true},"reason":{"type":"string","nullable":true},"compare":{"type":"number","nullable":true},"compareNumerator":{"type":"number","nullable":true},"compareDenominator":{"type":"number","nullable":true},"change":{"type":"number","nullable":true},"changePercent":{"type":"number","nullable":true}},"required":[]}
     ResultRow: {"type":"object","properties":{"depth":{"type":"integer"},"path":{"type":"array","items":{"$ref":"#/components/schemas/Member"}},"isOther":{"type":"boolean"},"cells":{"type":"array","items":{"type":"array","items":{"$ref":"#/components/schemas/Cell"}}},"total":{"type":"array","items":{"$ref":"#/components/schemas/Cell"}}},"required":["depth","path","isOther","cells","total"]}
     ResultColumn: {"type":"object","properties":{"path":{"type":"array","items":{"$ref":"#/components/schemas/Member"}},"isOther":{"type":"boolean"}},"required":["path","isOther"]}
-    DataScopeResultData: {"type":"object","properties":{"dataset":{"type":"string"},"registryVersion":{"type":"string"},"asOfDate":{"type":"string","format":"date"},"fromDate":{"type":"string","format":"date"},"toDate":{"type":"string","format":"date"},"basis":{"type":"string"},"rowFields":{"type":"array","items":{"type":"string"}},"columnFields":{"type":"array","items":{"type":"string"}},"measures":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeMeasureData"}},"currencyCode":{"type":"string","nullable":true},"propertiesInScope":{"type":"integer"},"columns":{"type":"array","items":{"$ref":"#/components/schemas/ResultColumn"}},"rows":{"type":"array","items":{"$ref":"#/components/schemas/ResultRow"}},"columnTotals":{"type":"array","items":{"type":"array","items":{"$ref":"#/components/schemas/Cell"}}},"grandTotal":{"type":"array","items":{"$ref":"#/components/schemas/Cell"}},"rowsTruncated":{"type":"boolean"},"columnsTruncated":{"type":"boolean"}},"required":["dataset","registryVersion","asOfDate","fromDate","toDate","basis","rowFields","columnFields","measures","propertiesInScope","columns","rows","columnTotals","grandTotal","rowsTruncated","columnsTruncated"]}
+    DataScopeResultData: {"type":"object","properties":{"dataset":{"type":"string"},"registryVersion":{"type":"string"},"asOfDate":{"type":"string","format":"date"},"fromDate":{"type":"string","format":"date"},"toDate":{"type":"string","format":"date"},"basis":{"type":"string"},"rowFields":{"type":"array","items":{"type":"string"}},"columnFields":{"type":"array","items":{"type":"string"}},"measures":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeMeasureData"}},"currencyCode":{"type":"string","nullable":true},"propertiesInScope":{"type":"integer"},"columns":{"type":"array","items":{"$ref":"#/components/schemas/ResultColumn"}},"rows":{"type":"array","items":{"$ref":"#/components/schemas/ResultRow"}},"columnTotals":{"type":"array","items":{"type":"array","items":{"$ref":"#/components/schemas/Cell"}}},"grandTotal":{"type":"array","items":{"$ref":"#/components/schemas/Cell"}},"rowsTruncated":{"type":"boolean"},"columnsTruncated":{"type":"boolean"},"compare":{"type":"string","nullable":true},"compareFromDate":{"type":"string","format":"date","nullable":true},"compareToDate":{"type":"string","format":"date","nullable":true},"compareNote":{"type":"string","nullable":true},"lens":{"type":"string","nullable":true}},"required":["dataset","registryVersion","asOfDate","fromDate","toDate","basis","rowFields","columnFields","measures","propertiesInScope","columns","rows","columnTotals","grandTotal","rowsTruncated","columnsTruncated"]}
     DataScopeResultEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DataScopeResultData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    ExplainRequest: {"type":"object","properties":{"spec":{"$ref":"#/components/schemas/AnalysisSpec"},"measure":{"type":"string"}},"required":["spec","measure"]}
+    ExplainMember: {"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string"},"value":{"type":"number","nullable":true},"compare":{"type":"number","nullable":true},"change":{"type":"number"},"mix":{"type":"number","nullable":true},"rate":{"type":"number","nullable":true},"isOther":{"type":"boolean"}},"required":["key","label","change","isOther"]}
+    ExplainCut: {"type":"object","properties":{"field":{"type":"string"},"label":{"type":"string"},"score":{"type":"number"},"members":{"type":"array","items":{"$ref":"#/components/schemas/ExplainMember"}},"mix":{"type":"number","nullable":true},"rate":{"type":"number","nullable":true}},"required":["field","label","score","members"]}
+    DataScopeExplainData: {"type":"object","properties":{"dataset":{"type":"string"},"registryVersion":{"type":"string"},"asOfDate":{"type":"string","format":"date"},"fromDate":{"type":"string","format":"date"},"toDate":{"type":"string","format":"date"},"compare":{"type":"string"},"compareFromDate":{"type":"string","format":"date","nullable":true},"compareToDate":{"type":"string","format":"date","nullable":true},"compareNote":{"type":"string","nullable":true},"measure":{"$ref":"#/components/schemas/DataScopeMeasureData"},"currencyCode":{"type":"string","nullable":true},"total":{"$ref":"#/components/schemas/Cell"},"cuts":{"type":"array","items":{"$ref":"#/components/schemas/ExplainCut"}},"cutsTried":{"type":"integer"}},"required":["dataset","registryVersion","asOfDate","fromDate","toDate","compare","measure","total","cuts","cutsTried"]}
+    DataScopeExplainEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DataScopeExplainData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    TieItem: {"type":"object","properties":{"measure":{"type":"string"},"label":{"type":"string"},"unit":{"type":"string"},"here":{"type":"number","nullable":true},"there":{"type":"number","nullable":true},"matches":{"type":"boolean"}},"required":["measure","label","unit","matches"]}
+    DataScopeTieData: {"type":"object","properties":{"status":{"type":"string"},"source":{"type":"string","nullable":true},"reason":{"type":"string","nullable":true},"items":{"type":"array","items":{"$ref":"#/components/schemas/TieItem"}},"currencyCode":{"type":"string","nullable":true}},"required":["status","items"]}
+    DataScopeTieEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DataScopeTieData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
   responses:
     '400': *id003
     '401': *id004

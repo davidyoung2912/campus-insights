@@ -2171,7 +2171,7 @@ No new route. Responses gained these fields.
 | Automations | `history` (the latest 60 drafts in any state) |
 | Marketing dashboard | widget `campaign-river`, type `RIVER` (up to 40 campaigns) |
 
-## DataScope (DS0)
+## DataScope (DS0 to DS2)
 
 Self-service exploration (`datascope-plan.md`, ADR-020). `DATASCOPE.USE` opens it and each dataset also needs its own permission. The screen is `/datascope`.
 
@@ -2179,6 +2179,12 @@ Self-service exploration (`datascope-plan.md`, ADR-020). `DATASCOPE.USE` opens i
 | --- | --- | --- |
 | `GET /datascope/datasets` | DATASCOPE.USE | Datasets the caller may explore, with their fields, figures and limits |
 | `POST /datascope/query` | DATASCOPE.USE and the dataset's permission; FINANCE.READ for a money figure | Runs an analysis spec. A POST because the spec is a document; it changes nothing. Audited with the spec, never the results |
+| `POST /datascope/explain` | As for a query | `{spec, measure}`; the spec needs a `compare`. Ranks up to 6 cuts by how concentrated the change is, 5 members each; a ratio is split into mix and rate. Says where, never why. Audited |
+| `POST /datascope/tieout` | As for a query | The same totals worked out as the Finance, Leasing or Facilities page does them: `MATCH`, `DIFFERENT` or `NOT_COMPARABLE` with the reason |
+
+A spec also takes one `compare` (`BUDGET`, `FORECAST`, `PRIOR_YEAR`, `PRIOR_PERIOD`) or one `lens` (`SHARE`, `RANK`, `RUNNING`, `INDEX`, `PER_BED`, `PER_OCCUPIED_BED`), as the dataset lists them. A compared cell carries `compare`, `change` and `changePercent`; a budget with no line is absent, not 0. A lensed cell keeps the figure it came from in `numerator`.
+
+Datasets added in DS2: `RESULTS` (operating results, FINANCE.READ; complete months only; expense, revenue, NOI and NOI margin by place, month, section, category and account) and `FUNNEL` (leasing funnel, LEASING.READ; prospects by place, inquiry month and source, with how far each had got by the as-of date, with no conversion window).
 
 A spec holds registry codes and member keys only: `dataset`, `method` (only `PIVOT`), `rows` (up to 3), `columns` (up to 2), `measures` (1 to 8), `filters` (up to 200 values each, 1,000 in all; no date before 2000), `period` (`basis` OPENED or COMPLETED for maintenance work; default the last 12 months), `sort`, `top`, `asOfDate` (never later than today).
 

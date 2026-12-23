@@ -206,7 +206,7 @@ export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '11', label: 'apps', note: 'six working and five proposed, on one platform' },
   { value: '12', label: 'access domains', note: 'so each audience can reach only its own endpoints' },
   { value: '1,035', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
-  { value: '1,059', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
+  { value: '1,061', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
   { value: '115', label: 'screens', note: 'each loaded only when opened' },
   { value: '47', label: 'feature areas', note: 'one folder each in the web app' },
   { value: '16', label: 'role workspaces', note: 'each with its own Home' },
@@ -271,7 +271,7 @@ export const DB_FIGURES: readonly Fig[] = [
   { value: '654', label: 'CHECK constraints' },
   { value: '494', label: 'DEFAULT constraints' },
   { value: '412', label: 'explicit indexes', note: 'covering, filtered and unique' },
-  { value: '48', label: 'inline table functions', note: 'forty-two semantic, six for scope and routing' },
+  { value: '51', label: 'inline table functions', note: 'forty-five semantic, six for scope and routing' },
   { value: '6', label: 'semantic views' },
   { value: '3', label: 'immutability triggers' },
   { value: '166', label: 'tables with a public GUID' },
@@ -375,9 +375,9 @@ export const LIFECYCLE: readonly Tile[] = [
 /* ============================== API ============================== */
 
 export const API_FIGURES: readonly Fig[] = [
-  { value: '1,059', label: 'operations', note: 'in one OpenAPI 3.1 file' },
+  { value: '1,061', label: 'operations', note: 'in one OpenAPI 3.1 file' },
   { value: '470', label: 'reads (GET)' },
-  { value: '460', label: 'creates and actions (POST)' },
+  { value: '462', label: 'creates and actions (POST)' },
   { value: '129', label: 'changes and removals', note: 'PUT, PATCH, DELETE' },
   { value: '121', label: 'endpoint files', note: 'one per area' },
   { value: '1,791', label: 'contract schemas' },
@@ -390,7 +390,7 @@ export const API_FIGURES: readonly Fig[] = [
 export interface ApiArea { name: string; text: string; permission: string; prefixes: readonly string[]; count: number }
 
 export const API_AREAS: readonly ApiArea[] = [
-  { name: 'DataScope', text: 'Self-service exploration: the datasets a person may open and the analysis they ask for, built from registry codes and limited to their own properties.', permission: 'DATASCOPE.USE and the dataset’s own permission', prefixes: ['datascope'], count: 2 },
+  { name: 'DataScope', text: 'Self-service exploration: the datasets a person may open and the analysis they ask for, built from registry codes and limited to their own properties.', permission: 'DATASCOPE.USE and the dataset’s own permission', prefixes: ['datascope'], count: 4 },
   { name: 'Measures', text: 'Leasing, occupancy, finance, renewals, receivables, marketing, facilities, expenses, vendors and the KPI page. Every figure arrives with its definition, as-of date, freshness and quality.', permission: 'The measure’s own read permission, plus scope', prefixes: ['analytics', 'kpis', 'metric-definitions', 'recommendations'], count: 45 },
   { name: 'Dashboards', text: 'One composed page per role: executive, regional, property, leasing, finance, facilities, marketing, development, partnerships, investor, legal, procurement, asset, platform and more.', permission: 'The dashboard’s own read permission', prefixes: ['dashboards'], count: 61 },
   { name: 'Worklists and reviews', text: 'Pricing, resident collections, unit turns, maintenance, resident communications, the review pages and the calculating tools.', permission: 'Per area', prefixes: ['reviews', 'tools', 'pricing', 'collections', 'turns', 'maintenance', 'resident-comms'], count: 35 },
@@ -744,7 +744,7 @@ export const API_PARTS: readonly ArchPart[] = [
     { kind: 'flow', title: 'The path of one request', lead: 'In order, from the wire to the database.', nodes: PIPELINE },
   ] },
   { id: 'areas', label: 'Areas', icon: 'layout', blocks: [
-    { kind: 'text', title: 'Nineteen areas', lead: 'Every one of the 1,059 operations belongs to one of these. The counts are checked against the contract.' },
+    { kind: 'text', title: 'Nineteen areas', lead: 'Every one of the 1,061 operations belongs to one of these. The counts are checked against the contract.' },
     { kind: 'table', table: { caption: 'API areas', head: ['Area', 'Operations', 'What it is for', 'Who may call it'], rows: API_AREAS.map((a) => [a.name, String(a.count), a.text, a.permission]) } },
     note('Write operations are deliberately few and always specific: a named transition on a record, not a generic update. Winston’s proposals go through the same endpoints as a person’s own clicks.'),
   ] },

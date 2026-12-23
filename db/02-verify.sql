@@ -320,6 +320,20 @@ SELECT N'DsAccessPermissions' CheckName,CASE WHEN (SELECT COUNT(*) FROM app.Perm
  AND EXISTS(SELECT 1 FROM app.RolePermission rp JOIN app.Permission p ON p.PermissionKey=rp.PermissionKey JOIN app.Role r ON r.RoleKey=rp.RoleKey WHERE p.PermissionCode=N'FINANCE.READ' AND r.RoleCode=N'ANALYST')
  AND NOT EXISTS(SELECT 1 FROM app.AccessDomainPermission d JOIN app.Permission p ON p.PermissionKey=d.PermissionKey WHERE p.PermissionCode LIKE N'DATASCOPE.%' AND d.AccessDomainCode<>N'EMPLOYEE') THEN N'PASS' ELSE N'FAIL' END Result;
 SELECT N'DsaCommitmentYears' CheckName,CASE WHEN (SELECT COUNT(DISTINCT YEAR(DueDate)) FROM dw.FactPartnershipCommitment)>=6 AND (SELECT COUNT(*) FROM dw.FactPartnershipCommitment)>=56 THEN N'PASS' ELSE N'FAIL' END Result;
+/* DataScope DS2: the operating results dataset agrees with the finance functions it is built on, the funnel counts every prospect in scope once, and the
+   S-003 walk-through leads to Utilities. Read only. */
+SELECT N'DsResultsAgreesWithFinance' CheckName,CASE WHEN x.Actual=y.Actual AND x.Actual>0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT SUM(f.ActualAmount) Actual FROM app.AppUser u CROSS APPLY sem.fnDsResults(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst') x
+CROSS JOIN(SELECT SUM(f.Amount) Actual FROM app.AppUser u CROSS APPLY app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()) a
+           JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey AND p.IsActive=1 JOIN sem.fnFinanceActuals('2000-01-01','2026-11-01') f ON f.PropertyKey=p.PropertyKey
+           WHERE u.ExternalSubject=N'demo.analyst' AND f.NoiClassCode IN(N'REVENUE',N'CONTRA_REVENUE',N'OPERATING_EXPENSE')) y;
+SELECT N'DsFunnelOneRowPerProspect' CheckName,CASE WHEN (SELECT COUNT(*) FROM app.AppUser u CROSS APPLY sem.fnDsFunnel(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst')
+ =(SELECT COUNT(*) FROM app.AppUser u CROSS APPLY app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()) a JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey AND p.IsActive=1
+   JOIN dw.FactProspect pr ON pr.PropertyKey=p.PropertyKey JOIN dw.DimDate d ON d.DateKey=pr.FirstInquiryDateKey AND d.DateValue<='2026-12-06' WHERE u.ExternalSubject=N'demo.analyst') THEN N'PASS' ELSE N'FAIL' END Result;
+SELECT N'DsExplainS003Utilities' CheckName,CASE WHEN (SELECT TOP(1) f.CategoryCode FROM app.AppUser u CROSS APPLY sem.fnDsResults(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f
+   JOIN dw.DimProperty p ON p.PublicId=f.PropertyId
+   WHERE u.ExternalSubject=N'demo.analyst' AND p.PropertyCode=N'S-003' AND f.NoiClassCode=N'OPERATING_EXPENSE' AND f.MonthDate BETWEEN '2026-06-01' AND '2026-11-01'
+   GROUP BY f.CategoryCode ORDER BY SUM(COALESCE(f.ActualAmount,0))-SUM(COALESCE(f.BudgetAmount,0)) DESC)=N'UTILITIES' THEN N'PASS' ELSE N'FAIL' END Result;
 GO
 SET NOEXEC OFF;
 GO

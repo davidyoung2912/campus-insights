@@ -4,8 +4,8 @@ import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown, Funnel, Search } from '../../../shared/ui/icons'
 import { TableWrap } from '../../../shared/ui/TableWrap'
-import { cellText, columnLabel, fieldLabel, hasChildren, parentIds, rowId, rowLabel, visibleRows, type Row } from '../logic/result'
-import { cycleSort, setFilter, stepInto, type Analysis } from '../logic/spec'
+import { cellText, columnLabel, compareText, fieldLabel, hasChildren, parentIds, rowId, rowLabel, visibleRows, type Cell, type Row } from '../logic/result'
+import { COMPARE_LABELS, cycleSort, setFilter, stepInto, type Analysis } from '../logic/spec'
 import type { Dataset } from '../logic/types'
 
 interface PivotProps {
@@ -16,10 +16,15 @@ interface PivotProps {
   change: (next: Analysis) => void
   /** On a phone the table starts at one level; open a row to see under it. */
   startClosed: boolean
+  /** Opens the working behind one figure. Without it (the side-by-side copy) the table only reads. */
+  onCell?: (picked: PickedCell) => void
 }
 
+/** One figure that was chosen: which it is, and the members of its row and column. */
+export interface PickedCell { measure: number; cell: Cell; members: readonly { field: string; label: string }[] }
+
 /** The result as a table: rows as a tree with subtotals, one column per figure (and per column member), and totals. Every number is the server's. */
-export function Pivot({ d, a, limits, result, change, startClosed }: PivotProps) {
+export function Pivot({ d, a, limits, result, change, startClosed, onCell }: PivotProps) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set(startClosed ? parentIds(result.rows) : []))
   const [picked, setPicked] = useState<Row | null>(null)
   const parents = parentIds(result.rows)
@@ -27,9 +32,28 @@ export function Pivot({ d, a, limits, result, change, startClosed }: PivotProps)
   const measures = result.measures
   const rowHead = result.rowFields.map((c) => fieldLabel(d, c)).join(' / ') || 'All'
   const across = result.columns.length > 0
+  const against = result.compare ? COMPARE_LABELS[result.compare] ?? result.compare : undefined
+
+  const members = (row: Row | undefined, column: number | undefined) => [
+    ...(row?.path.map((m, i) => ({ field: fieldLabel(d, result.rowFields[i]!), label: m.label })) ?? []),
+    ...(column === undefined ? [] : result.columns[column]!.path.map((m, i) => ({ field: fieldLabel(d, result.columnFields[i]!), label: m.label }))),
+  ]
+  const figure = (key: string, cell: Cell | undefined, i: number, row: Row | undefined, column: number | undefined) => {
+    const unit = measures[i]!.unit
+    const text = cellText(cell, unit)
+    return (
+      <td key={key} className="num">
+        {onCell && cell
+          ? <button type="button" className="ds-figure" title="Show the working" onClick={() => onCell({ measure: i, cell, members: members(row, column) })}>{text}</button>
+          : text}
+        {against && <span className="ds-against">{compareText(cell, unit, against)}</span>}
+      </td>
+    )
+  }
 
   // The heading's own words are the button's name: on a phone they also label each value (TableWrap), so nothing is added to them.
   const sortHead = (code: string, text: string) => {
+    if (!onCell) return <th key={code} scope="col" className="num">{text}</th>
     const dir = a.sort?.measure === code ? a.sort.direction : undefined
     return (
       <th key={code} scope="col" className="num" aria-sort={dir ? (dir === 'ASC' ? 'ascending' : 'descending') : undefined}>
@@ -74,11 +98,11 @@ export function Pivot({ d, a, limits, result, change, startClosed }: PivotProps)
                             {closed.has(id) ? <ChevronRight aria-hidden="true" focusable="false" /> : <ChevronDown aria-hidden="true" focusable="false" />}
                           </button>
                         )}
-                        {row.isOther ? <span>{rowLabel(row)}</span> : <button type="button" className="ds-name" onClick={() => setPicked(row)}>{rowLabel(row)}</button>}
+                        {row.isOther || !onCell ? <span>{rowLabel(row)}</span> : <button type="button" className="ds-name" onClick={() => setPicked(row)}>{rowLabel(row)}</button>}
                       </span>
                     </th>
-                    {row.cells.flatMap((cells, c) => measures.map((m, i) => <td key={`${c}:${m.code}`} className="num">{cellText(cells[i], m.unit)}</td>))}
-                    {measures.map((m, i) => <td key={m.code} className="num">{cellText(row.total[i], m.unit)}</td>)}
+                    {row.cells.flatMap((cells, c) => measures.map((m, i) => figure(`${c}:${m.code}`, cells[i], i, row, c)))}
+                    {measures.map((m, i) => figure(m.code, row.total[i], i, row, undefined))}
                   </tr>
                 )
               })}
@@ -86,8 +110,8 @@ export function Pivot({ d, a, limits, result, change, startClosed }: PivotProps)
             <tfoot>
               <tr>
                 <th scope="row">Total</th>
-                {result.columnTotals.flatMap((cells, c) => measures.map((m, i) => <td key={`${c}:${m.code}`} className="num">{cellText(cells[i], m.unit)}</td>))}
-                {measures.map((m, i) => <td key={m.code} className="num">{cellText(result.grandTotal[i], m.unit)}</td>)}
+                {result.columnTotals.flatMap((cells, c) => measures.map((m, i) => figure(`${c}:${m.code}`, cells[i], i, undefined, c)))}
+                {measures.map((m, i) => figure(m.code, result.grandTotal[i], i, undefined, undefined))}
               </tr>
             </tfoot>
           </table>

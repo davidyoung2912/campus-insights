@@ -4,7 +4,7 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS1 is done; its build and tests pass. Next is DS2 (stops for your review). The security review of the query path is done (below).
+**Resume here (23 December 2026):** DS2 is built on branch `datascope-ds2` (from `main`), uncommitted, and **stops for your review**. The web checks pass; it needs your SQL and `dotnet` run (below). Next is DS3 (Dig in from anywhere, and the starter gallery). The security review of the query path is done (below); DS2's new reads have had no separate review.
 
 ## Status
 
@@ -13,7 +13,7 @@ Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0
 | DS0 | Engine: dataset registry, analysis spec, query compiler, first dataset end to end | `dotnet`, SQL | Done: builds and tests pass |
 | DS0D | Extended seed: variety, history and planted stories | SQL | Built ahead of DS0, not yet run |
 | DS1 | Workbench: field shelf, live pivot, views, phone layout | `dotnet` | Done: web checks pass; builds and tests pass |
-| DS2 | Signature moves: Explain this number, Trail, X-ray, Ties out. **Stops for your review** | `dotnet`, SQL | Proposed |
+| DS2 | Signature moves: Explain this number, Trail, X-ray, Ties out. **Stops for your review** | `dotnet`, SQL | Built; web checks pass; awaiting your SQL and `dotnet` run |
 | DS3 | Dig in from anywhere, and the starter gallery | `dotnet` | Proposed |
 | DS4 | Datasets for the Insights showcase | `dotnet`, SQL | Proposed |
 | DS5 | Methods: compare, trend and pace, bridge, contribution, funnel | `dotnet` | Proposed |
@@ -38,6 +38,23 @@ Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0
 | Expanded list parameters of one filter could collide with another filter's name | Low | Parameters named `f0_`, `f1_` |
 
 Left as they are: refused requests are not written to the audit log (as elsewhere in the API); a query is bounded by the 30 second timeout and the general per-user rate limit, with no limit of its own. Not tested against SQL Server or a running API by the reviewer.
+
+**DS2 run list:** `db/01-schema.sql` (adds `sem.fnDsResults`, `fnDsBeds`, `fnDsFunnel`), then `db/02-verify.sql` (three new `Ds…` checks); then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. No seed change.
+
+**DS2 as built.** Two datasets (operating results, leasing funnel); one comparison or lens at a time (`compare`, `lens` in the spec); `POST /datascope/explain` and `/datascope/tieout`; Explain, X-ray, Trail and side by side on the screen. Choices made while building:
+
+| Item | As built |
+| --- | --- |
+| Operating results | Complete months only, as Finance is. NOI margin is a figure here |
+| Funnel | A prospect's progress by the as-of date, with no conversion window, so its rates are not the LEA-004 and 005 rates and only the prospect count ties out |
+| Ties out | Computed by the Finance, Leasing and Facilities stores. Only for filters on one region, market, campus or property; maintenance work only when measured by date completed |
+| Comparisons | Open work and its age cannot be compared (they are states today). "Period before" cannot be broken down by time |
+| Explain | Ratios are split into mix and rate. A member with no budget line is left out of a budget ranking. Threshold 0.05, 5 members, 6 cuts: untuned |
+| Lenses | Index, rank, share and running total are worked out in C#; per bed uses the month-end beds of the place and period |
+| X-ray | No rows behind a figure yet (DS4) |
+| Trail | Kept while the app is open; saving it is DS8 |
+
+Not tried in a browser, against SQL Server or against a running API.
 
 **DS1 as built.** `features/datascope/` at `/datascope`: field shelf (a "Change view" sheet below 1024px), chip menus with dragging as an extra, pivot with sticky headings, expand and collapse, sort, filter members, keep or step into a row, table or chart (`ChartWidget`), and the analysis in the address so Back undoes a step. Entry: a Home quick task (first for Analyst), a link on Facilities, the persona intros and a Winston page. Changes from the plan: one `dotnet` run is needed (the Winston page catalogue is server code); no launcher card (the launcher has one card per app) and no tool-drawer entry; no `DockPanel` detail until X-ray (DS2). Run list: `dotnet build server/CampusInsights.sln`, `dotnet test server/CampusInsights.sln`. Not tried in a browser.
 

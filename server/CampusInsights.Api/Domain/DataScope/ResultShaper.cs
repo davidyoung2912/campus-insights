@@ -1,11 +1,14 @@
 namespace CampusInsights.Api.Domain.DataScope;
 
 /// <summary>One group as the database returned it: a key and label per field (null where rolled up), and its summed parts.</summary>
-public sealed record GroupRow(IReadOnlyList<string?> Keys, IReadOnlyList<string?> Labels, IReadOnlyList<bool> Rolled, IReadOnlyDictionary<string, decimal> Parts, bool MixedCurrency = false, string? CurrencyCode = null);
+/// <summary><c>CompareParts</c> are the same parts on what the result is set against; a part with no line there is absent.</summary>
+public sealed record GroupRow(IReadOnlyList<string?> Keys, IReadOnlyList<string?> Labels, IReadOnlyList<bool> Rolled, IReadOnlyDictionary<string, decimal> Parts, bool MixedCurrency = false, string? CurrencyCode = null,
+    IReadOnlyDictionary<string, decimal>? CompareParts = null);
 
 public sealed record Member(string Key, string Label);
 /// <summary>A figure in one cell. Null value with a reason is UNAVAILABLE, never 0; the parts are kept so a ratio can be explained.</summary>
-public sealed record Cell(decimal? Value, decimal? Numerator = null, decimal? Denominator = null, string? Reason = null);
+public sealed record Cell(decimal? Value, decimal? Numerator = null, decimal? Denominator = null, string? Reason = null,
+    decimal? Compare = null, decimal? CompareNumerator = null, decimal? CompareDenominator = null, decimal? Change = null, decimal? ChangePercent = null);
 /// <summary>A row of the tree, in display order. <c>Depth</c> 1 is the first row field. <c>Cells</c> is one list of figures per column.</summary>
 public sealed record ResultRow(int Depth, IReadOnlyList<Member> Path, bool IsOther, IReadOnlyList<IReadOnlyList<Cell>> Cells, IReadOnlyList<Cell> Total);
 public sealed record ResultColumn(IReadOnlyList<Member> Path, bool IsOther);
@@ -23,11 +26,13 @@ public static class ResultShaper
     private sealed class Sums
     {
         public readonly Dictionary<string, decimal> Parts = new(StringComparer.Ordinal);
+        public readonly Dictionary<string, decimal> Compare = new(StringComparer.Ordinal);
         public bool Mixed;
         public string? Currency;
         public void Add(Sums other)
         {
             foreach (var (k, v) in other.Parts) Parts[k] = Parts.GetValueOrDefault(k) + v;
+            foreach (var (k, v) in other.Compare) Compare[k] = Compare.GetValueOrDefault(k) + v;
             Mixed |= other.Mixed || (Currency is not null && other.Currency is not null && Currency != other.Currency);
             Currency ??= other.Currency;
         }
@@ -44,8 +49,32 @@ public static class ResultShaper
         public int Count => 1 + Children.Values.Sum(c => c.Count);
     }
 
+    /// <summary>Puts the earlier period's groups beside this period's. A group found in only one of them is kept.</summary>
+    public static IReadOnlyList<GroupRow> Merge(IEnumerable<GroupRow> current, IEnumerable<GroupRow> earlier)
+    {
+        static string Id(GroupRow g) => string.Join('\x1f', g.Rolled.Select((rolled, i) => rolled ? "\x1e" : g.Keys[i] ?? DataScopeRegistry.Unassigned));
+        var merged = current.ToDictionary(Id, StringComparer.Ordinal);
+        foreach (var e in earlier)
+        {
+            var id = Id(e);
+            merged[id] = merged.TryGetValue(id, out var now)
+                ? now with { CompareParts = e.Parts, MixedCurrency = now.MixedCurrency || e.MixedCurrency || (now.CurrencyCode is not null && e.CurrencyCode is not null && now.CurrencyCode != e.CurrencyCode) }
+                : e with { Parts = new Dictionary<string, decimal>(), CompareParts = e.Parts };
+        }
+        return merged.Values.ToList();
+    }
+
+    /// <summary>
+    /// How a comparison reads a group with nothing on the other side. A budget with no line is unknown. A period with no rows is a true 0, unless the whole earlier
+    /// period is empty, which means the data does not reach back that far.
+    /// </summary>
+    private enum Against { Nothing, Basis, Period, NoPeriod }
+
     public static ShapedResult Shape(ValidSpec spec, IEnumerable<GroupRow> groups)
     {
+        groups = groups.ToList();
+        var against = spec.Compare is null ? Against.Nothing : !spec.ComparesPeriods ? Against.Basis
+            : groups.Any(g => g.CompareParts?.Values.Any(v => v != 0) == true) ? Against.Period : Against.NoPeriod;
         var rowCount = spec.Rows.Count;
         var colCount = spec.Columns.Count;
         var root = new Node(null, 0);
@@ -72,21 +101,22 @@ public static class ResultShaper
             }
             var sums = new Sums { Mixed = g.MixedCurrency, Currency = g.CurrencyCode };
             foreach (var (k, v) in g.Parts) sums.Parts[k] = v;
+            foreach (var (k, v) in g.CompareParts ?? new Dictionary<string, decimal>()) sums.Compare[k] = v;
             node.ByColumn[column] = sums;
-            hasData |= sums.Parts.Values.Any(v => v != 0);
+            hasData |= sums.Parts.Values.Any(v => v != 0) || sums.Compare.Values.Any(v => v != 0);
         }
 
         var (shownColumns, columnsTruncated) = FoldColumns(spec, root, columns);
         var rowsTruncated = FoldRows(spec, root);
 
         var rows = new List<ResultRow>();
-        Walk(spec, root, [], shownColumns, rows);
+        Walk(spec, root, [], shownColumns, rows, against);
         var currency = root.ByColumn.GetValueOrDefault("") is { Mixed: false } total ? total.Currency : null;
         return new(
             shownColumns.Select(c => new ResultColumn(c.Path, c.Id == OtherKey)).ToList(),
             rows,
-            shownColumns.Select(c => (IReadOnlyList<Cell>)Cells(spec, root.ByColumn.GetValueOrDefault(c.Id))).ToList(),
-            Cells(spec, root.ByColumn.GetValueOrDefault("")),
+            shownColumns.Select(c => (IReadOnlyList<Cell>)Cells(spec, root.ByColumn.GetValueOrDefault(c.Id), against)).ToList(),
+            Cells(spec, root.ByColumn.GetValueOrDefault(""), against),
             rowsTruncated, columnsTruncated, hasData, currency);
     }
 
@@ -175,18 +205,37 @@ public static class ResultShaper
     private static int Compare(decimal? a, decimal? b, bool descending) =>
         a is null || b is null ? (a is null ? 1 : 0) - (b is null ? 1 : 0) : descending ? b.Value.CompareTo(a.Value) : a.Value.CompareTo(b.Value);
 
-    private static void Walk(ValidSpec spec, Node node, List<Member> path, List<(string Id, IReadOnlyList<Member> Path)> columns, List<ResultRow> rows)
+    private static void Walk(ValidSpec spec, Node node, List<Member> path, List<(string Id, IReadOnlyList<Member> Path)> columns, List<ResultRow> rows, Against against)
     {
         if (node.Depth >= spec.Rows.Count) return;
         foreach (var child in Sorted(spec, node, node.Depth))
         {
             var here = path.Append(child.Member!).ToList();
-            rows.Add(new(child.Depth, here, child.IsOther, columns.Select(c => (IReadOnlyList<Cell>)Cells(spec, child.ByColumn.GetValueOrDefault(c.Id))).ToList(), Cells(spec, child.ByColumn.GetValueOrDefault(""))));
-            Walk(spec, child, here, columns, rows);
+            rows.Add(new(child.Depth, here, child.IsOther, columns.Select(c => (IReadOnlyList<Cell>)Cells(spec, child.ByColumn.GetValueOrDefault(c.Id), against)).ToList(), Cells(spec, child.ByColumn.GetValueOrDefault(""), against)));
+            Walk(spec, child, here, columns, rows, against);
         }
     }
 
-    private static List<Cell> Cells(ValidSpec spec, Sums? sums) => spec.Measures.Select(m => CellFor(m, sums)).ToList();
+    private static List<Cell> Cells(ValidSpec spec, Sums? sums, Against against) => spec.Measures.Select(m => Compared(m, sums, CellFor(m, sums), against)).ToList();
+
+    private static Cell Compared(MeasureDef m, Sums? sums, Cell cell, Against against)
+    {
+        if (against is Against.Nothing or Against.NoPeriod || cell.Reason == MixedCurrency) return cell;
+        decimal? Part(string part) => sums is not null && sums.Compare.TryGetValue(part, out var v) ? (decimal?)v : against == Against.Period ? 0m : null;
+        var part = Part(m.Part);
+        var over = m.Over is null ? null : Part(m.Over);
+        var compare = m.Over is null ? part : part is null || over is null or 0 ? null : part / over;
+        var change = cell.Value - compare;
+        return cell with
+        {
+            Compare = compare,
+            CompareNumerator = m.Over is null ? null : part,
+            CompareDenominator = over,
+            Change = change,
+            // A change in a percentage is read in points, not as a percentage of a percentage.
+            ChangePercent = m.Unit == DataScopeRegistry.Percent || compare is null or 0 ? null : change / Math.Abs(compare.Value),
+        };
+    }
 
     private static decimal? Value(MeasureDef measure, Sums? sums) => CellFor(measure, sums).Value;
 

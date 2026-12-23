@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router'
-import { getDataScopeDatasets, queryDataScope } from '../../../shared/api/dataScopeEndpoints'
-import { queryKeys } from '../../../shared/api/queryKeys'
+import { getDataScopeDatasets, queryDataScope, tieOutDataScope } from '../../../shared/api/dataScopeEndpoints'
+import { queryKeys, type KeyOwner } from '../../../shared/api/queryKeys'
 import type { DataScopeLimits, DataScopeResult } from '../../../shared/api/types'
 import { useWide } from '../../../shared/hooks/useWide'
 import { saveProblem } from '../../../shared/property/saveProblem'
@@ -11,21 +11,28 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { SelectField } from '../../../shared/ui/Field'
-import { ChartColumn, Check, Compass, Grid3x3, RotateCcw, SlidersHorizontal } from '../../../shared/ui/icons'
+import { ChartColumn, Check, Compass, Grid3x3, History, Lightbulb, RotateCcw, ShieldCheck, SlidersHorizontal, X } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { describeAnalysis, toChart } from '../logic/result'
-import { readAnalysis, toSpec, writeAnalysis, type Analysis, type ViewKind } from '../logic/spec'
+import { describeAnalysis, rememberNames, toChart } from '../logic/result'
+import { carry, COMPARE_LABELS, compareChoices, LENS_LABELS, lensChoices, readAnalysis, setShown, shownValue, toSpec, writeAnalysis, type Analysis, type ViewKind } from '../logic/spec'
+import { currentStep, emptyTrail, stepLabel, visit, type Step, type Trail } from '../logic/trail'
 import type { Dataset } from '../logic/types'
 import { FilterDialog } from './FilterDialog'
-import { Pivot } from './Pivot'
+import { ExplainPanel } from './ExplainPanel'
+import { Pivot, type PickedCell } from './Pivot'
+import { TrailPanel } from './TrailPanel'
+import { XrayPanel } from './XrayPanel'
 import { Shelf } from './Shelf'
 import '../../../styles/datascope.css'
 
-/** DataScope (docs/datascope-plan.md, DS1): arrange a dataset the person's permissions allow and read the answer. The server computes every figure. */
+/** The trail of each signed-in person, kept while the app is open. Codes and keys only. */
+const trails = new Map<KeyOwner, Trail>()
+
+/** DataScope (docs/datascope-plan.md, DS1 and DS2): arrange a dataset the person's permissions allow and read the answer. The server computes every figure. */
 export default function DataScopeScreen() {
   const { owner } = useWorkspace()
   const catalogue = useQuery({ queryKey: queryKeys.team(owner, 'datascope-datasets'), queryFn: ({ signal }) => getDataScopeDatasets(signal) })
@@ -39,13 +46,15 @@ export default function DataScopeScreen() {
         {catalogue.isPending && <Skeleton height="12rem" />}
         {catalogue.isError && <Banner kind="danger" title="DataScope could not be opened"><p>{saveProblem(catalogue.error)}</p></Banner>}
         {data && !d && <Card><p>Your role has no dataset to explore yet.</p></Card>}
-        {data && d && <Workbench d={d} datasets={data.datasets} limits={data.limits} />}
+        {data && d && <Workbench d={d} datasets={data.datasets} limits={data.limits} registryVersion={data.registryVersion} />}
       </div>
     </>
   )
 }
 
-function Workbench({ d, datasets, limits }: { d: Dataset; datasets: Dataset[]; limits: DataScopeLimits }) {
+type Open = { kind: 'explain' } | { kind: 'trail' } | { kind: 'xray'; picked: PickedCell }
+
+function Workbench({ d, datasets, limits, registryVersion }: { d: Dataset; datasets: Dataset[]; limits: DataScopeLimits; registryVersion: string }) {
   const { owner } = useWorkspace()
   const wide = useWide()
   const [params, setParams] = useSearchParams()
@@ -58,6 +67,41 @@ function Workbench({ d, datasets, limits }: { d: Dataset; datasets: Dataset[]; l
   const result = query.data?.data
   const [sheet, setSheet] = useState(false)
   const [filtering, setFiltering] = useState<string | null>(null)
+  const [open, setOpen] = useState<Open | null>(null)
+  const [besideStep, setBesideStep] = useState<number | null>(null)
+  const [carried, setCarried] = useState('')
+  // Member names met so far: a filter in the address is an id, and is said by name.
+  const [names] = useState(() => new Map<string, string>())
+  if (result) rememberNames(names, result)
+
+  const [trail, setTrail] = useState<Trail>(() => trails.get(owner) ?? emptyTrail)
+  const address = writeAnalysis(a).toString()
+  if (currentStep(trail)?.address !== address) {
+    setTrail(visit(trail, address, (from) => {
+      const fromParams = from && new URLSearchParams(from.address)
+      const fromSet = datasets.find((x) => x.code === fromParams?.get('d'))
+      return stepLabel(d, fromParams && fromSet ? readAnalysis(fromParams, fromSet, limits) : undefined, a, names)
+    }))
+  }
+  useEffect(() => { trails.set(owner, trail) }, [owner, trail])
+
+  const tieQuery = useQuery({ queryKey: queryKeys.team(owner, 'datascope-tie', key), queryFn: ({ signal }) => tieOutDataScope(spec, signal), retry: false, placeholderData: keepPreviousData })
+  // A badge from the last answer is never shown against this one.
+  const tie = tieQuery.isPlaceholderData ? undefined : tieQuery.data?.data
+
+  const besideAddress = trail.steps.find((s) => s.id === besideStep)
+  const shown = [
+    ...compareChoices(d, a).map((c) => ({ value: `cmp:${c}`, label: `Against ${COMPARE_LABELS[c]?.toLowerCase()}` })),
+    ...lensChoices(d, a).map((l) => ({ value: `lens:${l}`, label: LENS_LABELS[l] ?? l })),
+  ]
+  const pick = (code: string) => {
+    const next = datasets.find((x) => x.code === code)
+    if (!next) return
+    const moved = carry(a, next)
+    setCarried(moved.carried.length > 0 ? `Kept the ${moved.carried.map((c) => next.dimensions.find((x) => x.code === c)?.label.toLowerCase() ?? c).join(' and ')} filter.` : '')
+    setOpen(null)
+    change(moved.analysis)
+  }
   const shelf = <Shelf d={d} a={a} limits={limits} period={result ? { from: result.fromDate, to: result.toDate } : undefined} change={change} onFilter={(code) => { setSheet(false); setFiltering(code) }} />
 
   return (
@@ -65,12 +109,22 @@ function Workbench({ d, datasets, limits }: { d: Dataset; datasets: Dataset[]; l
       {wide && <aside className="ds__shelf" aria-label="Fields and figures">{shelf}</aside>}
       <div className="ds__main">
         <Card labelledBy="ds-q">
-          {datasets.length > 1 && <SelectField label="Dataset" value={d.code} options={datasets.map((x) => ({ value: x.code, label: x.label }))} onChange={(code) => setParams({ d: code })} />}
+          {datasets.length > 1 && <SelectField label="Dataset" value={d.code} options={datasets.map((x) => ({ value: x.code, label: x.label }))} onChange={pick} />}
+          {carried && <p className="muted" role="status">{carried}</p>}
           <h2 id="ds-q">{describeAnalysis(d, a.rows, a.columns, a.measures)}</h2>
           <p className="muted" role="status">
             {query.isFetching ? 'Working it out.' : result ? `${formatDate(result.fromDate)} to ${formatDate(result.toDate)}, as of ${formatDate(result.asOfDate)}. ${result.propertiesInScope} ${result.propertiesInScope === 1 ? 'property' : 'properties'} in your access. Illustrative data.` : ''}
           </p>
+          {result?.compareNote && <p className="muted">{result.compareNote}</p>}
+          {tie && tie.status !== 'NOT_COMPARABLE' && (
+            <p className={tie.status === 'MATCH' ? 'badge badge--good' : 'badge badge--warn'} role="status">
+              <ShieldCheck aria-hidden="true" focusable="false" className="btn__icon" />{tie.status === 'MATCH' ? `Ties out with ${tie.source}` : `Differs from ${tie.source}: open a figure to see`}
+            </p>
+          )}
+          <SelectField label="Set against or show as" value={shownValue(a)} emptyLabel="Plain figures" options={shown} onChange={(v) => change(setShown(a, v))} />
           <div className="work-actions">
+            <Button icon={Lightbulb} onClick={() => setOpen({ kind: 'explain' })}>Explain this number</Button>
+            <Button icon={History} variant="secondary" onClick={() => setOpen({ kind: 'trail' })}>Trail ({trail.steps.length})</Button>
             {!wide && <Button icon={SlidersHorizontal} onClick={() => setSheet(true)}>Change view</Button>}
             {([['table', 'Table', Grid3x3], ['chart', 'Chart', ChartColumn]] as const).map(([view, label, Icon]) => (
               <button key={view} type="button" className="chip" aria-pressed={a.view === view} onClick={() => change({ ...a, view: view as ViewKind }, true)}>
@@ -87,11 +141,15 @@ function Workbench({ d, datasets, limits }: { d: Dataset; datasets: Dataset[]; l
             <Card>
               {result.rows.length === 0 && result.grandTotal.every((c) => !c.value) ? <p>Nothing matches. Widen the period or clear a filter.</p>
                 : a.view === 'chart' ? <ResultChart d={d} result={result} />
-                  : <Pivot key={result.rowFields.join()} d={d} a={a} limits={limits} result={result} change={change} startClosed={!wide} />}
+                  : <Pivot key={result.rowFields.join()} d={d} a={a} limits={limits} result={result} change={change} startClosed={!wide} onCell={(picked) => setOpen({ kind: 'xray', picked })} />}
             </Card>
           </div>
         )}
+        {besideAddress && <Beside step={besideAddress} datasets={datasets} limits={limits} names={names} change={change} go={(to) => { setBesideStep(null); setParams(to) }} onClose={() => setBesideStep(null)} />}
       </div>
+      {open?.kind === 'explain' && <ExplainPanel d={d} a={a} limits={limits} change={change} onClose={() => setOpen(null)} />}
+      {open?.kind === 'trail' && <TrailPanel trail={trail} go={(to) => setParams(to)} beside={(step) => { setBesideStep(step); setOpen(null) }} onClose={() => setOpen(null)} />}
+      {open?.kind === 'xray' && result && <XrayPanel d={d} a={a} result={result} picked={open.picked} names={names} registryVersion={registryVersion} tie={tie} onClose={() => setOpen(null)} />}
       {sheet && !wide && (
         <Dialog title="Change view" subtext="Rows, columns, figures, filters and period." icon={SlidersHorizontal} onClose={() => setSheet(false)}>
           {shelf}
@@ -100,6 +158,34 @@ function Workbench({ d, datasets, limits }: { d: Dataset; datasets: Dataset[]; l
       )}
       {filtering && <FilterDialog d={d} a={a} dimension={filtering} apply={(next) => { setFiltering(null); change(next) }} onClose={() => setFiltering(null)} />}
     </div>
+  )
+}
+
+/** An earlier step under the answer, to read one against the other. */
+function Beside({ step, datasets, limits, names, change, go, onClose }: {
+  step: Step; datasets: Dataset[]; limits: DataScopeLimits; names: Map<string, string>; change: (next: Analysis) => void; go: (address: string) => void; onClose: () => void
+}) {
+  const { owner } = useWorkspace()
+  const wide = useWide()
+  const params = new URLSearchParams(step.address)
+  const d = datasets.find((x) => x.code === params.get('d')) ?? datasets[0]!
+  const a = readAnalysis(params, d, limits)
+  const spec = toSpec(a)
+  const query = useQuery({ queryKey: queryKeys.team(owner, 'datascope', JSON.stringify(spec)), queryFn: ({ signal }) => queryDataScope(spec, signal) })
+  const result = query.data?.data
+  if (result) rememberNames(names, result)
+  return (
+    <Card labelledBy="ds-beside">
+      <h2 id="ds-beside">Side by side: {step.label}</h2>
+      <p className="muted">{describeAnalysis(d, a.rows, a.columns, a.measures)}</p>
+      <div className="work-actions">
+        <Button icon={History} variant="secondary" onClick={() => go(step.address)}>Go to this step</Button>
+        <Button icon={X} variant="secondary" onClick={onClose}>Close</Button>
+      </div>
+      {query.isError && <Banner kind="danger" title="That step could not be run"><p>{saveProblem(query.error)}</p></Banner>}
+      {query.isPending && <Skeleton height="10rem" />}
+      {result && <Pivot key={result.rowFields.join()} d={d} a={a} limits={limits} result={result} change={change} startClosed={!wide} />}
+    </Card>
   )
 }
 

@@ -137,3 +137,109 @@ public class DataScopeShaperTests
         Assert.Equal(600m, r.Rows.Sum(x => x.Total[0].Value));
     }
 }
+
+public class DataScopeLensTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 6);
+
+    private static AnalysisSpec Results(string[]? rows = null, string[]? columns = null, string[]? measures = null, string? compare = null, string? lens = null, SpecPeriod? period = null) =>
+        new("RESULTS", null, rows ?? ["ACCOUNT"], columns, measures ?? ["EXPENSE"], null, period, null, null, null, compare, lens);
+
+    private static GroupRow Group(string? key, decimal actual, decimal? budget) =>
+        new([key], [key], [key is null], new Dictionary<string, decimal> { ["Expense"] = actual }, false, "USD",
+            budget is null ? new Dictionary<string, decimal>() : new Dictionary<string, decimal> { ["Expense"] = budget.Value });
+
+    private static string FailedField(AnalysisSpec spec) => Assert.Single(Assert.Throws<ApiException>(() => SpecValidator.Validate(spec, Today)).Errors!).Key;
+
+    [Fact]
+    public void Operating_results_cover_whole_complete_months()
+    {
+        var v = SpecValidator.Validate(Results(period: new(new(2026, 6, 15), new(2026, 12, 3), null)), Today);
+        Assert.Equal((new DateOnly(2026, 6, 1), new DateOnly(2026, 11, 30)), (v.From, v.To));
+        var before = SpecValidator.Validate(Results(compare: "PRIOR_PERIOD", period: new(new(2026, 6, 1), null, null)), Today).Earlier();
+        Assert.Equal((new DateOnly(2025, 12, 1), new DateOnly(2026, 5, 31), 6), (before.From, before.To, before.ShiftMonths));
+    }
+
+    [Fact]
+    public void A_comparison_or_lens_that_does_not_fit_is_refused()
+    {
+        Assert.Equal("compare", FailedField(new("WORK", null, ["CATEGORY"], null, ["OPEN"], null, null, null, null, null, "PRIOR_YEAR")));
+        Assert.Equal("compare", FailedField(new("WORK", null, ["CATEGORY"], null, ["ORDERS"], null, null, null, null, null, "BUDGET")));
+        Assert.Equal("compare", FailedField(Results(rows: ["MONTH"], compare: "PRIOR_PERIOD")));
+        Assert.Equal("lens", FailedField(Results(compare: "BUDGET", lens: "SHARE")));
+        Assert.Equal("lens", FailedField(Results(measures: ["MARGIN"], lens: "SHARE")));
+        Assert.Equal("lens", FailedField(Results(lens: "RUNNING")));
+    }
+
+    [Fact]
+    public void A_budget_comparison_sums_both_columns_and_an_absent_budget_is_not_zero()
+    {
+        var spec = SpecValidator.Validate(Results(compare: "BUDGET"), Today);
+        var q = QueryCompiler.Compile(spec);
+        Assert.Contains("THEN x.ActualAmount", q.Sql);
+        Assert.Contains("AS [cmp_Expense]", q.Sql);
+        Assert.DoesNotContain("{amount}", q.Sql);
+
+        var r = ResultShaper.Shape(spec, [Group(null, 30, 20), Group("5100", 25, 20), Group("5200", 5, null)]);
+        Assert.Equal((20m, 5m, 0.25m), (r.Rows[0].Total[0].Compare, r.Rows[0].Total[0].Change, r.Rows[0].Total[0].ChangePercent));
+        Assert.Null(r.Rows[1].Total[0].Compare);
+        Assert.Null(r.Rows[1].Total[0].Change);
+    }
+
+    [Fact]
+    public void The_year_before_is_moved_forward_so_months_line_up()
+    {
+        var q = QueryCompiler.CompileEarlier(SpecValidator.Validate(Results(rows: ["MONTH"], compare: "PRIOR_YEAR"), Today));
+        Assert.Contains("DATEADD(MONTH, @shift, v.MonthDate)", q.Sql);
+        Assert.Equal(12, q.Parameters["shift"]);
+    }
+
+    [Fact]
+    public void Share_and_running_total_keep_the_figure_they_came_from()
+    {
+        var share = SpecValidator.Validate(Results(lens: "SHARE"), Today);
+        var r = Lenses.Apply(share, ResultShaper.Shape(share, [Group(null, 40, null), Group("5100", 30, null), Group("5200", 10, null)]));
+        Assert.Equal((0.75m, 30m, 40m), (r.Rows[0].Total[0].Value, r.Rows[0].Total[0].Numerator, r.Rows[0].Total[0].Denominator));
+
+        var running = SpecValidator.Validate(Results(rows: ["MONTH"], lens: "RUNNING"), Today);
+        var t = Lenses.Apply(running, ResultShaper.Shape(running, [Group(null, 6, null), Group("2026-01", 1, null), Group("2026-02", 2, null), Group("2026-03", 3, null)]));
+        Assert.Equal([1m, 3m, 6m], t.Rows.Select(x => x.Total[0].Value!.Value));
+    }
+
+    [Fact]
+    public void Per_bed_divides_by_the_average_month_end_beds()
+    {
+        var spec = SpecValidator.Validate(Results(lens: "PER_BED"), Today);
+        var beds = new Dictionary<string, BedSum> { [""] = new(1200, 1100, 12) };
+        var r = Lenses.Apply(spec, ResultShaper.Shape(spec, [Group(null, 500, null), Group("5100", 500, null)]), beds);
+        // An account is not a place, so every account is over the same 100 beds.
+        Assert.Equal(5m, r.Rows[0].Total[0].Value);
+    }
+
+    [Fact]
+    public void Explain_ranks_the_cut_the_change_is_concentrated_in_first()
+    {
+        var spec = SpecValidator.Validate(Results(compare: "BUDGET"), Today);
+        ExplainCut? Cut(string field, params GroupRow[] groups) =>
+            Explainer.Cut(spec.Measures[0], spec.Dataset.Dimension(field)!, ResultShaper.Shape(spec, groups).Rows);
+
+        var account = Cut("ACCOUNT", Group(null, 160, 100), Group("Utilities", 90, 40), Group("Repairs", 35, 30), Group("Payroll", 35, 30));
+        var month = Cut("MONTH", Group(null, 160, 100), Group("2026-06", 70, 50), Group("2026-07", 45, 25), Group("2026-08", 45, 25));
+        var ranked = Explainer.Rank([month, account]);
+        Assert.Equal("ACCOUNT", ranked[0].Field);
+        Assert.Equal(("Utilities", 50m), (ranked[0].Members[0].Label, ranked[0].Members[0].Change));
+        Assert.Equal(60m, ranked[0].Members.Sum(m => m.Change));
+    }
+
+    [Fact]
+    public void Mix_and_rate_add_to_the_change_in_a_ratio()
+    {
+        var work = SpecValidator.Validate(new("WORK", null, ["CATEGORY"], null, ["DAYS"], null, null, null, null, null, "PRIOR_YEAR"), Today);
+        static GroupRow Days(string? key, decimal n1, decimal d1, decimal n0, decimal d0) => new([key], [key], [key is null],
+            new Dictionary<string, decimal> { ["CompletionDays"] = n1, ["Completed"] = d1 }, false, null,
+            new Dictionary<string, decimal> { ["CompletionDays"] = n0, ["Completed"] = d0 });
+        var r = ResultShaper.Shape(work, [Days(null, 70, 10, 40, 10), Days("HVAC", 60, 6, 20, 4), Days("PLUMBING", 10, 4, 20, 6)]);
+        var cut = Explainer.Cut(work.Measures[0], work.Dataset.Dimension("CATEGORY")!, r.Rows)!;
+        Assert.Equal(3m, Math.Round(cut.Mix!.Value + cut.Rate!.Value, 6));
+    }
+}

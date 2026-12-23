@@ -8,6 +8,8 @@ import type { Dataset } from './types'
 export type Zone = 'rows' | 'columns'
 export type ViewKind = 'table' | 'chart'
 export interface Filter { dimension: string; values: string[] }
+export type CompareCode = 'BUDGET' | 'FORECAST' | 'PRIOR_YEAR' | 'PRIOR_PERIOD'
+export type LensCode = 'SHARE' | 'RANK' | 'RUNNING' | 'INDEX' | 'PER_BED' | 'PER_OCCUPIED_BED'
 export interface Analysis {
   dataset: string
   rows: string[]
@@ -18,16 +20,62 @@ export interface Analysis {
   from?: string
   to?: string
   sort?: { measure: string; direction: 'ASC' | 'DESC' }
+  /** What the figures are set against. One comparison or one lens at a time. */
+  compare?: string
+  lens?: string
   view: ViewKind
+}
+
+export const COMPARE_LABELS: Readonly<Record<string, string>> = { BUDGET: 'Budget', FORECAST: 'Forecast', PRIOR_YEAR: 'Year before', PRIOR_PERIOD: 'Period before' }
+export const LENS_LABELS: Readonly<Record<string, string>> = {
+  SHARE: 'Share of total', RANK: 'Rank', RUNNING: 'Running total', INDEX: 'First period = 100', PER_BED: 'Per bed', PER_OCCUPIED_BED: 'Per occupied bed',
+}
+/** The place fields every dataset has, so a filter on one can go with the person to another dataset. */
+const PLACE = ['REGION', 'MARKET', 'CAMPUS', 'PROPERTY', 'PROPERTY_TYPE']
+const TIME = ['YEAR', 'QUARTER', 'MONTH']
+
+/** The comparisons and lenses that make sense for this analysis, as the server would accept them. */
+export function compareChoices(d: Dataset, a: Analysis): string[] {
+  if (a.measures.some((c) => d.measures.find((m) => m.code === c)?.comparable === false)) return []
+  const byTime = [...a.rows, ...a.columns, ...a.filters.map((f) => f.dimension)].some((c) => TIME.includes(c))
+  return d.compares.filter((c) => c !== 'PRIOR_PERIOD' || !byTime)
+}
+
+export function lensChoices(d: Dataset, a: Analysis): string[] {
+  const addUp = a.measures.every((c) => d.measures.find((m) => m.code === c)?.addsUp !== false)
+  const overTime = a.rows.some((c) => TIME.includes(c)) || (a.columns.length === 1 && TIME.includes(a.columns[0]!))
+  return d.lenses.filter((l) => (l === 'RANK' || l === 'INDEX' || addUp) && ((l !== 'RUNNING' && l !== 'INDEX') || overTime))
+}
+
+/** Drops a comparison or lens the analysis can no longer carry, such as a running total once time is taken out. */
+export function tidy(d: Dataset, a: Analysis): Analysis {
+  const compare = a.compare && compareChoices(d, a).includes(a.compare) ? a.compare : undefined
+  const lens = !compare && a.lens && lensChoices(d, a).includes(a.lens) ? a.lens : undefined
+  return { ...a, compare, lens }
+}
+
+/** `cmp:CODE`, `lens:CODE` or nothing, from one list. */
+export const setShown = (a: Analysis, value: string): Analysis => ({
+  ...a,
+  compare: value.startsWith('cmp:') ? value.slice(4) : undefined,
+  lens: value.startsWith('lens:') ? value.slice(5) : undefined,
+})
+export const shownValue = (a: Analysis): string => (a.compare ? `cmp:${a.compare}` : a.lens ? `lens:${a.lens}` : '')
+
+/** Another dataset, taking the place filters and the dates with it. */
+export function carry(a: Analysis, to: Dataset): { analysis: Analysis; carried: string[] } {
+  const filters = a.filters.filter((f) => PLACE.includes(f.dimension))
+  return { analysis: { ...defaultAnalysis(to), filters, from: a.from, to: a.to }, carried: filters.map((f) => f.dimension) }
 }
 
 /** What the screen opens on: a question with an answer, not an empty grid. */
 export function defaultAnalysis(d: Dataset): Analysis {
   const has = (code: string) => d.dimensions.some((x) => x.code === code)
-  const preferred = ['ORDERS', 'COST', 'DAYS'].filter((c) => d.measures.some((m) => m.code === c))
+  const preferred = ['ORDERS', 'COST', 'DAYS', 'NOI', 'REVENUE', 'EXPENSE', 'PROSPECTS', 'LEASED', 'LEASE_RATE'].filter((c) => d.measures.some((m) => m.code === c))
+  const first = d.code === 'RESULTS' ? 'PROPERTY' : d.code === 'FUNNEL' ? 'SOURCE' : 'CATEGORY'
   return {
     dataset: d.code,
-    rows: has('CATEGORY') ? ['CATEGORY'] : d.dimensions.slice(0, 1).map((x) => x.code),
+    rows: has(first) ? [first] : d.dimensions.slice(0, 1).map((x) => x.code),
     columns: [],
     measures: preferred.length > 0 ? preferred : d.measures.slice(0, 1).map((m) => m.code),
     filters: [],
@@ -52,7 +100,7 @@ export function readAnalysis(params: URLSearchParams, d: Dataset, limits: DataSc
   const basis = params.get('b')
   const date = (key: string) => { const v = params.get(key); return v && DATE.test(v) ? v : undefined }
   const [measure, direction] = (params.get('s') ?? '').split(':')
-  return {
+  return tidy(d, {
     dataset: d.code,
     rows,
     columns: dims(list('c')).filter((c) => !rows.includes(c)).slice(0, limits.maxColumnDimensions),
@@ -62,8 +110,10 @@ export function readAnalysis(params: URLSearchParams, d: Dataset, limits: DataSc
     from: date('from'),
     to: date('to'),
     sort: measure && measures.includes(measure) ? { measure, direction: direction === 'ASC' ? 'ASC' : 'DESC' } : undefined,
+    compare: params.get('cmp') ?? undefined,
+    lens: params.get('lens') ?? undefined,
     view: params.get('v') === 'chart' ? 'chart' : 'table',
-  }
+  })
 }
 
 export function writeAnalysis(a: Analysis): URLSearchParams {
@@ -77,6 +127,8 @@ export function writeAnalysis(a: Analysis): URLSearchParams {
   if (a.from) p.set('from', a.from)
   if (a.to) p.set('to', a.to)
   if (a.sort) p.set('s', `${a.sort.measure}:${a.sort.direction}`)
+  if (a.compare) p.set('cmp', a.compare)
+  if (a.lens) p.set('lens', a.lens)
   if (a.view === 'chart') p.set('v', 'chart')
   // Written even when empty, so "no rows" is kept and not read back as the default.
   return p
@@ -93,6 +145,8 @@ export function toSpec(a: Analysis): DataScopeAnalysisSpec {
     filters: a.filters,
     period: a.basis || a.from || a.to ? { basis: a.basis, from: a.from, to: a.to } : undefined,
     sort: a.sort,
+    compare: a.compare,
+    lens: a.lens,
   }
 }
 

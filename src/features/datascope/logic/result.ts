@@ -1,6 +1,7 @@
 /** Reading a result: which rows show, how a figure is written, and the same numbers as a chart. Nothing is calculated here. */
 import type { ChartWidgetData, DataScopeResult } from '../../../shared/api/types'
-import { formatValue, unavailableText } from '../../../shared/widgets/logic/format'
+import { formatValue, formatVariance, unavailableText } from '../../../shared/widgets/logic/format'
+import { COMPARE_LABELS } from './spec'
 import type { Dataset } from './types'
 
 export type Row = DataScopeResult['rows'][number]
@@ -29,6 +30,22 @@ export function cellText(cell: Cell | undefined, unit: string): string {
   if (!cell || cell.value === null || cell.value === undefined) return cell?.reason === 'MixedCurrency' ? 'Mixed currencies' : unavailableText(cell?.reason ?? 'NoData')
   return formatValue(cell.value, unit)
 }
+
+/** The comparison under a figure: what it is set against and the difference, with its sign written out. */
+export function compareText(cell: Cell | undefined, unit: string, label: string): string {
+  if (!cell || cell.compare === null || cell.compare === undefined) return `No ${label.toLowerCase()}`
+  const change = cell.change === null || cell.change === undefined ? '' : `, ${formatVariance(cell.change, undefined, unit)}`
+  const share = cell.changePercent === null || cell.changePercent === undefined ? '' : ` (${formatVariance(cell.changePercent, 'PERCENT')})`
+  return `${label} ${formatValue(cell.compare, unit)}${change}${share}`
+}
+
+/** Member names met so far, by field and key, so a filter or a step can be said in words and not as an id. */
+export function rememberNames(names: Map<string, string>, result: DataScopeResult): void {
+  for (const row of result.rows) row.path.forEach((m, i) => names.set(`${result.rowFields[i]}:${m.key}`, m.label))
+  for (const column of result.columns) column.path.forEach((m, i) => names.set(`${result.columnFields[i]}:${m.key}`, m.label))
+}
+
+export const memberName = (names: ReadonlyMap<string, string>, field: string, key: string): string => names.get(`${field}:${key}`) ?? (/^[0-9a-f]{8}-/i.test(key) ? 'one chosen' : key)
 
 export const columnLabel = (column: DataScopeResult['columns'][number]): string => column.path.map((m) => m.label).join(' / ')
 
@@ -59,7 +76,11 @@ export function toChart(result: DataScopeResult, d: Dataset, measure: number): C
   const series = (seriesId: string, name: string, points: ReturnType<typeof point>[]) => ({ seriesId, name, unit: m.unit, points })
   let out
   if (top.length === 0) out = [series(m.code, m.label, result.columns.map((c, i) => point(columnLabel(c), result.columnTotals[i]?.[measure])))]
-  else if (result.columns.length === 0) out = [series(m.code, m.label, top.map((r) => point(rowLabel(r), r.total[measure])))]
+  else if (result.columns.length === 0) {
+    out = [series(m.code, m.label, top.map((r) => point(rowLabel(r), r.total[measure])))]
+    const against = result.compare ? COMPARE_LABELS[result.compare] : undefined
+    if (against) out.push(series(`${m.code}:compare`, against, top.map((r) => ({ x: rowLabel(r), y: (r.total[measure]?.compare ?? null) as number }))))
+  }
   else if (columnTime && !rowTime) out = top.map((r) => series(rowId(r), rowLabel(r), result.columns.map((c, i) => point(columnLabel(c), r.cells[i]?.[measure]))))
   else out = result.columns.map((c, i) => series(columnLabel(c), columnLabel(c), top.map((r) => point(rowLabel(r), r.cells[i]?.[measure]))))
   return { widgetType: rowTime || (columnTime && result.columns.length > 0) ? 'LINE' : 'BAR', title, series: out, metricCode: m.metricCode ?? undefined }

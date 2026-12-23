@@ -1,3 +1,5 @@
+using CampusInsights.Api.Metrics;
+
 namespace CampusInsights.Api.Domain.DataScope;
 
 /// <summary>Members to keep, by the keys a result returned: public ids, codes or periods.</summary>
@@ -7,13 +9,32 @@ public sealed record SpecSort(string? Measure, string? Direction);
 
 /// <summary>Analysis spec, version 1: registry codes and member keys only. It holds no data, so it can be kept, shared and replayed.</summary>
 public sealed record AnalysisSpec(string? Dataset, string? Method, string[]? Rows, string[]? Columns, string[]? Measures, SpecFilter[]? Filters,
-    SpecPeriod? Period, SpecSort? Sort, int? Top, DateOnly? AsOfDate);
+    SpecPeriod? Period, SpecSort? Sort, int? Top, DateOnly? AsOfDate, string? Compare = null, string? Lens = null);
 
 public sealed record ValidFilter(DimensionDef Dimension, IReadOnlyList<string> Values, IReadOnlyList<Guid> Ids, bool IncludeUnassigned);
 
 /// <summary>A spec resolved against the registry: everything the compiler and the shaper need, and nothing the client typed except member keys.</summary>
 public sealed record ValidSpec(DatasetDef Dataset, IReadOnlyList<DimensionDef> Rows, IReadOnlyList<DimensionDef> Columns, IReadOnlyList<MeasureDef> Measures,
-    IReadOnlyList<ValidFilter> Filters, DateOnly AsOfDate, DateOnly From, DateOnly To, string Basis, MeasureDef SortMeasure, bool SortByMeasure, bool Descending, int? Top);
+    IReadOnlyList<ValidFilter> Filters, DateOnly AsOfDate, DateOnly From, DateOnly To, string Basis, MeasureDef SortMeasure, bool SortByMeasure, bool Descending, int? Top,
+    string? Compare = null, string? Lens = null)
+{
+    public bool ComparesPeriods => Compare is DataScopeLens.PriorYear or DataScopeLens.PriorPeriod;
+    public bool PerBed => Lens is DataScopeLens.PerBed or DataScopeLens.PerOccupiedBed;
+
+    /// <summary>The earlier period a period comparison reads, and how far its dates are moved forward so that its months line up with this period's.</summary>
+    public (DateOnly From, DateOnly To, int ShiftMonths, int ShiftDays) Earlier()
+    {
+        if (Compare == DataScopeLens.PriorYear)
+            return (From.AddMonths(-12), Dataset.MonthGrain ? To.AddDays(1).AddMonths(-12).AddDays(-1) : To.AddMonths(-12), 12, 0);
+        if (Dataset.MonthGrain)
+        {
+            var months = (To.Year - From.Year) * 12 + To.Month - From.Month + 1;
+            return (From.AddMonths(-months), From.AddDays(-1), months, 0);
+        }
+        var days = To.DayNumber - From.DayNumber + 1;
+        return (From.AddDays(-days), From.AddDays(-1), 0, days);
+    }
+}
 
 /// <summary>Limits on one request. Starting values, untuned.</summary>
 public static class DataScopeLimits
@@ -86,12 +107,35 @@ public static class SpecValidator
 
         if (spec.AsOfDate < DataScopeLimits.EarliestDate) Fail("asOfDate", "That date is too early.");
         if (spec.Period?.From < DataScopeLimits.EarliestDate || spec.Period?.To < DataScopeLimits.EarliestDate) Fail("period.from", "That date is too early.");
+        if (spec.Compare is not null)
+        {
+            if (!dataset.Compares.Contains(spec.Compare)) Fail("compare", "This dataset has nothing of that kind to compare with.");
+            else if (measures.Any(m => !m.Comparable)) Fail("compare", "A figure as it stands today cannot be compared.");
+            else if (spec.Compare == DataScopeLens.PriorPeriod && rows.Concat(columns).Concat(filters.Select(f => f.Dimension)).Any(d => d.Kind == DimensionKind.Time))
+                Fail("compare", "The period before cannot be broken down or filtered by time. Compare with the year before.");
+        }
+        if (spec.Lens is not null)
+        {
+            if (spec.Compare is not null) Fail("lens", "Choose a comparison or a lens, not both.");
+            else if (!dataset.Lenses.Contains(spec.Lens)) Fail("lens", "This dataset does not offer that lens.");
+            else if (spec.Lens is not (DataScopeLens.Rank or DataScopeLens.Index) && measures.Any(m => !m.AddsUp)) Fail("lens", "That lens needs figures that add up.");
+            else if (spec.Lens is DataScopeLens.Running or DataScopeLens.Index && !(rows.Any(d => d.Kind == DimensionKind.Time) || (columns.Count == 1 && columns[0].Kind == DimensionKind.Time)))
+                Fail("lens", "Put a time field in rows, or alone in columns, first.");
+        }
         if (errors.Count > 0) throw Invalid(errors);
         var asOf = spec.AsOfDate is { } a && a < today ? a : today;
         var basis = spec.Period?.Basis ?? dataset.DefaultBasis;
         if (!dataset.DateColumns.ContainsKey(basis)) Fail("period.basis", "Unknown date to measure the period by.");
         var to = spec.Period?.To is { } t && t < asOf ? t : asOf;
         var from = spec.Period?.From ?? to.AddMonths(-DataScopeLimits.DefaultPeriodMonths).AddDays(1);
+        if (dataset.MonthGrain)
+        {
+            var last = FinanceCalculator.LastCompleteMonth(asOf);
+            var toMonth = FinanceCalculator.FirstOfMonth(to);
+            if (toMonth > last) toMonth = last;
+            to = FinanceCalculator.LastOfMonth(toMonth);
+            from = spec.Period?.From is { } start ? FinanceCalculator.FirstOfMonth(start) : toMonth.AddMonths(1 - DataScopeLimits.DefaultPeriodMonths);
+        }
         if (from > to) Fail("period.from", "The period starts after it ends.");
         else if (to.DayNumber - from.DayNumber > DataScopeLimits.MaxPeriodDays) Fail("period.from", $"A period is at most {DataScopeLimits.MaxPeriodDays} days.");
 
@@ -101,7 +145,7 @@ public static class SpecValidator
         if (spec.Top is { } top && (top < 1 || top > DataScopeLimits.MaxTop)) Fail("top", $"Top is 1 to {DataScopeLimits.MaxTop}.");
 
         if (errors.Count > 0) throw Invalid(errors);
-        return new(dataset, rows, columns, measures, filters, asOf, from, to, basis, sort!, spec.Sort?.Measure is not null, spec.Sort?.Direction != "ASC", spec.Top);
+        return new(dataset, rows, columns, measures, filters, asOf, from, to, basis, sort!, spec.Sort?.Measure is not null, spec.Sort?.Direction != "ASC", spec.Top, spec.Compare, spec.Lens);
     }
 
     private static List<DimensionDef> Dimensions(DatasetDef dataset, string[]? codes, string field, int max, Action<string, string> fail)

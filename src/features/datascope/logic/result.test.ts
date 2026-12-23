@@ -5,7 +5,7 @@ import type { Dataset } from './types'
 
 const row = (keys: string[], value: number | null): Row => ({ depth: keys.length, path: keys.map((key) => ({ key, label: key })), isOther: false, cells: [], total: [{ value }] })
 const rows = [row(['a'], 3), row(['a', 'x'], 1), row(['a', 'y'], 2), row(['b'], null)]
-const dataset = { code: 'WORK', label: 'Work', description: '', defaultBasis: 'OPENED', bases: ['OPENED'], dimensions: [{ code: 'CATEGORY', label: 'Category', group: 'WHAT', kind: 'CODE', synonyms: [] }], measures: [{ code: 'ORDERS', label: 'Work orders', unit: 'COUNT', better: 'NONE', addsUp: true, formula: '' }] } as Dataset
+const dataset = { code: 'WORK', label: 'Work', description: '', defaultBasis: 'OPENED', bases: ['OPENED'], dimensions: [{ code: 'CATEGORY', label: 'Category', group: 'WHAT', kind: 'CODE', synonyms: [] }], measures: [{ code: 'ORDERS', label: 'Work orders', unit: 'COUNT', better: 'NONE', addsUp: true, formula: '', comparable: true }], monthGrain: false, compares: [], lenses: [] } as Dataset
 const result = { rows, rowFields: ['CATEGORY'], columnFields: [], columns: [], columnTotals: [], measures: dataset.measures } as unknown as DataScopeResult
 
 describe('reading a result', () => {

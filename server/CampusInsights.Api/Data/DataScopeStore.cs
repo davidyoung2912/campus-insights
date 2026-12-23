@@ -50,6 +50,10 @@ public sealed class DapperDataScopeStore(IDbConnectionFactory db) : IDataScopeSt
         var parts = query.Parts.ToDictionary(p => p, p => row[p] is { } v and not DBNull ? Convert.ToDecimal(v, CultureInfo.InvariantCulture) : 0, StringComparer.Ordinal);
         var min = query.Money ? row[QueryCompiler.CurrencyMin] as string : null;
         var max = query.Money ? row[QueryCompiler.CurrencyMax] as string : null;
-        return new(keys, labels, rolled, parts, min != max, min);
+        // NULL on the budget or forecast side means there is no line there, so the part is left out rather than read as 0.
+        var compare = query.CompareParts.Count == 0 ? null : query.CompareParts
+            .Where(p => row[QueryCompiler.ComparePrefix + p] is not (null or DBNull))
+            .ToDictionary(p => p, p => Convert.ToDecimal(row[QueryCompiler.ComparePrefix + p], CultureInfo.InvariantCulture), StringComparer.Ordinal);
+        return new(keys, labels, rolled, parts, min != max, min, compare);
     }
 }

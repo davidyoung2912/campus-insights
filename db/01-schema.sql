@@ -2590,6 +2590,70 @@ LEFT JOIN dw.DimVendor v ON v.VendorKey=w.VendorKey
 CROSS APPLY(SELECT CASE WHEN cd.DateValue<=@AsOfDate THEN cd.DateValue END DoneDate) x
 WHERE od.DateValue<=@AsOfDate;
 GO
+/* Operating results (DS2): one row per property, month and account on the approved NOI basis, with what was posted, budgeted and forecast. Only complete months before the
+   month of the as-of date, as the finance figures are; an amount is NULL where that basis has no line, so a missing budget is unknown, never 0. Built on
+   sem.fnFinanceActuals, fnFinanceBudget and fnFinanceForecast, so the mapping and version rules are theirs. */
+CREATE OR ALTER FUNCTION sem.fnDsResults(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+WITH n AS(
+ SELECT PropertyKey,MonthStartDate,AccountCode,AccountName,NoiClassCode,CategoryCode,CurrencyCode,SUM(Actual) ActualAmount,SUM(Budget) BudgetAmount,SUM(Forecast) ForecastAmount
+ FROM(SELECT PropertyKey,MonthStartDate,AccountCode,AccountName,NoiClassCode,CategoryCode,CurrencyCode,Amount Actual,CAST(NULL AS DECIMAL(19,4)) Budget,CAST(NULL AS DECIMAL(19,4)) Forecast
+      FROM sem.fnFinanceActuals('2000-01-01',DATEADD(MONTH,-1,DATEFROMPARTS(YEAR(@AsOfDate),MONTH(@AsOfDate),1)))
+      UNION ALL SELECT PropertyKey,MonthStartDate,AccountCode,AccountName,NoiClassCode,CategoryCode,CurrencyCode,NULL,Amount,NULL
+      FROM sem.fnFinanceBudget('2000-01-01',DATEADD(MONTH,-1,DATEFROMPARTS(YEAR(@AsOfDate),MONTH(@AsOfDate),1)))
+      UNION ALL SELECT PropertyKey,MonthStartDate,AccountCode,AccountName,NoiClassCode,CategoryCode,CurrencyCode,NULL,NULL,Amount
+      FROM sem.fnFinanceForecast('2000-01-01',DATEADD(MONTH,-1,DATEFROMPARTS(YEAR(@AsOfDate),MONTH(@AsOfDate),1)))) u
+ WHERE NoiClassCode IN(N'REVENUE',N'CONTRA_REVENUE',N'OPERATING_EXPENSE')
+ GROUP BY PropertyKey,MonthStartDate,AccountCode,AccountName,NoiClassCode,CategoryCode,CurrencyCode)
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       n.MonthStartDate MonthDate,n.NoiClassCode,n.CategoryCode,n.AccountCode,n.AccountName,n.CurrencyCode,n.ActualAmount,n.BudgetAmount,n.ForecastAmount
+FROM n
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=n.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=n.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey;
+GO
+/* Bed basis for figures per bed (DS2): the latest operating snapshot in each complete month is that month's basis, as on the finance pages. */
+CREATE OR ALTER FUNCTION sem.fnDsBeds(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+WITH t AS(
+ SELECT tr.PropertyKey,DATEFROMPARTS(YEAR(tr.SnapshotDate),MONTH(tr.SnapshotDate),1) MonthDate,tr.RentableBeds,tr.PhysicalOccupiedBeds,
+        ROW_NUMBER() OVER(PARTITION BY tr.PropertyKey,YEAR(tr.SnapshotDate),MONTH(tr.SnapshotDate) ORDER BY tr.SnapshotDate DESC) rn
+ FROM sem.fnOccupancyTrend('2000-01-01',EOMONTH(@AsOfDate,-1)) tr)
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       t.MonthDate,t.RentableBeds,t.PhysicalOccupiedBeds OccupiedBeds
+FROM t
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=t.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=t.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+WHERE t.rn=1;
+GO
+/* Leasing funnel (DS2): one row per prospect whose first inquiry is on or before the as-of date, with what had happened to them by then. No conversion window: a recent
+   prospect has had less time to move on. No name or other detail of a person is projected. */
+CREATE OR ALTER FUNCTION sem.fnDsFunnel(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       s.LeadSourceCode,s.LeadSourceName,s.ChannelGroupCode,d.DateValue InquiryDate,
+       CASE WHEN EXISTS(SELECT 1 FROM dw.FactLeadEvent e JOIN dw.DimDate ed ON ed.DateKey=e.EventDateKey
+                        WHERE e.ProspectKey=pr.ProspectKey AND e.EventTypeCode=N'TOUR_COMPLETED' AND ed.DateValue<=@AsOfDate) THEN 1 ELSE 0 END IsToured,
+       CASE WHEN EXISTS(SELECT 1 FROM dw.FactApplication ap JOIN dw.DimDate ad ON ad.DateKey=ap.CreatedDateKey
+                        WHERE ap.ProspectKey=pr.ProspectKey AND ad.DateValue<=@AsOfDate) THEN 1 ELSE 0 END IsApplied,
+       CASE WHEN EXISTS(SELECT 1 FROM dw.FactApplication ap JOIN dw.FactApplicationStageEvent se ON se.ApplicationKey=ap.ApplicationKey
+                        JOIN dw.DimLeaseStage ls ON ls.LeaseStageKey=se.LeaseStageKey JOIN dw.DimDate sd ON sd.DateKey=se.EventDateKey
+                        WHERE ap.ProspectKey=pr.ProspectKey AND ls.StageCode=N'EXECUTED' AND se.OutcomeCode=N'EXECUTED' AND sd.DateValue<=@AsOfDate) THEN 1 ELSE 0 END IsLeased
+FROM dw.FactProspect pr
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=pr.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=pr.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+JOIN dw.DimLeadSource s ON s.LeadSourceKey=pr.LeadSourceKey
+JOIN dw.DimDate d ON d.DateKey=pr.FirstInquiryDateKey
+WHERE d.DateValue<=@AsOfDate;
+GO
 /* R3: the turn board, work order triage and equipment. Triage is an overlay: the work order fact is never changed by the API. */
 IF OBJECT_ID(N'app.WorkOrderTriage',N'U') IS NULL CREATE TABLE app.WorkOrderTriage(
  WorkOrderKey BIGINT NOT NULL, PriorityCode NVARCHAR(20) NOT NULL, StatusCode NVARCHAR(30) NOT NULL, VendorKey BIGINT NULL,

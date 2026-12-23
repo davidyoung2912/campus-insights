@@ -30,13 +30,41 @@ public static class DataScopeEndpoints
             var run = await svc.QueryAsync(user, body, ct);
             var s = run.Spec;
             var r = run.Result;
+            var (compareFrom, compareTo) = EarlierDates(s);
             var data = new DataScopeResultData(s.Dataset.Code, DataScopeRegistry.Version, s.AsOfDate, s.From, s.To, s.Basis,
-                s.Rows.Select(d => d.Code).ToList(), s.Columns.Select(d => d.Code).ToList(), s.Measures.Select(DataScopeMapper.Map).ToList(), r.CurrencyCode, run.PropertiesInScope,
-                r.Columns, r.Rows, r.ColumnTotals, r.GrandTotal, r.RowsTruncated, r.ColumnsTruncated);
-            var asOf = DateTime.SpecifyKind(s.AsOfDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
-            return Results.Ok(Envelope.Of(http, clock, data, r.HasData ? DataStatuses.Illustrative : DataStatuses.Unavailable, asOf));
+                s.Rows.Select(d => d.Code).ToList(), s.Columns.Select(d => d.Code).ToList(), s.Measures.Select(m => DataScopeMapper.Map(Lenses.Describe(s.Lens, m))).ToList(),
+                r.CurrencyCode, run.PropertiesInScope, r.Columns, r.Rows, r.ColumnTotals, r.GrandTotal, r.RowsTruncated, r.ColumnsTruncated,
+                s.Compare, compareFrom, compareTo, s.ComparesPeriods ? s.Dataset.CompareNote : null, s.Lens);
+            return Results.Ok(Envelope.Of(http, clock, data, r.HasData ? DataStatuses.Illustrative : DataStatuses.Unavailable, AsOf(s)));
         }).RequirePermission(PermissionCodes.DataScopeUse).WithName("queryDataScope").WithTags(tag);
 
+        v1.MapPost("/datascope/explain", async (ExplainRequest body, HttpContext http, ICurrentUser current, IDataScopeService svc, IClock clock, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var run = await svc.ExplainAsync(user, body, ct);
+            var s = run.Spec;
+            var (compareFrom, compareTo) = EarlierDates(s);
+            var data = new DataScopeExplainData(s.Dataset.Code, DataScopeRegistry.Version, s.AsOfDate, s.From, s.To, s.Compare!, compareFrom, compareTo,
+                s.ComparesPeriods ? s.Dataset.CompareNote : null, DataScopeMapper.Map(s.Measures[0]), run.CurrencyCode, run.Total, run.Cuts, run.CutsTried);
+            return Results.Ok(Envelope.Of(http, clock, data, run.Total.Compare is null ? DataStatuses.Unavailable : DataStatuses.Illustrative, AsOf(s)));
+        }).RequirePermission(PermissionCodes.DataScopeUse).WithName("explainDataScope").WithTags(tag);
+
+        v1.MapPost("/datascope/tieout", async (AnalysisSpec body, HttpContext http, ICurrentUser current, IDataScopeService svc, IClock clock, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var tie = await svc.TieOutAsync(user, body, ct);
+            return Results.Ok(Envelope.Of(http, clock, new DataScopeTieData(tie.Status, tie.Source, tie.Reason, tie.Items, tie.CurrencyCode)));
+        }).RequirePermission(PermissionCodes.DataScopeUse).WithName("tieOutDataScope").WithTags(tag);
+
         return v1;
+    }
+
+    private static DateTime AsOf(ValidSpec s) => DateTime.SpecifyKind(s.AsOfDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc);
+
+    private static (DateOnly? From, DateOnly? To) EarlierDates(ValidSpec s)
+    {
+        if (!s.ComparesPeriods) return (null, null);
+        var (from, to, _, _) = s.Earlier();
+        return (from, to);
     }
 }
