@@ -371,3 +371,17 @@ record: `Metrics/ValueRecord.cs` (judging rules), `InsightService.Changes`, `app
 refreshed by a person from the opportunity board. Tests: `PlannerTests.cs`.
 
 V6b why NOI moved: `Metrics/NoiTree.cs` (pure; category owners and related links are constants), carried on `FinanceResult.Tree`, `GET /analytics/finance/noi-tree`. Client `/finance/why` (`features/finance/ui/NoiTreeScreen.tsx`, `logic/noiTree.ts`). Tests `NoiTreeTests`, `noiTree.test.ts`.
+
+## Industry expansion V7 (`docs/industry-expansion-v7-plan.md`)
+
+V7a season: facts change only in `db/sim-procedures.sql` (journalled in `app.Sim*`), called only by `Data/SeasonStore.cs`; `Metrics/SeasonRules.cs`, `Domain/SeasonCatalog.cs`, `/season` endpoints, `features/season`, banner and marks in `shared/demo/SeasonNote.tsx`. The demonstration date cannot be changed while a season is held. Gate `season.test.ts`, tests `SeasonTests`.
+
+V7b decision lab: `Domain/DecisionLab.cs`, `app.DecisionFigure`, `DecisionRequest.KindCode`, `GET /decision-requests/calibration`, seed 124.
+
+V7c predictions: `Metrics/Predictions.cs` (limits untuned), `Data/PredictionStore.cs`, `GET /predictions`, `/predictions`; a withheld prediction carries no figure.
+
+V7d automations: `Domain/AutomationRules.cs`, `ops.Automation`, `app.AutomationDraft`, `Services/AutomationService.cs` (run by `ExceptionRuleRunner`), `/work/automations`, permission `AUTOMATION.MANAGE`.
+
+V7e Winston: "plan my day" and "rehearse" phrases in `Services/Ai/AiModels.cs`; `features/reviews/logic/rowDraft.ts`.
+
+V7f: `app.SimWatermark`; `usp_SimReset` removes work added in the season for its properties; `ExportService` adds a note line while a season is held.

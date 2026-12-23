@@ -167,3 +167,13 @@ Stop after the Trust step. Steps 4 to 10 (property manager queue, facilities, as
 3. As facilities, open **Me, then Planners**, ask for a turn schedule, read what could not be satisfied, untick a line and accept.
 4. Open **Where time goes**: find the step that waits longest and compare the figures before and after the recorded change.
 5. As the executive, open **Value record** and say what is measured, what is estimated and what is not known. The history is invented.
+
+## Rehearse and look ahead (industry expansion V7)
+
+Reset any held season before showing other figures.
+
+1. As the executive, open **Me, then Simulated season**, start a lease-up, record a concession at one property and advance two weeks. Point out the banner.
+2. End and reset the season, and read the result of the check that the data is back as it was.
+3. Open a decision request with figures on its options, and the calibration card on the list.
+4. Open **Me, then Predictions**: one shown with its record, and why any is withheld.
+5. Open **Me, then Automations**, run a dry run, save, and switch it on as a second person.

@@ -36,6 +36,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Fill the portfolio to target every term, with early warning when pace slips', 'Never be surprised in a meeting by a number someone else can contradict', 'Know the three things that need you today'],
     needs: ['One briefing I can read in a minute, in sentences, not widgets', 'Every number to say how current and how certain it is', 'To see movements that are material and skip the noise', 'A way to turn a worry into an action with an owner'],
     features: [
+      { title: 'Rehearse a season', text: 'A simulated lease-up that answers your choices week by week and then puts the data back. It shows how its rules behave, not what a market would do.', where: 'Me, then Simulated season' },
       { title: 'What the app was worth', text: 'Each finding with money on it, what was done and what it came to: measured, estimated or not known, never added together.', where: 'Me, then Value record' },
       { title: 'Deals, risk and openings', text: 'The deal pipeline, what a storm would cost under the deductibles and whether the next building opens on time.', where: 'Me, then Reviews' },
       { title: 'The executive cockpit', text: 'A briefing whose sentences print the same certified numbers as the cards beneath it, a portfolio scorecard and an occupancy trend, so the words and the figures can never disagree.', where: 'Home' },
@@ -58,6 +59,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Every unit ready when the lease starts', 'Backlogs shrinking, not hiding', 'A single list of what needs a decision today'],
     needs: ['A ranked list of properties needing attention, with the reason', 'Work orders counted honestly, including the ones past their target', 'To compare properties like for like', 'Actions with owners and a trail'],
     features: [
+      { title: 'Automations that only draft', text: 'When an exception or knock-on happens, draft an action with a checklist and tell a role. Another person switches it on.', where: 'Me, then Automations' },
       { title: 'Where the time goes', text: 'Days by step and team for turns, purchases, deposits and approvals: where work waits and how often it comes back. Never by person.', where: 'Me, then Where time goes' },
       { title: 'Agreements, emergencies and openings', text: 'Service measures owed to owners, events by property and the items an opening waits on.', where: 'Me, then Reviews' },
       { title: 'Properties needing attention', text: 'The operations cockpit ranks the properties that need you, with the measure that put them there, so triage starts with the answer.', where: 'Home' },
@@ -79,6 +81,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['A bridge from budget to actual that reconciles to the dollar', 'Forecasts that get better, with the proof', 'Cash collected on time, and a view of what is coming'],
     needs: ['Parts that add up to the total, always', 'To know when a figure is provisional and why', 'Ledger-level detail without resident or transaction identity', 'Forecast accuracy and bias scored honestly'],
     features: [
+      { title: 'Predictions with a record', text: 'Each prediction shows how close it came on past data, and is withheld when that record is poor.', where: 'Me, then Predictions' },
       { title: 'Why NOI moved', text: 'A tree from the budget difference down to the accounts behind it, each branch with the function that owns it.', where: 'Finance, then Why NOI moved' },
       { title: 'Tax and cash', text: 'Appeal windows before they close, cash week by week against its floor and hedges about to lapse.', where: 'Me, then Reviews' },
       { title: 'Revenue protected', text: 'Leases billed short of their contract, returned payments, cash by week and deposits, each decided by a second person where money changes.', where: 'Me, then Reviews' },

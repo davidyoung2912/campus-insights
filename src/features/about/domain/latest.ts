@@ -62,6 +62,8 @@ export const SPOTLIGHTS: readonly Spotlight[] = [
   ] },
   { id: 'depth', kicker: 'Depth', title: 'Look behind a figure, and plan the next step', text: 'Record pages, a tree for why NOI moved, planners that propose and a record of what findings came to.',
     items: ['A page for a building, unit, lease, vendor and more, with search and conversation', 'Planners that say what they could not satisfy and apply nothing by themselves', 'Days by step and team, never by person', 'Measured, estimated and not known value, kept apart'] },
+  { id: 'try', kicker: 'Try it', title: 'Rehearse a decision before making it', text: 'A simulated season that answers your choices and resets, figures on each option of a decision, predictions that show their record and automations that only draft.',
+    items: ['A season that changes leasing week by week, then puts the data back', 'Decisions reviewed later against what was expected', 'A prediction withheld when its record is poor', 'Automations a second person switches on'] },
 ]
 
 export interface ReviewCard { code: string; icon: Point['icon']; title: string; see: string; act: readonly string[] }
