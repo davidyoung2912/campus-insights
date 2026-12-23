@@ -64,3 +64,15 @@ Untuned: `ToolCalculators.LivingWeekDays` (7), `LivingDueByDays` (14), `QuietChe
 | The rest | Rearrange what the person's own pages return | Covered by the run test over every tool, per role |
 
 Untuned: `ToolCalculators.NoShowMinutes` (15), `AssistantShiftDays` (14), `ShortRestHours` (10), `TrainingSoonDays` (60), `LongNoticeCharacters` (300).
+
+## TE3: money, building, people and risk reviews (`MoneyToolTests.cs`)
+
+| Tool | Given | Expected |
+|---|---|---|
+| Lease bridge, Back-bill or write off | 3,000 less 100; 1,000 not billed, 100 short, 50 extra concession | 2,900 contracted, 1,750 billed, 1,100 to write off |
+| Instalments around the aid date | 100 owed in 3 | 33.33, 33.33, 33.34 |
+| Autopay target, Processing cost | 4 of 10 on autopay, target 60%; 5 on 1,000 | 2 more; 0.5% |
+| Money waiting, Waiting list against stock | Started 31 January, 50 a month, as of 20 March; 1 free and 3 waiting | 150 since start; 1 can be given |
+| Value per bed, Who approves | 30, 10 and 20 a bed; no amount typed | Median 20, 1,000 above; headroom Unavailable |
+
+Untuned: `MoneyToolParameters.Instalments` (3). The approval limit is `SupplyParameters.PurchaseApprovalLimit` and the autopay target `PaymentReviews.AutopayTarget`.
