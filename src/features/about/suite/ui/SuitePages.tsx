@@ -15,6 +15,7 @@ import whatsNext from '../../../../assets/logos/whats-next-logo.webp'
 import {
   PLATFORM_RULES, SIX_FACES, SUITE_APPS, SUITE_FIGURES, SUITE_FUTURE, SUITE_LEDE, SUITE_NAME, SUITE_NEW, SUITE_NEXT, SUITE_NEXT_ROUND, SUITE_ONE_RECORD, SUITE_PILLARS, SUITE_PROMISES, SUITE_STORY, type SuiteApp,
 } from '../domain/content'
+import { SUITE_COLLAB_PRINCIPLES } from '../domain/collaboration'
 
 const SECTION_ICONS: Readonly<Record<string, LucideIcon>> = { team: Users, residents: House, partners: Handshake }
 
@@ -53,8 +54,12 @@ export function SuiteOverview({ page }: { page: SitePage }) {
           <LinkButton icon={Compass} to="/" variant="secondary" className="mk-hero__btn">Choose your app</LinkButton>
         </div>
       </Hero>
-      <Band id="suite-pillars" title="One community. Every experience." lead="Three ideas behind every app.">
+      <Band id="suite-pillars" title="One community. Every experience." lead="Four ideas behind every app.">
         <ul className="mk-grid mk-grid--3">{SUITE_PILLARS.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
+      </Band>
+      <Band id="suite-collab" tone="info" title="Collaboration is a core feature" lead="One record, one owner and one conversation, from the resident to the regional manager.">
+        <ul className="mk-grid mk-grid--3">{SUITE_COLLAB_PRINCIPLES.slice(0, 3).map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
+        <div className="row"><LinkButton icon={Handshake} to="/one/collaboration">See how collaboration works</LinkButton></div>
       </Band>
       <Band id="suite-apps" tone="warm" title="An app for each person in the story" lead="Each has its own address, its own colours and its own sign-in, and each shows its audience only what it needs. Eleven apps: six working, and Projects, Talent, Safety, Marketplace and Capital proposed, with placeholder pages.">
         {bySection(SUITE_APPS, (a) => a.id).map((g) => (
@@ -149,6 +154,7 @@ export function SuitePlatform({ page }: { page: SitePage }) {
         <div className="row">
           <LinkButton icon={Layers} to="/one/architecture" variant="secondary">Architecture</LinkButton>
           <LinkButton icon={Compass} to="/one/intelligence" variant="secondary">Intelligence</LinkButton>
+          <LinkButton icon={Handshake} to="/one/collaboration" variant="secondary">Collaboration</LinkButton>
           <LinkButton icon={LogIn} to="/one/security" variant="secondary">Security</LinkButton>
         </div>
       </Band>

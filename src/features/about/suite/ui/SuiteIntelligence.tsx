@@ -88,7 +88,7 @@ export function SuiteIntelligence({ page }: { page: SitePage }) {
         { label: 'Principles', icon: ShieldCheck, content: <Principles /> },
         { label: 'Across the apps', icon: Layers, content: <Apps /> },
         { label: 'Built today', icon: BookOpen, content: <><BuiltOverview /><BuiltDetails /></> },
-        { label: 'What’s Next', icon: Rocket, content: <BuiltNext />, accent: true },
+        { label: 'What’s Next', icon: Rocket, content: <BuiltNext /> },
       ]} />
     </>
   )

@@ -2,6 +2,7 @@ import type { SitePage } from '../../domain/content'
 import type { SiteConfig } from '../../domain/siteConfig'
 import { PRODUCTS } from '../../../../shared/product/product'
 import { intelligenceAppPage } from '../../domain/agents'
+import { collaborationAppPage, COLLAB_PLANS } from '../../domain/collaboration'
 import { LIVING_PLAN } from '../../domain/agents/living'
 import { visionAppPage } from '../../suite/domain/vision'
 
@@ -12,6 +13,7 @@ import { visionAppPage } from '../../suite/domain/vision'
 export const LIVING_SITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: 'Your place, simplified', summary: 'One app that follows you through your lease: what to do, what is happening and who to ask.' },
   intelligenceAppPage('Campus Living', LIVING_PLAN),
+  collaborationAppPage('Campus Living', COLLAB_PLANS.living),
   { path: 'campus-one', label: 'Campus One', title: 'Campus Living in Campus One', summary: 'The home: where the lease becomes a life, and every other app’s work becomes something a resident feels.' },
   { path: 'journey', label: 'Your journey', title: 'Six phases, one app that follows you', summary: 'From the weeks before you arrive to the day you hand back the keys, the app shows what matters now.' },
   { path: 'fix', label: 'Fix it fast', title: 'A repair you can follow like a delivery', summary: 'Ask once, see where it is and say how it went. This is planned; here is what it will do.' },

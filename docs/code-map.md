@@ -180,6 +180,10 @@ Each card is `shared/ui/PersonaCard.tsx`: the card signs in, and its Details but
 
 The team's apps (Insights, Projects, Talent, Safety) have Winston the owl; the apps for residents and partners (Leasing, Living, Family, Marketplace, Crew, Connect, Capital) have Hudson the dog. `PRODUCTS[id].companion` and `helperName` decide (`shared/product/product.ts`, checked against the "Our Team" section). Outside Insights the helper is `shared/helper/Helper{Sheet,Buttons,IntroCards}.tsx` (fixed help text, no server call), named for the product; `Companion` and the About pages' pose art follow it. Insights' assistant stays in `features/assistant`.
 
+## Collaboration About pages
+
+Plan `about-collaboration-plan.md`. A Collaboration page right after Intelligence on every About site. One plan per app is data in `features/about/domain/collaboration/` (drawn by `about/ui/CollaborationViews.tsx`); Campus One has its own in `about/suite/domain/collaboration.ts` and `suite/ui/SuiteCollaboration.tsx`, plus a band on its Overview. Built only for what the code does; the five proposed apps are all Proposed; Slack is always called simulated (`gates/aboutCollaboration.test.ts`). Change a label when the app changes.
+
 ## North Star About pages
 
 Source: `docs/CampusOne_North_Star_Future_Operating_System_Vision.md`. A vision, none of it built.

@@ -25,9 +25,13 @@ const TECHNICAL: readonly SitePage[] = SITE_PAGES.filter((p) => p.group === 'tec
 /** Intelligence sits in the top row, beside the Overview, and Campus One tells its own suite-wide version of it (suite/domain/intelligence.ts). */
 const INTELLIGENCE: SitePage = { path: 'intelligence', label: 'Intelligence', title: 'Intelligence across one community', summary: 'Why Campus One adds intelligence, the principles it keeps, and how each app’s version is shaped for the people who use it.' }
 
+/** Collaboration sits beside Intelligence: a core feature of Campus One (suite/domain/collaboration.ts). */
+const COLLABORATION: SitePage = { path: 'collaboration', label: 'Collaboration', title: 'Collaboration is a core feature of Campus One', summary: 'One record, one owner and one conversation, from the resident to the regional manager, with each audience kept to its own side.' }
+
 export const SUITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: 'One platform. Multiple experiences. Every stakeholder.', summary: 'Campus One is one platform for student housing: eleven apps, six working and five proposed, so each person gets an app of their own and every app tells the same truth.' },
   INTELLIGENCE,
+  COLLABORATION,
   { path: 'work', label: 'What You Can Do', title: 'From reading the numbers to running the work', summary: 'Reviews that act, an opportunity board, planners, a season to rehearse in, predictions that show their record and automations that only draft.' },
   { path: 'together', label: 'Across the Apps', title: 'One event, many apps', summary: 'Follow an arrival, a fee, a treatment, a building opening and more as each crosses from one app to the next.' },
   { path: 'apps', label: 'The Apps', title: 'An app for each person in the story', summary: 'Eleven apps, six working and five proposed: who each is for, what it does today and what comes next.' },
@@ -59,6 +63,7 @@ export const SUITE_FIGURES: readonly { value: string; label: string; note: strin
 ].map((f) => ({ value: f.value, label: f.label, note: f.note ?? '' }))
 
 export const SUITE_PILLARS: readonly { title: string; text: string }[] = [
+  { title: 'Working together', text: 'Collaboration is a core feature: every open item has an owner, the conversation sits on the record, and residents, vendors and partners each have their own side of it.' },
   { title: 'One platform', text: 'Every app reads the same warehouse, the same definitions and the same audit trail. A bed counted in Leasing is the bed counted in Insights.' },
   { title: 'Multiple experiences', text: 'A prospect, a resident, a guarantor, a vendor technician, a partner and a regional manager have nothing in common but the building. So each gets an app made for them, and nothing else.' },
   { title: 'Every stakeholder', text: 'The person who signs, the person who pays, the person who fixes, the person who funds and the person who decides all see their part, at the level their relationship allows.' },

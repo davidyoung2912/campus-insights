@@ -100,7 +100,8 @@ export function AppIntelligencePage({ id, page }: { id: ProductId; page: SitePag
   return (
     <>
       <Hero page={page} pose="idea" kicker={app + ' · Intelligence'} logo={HERO_LOGOS.intelligence}>
-        <p className="mk-hero__lead">A proposal. <Link to="/one/intelligence">See how intelligence works across Campus One</Link>.</p>
+        <p className="mk-hero__lead">A proposal.</p>
+        <p className="mk-hero__link"><Link to="/one/intelligence">See how intelligence works across Campus One</Link></p>
       </Hero>
       <Tabs page label="Intelligence sections" tabs={[
         { label: 'Why and how', icon: BookOpen, content: <Why app={app} plan={plan} /> },

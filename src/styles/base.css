@@ -29,6 +29,8 @@ p { margin: 0 0 var(--space-3); max-width: var(--measure); }
 
 a { color: var(--link); text-decoration: underline; text-underline-offset: 0.15em; }
 a:hover { text-decoration-thickness: 2px; }
+/* The link colour is made for page backgrounds and disappears on the dark banners, so a link there takes the banner's own text colour and keeps its underline. */
+:is(.mk-hero, .page-header, .dialog__head) a:not(.btn) { color: var(--on-header); }
 
 /* A visible focus ring on every focusable element: a two-tone ring that works on blue, white, sand and photos. */
 :focus-visible {

@@ -40,6 +40,7 @@ export const PAIRS: readonly Pair[] = [
   text('muted text on info surface', '--text-muted', '--surface-info'),
   text('link on page', '--link', '--bg'),
   text('link on warm surface', '--link', '--surface-warm'),
+  text('link on info surface', '--link', '--surface-info'),
   text('label on primary button', '--on-primary', '--primary'),
   text('label on pressed primary button', '--on-primary', '--primary-dark'),
   text('label on bright primary button', '--on-primary', '--primary-bright'),
