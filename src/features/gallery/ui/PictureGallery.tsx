@@ -6,7 +6,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { VisualLinkProvider } from '../../../shared/visual/ui/VisualLinkProvider'
 import { askQuestion } from '../../../shared/visual/logic/ask'
-import { BEST_OF, PICTURE_SAMPLES } from '../pictureFixtures'
+import { BEST_OF, PICTURE_SAMPLES } from '../../../shared/visual/logic/pictureSamples'
 
 const SCRUBBED = ['timeline', 'river']
 const HEADLINES = ['skyline', 'terrain', 'river', 'daytheatre', 'building', 'journey']

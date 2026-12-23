@@ -1,7 +1,10 @@
 import { createElement, useState } from 'react'
 import type { ChartWidgetData } from '../../../shared/api/types'
 import { Button, LinkButton } from '../../../shared/ui/Button'
-import { CalendarRange, ChartPie, ChartScatter, Columns2, Grid3x3, LayoutGrid, LogIn, MapPin, Presentation, TrendingUp, type LucideIcon } from '../../../shared/ui/icons'
+import { CalendarRange, ChartPie, ChartScatter, Columns2, Grid3x3, Images, LayoutGrid, LogIn, MapPin, Presentation, TrendingUp, type LucideIcon } from '../../../shared/ui/icons'
+import { PICTURE_KINDS, type FlatKind } from '../../../shared/visual/logic/model'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { VisualLinkProvider } from '../../../shared/visual/ui/VisualLinkProvider'
 import { ChartLinkProvider } from '../../../shared/widgets/ui/ChartLinkProvider'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { FanChart } from '../../../shared/widgets/ui/FanChart'
@@ -14,24 +17,48 @@ import { FAN_SAMPLE, MAP_SAMPLE, SAMPLE_GROUPS, SUNBURST_SAMPLE, type Sample } f
 import { Band, Hero, PointGrid } from './Blocks'
 import { DetailsView, NextView, SubPages } from './EnginePages'
 import { CHARTS_FUTURE, CHARTS_NEXT, CHART_DETAILS, CHART_OVERVIEW } from '../domain/engines'
+import { PICTURE_SAMPLES } from '../../../shared/visual/logic/pictureSamples'
 import { HERO_LOGOS } from './heroLogos'
 import { SampleWorkspace } from './SampleWorkspace'
 import { MORE_KINDS } from '../../../shared/widgets/logic/formsMore'
+import { PICTURE_FORM_KINDS } from '../../../shared/widgets/logic/pictureForms'
 import { SiteTable } from './Blocks'
 
-const GROUP_ICONS: Record<string, LucideIcon> = { time: TrendingUp, compare: Columns2, parts: ChartPie, plans: CalendarRange, spread: ChartScatter, mix: Grid3x3, places: MapPin, more: LayoutGrid }
+const GROUP_ICONS: Record<string, LucideIcon> = { time: TrendingUp, compare: Columns2, parts: ChartPie, plans: CalendarRange, spread: ChartScatter, mix: Grid3x3, places: MapPin, beside: Images, more: LayoutGrid }
 
 /** The server sends only some kinds; the rest are views a person switches to. The widget accepts them all, so the gallery can open on any of them. */
 const widget = (s: Sample): ChartWidgetData => ({ widgetType: s.kind as ChartWidgetData['widgetType'], title: s.title, description: s.use, series: s.series, xAxisLabel: s.xAxisLabel, yAxisLabel: s.yAxisLabel })
 
-const newer = SAMPLE_GROUPS.flatMap((g) => g.samples).filter((s) => (MORE_KINDS as readonly string[]).includes(s.kind))
+const newer = SAMPLE_GROUPS.flatMap((g) => g.samples).filter((s) => ([...MORE_KINDS, ...PICTURE_FORM_KINDS] as readonly string[]).includes(s.kind))
+
+const PICTURE_USES: Record<FlatKind, string> = {
+  journey: 'Where someone is in a longer path, and what comes next.',
+  flow: 'The steps a request goes through.',
+  steps: 'Done, current and still to come.',
+  timeline: 'Dated events against today.',
+  rail: 'Charges and due dates in order.',
+  span: 'Periods that overlap, and which end soon.',
+  calendar: 'Which days have something on them.',
+  lanes: 'Who is booked at what hour.',
+  ring: 'How much of a checklist is left.',
+  split: 'One amount and where its parts went.',
+  bars: 'A few amounts against their targets.',
+  dots: 'Each payment or event as its own mark.',
+  tiles: 'Every unit at once, by colour and symbol.',
+  arrows: 'Who owes whom.',
+}
+// The development gallery's made-up values, without the links to its own list rows.
+const flatPictures = PICTURE_KINDS.map((kind) => {
+  const data = PICTURE_SAMPLES.find((d) => d.kind === kind)!
+  return { kind, data: { ...data, marks: data.marks.map((m) => ({ ...m, row: undefined })) } }
+})
 
 const regions = new Map(MAP_SAMPLE.map((m) => [m.label, m.region]))
 
 function Examples() {
   const [presenting, setPresenting] = useState<string | null>(null)
   const shown = SAMPLE_GROUPS.find((g) => g.id === presenting)
-  const jumps = [...SAMPLE_GROUPS.map((g) => ({ id: g.id, title: g.title })), { id: 'more', title: 'More views' }]
+  const jumps = [...SAMPLE_GROUPS.map((g) => ({ id: g.id, title: g.title })), { id: 'beside', title: 'Pictures beside the lists' }, { id: 'more', title: 'More views' }]
   return (
     <SampleWorkspace>
       <Band id="try" title="Play with them" lead="These are the app’s own charts over made-up figures. Switch the view, point or tap to read a value, press Show me for what stands out, open the table, or use the ⋮ menu for full screen and a picture.">
@@ -49,6 +76,18 @@ function Examples() {
           </ChartLinkProvider>
         </Band>
       ))}
+      <Band id="beside" title="Pictures beside the lists" lead={`${flatPictures.length} small pictures the apps draw next to a list or table, apart from the chart views. Choose a mark for its details, or view the same facts as a list.`}>
+        <VisualLinkProvider>
+          <ul className="mk-gallery mk-gallery--pictures">
+            {flatPictures.map(({ kind, data }) => (
+              <li key={kind} className="mk-view">
+                <p className="muted">{PICTURE_USES[kind]}</p>
+                <Picture id={`about-${kind}`} data={data} />
+              </li>
+            ))}
+          </ul>
+        </VisualLinkProvider>
+      </Band>
       <Band id="more" title="More views" lead="Three that belong to particular pages: the forecast range, the inventory rings and the region tiles.">
         <div className="mk-gallery">
           <section className="mk-view" aria-labelledby="view-fan">
@@ -77,7 +116,7 @@ export default function ChartGallery({ page }: { page: SitePage }) {
   const overview = (
     <>
       <Band id="ch-over" title="Charts that lead somewhere" lead="Every chart answers a question, says how sure it is and offers what to do next."><PointGrid points={CHART_OVERVIEW} /></Band>
-      <Band id="newer" title={`${newer.length} newer forms`} lead="Added with the latest work, for shapes a bar or a line cannot show honestly: spread, survival, uptime, site plans, critical paths and more. Each comes with a table that says the same thing.">
+      <Band id="newer" title={`${newer.length} newer forms`} lead="Added with the latest work, for shapes a bar or a line cannot show honestly: spread, survival, uptime, site plans, critical paths, towers, terrain and more. Each comes with a table that says the same thing.">
         <SiteTable caption="The newer chart forms and the question each answers" head={['Form', 'Question it answers']} rows={newer.map((s) => [s.title, s.use])} />
       </Band>
       <Band id="explore" tone="warm" title="What you can do with any of them"><PointGrid points={CHART_POINTS} /></Band>

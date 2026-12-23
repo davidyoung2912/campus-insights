@@ -1,5 +1,5 @@
-/** Made-up sample values for the picture gallery (development only). Nothing here comes from the API. */
-import { DEPTH_KINDS, PICTURE_KINDS, type Mark, type PictureData, type PictureKind } from '../../shared/visual/logic/model'
+/** Made-up sample values for the picture gallery (development only) and the About site's Charts examples. Nothing here comes from the API. */
+import { DEPTH_KINDS, PICTURE_KINDS, type Mark, type PictureData, type PictureKind } from './model'
 
 const TODAY = '2026-12-22'
 const m = (id: string, label: string, more: Partial<Mark> = {}): Mark => ({ id, label, ...more })

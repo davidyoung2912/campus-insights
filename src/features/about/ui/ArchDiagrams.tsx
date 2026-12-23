@@ -113,7 +113,7 @@ export function LayerDiagram() {
         <Arrow x={480} y1={92} y2={128} label="HTTPS, JSON, a short-lived token in memory" />
         <Band y={128} h={118} label="Web app: React, TypeScript, plain CSS (a progressive web app)" />
         <Box x={24} y={156} w={220} title="App frame and router" sub="70+ lazy screens" tone="b" />
-        <Box x={256} y={156} w={220} title="Widgets and charts" sub="25 views, our own SVG" tone="b" />
+        <Box x={256} y={156} w={220} title="Widgets and charts" sub="55 views, our own SVG" tone="b" />
         <Box x={488} y={156} w={220} title="Typed API client" sub="generated from the contract" tone="b" />
         <Box x={720} y={156} w={220} title="Pure logic modules" sub="tested with no browser" tone="b" />
         <Arrow x={480} y1={246} y2={284} label="/api/v1: 500+ operations, one contract" />

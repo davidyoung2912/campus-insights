@@ -50,9 +50,10 @@ describe('Mycroft, Winston and Charts About pages match the code', () => {
     expect(tools.length).toBeGreaterThanOrEqual(approved)
     expect(WINSTON_TOOLS.rows.length).toBe(approved)
   })
-  it('groups every chart view', () => {
-    const named = CHART_GROUPS.rows.flatMap((r) => r[1]!.split(', ')).length
-    expect(named).toBe(Object.keys(KIND_LABEL).length - 1 + 1)
+  it('groups every chart view once, by its name', () => {
+    // A note in brackets, such as "Funnel (as a table)", is not part of the name.
+    const named = CHART_GROUPS.rows.flatMap((r) => r[1]!.split(', ')).map((n) => n.replace(/ \(.*\)$/, '').toLowerCase())
+    expect(named.sort()).toEqual(Object.values(KIND_LABEL).map((n) => n.toLowerCase()).sort())
   })
   it('has unique ids and labelled roadmaps', () => {
     for (const blocks of [MYCROFT_DETAILS, WINSTON_DETAILS, CHART_DETAILS]) expect(new Set(blocks.map((b) => b.id)).size).toBe(blocks.length)

@@ -177,6 +177,7 @@
 .mk-view { padding: var(--space-4); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); box-shadow: var(--elev-1); }
 .mk-view h3 { margin: 0 0 var(--space-1); }
 .mk-view--wide { grid-column: 1 / -1; }
+.mk-gallery--pictures { list-style: none; margin: 0; padding: 0; }
 
 /* The technical pages sit on their own quieter row of the menu. */
 .mk-nav__tech { display: flex; align-items: center; flex-wrap: wrap; gap: 0 var(--space-2); border-top: var(--border-width) solid var(--border); }

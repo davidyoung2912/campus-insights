@@ -65,5 +65,6 @@ describe('About site claims match the code', () => {
     expect(proof('kinds of warning rule')).toBe(rules.length)
     expect(proof('steps Winston can prepare')).toBe(steps.length)
     expect(proof('chart views')).toBe(Object.keys(KIND_LABEL).length)
+    expect(read('src/features/about/ui/ArchDiagrams.tsx')).toContain(`sub="${Object.keys(KIND_LABEL).length} views, our own SVG"`)
   })
 })
