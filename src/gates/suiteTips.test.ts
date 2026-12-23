@@ -15,6 +15,11 @@ const idsOf = (app: AppDef, profile = ''): string[] => app.tabs.flatMap((t) => t
 const GROUPS: Readonly<Record<string, readonly string[]>> = {
   ...Object.fromEntries(Object.values({ ...APPS, ...EXTENDED_APPS }).map((a) => [a.id, [...idsOf(a), ...(a.id === 'leasing' ? TEAM_HOME.pages.map((p) => tipKey(a, '', 'home', p.key)) : [])]])),
   livingPersonas: [...idsOf(LIVING_HOUSEHOLD_APP), ...idsOf(LIVING_TEAM_APP)],
+  // Routed beside the tabs (ConstituentApp, LivingPersonaApp), so no app definition lists them.
+  teamCoordination: [
+    ...['announcements', 'heads-ups'].map((p) => `leasing/team/${p}`),
+    ...['announcements', 'heads-ups', 'incidents', 'notices', 'day'].map((p) => `living/team/${p}`),
+  ],
   preview: PREVIEW_PERSONAS.flatMap((p) => idsOf(previewApp(p), p.code)),
 }
 

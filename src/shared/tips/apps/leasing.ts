@@ -679,4 +679,20 @@ export const LEASING_TIPS: Readonly<Record<string, readonly string[]>> = {
     'Display settings change text size, colours and motion on this device.',
     'Sign out, or sign in as someone else to see how another role differs.',
   ],
+  'leasing/team/announcements': [
+    'These are staff announcements. They are written in Campus Insights and read here.',
+    'A row marked Please confirm is waiting on you.',
+    'Press Open to read one in full. All announcements takes you back to the list.',
+    'I have read this records your confirmation. Opening an announcement does not.',
+    'Where questions are open, type yours and press Ask. Answers are for everyone who received it.',
+    'Each row shows who it is for, who wrote it and the date it takes effect.',
+  ],
+  'leasing/team/heads-ups': [
+    'Raise a heads-up when you think something is about to go wrong.',
+    'Choose the property and what it is about, then say what may happen. Leave out resident names.',
+    'Give the date you expect it by. Raise stays off until there is a date and at least ten characters.',
+    'Each heads-up shows its property, the duty that holds it, who raised it and when it is expected.',
+    'Where you can close one, say how it came out: Happened, Prevented or Did not happen.',
+    'A heads-up is not an alarm. If anyone is in danger, call the emergency services first.',
+  ],
 }

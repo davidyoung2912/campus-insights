@@ -14,13 +14,16 @@ import { ArrowLeft, CalendarCheck, Flag, Megaphone, Siren } from '../../../share
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 
+/** These pages sit beside the app's tabs, so their tip id is their address. */
+const tipId = (base: TeamBase, page: string): string => `${base.slice(1)}/${page}`
+
 /** Staff announcements in a team app: read, confirm and ask. Written in Campus Insights. */
 export function TeamAnnouncements({ base }: { base: TeamBase }) {
   const [open, setOpen] = useState<string | null>(null)
   const query = useQuery({ queryKey: ['announcements', base], queryFn: ({ signal }) => listAnnouncements(base, signal) })
   return (
     <>
-      <PageHeader title="Announcements" subtext="For staff" icon={Megaphone} back />
+      <PageHeader title="Announcements" subtext="For staff" icon={Megaphone} back tipId={tipId(base, 'announcements')} />
       <div className="page">
         {open ? (
           <>
@@ -43,7 +46,7 @@ export function TeamAnnouncements({ base }: { base: TeamBase }) {
 export function TeamHeadsUps({ base }: { base: TeamBase }) {
   return (
     <>
-      <PageHeader title="Heads-ups" subtext="Say something may happen" icon={Flag} back />
+      <PageHeader title="Heads-ups" subtext="Say something may happen" icon={Flag} back tipId={tipId(base, 'heads-ups')} />
       <div className="page"><HeadsUps base={base} /></div>
     </>
   )
@@ -53,7 +56,7 @@ export function TeamHeadsUps({ base }: { base: TeamBase }) {
 export function TeamIncidents() {
   return (
     <>
-      <PageHeader title="Incidents" subtext="Storms, leaks and outages at your properties" icon={Siren} back />
+      <PageHeader title="Incidents" subtext="Storms, leaks and outages at your properties" icon={Siren} back tipId={tipId('/living/team', 'incidents')} />
       <div className="page"><TeamIncidentList /></div>
     </>
   )
@@ -63,7 +66,7 @@ export function TeamIncidents() {
 export function TeamNotices() {
   return (
     <>
-      <PageHeader title="Resident notices" subtext="Approved by a second person before residents see them" icon={Megaphone} back />
+      <PageHeader title="Resident notices" subtext="Approved by a second person before residents see them" icon={Megaphone} back tipId={tipId('/living/team', 'notices')} />
       <div className="page"><ResidentNotices base="/living/team/notices" /></div>
     </>
   )
@@ -73,7 +76,7 @@ export function TeamNotices() {
 export function TeamDay() {
   return (
     <>
-      <PageHeader title="The day" subtext="The morning board and day book for one property" icon={CalendarCheck} back />
+      <PageHeader title="The day" subtext="The morning board and day book for one property" icon={CalendarCheck} back tipId={tipId('/living/team', 'day')} />
       <div className="page">
         <IncidentStatusLines source="/living/team/incidents/status" />
         <DayView base="/living/team" />
