@@ -31,7 +31,13 @@ CREATE OR ALTER FUNCTION app.fnSimTotals(@RunKey BIGINT) RETURNS TABLE AS RETURN
  FROM dw.FactLeasingPaceSnapshot s JOIN app.SimRunProperty p ON p.PropertyKey=s.PropertyKey AND p.SimRunKey=@RunKey
  UNION ALL
  SELECT CAST(N'FactFinancialTransaction' AS NVARCHAR(60)), COUNT_BIG(*), CAST(ISNULL(SUM(t.Amount),0) AS DECIMAL(28,4))
- FROM dw.FactFinancialTransaction t JOIN app.SimRunProperty p ON p.PropertyKey=t.PropertyKey AND p.SimRunKey=@RunKey;
+ FROM dw.FactFinancialTransaction t JOIN app.SimRunProperty p ON p.PropertyKey=t.PropertyKey AND p.SimRunKey=@RunKey
+ UNION ALL
+ SELECT CAST(N'FactWorkOrder' AS NVARCHAR(60)), COUNT_BIG(*), CAST(ISNULL(SUM(w.EstimatedCost+ISNULL(w.ActualCost,0)),0) AS DECIMAL(28,4))
+ FROM dw.FactWorkOrder w JOIN app.SimRunProperty p ON p.PropertyKey=w.PropertyKey AND p.SimRunKey=@RunKey
+ UNION ALL
+ SELECT CAST(N'FactUnitTurn' AS NVARCHAR(60)), COUNT_BIG(*), CAST(ISNULL(SUM(u.TurnCost),0) AS DECIMAL(28,4))
+ FROM dw.FactUnitTurn u JOIN app.SimRunProperty p ON p.PropertyKey=u.PropertyKey AND p.SimRunKey=@RunKey;
 GO
 CREATE OR ALTER PROCEDURE app.usp_SimStartSeason
  @SeasonCode NVARCHAR(16), @Seed INT, @StartDate DATE, @Weeks INT, @ShockPercent DECIMAL(9,4), @UserKey BIGINT, @NowUtc DATETIME2(3), @PropertyCodes NVARCHAR(MAX)
@@ -62,7 +68,9 @@ BEGIN
  COMMIT;
 END
 GO
-/* One week. @DeltasJson: [{"p":property code,"leases":n,"leads":n,"apps":n,"concession":amount,"leasing":amount,"seeded":n,"simulated":n}]. A change to the pace applies to every later
+/* One week. @DeltasJson: [{"p":property code,"leases":n,"leads":n,"apps":n,"concession":amount,"leasing":amount,"seeded":n,"simulated":n,
+   "work":n,"workCapacity":n,"turns":n,"turnCapacity":n,"utilities":amount,"insurance":amount,"crew":amount}]. Work orders and turns are added, then the oldest ones the season added
+   are cleared up to the capacity; no seeded row of either is changed. A change to the pace applies to every later
    snapshot of the coming fall term, so it shows from the next snapshot on. */
 CREATE OR ALTER PROCEDURE app.usp_SimAdvanceWeek @RunKey BIGINT, @WeekNo INT, @ToDate DATE, @DeltasJson NVARCHAR(MAX)
 AS
@@ -73,10 +81,12 @@ BEGIN
   SELECT @From=SeasonDate FROM app.SimRun WITH (UPDLOCK,HOLDLOCK) WHERE SimRunKey=@RunKey AND StateCode=N'RUNNING' AND WeekNo=@WeekNo-1 AND @WeekNo<=TotalWeeks;
   IF @From IS NULL THROW 51104, N'That week has already been played, or the season is not running.', 1;
 
-  DECLARE @d TABLE(PropertyKey BIGINT PRIMARY KEY, PropertyCode NVARCHAR(30), Leases INT, Leads INT, Apps INT, Concession DECIMAL(19,4), Leasing DECIMAL(19,4), Seeded INT, Simulated INT);
+  DECLARE @d TABLE(PropertyKey BIGINT PRIMARY KEY, PropertyCode NVARCHAR(30), Leases INT, Leads INT, Apps INT, Concession DECIMAL(19,4), Leasing DECIMAL(19,4), Seeded INT, Simulated INT,
+    Work INT, WorkCapacity INT, Turns INT, TurnCapacity INT, Utilities DECIMAL(19,4), Insurance DECIMAL(19,4), Crew DECIMAL(19,4));
   INSERT @d
-  SELECT p.PropertyKey,p.PropertyCode,j.leases,j.leads,j.apps,j.concession,j.leasing,j.seeded,j.simulated
-  FROM OPENJSON(@DeltasJson) WITH(p NVARCHAR(30), leases INT, leads INT, apps INT, concession DECIMAL(19,4), leasing DECIMAL(19,4), seeded INT, simulated INT) j
+  SELECT p.PropertyKey,p.PropertyCode,j.leases,j.leads,j.apps,j.concession,j.leasing,j.seeded,j.simulated,j.work,j.workCapacity,j.turns,j.turnCapacity,j.utilities,j.insurance,j.crew
+  FROM OPENJSON(@DeltasJson) WITH(p NVARCHAR(30), leases INT, leads INT, apps INT, concession DECIMAL(19,4), leasing DECIMAL(19,4), seeded INT, simulated INT,
+    work INT, workCapacity INT, turns INT, turnCapacity INT, utilities DECIMAL(19,4), insurance DECIMAL(19,4), crew DECIMAL(19,4)) j
   JOIN dw.DimProperty p ON p.PropertyCode=j.p JOIN app.SimRunProperty rp ON rp.PropertyKey=p.PropertyKey AND rp.SimRunKey=@RunKey;
 
   DECLARE @rows TABLE(RowKey BIGINT PRIMARY KEY, PropertyKey BIGINT);
@@ -103,12 +113,49 @@ BEGIN
 
   DECLARE @DateKey BIGINT=(SELECT DateKey FROM dw.DimDate WHERE DateValue=@ToDate);
   IF @DateKey IS NULL THROW 51105, N'The date dimension does not cover that day.', 1;
+
+  /* Work that arrives this week. */
+  DECLARE @newWork TABLE(RowKey BIGINT), @newTurns TABLE(RowKey BIGINT);
+  INSERT dw.FactWorkOrder(WorkOrderCode,PropertyKey,OpenedDateKey,CategoryCode,PriorityCode,StatusCode,EstimatedCost,Summary)
+  OUTPUT inserted.WorkOrderKey INTO @newWork
+  SELECT CONCAT(N'SIM-',@RunKey,N'-',@WeekNo,N'-',d.PropertyCode,N'-W',n.n),d.PropertyKey,@DateKey,CHOOSE(n.n%3+1,N'GENERAL',N'PLUMBING',N'ELECTRICAL'),
+    CASE WHEN n.n%4=0 THEN N'CRITICAL' ELSE N'HIGH' END,N'OPEN',150+(n.n%5)*90,N'Simulated: storm damage'
+  FROM @d d CROSS APPLY(SELECT TOP(ISNULL(d.Work,0)) CAST(ROW_NUMBER() OVER(ORDER BY (SELECT NULL)) AS INT) AS n FROM sys.all_objects) n;
+  INSERT app.SimChange(SimRunKey,TableName,RowKey,ChangeCode,BeforeJson,WeekNo)
+  SELECT @RunKey,N'FactWorkOrder',RowKey,N'I',NULL,@WeekNo FROM @newWork;
+
+  INSERT dw.FactUnitTurn(TurnCode,PropertyKey,UnitKey,MoveOutDateKey,TurnStartDateKey,TurnStatusCode,TurnCost,RequiredReadyDate)
+  OUTPUT inserted.UnitTurnKey INTO @newTurns
+  SELECT CONCAT(N'SIM-',@RunKey,N'-',@WeekNo,N'-',d.PropertyCode,N'-T',u.UnitKey),d.PropertyKey,u.UnitKey,@DateKey,@DateKey,N'IN_PROGRESS',450,DATEADD(DAY,7,@ToDate)
+  FROM @d d CROSS APPLY(SELECT TOP(ISNULL(d.Turns,0)) x.UnitKey FROM dw.DimUnit x WHERE x.PropertyKey=d.PropertyKey AND x.IsRentable=1 ORDER BY (x.UnitKey*7919+@WeekNo*104729)%100003, x.UnitKey) u;
+  INSERT app.SimChange(SimRunKey,TableName,RowKey,ChangeCode,BeforeJson,WeekNo)
+  SELECT @RunKey,N'FactUnitTurn',RowKey,N'I',NULL,@WeekNo FROM @newTurns;
+
+  /* The oldest of the season's own work is cleared first, up to what the hours and crews can do. */
+  DECLARE @cleared TABLE(PropertyKey BIGINT, Cost DECIMAL(19,4)), @ready TABLE(PropertyKey BIGINT, Cost DECIMAL(19,4));
+  WITH q AS(SELECT w.WorkOrderKey,ROW_NUMBER() OVER(PARTITION BY w.PropertyKey ORDER BY w.WorkOrderKey) AS n,d.WorkCapacity AS cap
+    FROM app.SimChange c JOIN dw.FactWorkOrder w ON w.WorkOrderKey=c.RowKey JOIN @d d ON d.PropertyKey=w.PropertyKey
+    WHERE c.SimRunKey=@RunKey AND c.TableName=N'FactWorkOrder' AND w.StatusCode=N'OPEN')
+  UPDATE w SET StatusCode=N'COMPLETED',CompletedDateKey=@DateKey,ActualCost=w.EstimatedCost
+  OUTPUT inserted.PropertyKey,inserted.ActualCost INTO @cleared
+  FROM dw.FactWorkOrder w JOIN q ON q.WorkOrderKey=w.WorkOrderKey WHERE q.n<=q.cap;
+  WITH q AS(SELECT u.UnitTurnKey,ROW_NUMBER() OVER(PARTITION BY u.PropertyKey ORDER BY u.UnitTurnKey) AS n,d.TurnCapacity AS cap
+    FROM app.SimChange c JOIN dw.FactUnitTurn u ON u.UnitTurnKey=c.RowKey JOIN @d d ON d.PropertyKey=u.PropertyKey
+    WHERE c.SimRunKey=@RunKey AND c.TableName=N'FactUnitTurn' AND u.TurnStatusCode=N'IN_PROGRESS')
+  UPDATE u SET TurnStatusCode=N'READY',ReadyDateKey=@DateKey
+  OUTPUT inserted.PropertyKey,inserted.TurnCost INTO @ready
+  FROM dw.FactUnitTurn u JOIN q ON q.UnitTurnKey=u.UnitTurnKey WHERE q.n<=q.cap;
+  DECLARE @repairs TABLE(PropertyKey BIGINT PRIMARY KEY, Amount DECIMAL(19,4));
+  INSERT @repairs SELECT PropertyKey,SUM(Cost) FROM(SELECT PropertyKey,Cost FROM @cleared UNION ALL SELECT PropertyKey,Cost FROM @ready) x GROUP BY PropertyKey;
+
   DECLARE @added TABLE(RowKey BIGINT);
   INSERT dw.FactFinancialTransaction(TransactionCode,PropertyKey,LegalEntityKey,AccountKey,PostingDateKey,AccountingDateKey,CurrencyId,Amount,Description,SourceSystemId,SourceRecordCode)
   OUTPUT inserted.FinancialTransactionKey INTO @added
   SELECT c.Code,d.PropertyKey,e.LegalEntityKey,a.AccountKey,@DateKey,@DateKey,cur.CurrencyId,v.Amount,v.Text,src.SourceSystemId,c.Code
   FROM @d d
-  CROSS APPLY(VALUES(N'4090',d.Concession,N'Simulated: concessions on new leases'),(N'5000',d.Leasing,N'Simulated: extra leasing hours')) v(AccountCode,Amount,Text)
+  CROSS APPLY(VALUES(N'4090',d.Concession,N'Simulated: concessions on new leases'),(N'5000',d.Leasing+ISNULL(d.Crew,0),N'Simulated: extra staff hours and outside crews'),
+    (N'5100',d.Utilities,N'Simulated: higher utility costs'),(N'5400',d.Insurance,N'Simulated: higher insurance costs'),
+    (N'5200',(SELECT r.Amount FROM @repairs r WHERE r.PropertyKey=d.PropertyKey),N'Simulated: repairs and turns completed')) v(AccountCode,Amount,Text)
   JOIN dw.DimAccount a ON a.AccountCode=v.AccountCode
   CROSS APPLY(SELECT TOP(1) o.LegalEntityKey FROM dw.BridgePropertyOwnership o WHERE o.PropertyKey=d.PropertyKey AND o.EffectiveEndDate IS NULL ORDER BY o.OwnershipPercent DESC) e
   CROSS JOIN (SELECT CurrencyId FROM ref.Currency WHERE CurrencyCode=N'USD') cur
@@ -118,8 +165,12 @@ BEGIN
   INSERT app.SimChange(SimRunKey,TableName,RowKey,ChangeCode,BeforeJson,WeekNo)
   SELECT @RunKey,N'FactFinancialTransaction',RowKey,N'I',NULL,@WeekNo FROM @added;
 
-  INSERT app.SimWeek(SimRunKey,WeekNo,WeekEnding,PropertyKey,SeededLeases,SimulatedLeases,ConcessionCost,LeasingCost)
-  SELECT @RunKey,@WeekNo,@ToDate,PropertyKey,Seeded,Simulated,Concession,Leasing FROM @d;
+  INSERT app.SimWeek(SimRunKey,WeekNo,WeekEnding,PropertyKey,SeededLeases,SimulatedLeases,ConcessionCost,LeasingCost,WorkOpened,WorkDone,TurnsOpened,TurnsReady,OtherCost)
+  SELECT @RunKey,@WeekNo,@ToDate,d.PropertyKey,d.Seeded,d.Simulated,d.Concession,d.Leasing,
+    ISNULL(d.Work,0),(SELECT COUNT(*) FROM @cleared x WHERE x.PropertyKey=d.PropertyKey),
+    (SELECT COUNT(*) FROM @newTurns t JOIN dw.FactUnitTurn u ON u.UnitTurnKey=t.RowKey WHERE u.PropertyKey=d.PropertyKey),(SELECT COUNT(*) FROM @ready x WHERE x.PropertyKey=d.PropertyKey),
+    ISNULL(d.Utilities,0)+ISNULL(d.Insurance,0)+ISNULL(d.Crew,0)+ISNULL((SELECT r.Amount FROM @repairs r WHERE r.PropertyKey=d.PropertyKey),0)
+  FROM @d d;
   UPDATE app.SimRun SET WeekNo=@WeekNo, SeasonDate=@ToDate WHERE SimRunKey=@RunKey;
  COMMIT;
 END
@@ -199,6 +250,26 @@ BEGIN
   DELETE x FROM app.ReviewRecordEvidence x JOIN @R r ON r.K=x.ReviewRecordKey;
   DELETE x FROM app.ReviewRecord x JOIN @R r ON r.K=x.ReviewRecordKey;
   DELETE x FROM app.AutomationDraft x JOIN @Sp s ON s.PropertyKey=x.PropertyKey JOIN @Wm w ON w.TableName=N'AutomationDraft' AND x.AutomationDraftKey>w.LastKey;
+
+  /* The season's own work orders and turns go, with anything people attached to those work orders. */
+  DECLARE @Wo TABLE(K BIGINT PRIMARY KEY), @Job TABLE(K BIGINT PRIMARY KEY);
+  INSERT @Wo SELECT RowKey FROM app.SimChange WHERE SimRunKey=@RunKey AND TableName=N'FactWorkOrder' AND ChangeCode=N'I';
+  INSERT @Job SELECT j.CrewJobKey FROM app.CrewJob j JOIN @Wo w ON w.K=j.WorkOrderKey;
+  DELETE x FROM app.PublicationNote x JOIN app.Publication p ON p.PublicationKey=x.PublicationKey JOIN @Job j ON j.K=p.CrewJobKey;
+  DELETE x FROM app.Publication x JOIN @Job j ON j.K=x.CrewJobKey;
+  UPDATE x SET CrewJobKey=NULL FROM app.FieldCheck x JOIN @Job j ON j.K=x.CrewJobKey;
+  DELETE x FROM app.CrewJobMessage x JOIN @Job j ON j.K=x.CrewJobKey;
+  DELETE x FROM app.CrewJobVisit x JOIN @Job j ON j.K=x.CrewJobKey;
+  DELETE x FROM app.CrewJobCheck x JOIN @Job j ON j.K=x.CrewJobKey;
+  DELETE x FROM app.CrewJobLine x JOIN @Job j ON j.K=x.CrewJobKey;
+  DELETE x FROM app.CrewJobEvidence x JOIN @Job j ON j.K=x.CrewJobKey;
+  DELETE x FROM app.CrewJobReview x JOIN @Job j ON j.K=x.CrewJobKey;
+  DELETE x FROM app.CrewJob x JOIN @Job j ON j.K=x.CrewJobKey;
+  DELETE x FROM app.WorkOrderTriage x JOIN @Wo w ON w.K=x.WorkOrderKey;
+  DELETE x FROM app.VendorQuote x JOIN @Wo w ON w.K=x.WorkOrderKey;
+  DELETE x FROM dw.FactWorkOrderEvent x JOIN @Wo w ON w.K=x.WorkOrderKey;
+  DELETE x FROM dw.FactWorkOrder x JOIN @Wo w ON w.K=x.WorkOrderKey;
+  DELETE x FROM dw.FactUnitTurn x JOIN app.SimChange c ON c.RowKey=x.UnitTurnKey WHERE c.SimRunKey=@RunKey AND c.TableName=N'FactUnitTurn' AND c.ChangeCode=N'I';
 
   DECLARE @Result NVARCHAR(4)=CASE WHEN EXISTS(SELECT 1 FROM app.SimBaseline b LEFT JOIN app.fnSimTotals(@RunKey) t ON t.TableName=b.TableName
       WHERE b.SimRunKey=@RunKey AND (t.RowTotal IS NULL OR t.RowTotal<>b.RowTotal OR t.ValueTotal<>b.ValueTotal)) THEN N'FAIL' ELSE N'PASS' END;

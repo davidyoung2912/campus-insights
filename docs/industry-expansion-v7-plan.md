@@ -10,7 +10,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 7.2, 7.8, 7.9). This fi
 | V7d | Automation builder: when, draft, tell; dry run; second person | `ops.Automation`, `app.AutomationDraft` | built; awaiting your database step and `dotnet` run |
 | V7e | Winston: plan my day, review with me, show differently, rehearse | none | built; awaiting your `dotnet` run |
 | V7f | Reset removes work done in a season; marks on outputs | procedures | built; awaiting your database step and `dotnet` run |
-| V7g | The other four seasons | procedures | waits for the measurement |
+| V7g | The other four seasons | procedures | built; awaiting your database step and `dotnet` run |
 
 Stop after V7f for the database step, one `dotnet` run and the measurement (journal size, reset time). V7g follows it (parent plan 7.2).
 
@@ -103,3 +103,4 @@ V7a to V7f back to back, one commit each; stop; V7g.
 - V7d: `/work/automations`, `Services/AutomationService.cs`, run by the exception rule runner. A draft becomes an action only when a person creates it. Triggers: six exception rule kinds and the knock-ons. No playbook or roll-out steps.
 - V7e: "Plan my day" and "rehearse" phrases for Winston (existing read-only tools); a draft note on each row stepped through in a review (built in the client from the row's cells, not by a model); a link from an open decision to the season. "Show me this differently" was already there as the table and view requests.
 - V7f: `app.SimWatermark` holds each work table's highest key at the start, so reset removes only what was added after it, for the season's properties: actions, review records, decision requests and their decisions, threads, messages, events, their notifications and automation drafts. Work with no property, and the audit trail, stay. Snapshots and exports made while a season is held carry a note line; the report list and forecast versions show a badge.
+- V7g: storm week and turn weekend add work orders and unit turns (season rows only) that staff hours and outside crews clear; rate shock adds utility and insurance ledger lines; enrolment fall is the leasing rules with a 30% fall. All constants are untuned. Built before the journal size and reset time were measured, at your request.

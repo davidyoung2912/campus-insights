@@ -5,13 +5,19 @@ namespace CampusInsights.Api.Metrics;
 /// <summary>What the seeded path holds for a property's coming fall on one date.</summary>
 public sealed record SeededPace(DateOnly Date, int NetLeased, int Leads, int Applications);
 
-public sealed record SeasonLevers(decimal RentPercent, decimal Concession, int FollowUp, decimal ExtraHours)
+public sealed record SeasonLevers(decimal RentPercent, decimal Concession, int FollowUp, decimal ExtraHours, int Crews = 0)
 {
     public static readonly SeasonLevers None = new(0, 0, 1, 0);
 }
 
 /// <summary>One property's week: the change against the seeded path, and what it cost.</summary>
 public sealed record SeasonWeekResult(int Seeded, int Simulated, int LeaseChange, int LeadChange, int ApplicationChange, decimal ConcessionCost, decimal LeasingCost);
+
+/// <summary>One property's week of work: what arrives, how much can be got through, and the extra costs.</summary>
+public sealed record SeasonWork(int WorkOrders, int WorkCapacity, int Turns, int TurnCapacity, decimal Utilities, decimal Insurance, decimal CrewCost)
+{
+    public static readonly SeasonWork None = new(0, 0, 0, 0, 0, 0, 0);
+}
 
 /// <summary>
 /// The published rules of the living simulation (industry expansion V7a): pure and fixed by the season's seed, so the same choices give the same season. They show how the rules
@@ -27,6 +33,35 @@ public static class SeasonRules
     public const double NoiseRange = 0.10;
     public const decimal FastFollowUpHours = 10;
     public const decimal HourlyCost = 28;
+
+    public const int StormFirstWeekOrders = 14;
+    public const int StormLaterOrders = 4;
+    public const int BaseOrderCapacity = 5;
+    public const int HoursPerOrder = 4;
+    public const int CrewOrderCapacity = 6;
+    public const int TurnsPerWeek = 12;
+    public const int BaseTurnCapacity = 7;
+    public const int HoursPerTurn = 6;
+    public const int CrewTurnCapacity = 5;
+    public const decimal CrewWeeklyCost = 900;
+    public const decimal WeeklyUtilityRise = 900;
+    public const decimal WeeklyInsuranceRise = 600;
+
+    public static SeasonWork Work(string season, SeasonLevers levers, int seed, string propertyCode, int week)
+    {
+        var noise = 1 + Noise(seed, propertyCode, week) * NoiseRange;
+        var crews = levers.Crews == 1;
+        var crewCost = crews ? CrewWeeklyCost : 0;
+        return season switch
+        {
+            SeasonCatalog.Storm => new(Round((week == 1 ? StormFirstWeekOrders : StormLaterOrders) * noise),
+                BaseOrderCapacity + (int)(levers.ExtraHours / HoursPerOrder) + (crews ? CrewOrderCapacity : 0), 0, 0, 0, 0, crewCost),
+            SeasonCatalog.Turns => new(0, 0, Round(TurnsPerWeek * noise),
+                BaseTurnCapacity + (int)(levers.ExtraHours / HoursPerTurn) + (crews ? CrewTurnCapacity : 0), 0, 0, crewCost),
+            SeasonCatalog.RateShock => SeasonWork.None with { Utilities = Math.Round(WeeklyUtilityRise * (decimal)noise, 2), Insurance = WeeklyInsuranceRise },
+            _ => SeasonWork.None,
+        };
+    }
 
     /// <summary>The seeded value on a date, interpolated between the snapshots either side of it.</summary>
     public static (double Net, double Leads, double Applications) At(IReadOnlyList<SeededPace> history, DateOnly date)

@@ -9,7 +9,7 @@
 | V4 | E17 to E24 and E29 to E32: residents, buildings and how the company works | one, additive | built; builds and runs ([plan](industry-expansion-v4-plan.md)) |
 | V5 | Opportunity board, playbooks, field mode, benchmarks, tools, Winston | one small, additive | built, awaiting your run ([plan](industry-expansion-v5-plan.md)) |
 | V6 | Entity pages, cause explorer, planners that optimise, process intelligence, value record | one, additive | built; builds and runs ([plan](industry-expansion-v6-plan.md)) |
-| V7 | Living simulation, decision lab, predictions with a track record, automation builder | one, additive, in the current database | V7a to V7f built, awaiting your run; V7g after a measurement ([plan](industry-expansion-v7-plan.md)) |
+| V7 | Living simulation, decision lab, predictions with a track record, automation builder | one, additive, in the current database | built, awaiting your run ([plan](industry-expansion-v7-plan.md)) |
 
 Date: 2026-12-08, third round. Nothing here is built. Everything stays synthetic and standalone. Industry points come from public 2026 market, vendor and legal commentary found by web search; they are not verified and are not facts about any real company. Laws vary by place and are changing: the app tracks dates and evidence, it does not give legal advice.
 

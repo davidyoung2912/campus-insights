@@ -36,7 +36,8 @@ public sealed class SeasonService(ISeasonStore store, DemoDate demo, IAuditLog a
         var run = await store.LatestAsync(ct);
         return new SeasonData(run is null ? null : await ReadAsync(run, user, ct),
             SeasonCatalog.All.Select(s => new SeasonKindData(s.Code, s.Title, s.Description, s.DefaultWeeks)).ToList(),
-            SeasonCatalog.Levers.Select(l => new SeasonLeverData(l.Code, l.Label, l.Unit, l.Min, l.Max, l.Standard)).ToList(),
+            (run is null || run.StateCode == "RESET" ? SeasonCatalog.Levers : SeasonCatalog.LeversFor(run.SeasonCode))
+                .Select(l => new SeasonLeverData(l.Code, l.Label, l.Unit, l.Min, l.Max, l.Standard)).ToList(),
             permissions.Contains(PermissionCodes.SeasonRun));
     }
 
@@ -55,7 +56,8 @@ public sealed class SeasonService(ISeasonStore store, DemoDate demo, IAuditLog a
                 var simulated = played.Sum(w => w.SimulatedLeases);
                 return new SeasonPropertyData(p.PropertyId, p.PropertyName, now.RentPercent, now.Concession, now.FollowUp, now.ExtraHours, seeded, simulated,
                     played.Sum(w => w.ConcessionCost), played.Sum(w => w.LeasingCost),
-                    Math.Round((simulated - seeded) * p.MonthlyRent * LeaseMonths * (1 + now.RentPercent / 100), 0));
+                    Math.Round((simulated - seeded) * p.MonthlyRent * LeaseMonths * (1 + now.RentPercent / 100), 0),
+                    now.Crews, played.Sum(w => w.WorkOpened), played.Sum(w => w.WorkDone), played.Sum(w => w.TurnsOpened), played.Sum(w => w.TurnsReady), played.Sum(w => w.OtherCost));
             }).ToList(),
             levers.Select(l => new SeasonDecisionData(l.WeekNo, l.PropertyName, l.LeverCode, l.LeverValue, l.ByName)).ToList());
     }
@@ -64,7 +66,7 @@ public sealed class SeasonService(ISeasonStore store, DemoDate demo, IAuditLog a
     private static SeasonLevers Current(IReadOnlyList<SeasonLeverRow> all, long propertyKey, int week)
     {
         decimal Value(string code) => all.LastOrDefault(l => l.PropertyKey == propertyKey && l.LeverCode == code && l.WeekNo <= week)?.LeverValue ?? SeasonCatalog.Lever(code)!.Standard;
-        return new SeasonLevers(Value(SeasonCatalog.Rent), Value(SeasonCatalog.Concession), (int)Value(SeasonCatalog.FollowUp), Value(SeasonCatalog.Hours));
+        return new SeasonLevers(Value(SeasonCatalog.Rent), Value(SeasonCatalog.Concession), (int)Value(SeasonCatalog.FollowUp), Value(SeasonCatalog.Hours), (int)Value(SeasonCatalog.Crews));
     }
 
     public async Task<SeasonData> StartAsync(UserRecord user, IReadOnlySet<string> permissions, SeasonStartRequest request, CancellationToken ct)
@@ -87,8 +89,8 @@ public sealed class SeasonService(ISeasonStore store, DemoDate demo, IAuditLog a
     {
         var run = await RunningAsync(ct);
         if (run.WeekNo >= run.TotalWeeks) throw ApiException.Conflict("Every week has been played.");
-        var lever = SeasonCatalog.Lever(request.LeverCode ?? "") ?? throw Invalid("leverCode", "Choose what to change.");
-        if (request.Value < lever.Min || request.Value > lever.Max || (lever.Code == SeasonCatalog.FollowUp && request.Value != Math.Floor(request.Value)))
+        var lever = SeasonCatalog.LeversFor(run.SeasonCode).FirstOrDefault(l => l.Code == request.LeverCode) ?? throw Invalid("leverCode", "Choose what to change.");
+        if (request.Value < lever.Min || request.Value > lever.Max || (lever.Code is SeasonCatalog.FollowUp or SeasonCatalog.Crews && request.Value != Math.Floor(request.Value)))
             throw Invalid("value", $"Choose a value from {lever.Min} to {lever.Max}.");
         var property = (await store.PropertiesAsync(run.RunKey, user.Id, clock.UtcNow, ct)).FirstOrDefault(p => p.PropertyId == request.PropertyId) ?? throw ApiException.NotFound();
         await store.SaveDecisionAsync(run.RunKey, run.WeekNo + 1, property.PropertyKey, lever.Code, request.Value, user.Id, clock.UtcNow, ct);
@@ -105,10 +107,16 @@ public sealed class SeasonService(ISeasonStore store, DemoDate demo, IAuditLog a
         var properties = await store.PropertiesAsync(run.RunKey, null, clock.UtcNow, ct);
         var levers = await store.LeversAsync(run.RunKey, ct);
         var seeded = await store.SeededPaceAsync(run.RunKey, ct);
+        var leasing = SeasonCatalog.Find(run.SeasonCode)?.Leasing ?? true;
         var deltas = properties.Select(p =>
         {
-            var r = SeasonRules.Week(seeded.GetValueOrDefault(p.PropertyCode, []), run.SeasonDate, to, Current(levers, p.PropertyKey, week), (int)run.ShockPercent, run.RandomSeed, p.PropertyCode, week);
-            return new SeasonDelta(p.PropertyCode, r.LeaseChange, r.LeadChange, r.ApplicationChange, r.ConcessionCost, r.LeasingCost, r.Seeded, r.Simulated);
+            var chosen = Current(levers, p.PropertyKey, week);
+            var r = SeasonRules.Week(seeded.GetValueOrDefault(p.PropertyCode, []), run.SeasonDate, to, chosen, (int)run.ShockPercent, run.RandomSeed, p.PropertyCode, week);
+            // A season about work leaves signings as they were; only the hours cost money there.
+            if (!leasing) r = new SeasonWeekResult(0, 0, 0, 0, 0, 0, r.LeasingCost);
+            var w = SeasonRules.Work(run.SeasonCode, chosen, run.RandomSeed, p.PropertyCode, week);
+            return new SeasonDelta(p.PropertyCode, r.LeaseChange, r.LeadChange, r.ApplicationChange, r.ConcessionCost, r.LeasingCost, r.Seeded, r.Simulated,
+                w.WorkOrders, w.WorkCapacity, w.Turns, w.TurnCapacity, w.Utilities, w.Insurance, w.CrewCost);
         }).ToList();
         await store.AdvanceAsync(run.RunKey, week, to, deltas, ct);
         demo.Set(to);

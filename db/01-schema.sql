@@ -6030,10 +6030,11 @@ IF OBJECT_ID(N'app.SimDecision',N'U') IS NULL CREATE TABLE app.SimDecision(
  CONSTRAINT FK_SimDecision_Run FOREIGN KEY(SimRunKey) REFERENCES app.SimRun(SimRunKey),
  CONSTRAINT FK_SimDecision_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT FK_SimDecision_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
- CONSTRAINT CK_SimDecision_Lever CHECK(LeverCode IN(N'RENT',N'CONCESSION',N'FOLLOWUP',N'HOURS')));
+ CONSTRAINT CK_SimDecision_Lever CHECK(LeverCode IN(N'RENT',N'CONCESSION',N'FOLLOWUP',N'HOURS',N'CREWS')));
 IF OBJECT_ID(N'app.SimWeek',N'U') IS NULL CREATE TABLE app.SimWeek(
  SimWeekKey BIGINT IDENTITY PRIMARY KEY, SimRunKey BIGINT NOT NULL, WeekNo INT NOT NULL, WeekEnding DATE NOT NULL, PropertyKey BIGINT NOT NULL,
  SeededLeases INT NOT NULL, SimulatedLeases INT NOT NULL, ConcessionCost DECIMAL(19,4) NOT NULL, LeasingCost DECIMAL(19,4) NOT NULL,
+ WorkOpened INT NOT NULL DEFAULT(0), WorkDone INT NOT NULL DEFAULT(0), TurnsOpened INT NOT NULL DEFAULT(0), TurnsReady INT NOT NULL DEFAULT(0), OtherCost DECIMAL(19,4) NOT NULL DEFAULT(0),
  CONSTRAINT UQ_SimWeek UNIQUE(SimRunKey,WeekNo,PropertyKey),
  CONSTRAINT FK_SimWeek_Run FOREIGN KEY(SimRunKey) REFERENCES app.SimRun(SimRunKey),
  CONSTRAINT FK_SimWeek_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
@@ -6048,6 +6049,15 @@ IF OBJECT_ID(N'app.DecisionFigure',N'U') IS NULL CREATE TABLE app.DecisionFigure
  CONSTRAINT FK_DecisionFigure_Request FOREIGN KEY(DecisionRequestKey) REFERENCES app.DecisionRequest(DecisionRequestKey),
  CONSTRAINT CK_DecisionFigure_Unit CHECK(UnitCode IN(N'CURRENCY',N'NUMBER',N'PERCENT',N'DAYS')),
  CONSTRAINT CK_DecisionFigure_Numbers CHECK(OptionNo BETWEEN 1 AND 5 AND FigureNo BETWEEN 1 AND 4));
+/* V7g: work seasons record what was opened and cleared, and outside crews are a choice. */
+IF COL_LENGTH(N'app.SimWeek',N'WorkOpened') IS NULL ALTER TABLE app.SimWeek ADD
+ WorkOpened INT NOT NULL DEFAULT(0), WorkDone INT NOT NULL DEFAULT(0), TurnsOpened INT NOT NULL DEFAULT(0), TurnsReady INT NOT NULL DEFAULT(0), OtherCost DECIMAL(19,4) NOT NULL DEFAULT(0);
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_SimDecision_Lever' AND definition NOT LIKE N'%CREWS%')
+BEGIN
+ ALTER TABLE app.SimDecision DROP CONSTRAINT CK_SimDecision_Lever;
+ ALTER TABLE app.SimDecision ADD CONSTRAINT CK_SimDecision_Lever CHECK(LeverCode IN(N'RENT',N'CONCESSION',N'FOLLOWUP',N'HOURS',N'CREWS'));
+END
+GO
 /* V7f: the highest key each work table held when a season started. Reset removes what was added above it for the season's properties. */
 IF OBJECT_ID(N'app.SimWatermark',N'U') IS NULL CREATE TABLE app.SimWatermark(
  SimWatermarkKey BIGINT IDENTITY PRIMARY KEY, SimRunKey BIGINT NOT NULL, TableName NVARCHAR(60) NOT NULL, LastKey BIGINT NOT NULL,

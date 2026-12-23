@@ -3,7 +3,8 @@ namespace CampusInsights.Api.Contracts;
 public sealed record SeasonKindData(string Code, string Title, string Description, int DefaultWeeks);
 public sealed record SeasonLeverData(string Code, string Label, string Unit, decimal Min, decimal Max, decimal Standard);
 public sealed record SeasonPropertyData(Guid PropertyId, string PropertyName, decimal RentPercent, decimal Concession, int FollowUp, decimal ExtraHours,
-    int SeededLeases, int SimulatedLeases, decimal ConcessionCost, decimal LeasingCost, decimal AnnualRentDifference);
+    int SeededLeases, int SimulatedLeases, decimal ConcessionCost, decimal LeasingCost, decimal AnnualRentDifference,
+    int Crews, int WorkOpened, int WorkDone, int TurnsOpened, int TurnsReady, decimal OtherCost);
 public sealed record SeasonDecisionData(int WeekNo, string PropertyName, string LeverCode, decimal Value, string ByName);
 public sealed record SeasonRunData(string SeasonCode, string Title, string State, DateOnly StartDate, DateOnly SeasonDate, int WeekNo, int TotalWeeks, string? CheckResult,
     int? JournalRows, int? ResetMilliseconds, IReadOnlyList<SeasonPropertyData> Properties, IReadOnlyList<SeasonDecisionData> Decisions);

@@ -1,3 +1,4 @@
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 using Xunit;
 
@@ -53,4 +54,21 @@ public class SeasonTests
     [Fact]
     public void A_higher_rent_signs_fewer() =>
         Assert.True(Week(new SeasonLevers(8, 0, 1, 0)).Simulated < Week(SeasonLevers.None).Simulated);
+
+    [Fact]
+    public void Hours_and_crews_get_through_more_storm_work()
+    {
+        var alone = SeasonRules.Work(SeasonCatalog.Storm, SeasonLevers.None, 7, "N-001", 1);
+        var helped = SeasonRules.Work(SeasonCatalog.Storm, SeasonLevers.None with { ExtraHours = 20, Crews = 1 }, 7, "N-001", 1);
+        Assert.Equal(alone.WorkOrders, helped.WorkOrders);
+        Assert.Equal(SeasonRules.BaseOrderCapacity + 20 / SeasonRules.HoursPerOrder + SeasonRules.CrewOrderCapacity, helped.WorkCapacity);
+        Assert.Equal(SeasonRules.CrewWeeklyCost, helped.CrewCost);
+    }
+
+    [Fact]
+    public void A_work_season_offers_only_staffing_choices()
+    {
+        Assert.Equal([SeasonCatalog.Hours, SeasonCatalog.Crews], SeasonCatalog.LeversFor(SeasonCatalog.Turns).Select(l => l.Code));
+        Assert.DoesNotContain(SeasonCatalog.LeversFor(SeasonCatalog.RateShock), l => l.Code == SeasonCatalog.Crews);
+    }
 }

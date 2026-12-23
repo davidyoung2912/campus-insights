@@ -384,4 +384,6 @@ V7d automations: `Domain/AutomationRules.cs`, `ops.Automation`, `app.AutomationD
 
 V7e Winston: "plan my day" and "rehearse" phrases in `Services/Ai/AiModels.cs`; `features/reviews/logic/rowDraft.ts`.
 
+V7g: the other four seasons (`SeasonCatalog`, `SeasonRules.Work`); `usp_SimAdvanceWeek` also adds and clears work orders and turns, and reset removes them with anything attached.
+
 V7f: `app.SimWatermark`; `usp_SimReset` removes work added in the season for its properties; `ExportService` adds a note line while a season is held.

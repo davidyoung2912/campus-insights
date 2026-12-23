@@ -16,6 +16,8 @@ import { formatDate, formatValue, formatVariance } from '../../../shared/widgets
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 
 const FOLLOW_UP = ['Slow', 'Standard', 'Fast']
+/** The seasons about work to get through; the rest are about signings. */
+const WORK_SEASONS = new Set(['STORM', 'TURNS'])
 
 /** A simulated season (industry expansion V7a): choose per property, play a week, compare with the seeded path, then reset. */
 export default function SeasonScreen() {
@@ -133,7 +135,36 @@ function Decide({ run, levers, busy, onDecide }: { run: SeasonRunData; levers: S
   )
 }
 
+function WorkResults({ run }: { run: SeasonRunData }) {
+  return (
+    <TableWrap>
+      <table className="table">
+        <thead><tr><th>Property</th><th>Choices now</th><th>Work orders cleared</th><th>Units ready</th><th>Cost</th></tr></thead>
+        <tbody>
+          {run.properties.map((p) => (
+            <tr key={p.propertyId}>
+              <th scope="row">{p.propertyName}</th>
+              <td>{p.extraHours} h, {p.crews === 1 ? 'outside crews' : 'own staff'}</td>
+              <td>{p.workDone} of {p.workOpened}</td>
+              <td>{p.turnsReady} of {p.turnsOpened}</td>
+              <td>{formatValue(p.leasingCost + p.otherCost, 'CURRENCY')}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </TableWrap>
+  )
+}
+
 function Results({ run }: { run: SeasonRunData }) {
+  if (WORK_SEASONS.has(run.seasonCode)) {
+    return (
+      <Card>
+        <h2>{run.state === 'RUNNING' ? 'Work so far' : 'Debrief: the work'}</h2>
+        <WorkResults run={run} />
+      </Card>
+    )
+  }
   return (
     <>
       <Card>
@@ -149,7 +180,7 @@ function Results({ run }: { run: SeasonRunData }) {
                   <td>{p.seededLeases}</td>
                   <td>{p.simulatedLeases}</td>
                   <td>{formatVariance(p.simulatedLeases - p.seededLeases)}</td>
-                  <td>{formatValue(p.concessionCost + p.leasingCost, 'CURRENCY')}</td>
+                  <td>{formatValue(p.concessionCost + p.leasingCost + p.otherCost, 'CURRENCY')}</td>
                   <td>{formatVariance(p.annualRentDifference, 'CURRENCY')}</td>
                 </tr>
               ))}

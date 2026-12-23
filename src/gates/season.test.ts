@@ -24,10 +24,10 @@ describe('living simulation writer', () => {
     const written = [...new Set([...procedures.matchAll(/\b(?:INSERT|UPDATE|DELETE)\s+(?:t\s+FROM\s+|s\s+SET[\s\S]*?FROM\s+@rows r JOIN\s+)?(dw\.\w+)/g)].map((m) => m[1]!.slice(3)))]
     expect(written.length).toBeGreaterThan(0)
     const reset = procedures.slice(procedures.indexOf('PROCEDURE app.usp_SimReset'))
-    for (const table of ['FactLeasingPaceSnapshot', 'FactFinancialTransaction']) {
+    for (const table of ['FactLeasingPaceSnapshot', 'FactFinancialTransaction', 'FactWorkOrder', 'FactUnitTurn']) {
       expect(procedures).toContain(`N'${table}'`)
       expect(reset).toContain(`dw.${table}`)
     }
-    expect(written.filter((t) => !['FactLeasingPaceSnapshot', 'FactFinancialTransaction'].includes(t))).toEqual([])
+    expect(written.filter((t) => !['FactLeasingPaceSnapshot', 'FactFinancialTransaction', 'FactWorkOrder', 'FactUnitTurn'].includes(t))).toEqual([])
   })
 })

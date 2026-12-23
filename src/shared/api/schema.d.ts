@@ -18947,6 +18947,12 @@ export interface components {
             concessionCost: number;
             leasingCost: number;
             annualRentDifference: number;
+            crews: number;
+            workOpened: number;
+            workDone: number;
+            turnsOpened: number;
+            turnsReady: number;
+            otherCost: number;
         };
         SeasonDecisionData: {
             weekNo: number;
