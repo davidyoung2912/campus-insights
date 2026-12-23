@@ -128,3 +128,17 @@ One property, one two-bed plan at 1,000 a bed a month with 10 or 12 month leases
 | Callback draft | A note with an email address | No draft |
 
 Untuned: `ToolCalculators.LsgListLimit` (12) and the 12 months used when none are typed.
+
+## Campus Leasing team (TA5, `LeasingTeamToolTests.cs`)
+
+| Tool | Input | Result |
+|---|---|---|
+| Funnel back-solver | 20 leases; application to lease 50%, lead to application 25% | 40 applications; 160 prospects |
+| Conversion by response time | Two leads: one answered in 2 hours and applied, one not answered | Within a day 100%; after 3 days has no rate |
+| Cost per lead, tour and application | 1,000 for 4 leads and 600 for 6 | 160 overall; 250 for the first; no cost per tour without a tour |
+| Budget move what-if | 500 from 250 a lead to 100 a lead | 3 more leads at those costs |
+| Route timer | Two open stops, nothing typed | 18 minutes |
+| Copy checker | "Guaranteed room from 900" | 2 points: a promise and a figure |
+| Lead call brief | A lead with a masked address | No address in the text |
+
+Untuned: `ToolCalculators.LtListLimit` (15), `LtWeekDays` (7), `LtStopMinutes` (4), `LtWalkMinutes` (10), `LtDefaultTarget` (20), and the response bands (a day, three days).

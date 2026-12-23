@@ -115,7 +115,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ("a3333333-3333-3333-3333-333333333333", "demo.leasing.coapplicant", "PROSPECT", "PROSPECT", "leasing", "CO_APPLICANT", null, null),
             ("a4444444-4444-4444-4444-444444444444", "demo.leasing.supporter", "PROSPECT", "PROSPECT", "leasing", "SUPPORTER", null, null),
             ("a5555555-5555-5555-5555-555555555555", "demo.leasing.consultant", "LSG_CONSULTANT", "LEASING_STAFF", "leasing", "CONSULTANT", null, null),
-            ("a6666666-6666-6666-6666-666666666666", "demo.leasing.tours", "LSG_TEAM", "LEASING_STAFF", "leasing", "TOUR_COORDINATOR", null, null),
+            ("a6666666-6666-6666-6666-666666666666", "demo.leasing.tours", "LSG_TOUR_COORDINATOR", "LEASING_STAFF", "leasing", "TOUR_COORDINATOR", null, null),
             ("a7777777-7777-7777-7777-777777777777", "demo.leasing.manager", "LSG_MANAGER", "LEASING_STAFF", "leasing", "LEASING_MANAGER", null, null),
             ("a8888888-8888-8888-8888-888888888888", "demo.leasing.marketing", "LSG_MARKETING", "LEASING_STAFF", "leasing", "MARKETING_MANAGER", null, null),
             ("b1111111-1111-1111-1111-111111111111", "demo.living.roommate", "LVG_ROOMMATE", "HOUSEHOLD", "living", "ROOMMATE", null, null),

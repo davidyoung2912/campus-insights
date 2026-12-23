@@ -27,7 +27,7 @@ import { CALC_VIEW, TOOL_VIEWS } from './toolViews'
 import { useOpenTool } from './useOpenTool'
 
 /** Accounts whose results lead on to a page; everyone else only copies. */
-const NEXT_STEPS: Readonly<Record<string, typeof CopyResult>> = { RESIDENT: LivingNext, HOUSEHOLD: TeamNext, LIVING_STAFF: TeamNext, FAMILY: FamilyNext, PROSPECT: LeasingNext }
+const NEXT_STEPS: Readonly<Record<string, typeof CopyResult>> = { RESIDENT: LivingNext, HOUSEHOLD: TeamNext, LIVING_STAFF: TeamNext, FAMILY: FamilyNext, PROSPECT: LeasingNext, LEASING_STAFF: LeasingNext }
 
 /**
  * The tools drawer of the apps that have no Insights workspace (Living, Family, Crew, Leasing, Connect and the proposed apps): the calculator, the term clock, the tools that work on

@@ -11,7 +11,7 @@
 | TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | **built** (62 tools), waiting on `dotnet build` and `dotnet test` |
 | TA3 | Campus Family | 3 | 27 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA4 | Campus Leasing, visitor to lease | 2 | ~23 | **built** (23 tools), waiting on `dotnet build` and `dotnet test` |
-| TA5 | Campus Leasing, team | 3 | ~31 | not started |
+| TA5 | Campus Leasing, team | 3 | ~31 | **built** (31 tools), waiting on `dotnet build` and `dotnet test` |
 | TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | not started |
 | TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | not started |
 | TE6 | Insights: engines, DataScope, records, findings | 2 | ~15 | not started |
@@ -22,7 +22,19 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TA4 is built. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TA5 (Campus Leasing, team).
+**Resume here:** TA5 is built. Once the user's `dotnet build` and `dotnet test` pass, the next phase in the table is TE4 (Insights: home, performance, property, finance, asset, development).
+
+**TA5, what shipped differently:**
+- 31 tools, all run on the server: `Domain/Tools/LeasingTeamToolSpecs.cs`, `Services/Tools/LeasingTeamToolService.cs`, `Metrics/LeasingTeamToolCalculators*.cs`, tests `LeasingTeamToolTests.cs`. The entries marked as page tools are server tools returning a list or editable text.
+- The team route serves four roles, so each entry carries its role's permission, as the Living team's do.
+- **Response clock** and **Conversion by response time** count calendar hours, not the manager page's business hours.
+- **Capacity and host load** works on one day; **Credentials ending soon** became **Credentials to check**: a credential has a day, not an end time.
+- **Route timer** uses typed minutes: no time is recorded on a route.
+- **Tour capacity needed**, **Offer guardrail check** and **Conversion by response time** read the manager and funnel stores under the person's own key, as the page services do.
+- **Tracking link builder** became **Tracking link**: it gives the register's own link, with no site address.
+- A result links to the page where the step is done. Nothing is prefilled.
+- The desk's lead results use first names, as the desk does, and hold no address or number.
+- The test account `demo.leasing.tours` now has the tour coordinator's permission in the fake role list.
 
 **TA4, what shipped differently:**
 - 23 tools, all run on the server: `Domain/Tools/LeasingToolSpecs.cs`, `Services/Tools/LeasingToolService.cs`, `Metrics/LeasingToolCalculators*.cs`, tests `LeasingToolTests.cs`. The entries marked as page tools are server tools returning text, as in TA1.

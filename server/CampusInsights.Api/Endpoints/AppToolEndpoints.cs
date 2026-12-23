@@ -45,9 +45,9 @@ public static class AppToolEndpoints
         v1.MapPost("/leasing/me/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, ICurrentUser current, ILeasingToolService svc, IClock clock, CancellationToken ct) => RunLeasing(code, body, http, current, svc, clock, ct))
             .RequirePermission(PermissionCodes.LeasingUse).WithTags("Campus Leasing").WithName("runLeasingMeTool");
 
-        v1.MapGet("/leasing/team/tools", (HttpContext http, IClock clock) => List(A.LeasingTeam, http, clock))
+        v1.MapGet("/leasing/team/tools", (HttpContext http, IAccessService access, IClock clock, CancellationToken ct) => ListLeasingTeam(http, access, clock, ct))
             .RequireAnyPermission(PermissionCodes.LeasingTeamUse, PermissionCodes.LeasingTeamLeads, PermissionCodes.LeasingTeamTours, PermissionCodes.LeasingTeamManage, PermissionCodes.LeasingTeamMarketing).WithTags("Campus Leasing").WithName("listLeasingTeamTools");
-        v1.MapPost("/leasing/team/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.LeasingTeam, code, body, http, clock))
+        v1.MapPost("/leasing/team/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, ICurrentUser current, IAccessService access, ILeasingTeamToolService svc, IClock clock, CancellationToken ct) => RunLeasingTeam(code, body, http, current, access, svc, clock, ct))
             .RequireAnyPermission(PermissionCodes.LeasingTeamUse, PermissionCodes.LeasingTeamLeads, PermissionCodes.LeasingTeamTours, PermissionCodes.LeasingTeamManage, PermissionCodes.LeasingTeamMarketing).WithTags("Campus Leasing").WithName("runLeasingTeamTool");
 
         v1.MapGet("/crew/tools", (HttpContext http, IClock clock) => List(A.Crew, http, clock))
@@ -105,6 +105,22 @@ public static class AppToolEndpoints
         if (AppToolCatalog.Find(A.LivingTeam, code) is not { } found || !Holds(found, have)) throw ApiException.NotFound();
         var (tool, inputs, choices) = Checked(A.LivingTeam, code, body);
         var result = await svc.RunTeamAsync(await current.LoadAsync(ct), have, tool.Code, inputs, choices, ct) ?? throw ApiException.NotFound();
+        return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
+    }
+
+    /// <summary>The Leasing team route serves four roles, as the Living team's does.</summary>
+    private static async Task<IResult> ListLeasingTeam(HttpContext http, IAccessService access, IClock clock, CancellationToken ct)
+    {
+        var have = await access.PermissionsAsync(ct);
+        return Results.Ok(Envelope.Of(http, clock, new ToolListData(AppToolCatalog.Version, AppToolCatalog.For(A.LeasingTeam).Where(t => Holds(t, have)).Select(ToolMapper.Map).ToList()), DataStatuses.Illustrative));
+    }
+
+    private static async Task<IResult> RunLeasingTeam(string code, ToolRunRequest body, HttpContext http, ICurrentUser current, IAccessService access, ILeasingTeamToolService svc, IClock clock, CancellationToken ct)
+    {
+        var have = await access.PermissionsAsync(ct);
+        if (AppToolCatalog.Find(A.LeasingTeam, code) is not { } found || !Holds(found, have)) throw ApiException.NotFound();
+        var (tool, inputs, choices) = Checked(A.LeasingTeam, code, body);
+        var result = AppToolRunner.Run(tool.Code, inputs) ?? await svc.RunAsync(await current.LoadAsync(ct), tool.Code, inputs, choices, ct) ?? throw ApiException.NotFound();
         return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
     }
 

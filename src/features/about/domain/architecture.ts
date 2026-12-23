@@ -211,7 +211,7 @@ export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '47', label: 'feature areas', note: 'one folder each in the web app' },
   { value: '16', label: 'role workspaces', note: 'each with its own Home' },
   { value: '2,100', label: 'automated .NET tests', note: 'plus 359 web test files' },
-  { value: '107,509', label: 'lines of C#', note: 'hand-written SQL, no ORM' },
+  { value: '109,999', label: 'lines of C#', note: 'hand-written SQL, no ORM' },
   { value: '95,342', label: 'lines of hand-written TypeScript', note: 'plain CSS, no framework' },
   { value: '55', label: 'chart views', note: 'our own SVG, no charting library' },
   { value: '54', label: 'tools', note: 'calculators that start from the page you are on' },
@@ -381,7 +381,7 @@ export const API_FIGURES: readonly Fig[] = [
   { value: '132', label: 'changes and removals', note: 'PUT, PATCH, DELETE' },
   { value: '122', label: 'endpoint files', note: 'one per area' },
   { value: '1,791', label: 'contract schemas' },
-  { value: '960', label: 'C# files' },
+  { value: '983', label: 'C# files' },
   { value: '2,100', label: 'automated tests' },
   { value: '12', label: 'access domains', note: 'one per audience' },
 ]

@@ -7279,7 +7279,7 @@ paths:
       operationId: runLeasingTeamTool
       tags:
       - "Campus Leasing"
-      description: "Only an account of this audience reaches it (any one of the listed permissions). Works on typed values only and writes nothing. A tool not on this audience's list is 404."
+      description: "Only an account of this audience reaches it (any one of the listed permissions). Reads the person's own role's pages (TA5) and writes nothing. A tool not on this audience's list is 404."
       parameters:
       - name: code
         in: path

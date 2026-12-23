@@ -621,3 +621,9 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 - `Domain/Tools/LeasingToolSpecs.cs` (entries, who gets them, the visitor's subset), `Services/Tools/LeasingToolService.cs` (reads through the public, prospect, application, party and support services), `Metrics/LeasingToolCalculators.cs` and `.Apply.cs`. The published estimate rule is `LeasingSupportRules.Published`, shared with the supporter's cost page.
 - Routes (unchanged): `/leasing/public/tools-calc` (anonymous, rate limited, public data only) and `/leasing/me/tools` (list and run filter by relationship).
 - Client: `features/tools/logic/leasingLinks.ts`, `ui/LeasingNext.tsx`; `StandaloneTools` (`shared/tools/ToolsButtons.tsx`) puts Tools on the Leasing sign-in and landing pages. Gate `gates/appTools.test.ts`; tests `LeasingToolTests.cs` with `FakeLeasingServices.cs` (service-level fakes); fixtures in `tool-fixtures.md`.
+
+## Tool expansion TA5 (Campus Leasing team tools)
+
+- `Domain/Tools/LeasingTeamToolSpecs.cs` (31 entries, each with its role's permission), `Services/Tools/LeasingTeamToolService.cs` (desk, tour day, manager and marketing page services; manager and funnel stores for capacity, offers and response bands), `Metrics/LeasingTeamToolCalculators.{Desk,Day,Manager,Marketing}.cs`.
+- Route (unchanged): `/leasing/team/tools`, now filtered by permission on list and run (`AppToolEndpoints.ListLeasingTeam`, `RunLeasingTeam`).
+- Client: `LEASING_TEAM_TOOL_LINKS` in `features/tools/logic/leasingLinks.ts`; `LeasingNext` serves `LEASING_STAFF`. Gate `gates/appTools.test.ts`; tests `LeasingTeamToolTests.cs` with `FakeLeasingTeam.cs`; fixtures in `tool-fixtures.md`.
