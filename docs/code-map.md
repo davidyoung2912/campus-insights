@@ -663,3 +663,7 @@ Parts 5 and 6 (24 tools, catalogue version 19): `Services/Tools/WorkPlaceTools.c
 - Specs: parts 2 and 3 of `Domain/Tools/MeToolSpecs.cs`. Cases: `Services/Tools/MeDeskTools.cs`. Calculators: `Metrics/MeToolCalculators.Admin.cs` (access, governance, responsibilities, reports) and `MeToolCalculators.Mycroft.cs`; limits in `MeToolParameters`.
 - Read-only views the tool service takes (each registered in `Program.cs` and in the allowlist in `ToolTests.cs`): `IAccessReviewReader`, `IGovernanceReader`, `IDutyOverviewReader`, `IReportReader`, `IReportRecipientReader`, `IMycroftHealthReader`, `IMycroftConsoleReader`, `IMycroftRuleListReader`, `IMycroftSettingsReader`, `IMycroftActivityReader`, `ISimulatorReader`.
 - **What does this dataset touch?** also shows on Governance. Row count before export was cut (no read for it).
+
+## Left-rail card (plan `docs/left-rail-card-plan.md`)
+
+L1 (front end only, not checked in a browser): `app/shell/RailCard.tsx` sits under the rail's tabs (`Shell.tsx`) with rules and tests in `app/routes/railCard.ts`. Up to 3 pinned and then recent pages, 5 rows, titles from the Winston page catalogue, kept in `deviceStorage` per user and persona. Styles in `styles/layout.css` (`.rail-card`, 1024px wide and 600px tall or more).

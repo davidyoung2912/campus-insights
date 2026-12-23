@@ -32,6 +32,7 @@ import { SeasonNote } from '../../shared/demo/SeasonNote'
 import { UpdateBanner } from '../../shared/ui/UpdateBanner'
 import { APP_NAME, FALLBACK_TABS, areaAttribute, tabFor, tabsFromNavigation } from '../routes/tabs'
 import { TAB_ICONS } from './icons'
+import { RailCard } from './RailCard'
 import { CommandBar } from './CommandBar'
 import { isCommandShortcut } from '../routes/commandBar'
 import { OPEN_WINSTON_EVENT } from '../../shared/winston/openWinston'
@@ -167,6 +168,7 @@ export function Shell() {
             </NavLink>
           )
         })}
+        {user && <RailCard page={winstonPage} pages={winstonPages.data?.data.pages ?? []} />}
       </nav>
       <main id="main" ref={main} tabIndex={-1} className="shell__main">
         <div className="shell__notes">

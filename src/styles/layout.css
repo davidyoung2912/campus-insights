@@ -87,6 +87,17 @@
 .tabs__item[aria-current='page'], .tabs__item[aria-current='page']:hover, .tabs__item[aria-current='page'] svg { color: var(--on-primary); }
 .tabs__item:not([aria-current='page']):hover { color: var(--text); background: color-mix(in srgb, var(--tab) 22%, transparent); border-top-color: color-mix(in srgb, var(--tab) 55%, transparent); }
 .tabs__logo, .tabs__brand { display: none; }
+/* The card under the left rail: only where there is a rail and height to spare. */
+.rail-card { display: none; }
+@media (min-width: 1024px) and (min-height: 600px) {
+  .rail-card { display: flex; flex-direction: column; gap: var(--space-2); margin-top: auto; min-height: 0; overflow-y: auto; padding-top: var(--space-3); border-top: var(--border-width) solid var(--border); }
+  .rail-card__title { margin: 0; font-size: var(--fs-caption); }
+  .rail-card__list { list-style: none; margin: 0; padding: 0; }
+  .rail-card__link { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); color: var(--text); font-size: var(--fs-caption); text-decoration: none; }
+  .rail-card__link:hover span, .rail-card__link[aria-current='page'] span { text-decoration: underline; }
+  .rail-card__link svg { flex: none; width: 1rem; height: 1rem; }
+  .rail-card__note { margin: 0; font-size: var(--fs-caption); }
+}
 
 .shell__main { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); outline: none; }
 
