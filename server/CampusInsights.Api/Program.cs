@@ -584,6 +584,7 @@ v1.MapReportEndpoints();
 v1.MapForecastEndpoints();
 v1.MapScenarioEndpoints();
 v1.MapToolEndpoints();
+v1.MapAppToolEndpoints();
 v1.MapKpiEndpoints();
 v1.MapRecommendationEndpoints();
 v1.MapOutcomeEndpoints();

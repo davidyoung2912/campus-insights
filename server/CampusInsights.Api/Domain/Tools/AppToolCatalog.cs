@@ -1,0 +1,41 @@
+namespace CampusInsights.Api.Domain;
+
+/// <summary>Who an app's tools are for. Each has its own routes, so one route never mixes audiences (docs/tool-expansion-plan.md, section 4).</summary>
+public static class AppToolAudiences
+{
+    public const string Living = "LIVING";
+    public const string Household = "HOUSEHOLD";
+    public const string LivingTeam = "LIVING_TEAM";
+    public const string Family = "FAMILY";
+    public const string LeasingVisitor = "LEASING_VISITOR";
+    public const string Leasing = "LEASING";
+    public const string LeasingTeam = "LEASING_TEAM";
+    public const string Crew = "CREW";
+    public const string Connect = "CONNECT";
+
+    public static readonly IReadOnlyList<string> All = [Living, Household, LivingTeam, Family, LeasingVisitor, Leasing, LeasingTeam, Crew, Connect];
+}
+
+/// <summary>
+/// The calculating tools of the apps with no Insights workspace, one list per audience. The audience's own permission on the route decides access, so an entry carries no permissions or
+/// personas. Pages are keys of that app's page registry. So far only calculators that work on typed values are listed; a tool that reads data does so through its app's own services.
+/// </summary>
+public static class AppToolCatalog
+{
+    public const int Version = 1;
+
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<ToolSpec>> Lists = new Dictionary<string, IReadOnlyList<ToolSpec>>
+    {
+        [AppToolAudiences.LeasingVisitor] = [Shared("monthly-cost", ["property", "pricing", "compare"])],
+        [AppToolAudiences.Leasing] = [Shared("monthly-cost", ["property", "pricing", "compare"])],
+        [AppToolAudiences.LeasingTeam] = [Shared("monthly-cost", [])],
+    };
+
+    /// <summary>A calculator the Insights catalogue already has, with the same inputs.</summary>
+    private static ToolSpec Shared(string code, string[] pages) =>
+        ToolCatalog.All.First(t => t.Code == code) with { Permissions = [], Personas = [], Pages = pages };
+
+    public static IReadOnlyList<ToolSpec> For(string audience) => Lists.TryGetValue(audience, out var tools) ? tools : [];
+
+    public static ToolSpec? Find(string audience, string? code) => For(audience).FirstOrDefault(t => string.Equals(t.Code, code, StringComparison.Ordinal));
+}

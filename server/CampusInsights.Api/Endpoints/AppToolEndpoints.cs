@@ -1,0 +1,78 @@
+using CampusInsights.Api.Auth;
+using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Domain;
+using CampusInsights.Api.Metrics;
+using CampusInsights.Api.Services;
+using A = CampusInsights.Api.Domain.AppToolAudiences;
+
+namespace CampusInsights.Api.Endpoints;
+
+/// <summary>
+/// The tool drawer of the apps with no Insights workspace (docs/tool-expansion-plan.md, TA0). Each audience has its own list and run routes behind its own permission; the visitor's are
+/// anonymous and rate limited and read no data. Running changes nothing and stores nothing. The routes are written out so `npm run api:check` can read them.
+/// </summary>
+public static class AppToolEndpoints
+{
+    public static RouteGroupBuilder MapAppToolEndpoints(this RouteGroupBuilder v1)
+    {
+        v1.MapGet("/living/tools", (HttpContext http, IClock clock) => List(A.Living, http, clock))
+            .RequirePermission(PermissionCodes.LivingUse).WithTags("Campus Living").WithName("listLivingTools");
+        v1.MapPost("/living/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.Living, code, body, http, clock))
+            .RequirePermission(PermissionCodes.LivingUse).WithTags("Campus Living").WithName("runLivingTool");
+
+        v1.MapGet("/living/household-member/tools", (HttpContext http, IClock clock) => List(A.Household, http, clock))
+            .RequirePermission(PermissionCodes.HouseholdUse).WithTags("Campus Living").WithName("listHouseholdTools");
+        v1.MapPost("/living/household-member/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.Household, code, body, http, clock))
+            .RequirePermission(PermissionCodes.HouseholdUse).WithTags("Campus Living").WithName("runHouseholdTool");
+
+        v1.MapGet("/living/team/tools", (HttpContext http, IClock clock) => List(A.LivingTeam, http, clock))
+            .RequireAnyPermission(PermissionCodes.LivingTeamUse, PermissionCodes.LivingDeskUse, PermissionCodes.LivingAssistantUse, PermissionCodes.LivingManageUse).WithTags("Campus Living").WithName("listLivingTeamTools");
+        v1.MapPost("/living/team/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.LivingTeam, code, body, http, clock))
+            .RequireAnyPermission(PermissionCodes.LivingTeamUse, PermissionCodes.LivingDeskUse, PermissionCodes.LivingAssistantUse, PermissionCodes.LivingManageUse).WithTags("Campus Living").WithName("runLivingTeamTool");
+
+        v1.MapGet("/family/tools", (HttpContext http, IClock clock) => List(A.Family, http, clock))
+            .RequirePermission(PermissionCodes.FamilyUse).WithTags("Campus Family").WithName("listFamilyTools");
+        v1.MapPost("/family/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.Family, code, body, http, clock))
+            .RequirePermission(PermissionCodes.FamilyUse).WithTags("Campus Family").WithName("runFamilyTool");
+
+        v1.MapGet("/leasing/public/tools-calc", (HttpContext http, IClock clock) => List(A.LeasingVisitor, http, clock))
+            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithTags("Campus Leasing").WithName("listLeasingVisitorTools");
+        v1.MapPost("/leasing/public/tools-calc/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.LeasingVisitor, code, body, http, clock))
+            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithTags("Campus Leasing").WithName("runLeasingVisitorTool");
+
+        v1.MapGet("/leasing/me/tools", (HttpContext http, IClock clock) => List(A.Leasing, http, clock))
+            .RequirePermission(PermissionCodes.LeasingUse).WithTags("Campus Leasing").WithName("listLeasingMeTools");
+        v1.MapPost("/leasing/me/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.Leasing, code, body, http, clock))
+            .RequirePermission(PermissionCodes.LeasingUse).WithTags("Campus Leasing").WithName("runLeasingMeTool");
+
+        v1.MapGet("/leasing/team/tools", (HttpContext http, IClock clock) => List(A.LeasingTeam, http, clock))
+            .RequireAnyPermission(PermissionCodes.LeasingTeamUse, PermissionCodes.LeasingTeamLeads, PermissionCodes.LeasingTeamTours, PermissionCodes.LeasingTeamManage, PermissionCodes.LeasingTeamMarketing).WithTags("Campus Leasing").WithName("listLeasingTeamTools");
+        v1.MapPost("/leasing/team/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.LeasingTeam, code, body, http, clock))
+            .RequireAnyPermission(PermissionCodes.LeasingTeamUse, PermissionCodes.LeasingTeamLeads, PermissionCodes.LeasingTeamTours, PermissionCodes.LeasingTeamManage, PermissionCodes.LeasingTeamMarketing).WithTags("Campus Leasing").WithName("runLeasingTeamTool");
+
+        v1.MapGet("/crew/tools", (HttpContext http, IClock clock) => List(A.Crew, http, clock))
+            .RequirePermission(PermissionCodes.CrewUse).WithTags("Campus Crew").WithName("listCrewTools");
+        v1.MapPost("/crew/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.Crew, code, body, http, clock))
+            .RequirePermission(PermissionCodes.CrewUse).WithTags("Campus Crew").WithName("runCrewTool");
+
+        v1.MapGet("/connect/tools", (HttpContext http, IClock clock) => List(A.Connect, http, clock))
+            .RequirePermission(PermissionCodes.ConnectUse).WithTags("Campus Connect").WithName("listConnectTools");
+        v1.MapPost("/connect/tools/{code}/run", (string code, ToolRunRequest body, HttpContext http, IClock clock) => Run(A.Connect, code, body, http, clock))
+            .RequirePermission(PermissionCodes.ConnectUse).WithTags("Campus Connect").WithName("runConnectTool");
+
+        return v1;
+    }
+
+    private static IResult List(string audience, HttpContext http, IClock clock) =>
+        Results.Ok(Envelope.Of(http, clock, new ToolListData(AppToolCatalog.Version, AppToolCatalog.For(audience).Select(ToolMapper.Map).ToList()), DataStatuses.Illustrative));
+
+    private static IResult Run(string audience, string code, ToolRunRequest body, HttpContext http, IClock clock)
+    {
+        var tool = AppToolCatalog.Find(audience, code) ?? throw ApiException.NotFound();
+        var inputs = body.Inputs ?? new Dictionary<string, decimal>();
+        var choices = body.Choices ?? new Dictionary<string, string>();
+        if (ToolCatalog.Problem(tool, inputs, body.PropertyIds ?? [], choices) is { } p) throw ApiException.Invalid(p.Problem, new Dictionary<string, string[]> { [p.Field] = [p.Problem] });
+        var result = AppToolRunner.Run(tool.Code, inputs) ?? throw ApiException.NotFound();
+        return Results.Ok(Envelope.Of(http, clock, result, DataStatuses.Illustrative));
+    }
+}

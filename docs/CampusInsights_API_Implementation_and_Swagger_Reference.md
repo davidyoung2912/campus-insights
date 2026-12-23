@@ -847,8 +847,26 @@ Phase 9 implements summary, profit-and-loss, variance-bridge, account-detail and
 |---|---|---|---|---|---|
 |GET|/api/v1/tools|listTools|any signed-in user (list filtered by permission)|—|ToolListDataEnvelope|
 |POST|/api/v1/tools/{code}/run|runTool|the tool's own|ToolRunRequest|ToolResultDataEnvelope|
+|GET|/api/v1/living/tools|listLivingTools|LIVING.USE|—|ToolListDataEnvelope|
+|POST|/api/v1/living/tools/{code}/run|runLivingTool|LIVING.USE|ToolRunRequest|ToolResultDataEnvelope|
+|GET|/api/v1/living/household-member/tools|listHouseholdTools|HOUSEHOLD.USE|—|ToolListDataEnvelope|
+|POST|/api/v1/living/household-member/tools/{code}/run|runHouseholdTool|HOUSEHOLD.USE|ToolRunRequest|ToolResultDataEnvelope|
+|GET|/api/v1/living/team/tools|listLivingTeamTools|any of LIVINGTEAM.USE, LIVINGDESK.USE, LIVINGASSIST.USE, LIVINGMANAGE.USE|—|ToolListDataEnvelope|
+|POST|/api/v1/living/team/tools/{code}/run|runLivingTeamTool|any of LIVINGTEAM.USE, LIVINGDESK.USE, LIVINGASSIST.USE, LIVINGMANAGE.USE|ToolRunRequest|ToolResultDataEnvelope|
+|GET|/api/v1/family/tools|listFamilyTools|FAMILY.USE|—|ToolListDataEnvelope|
+|POST|/api/v1/family/tools/{code}/run|runFamilyTool|FAMILY.USE|ToolRunRequest|ToolResultDataEnvelope|
+|GET|/api/v1/leasing/public/tools-calc|listLeasingVisitorTools|anonymous|—|ToolListDataEnvelope|
+|POST|/api/v1/leasing/public/tools-calc/{code}/run|runLeasingVisitorTool|anonymous|ToolRunRequest|ToolResultDataEnvelope|
+|GET|/api/v1/leasing/me/tools|listLeasingMeTools|LEASING.USE|—|ToolListDataEnvelope|
+|POST|/api/v1/leasing/me/tools/{code}/run|runLeasingMeTool|LEASING.USE|ToolRunRequest|ToolResultDataEnvelope|
+|GET|/api/v1/leasing/team/tools|listLeasingTeamTools|any of LEASINGTEAM.USE, LEASINGTEAM.LEADS, LEASINGTEAM.TOURS, LEASINGTEAM.MANAGE, LEASINGTEAM.MARKETING|—|ToolListDataEnvelope|
+|POST|/api/v1/leasing/team/tools/{code}/run|runLeasingTeamTool|any of LEASINGTEAM.USE, LEASINGTEAM.LEADS, LEASINGTEAM.TOURS, LEASINGTEAM.MANAGE, LEASINGTEAM.MARKETING|ToolRunRequest|ToolResultDataEnvelope|
+|GET|/api/v1/crew/tools|listCrewTools|CREW.USE|—|ToolListDataEnvelope|
+|POST|/api/v1/crew/tools/{code}/run|runCrewTool|CREW.USE|ToolRunRequest|ToolResultDataEnvelope|
+|GET|/api/v1/connect/tools|listConnectTools|CONNECT.USE|—|ToolListDataEnvelope|
+|POST|/api/v1/connect/tools/{code}/run|runConnectTool|CONNECT.USE|ToolRunRequest|ToolResultDataEnvelope|
 
-The tool drawer's calculating tools (`pace-target`, `net-rent`, `funnel-back`, `whatif`, `compare`; finance: `noi-sense`, `dscr`, `value`, `variance-note`, `close-check`, `collect`, which need `FINANCE.READ`; operations and others: `backlog`, `turns`, `vendor-sheet`, `headroom`, `gate-check`, `visit`, `channel-shift`, which pick a vendor, project, property or channel through `choices`; registers and data: `deadlines` (any of the partnership, legal or project permission sets), `capital`, `blast`). A run takes the allow-listed filters, numbers for the tool's declared inputs inside their limits and, for `compare`, two to four property ids. An unknown tool or a property outside scope is 404; a missing permission 403; an input or filter outside the rules 400; `whatif` with no pace baseline 409. Nothing is written. The answer holds figures (with a reason and no value where one cannot be worked out), an optional comparison or table, the working in sentences and the basis, and for some a one-line summary or a draft to edit; data status and warnings are in `meta`.
+The tool drawer's calculating tools (`pace-target`, `net-rent`, `funnel-back`, `whatif`, `compare`; finance: `noi-sense`, `dscr`, `value`, `variance-note`, `close-check`, `collect`, which need `FINANCE.READ`; operations and others: `backlog`, `turns`, `vendor-sheet`, `headroom`, `gate-check`, `visit`, `channel-shift`, which pick a vendor, project, property or channel through `choices`; registers and data: `deadlines` (any of the partnership, legal or project permission sets), `capital`, `blast`). A run takes the allow-listed filters, numbers for the tool's declared inputs inside their limits and, for `compare`, two to four property ids. An unknown tool or a property outside scope is 404; a missing permission 403; an input or filter outside the rules 400; `whatif` with no pace baseline 409. Nothing is written. The apps with no Insights workspace have the same two routes per audience (tool expansion TA0); a list holds only that audience's tools, which so far is `monthly-cost` for Campus Leasing's visitor, prospect and team. The answer holds figures (with a reason and no value where one cannot be worked out), an optional comparison or table, the working in sentences and the basis, and for some a one-line summary or a draft to edit; data status and warnings are in `meta`.
 
 ### Administration & Data Operations
 
