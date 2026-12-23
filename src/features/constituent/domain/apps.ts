@@ -125,11 +125,11 @@ const CREW: AppDef = {
   profiles: [
     { code: 'admin', name: 'Vendor administrator', story: 'Runs the company account', tabs: ['jobs', 'turns', 'invoices'],
       welcome: { intro: 'You run your company\'s account. You see all of its jobs and crew batches, and the documents and properties that decide who may be sent where.', firstSteps: ['Check Me for documents that are about to expire', 'Open Jobs to accept, decline or assign the work offered', 'Open Turns to plan a crew batch for a turn'] },
-      includes: ['Your company’s workers, documents and approved properties', 'All of your company’s jobs and turn batches', 'Invoices for your company’s approved work (planned)'],
+      includes: ['Your company’s workers, documents and approved properties', 'All of your company’s jobs and turn batches', 'Explore your data: your company’s jobs, from Home', 'Invoices for your company’s approved work (planned)'],
       excludes: ['Resident names or contact details', 'Any property dashboard, rent or finance figure', 'Door access you have not been assigned a job for'], lockedNote: '' },
     { code: 'dispatcher', name: 'Dispatcher', story: 'Accepts and assigns work', tabs: ['jobs', 'turns'],
       welcome: { intro: 'You decide who does which job. You see your company\'s offered work and your crews\' batches, and you leave invoices and company documents to the administrator.', firstSteps: ['Open Jobs and accept or decline what is offered', 'Assign each accepted job to a worker', 'Open Turns to see which batches need a lead'] },
-      includes: ['Your company’s assigned jobs and batches', 'Assigning a worker to a job'],
+      includes: ['Your company’s assigned jobs and batches', 'Assigning a worker to a job', 'Explore your data: your company’s jobs, from Home'],
       excludes: ['Invoices and company documents', 'Resident names or contact details'],
       lockedNote: 'A dispatcher assigns work. Invoices belong to the company administrator, so they are not part of your role.' },
     { code: 'technician', name: 'Field technician', story: 'Does the work on site', tabs: ['jobs', 'turns'], pageAccess: { jobs: ['queue', 'detail', 'evidence'], turns: ['schedule'] },
@@ -237,7 +237,7 @@ const CONNECT: AppDef = {
   profiles: [
     { code: 'director', name: 'Housing director', story: 'Agreed aggregate measures and reports', tabs: ['obligations', 'reports'],
       welcome: { intro: 'You hold the partnership at the level the agreement allows: agreed measures, obligations and approved reports. Nothing here is about an individual resident.', firstSteps: ['Open Overview for the agreed scorecard and its definitions', 'Open Obligations to see what is due and what is late', 'Read the reports that have been approved for you'] },
-      includes: ['Agreed aggregate occupancy and service measures', 'Obligations, the reporting calendar and approved reports'],
+      includes: ['Agreed aggregate occupancy and service measures', 'Obligations, the reporting calendar and approved reports', 'Explore your data: approved packages and obligations, from Home'],
       excludes: ['Resident-level records of any kind', 'Campus’s internal finance or commentary', 'Project milestone detail (a facilities matter)'],
       lockedNote: 'A housing director sees agreed measures and reports. Project detail belongs to the facilities role.' },
     { code: 'facilities', name: 'Facilities representative', story: 'Project milestones and building conditions', tabs: ['projects'],

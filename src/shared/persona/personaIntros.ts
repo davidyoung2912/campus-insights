@@ -607,12 +607,27 @@ export const toolsFor = (code: string): readonly string[] => [
   'Tools read only what you can already see and change nothing. Pin the ones you use most.',
 ]
 
-/** The seeded roles that hold both DATASCOPE.USE and OPERATIONS.READ, so have the maintenance work dataset to open. */
-const DATASCOPE_ROLES = ['EXECUTIVE', 'COO', 'ASSET_MANAGER', 'REGIONAL_MANAGER', 'PROPERTY_MANAGER', 'LEASING_MANAGER', 'ANALYST', 'FACILITIES', 'PROCUREMENT', 'DEVELOPMENT']
-const DATASCOPE_FEATURE: PersonaFeature = { group: 'Dig into the data', title: 'DataScope', text: 'Rearrange maintenance work by property, trade, vendor and month, filter it, step into a row and see it as a table or a chart. Start from a ready question, or press Dig in on a finance, maintenance or prospect figure.', where: 'Home quick tasks, or Facilities' }
+/** What each role that holds DATASCOPE.USE can explore, naming only datasets its other permissions open (db/seed/127-datascope-access.sql). */
+const DATASCOPE_WHAT: Readonly<Record<string, string>> = {
+  EXECUTIVE: 'occupancy, leasing, renewals, maintenance, staffing and safety incidents',
+  COO: 'occupancy, leasing, unit turns, maintenance, resident service, staffing and safety',
+  FINANCE: 'operating results against budget and forecast, receivables and occupancy',
+  ASSET_MANAGER: 'operating results, occupancy, leasing, turns and capital projects',
+  REGIONAL_MANAGER: 'operating results, occupancy, leasing, turns, maintenance, staffing and safety',
+  PROPERTY_MANAGER: 'occupancy, leasing, turns, maintenance, resident service, staffing and safety',
+  LEASING_MANAGER: 'the leasing funnel, renewal cohorts, leases, marketing spend and maintenance',
+  ANALYST: 'operating results, the leasing funnel, renewal cohorts, occupancy and maintenance',
+  MARKETING: 'the leasing funnel, marketing spend, leases, renewals and occupancy',
+  FACILITIES: 'maintenance work, unit turns, resident service requests and staffing',
+  PROCUREMENT: 'maintenance work by vendor, operating results and receivables',
+  DEVELOPMENT: 'capital projects and milestones, operating results and maintenance',
+  LEGAL_RISK: 'safety incidents, inspections and occupancy',
+}
+const datascopeFeature = (what: string): PersonaFeature => ({ group: 'Dig into the data', title: 'DataScope', text: `Rearrange ${what}: break it down by another field, filter it, step into a row and see it as a table or a chart. Start from a ready question, or press Break Down beside a figure.`, where: 'Home quick tasks' })
 
 export const PERSONA_INTROS: readonly PersonaIntro[] = BASE_INTROS.map((base) => {
-  const p = DATASCOPE_ROLES.includes(base.code) ? { ...base, features: [...base.features, DATASCOPE_FEATURE] } : base
+  const what = DATASCOPE_WHAT[base.code]
+  const p = what ? { ...base, features: [...base.features, datascopeFeature(what)] } : base
   const more = PERSONA_EXPANSION[p.code]
   return more ? { ...p, responsibilities: [...p.responsibilities, ...more.responsibilities], needs: [...p.needs, ...more.needs], features: [...p.features.filter((f) => !more.features.some((m) => m.title === f.title)), ...more.features] } : p
 })

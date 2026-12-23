@@ -1,4 +1,4 @@
-import { useEffect, useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import type { DataScopeLimits } from '../../../shared/api/types'
 import { Button } from '../../../shared/ui/Button'
 import { Field, SelectField } from '../../../shared/ui/Field'
@@ -24,7 +24,19 @@ interface ShelfProps {
 /** Rows, columns, figures, filters and the fields to choose from. Every move has a button; dragging is an extra. */
 export function Shelf({ d, a, limits, period, change, onFilter }: ShelfProps) {
   const [open, setOpen] = useState<string | null>(null)
-  const act = (next: Analysis) => { setOpen(null); change(next) }
+  // A move takes away the button that made it, so focus follows the field to where it now is.
+  const root = useRef<HTMLDivElement>(null)
+  const moved = useRef<string | null>(null)
+  const focusField = (code: string) => root.current?.querySelector<HTMLElement>(`[data-field="${code}"]`)?.focus()
+  const act = (next: Analysis, code: string) => { moved.current = code; setOpen(null); change(next) }
+  const shape = `${a.rows.join()}/${a.columns.join()}`
+  useEffect(() => {
+    if (!moved.current) return
+    focusField(moved.current)
+    moved.current = null
+  }, [shape])
+  // The filter dialog gives focus back to what was focused when it opened, so that has to be a button that stays.
+  const filter = (code: string) => { focusField(code); setOpen(null); onFilter(code) }
   const toggle = (id: string) => setOpen(open === id ? null : id)
   // Escape closes an open chip menu first; inside the phone's sheet it must not close the sheet with it, so it is caught on the way down.
   useEffect(() => {
@@ -36,7 +48,7 @@ export function Shelf({ d, a, limits, period, change, onFilter }: ShelfProps) {
   }, [open])
   const drop = (zone: Zone) => ({
     onDragOver: (e: DragEvent) => { if (e.dataTransfer.types.includes(DRAG)) e.preventDefault() },
-    onDrop: (e: DragEvent) => { const code = e.dataTransfer.getData(DRAG); if (code) { e.preventDefault(); act(place(a, code, zone, limits)) } },
+    onDrop: (e: DragEvent) => { const code = e.dataTransfer.getData(DRAG); if (code) { e.preventDefault(); act(place(a, code, zone, limits), code) } },
   })
   const drag = (code: string) => ({ draggable: true, onDragStart: (e: DragEvent) => e.dataTransfer.setData(DRAG, code) })
 
@@ -51,16 +63,16 @@ export function Shelf({ d, a, limits, period, change, onFilter }: ShelfProps) {
           const other: Zone = z === 'rows' ? 'columns' : 'rows'
           return (
             <li key={code}>
-              <button type="button" className="chip" aria-expanded={open === id} onClick={() => toggle(id)} {...drag(code)}>
+              <button type="button" className="chip" data-field={code} aria-expanded={open === id} onClick={() => toggle(id)} {...drag(code)}>
                 <ChevronDown aria-hidden="true" focusable="false" className="btn__icon" />{label}
               </button>
               {open === id && (
                 <div className="ds-menu" role="group" aria-label={`Change ${label}`}>
-                  <Button icon={ArrowLeftRight} variant="secondary" disabled={!canPlace(a, code, other, limits)} onClick={() => act(place(a, code, other, limits))}>Move to {other}</Button>
-                  <Button icon={ArrowUp} variant="secondary" disabled={i === 0} onClick={() => act(shift(a, code, -1))}>Earlier</Button>
-                  <Button icon={ArrowDown} variant="secondary" disabled={i === a[z].length - 1} onClick={() => act(shift(a, code, 1))}>Later</Button>
-                  <Button icon={Funnel} variant="secondary" onClick={() => { setOpen(null); onFilter(code) }}>Filter</Button>
-                  <Button icon={X} variant="secondary" onClick={() => act(removeField(a, code))}>Remove</Button>
+                  <Button icon={ArrowLeftRight} variant="secondary" disabled={!canPlace(a, code, other, limits)} onClick={() => act(place(a, code, other, limits), code)}>Move to {other}</Button>
+                  <Button icon={ArrowUp} variant="secondary" disabled={i === 0} onClick={() => act(shift(a, code, -1), code)}>Earlier</Button>
+                  <Button icon={ArrowDown} variant="secondary" disabled={i === a[z].length - 1} onClick={() => act(shift(a, code, 1), code)}>Later</Button>
+                  <Button icon={Funnel} variant="secondary" onClick={() => filter(code)}>Filter</Button>
+                  <Button icon={X} variant="secondary" onClick={() => act(removeField(a, code), code)}>Remove</Button>
                 </div>
               )}
             </li>
@@ -71,7 +83,7 @@ export function Shelf({ d, a, limits, period, change, onFilter }: ShelfProps) {
   )
 
   return (
-    <div className="ds-shelf">
+    <div ref={root} className="ds-shelf">
       {zone('rows', 'Rows', limits.maxRowDimensions)}
       {zone('columns', 'Columns', limits.maxColumnDimensions)}
 
@@ -93,7 +105,7 @@ export function Shelf({ d, a, limits, period, change, onFilter }: ShelfProps) {
         <ul className="plain ds-chips">
           {a.filters.map((f) => (
             <li key={f.dimension}>
-              <button type="button" className="chip" onClick={() => onFilter(f.dimension)}><Funnel aria-hidden="true" focusable="false" className="btn__icon" />{fieldLabel(d, f.dimension)}: {f.values.length}</button>
+              <button type="button" className="chip" onClick={() => onFilter(f.dimension)}><Funnel aria-hidden="true" focusable="false" className="btn__icon" />{fieldLabel(d, f.dimension)}: {f.values.length} chosen</button>
               <button type="button" className="chip" aria-label={`Clear the ${fieldLabel(d, f.dimension)} filter`} onClick={() => change(setFilter(a, f.dimension, []))}><X aria-hidden="true" focusable="false" className="btn__icon" />Clear</button>
             </li>
           ))}
@@ -112,14 +124,14 @@ export function Shelf({ d, a, limits, period, change, onFilter }: ShelfProps) {
                   const id = `field:${x.code}`
                   return (
                     <li key={x.code}>
-                      <button type="button" className="chip" aria-expanded={open === id} onClick={() => toggle(id)} {...drag(x.code)}>
+                      <button type="button" className="chip" data-field={x.code} aria-expanded={open === id} onClick={() => toggle(id)} {...drag(x.code)}>
                         <ChevronDown aria-hidden="true" focusable="false" className="btn__icon" />{x.label}
                       </button>
                       {open === id && (
                         <div className="ds-menu" role="group" aria-label={`Use ${x.label}`}>
-                          <Button icon={List} variant="secondary" disabled={!canPlace(a, x.code, 'rows', limits)} onClick={() => act(place(a, x.code, 'rows', limits))}>Add to rows</Button>
-                          <Button icon={Columns2} variant="secondary" disabled={!canPlace(a, x.code, 'columns', limits)} onClick={() => act(place(a, x.code, 'columns', limits))}>Add to columns</Button>
-                          <Button icon={Funnel} variant="secondary" onClick={() => { setOpen(null); onFilter(x.code) }}>Filter</Button>
+                          <Button icon={List} variant="secondary" disabled={!canPlace(a, x.code, 'rows', limits)} onClick={() => act(place(a, x.code, 'rows', limits), x.code)}>Add to rows</Button>
+                          <Button icon={Columns2} variant="secondary" disabled={!canPlace(a, x.code, 'columns', limits)} onClick={() => act(place(a, x.code, 'columns', limits), x.code)}>Add to columns</Button>
+                          <Button icon={Funnel} variant="secondary" onClick={() => filter(x.code)}>Filter</Button>
                         </div>
                       )}
                     </li>

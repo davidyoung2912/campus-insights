@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router'
 import { getDataScopeDatasets, queryDataScope, tieOutDataScope } from '../../../shared/api/dataScopeEndpoints'
@@ -143,6 +143,8 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
     setOpen(null)
     change(analysis)
   }
+  // Closing something drawn under the answer takes its button with it, so focus goes back to the answer's heading.
+  const backToAnswer = () => document.getElementById('ds-q')?.focus()
   const shelf = <Shelf d={d} a={a} limits={limits} period={result ? { from: result.fromDate, to: result.toDate } : undefined} change={change} onFilter={(code) => { setSheet(false); setFiltering(code) }} />
 
   return (
@@ -156,7 +158,7 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
           {carried && <p className="muted" role="status">{carried}</p>}
           <SetPicker a={a} change={change} />
           {d.minimumGroup && <p className="muted">A group of fewer than {d.minimumGroup} is hidden, and others with it so it cannot be worked out from a total.</p>}
-          <h2 id="ds-q">{a.method ? `${d.label}: ${METHOD_LABELS[a.method].toLowerCase()}` : describeAnalysis(d, a.rows, a.columns, a.measures)}</h2>
+          <h2 id="ds-q" tabIndex={-1}>{a.method ? `${d.label}: ${METHOD_LABELS[a.method].toLowerCase()}` : describeAnalysis(d, a.rows, a.columns, a.measures)}</h2>
           <SelectField label="Method" value={a.method ?? ''} emptyLabel="Pivot: rows and columns" options={methodsFor(d).filter((m) => m !== 'WHATIF' || WHAT_IF_PERMISSIONS.every(may)).map((m) => ({ value: m, label: METHOD_LABELS[m] }))}
             onChange={(m) => change({ ...a, method: (m || undefined) as MethodCode | undefined, of: undefined, field: undefined, by: undefined, peers: undefined, against: undefined, lens: undefined })} />
           {a.method && <p className="muted">A method reads the filters and the period. Rows and columns belong to the pivot.</p>}
@@ -203,8 +205,8 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
           </div>
         )}
         {result && !query.isError && <WhereToLook spec={spec} open={applySpec} />}
-        {result && records?.key === key && result.measures[records.picked.measure] && <RecordsCard spec={spec} measure={result.measures[records.picked.measure]!} picked={records.picked} onClose={() => setRecords(null)} />}
-        {besideAddress && <Beside step={besideAddress} datasets={datasets} limits={limits} names={names} change={change} go={(to) => { setBesideStep(null); setParams(to) }} onClose={() => setBesideStep(null)} />}
+        {result && records?.key === key && result.measures[records.picked.measure] && <RecordsCard spec={spec} measure={result.measures[records.picked.measure]!} picked={records.picked} onClose={() => { setRecords(null); backToAnswer() }} />}
+        {besideAddress && <Beside step={besideAddress} datasets={datasets} limits={limits} names={names} change={change} go={(to) => { setBesideStep(null); setParams(to) }} onClose={() => { setBesideStep(null); backToAnswer() }} />}
       </div>
       {open?.kind === 'explain' && <ExplainPanel key={`${a.dataset}:${a.measures[0]}:${a.compare ?? ''}`} d={d} a={a} limits={limits} change={change} onClose={() => setOpen(null)} />}
       {open?.kind === 'starters' && <StarterDialog datasets={datasets} onClose={() => setOpen(null)} open={(starter, to) => { setCarried(''); setParams(to); setOpen(starter.explain ? { kind: 'explain' } : null) }} />}
@@ -245,9 +247,12 @@ function Beside({ step, datasets, limits, names, change, go, onClose }: {
   const query = useQuery({ queryKey: queryKeys.team(owner, 'datascope', JSON.stringify(spec)), queryFn: ({ signal }) => queryDataScope(spec, signal) })
   const result = query.data?.data
   if (result) rememberNames(names, result)
+  const heading = useRef<HTMLHeadingElement>(null)
+  // It opens below the answer after the Trail closes, so it is brought to the person.
+  useEffect(() => { heading.current?.focus() }, [step.id])
   return (
     <Card labelledBy="ds-beside">
-      <h2 id="ds-beside">Side by side: {step.label}</h2>
+      <h2 id="ds-beside" ref={heading} tabIndex={-1}>Side by side: {step.label}</h2>
       <p className="muted">{describeAnalysis(d, a.rows, a.columns, a.measures)}</p>
       <div className="work-actions">
         <Button icon={History} variant="secondary" onClick={() => go(step.address)}>Go to this step</Button>

@@ -37,7 +37,7 @@ export const PAGE_TASKS: readonly PageTask[] = [
   page('forecasts', 'Forecasts', 'forecasts', '/analysis', ['PORTFOLIO.READ', 'LEASING.READ']),
   page('finance', 'Finance workspace', 'finance', '/finance', ['FINANCE.READ']),
   page('asset', 'Asset watchlist', 'asset', '/asset', ['FINANCE.READ']),
-  page('datascope', 'DataScope', 'facilities', '/datascope', ['DATASCOPE.USE', 'OPERATIONS.READ']),
+  page('datascope', 'DataScope', 'facilities', '/datascope', ['DATASCOPE.USE']),
   page('facilities', 'Facilities', 'facilities', '/facilities', ['OPERATIONS.READ']),
   page('marketing', 'Marketing workspace', 'marketing', '/marketing', ['LEASING.READ']),
   page('procurement', 'Procurement workspace', 'procurement', '/procurement', ['FINANCE.READ']),

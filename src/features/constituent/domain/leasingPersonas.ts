@@ -95,10 +95,10 @@ export const LEASING_PERSONA_PROFILES: readonly ProfileDef[] = [
     homeIntro: 'You watch the funnel, the team and the plan to recover lost demand. You are signed in with a demonstration account, and nothing is sent or connected to a real system.',
     welcome: { intro: 'You watch the funnel, the team and the plan to recover lost demand across your assigned properties.', firstSteps: ['Open the funnel', 'Check response times', 'Review exceptions and any openings running late'] },
     goals: ['See where demand is lost', 'Match people to inventory', 'Prove the plan worked'],
-    includes: ['Leasing data for your assigned properties and teams', 'Openings running late, with the signed beds affected'], excludes: ['Applicant-sensitive records', 'Properties outside your scope'] }),
+    includes: ['Leasing data for your assigned properties and teams', 'Openings running late, with the signed beds affected', 'Explore your data: rearrange your leasing funnel, from Home'], excludes: ['Applicant-sensitive records', 'Properties outside your scope'] }),
   profile({ code: 'marketing_manager', name: 'Marketing manager', story: 'Creates qualified demand', tabs: ['content', 'campaigns', 'spend', 'audience'], team: true,
     homeIntro: `You manage property content, campaigns and lead quality. ${SIGNED_IN}`,
     welcome: { intro: 'You manage property content, campaigns and lead quality for your properties.', firstSteps: ['Check listing quality', 'Review spend and pacing', 'Look at lead quality'] },
     goals: ['Accurate listings', 'Spend that pays back', 'Qualified leads'],
-    includes: ['Public listing content and campaign measures for your properties'], excludes: ['Applicant screening', 'Resident private data'] }),
+    includes: ['Public listing content and campaign measures for your properties', 'Explore your data: rearrange the funnel and marketing spend, from Home'], excludes: ['Applicant screening', 'Resident private data'] }),
 ]

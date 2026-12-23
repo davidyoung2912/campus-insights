@@ -90,7 +90,7 @@ export function Pivot({ d, a, limits, result, change, startClosed, onCell }: Piv
       <div className="ds-scroll" role="region" aria-label="Result table" tabIndex={0}>
         <TableWrap>
           <table className="table ds-pivot">
-            <caption className="visually-hidden">Result by {rowHead}. Choose a row name to filter or step into it.</caption>
+            <caption className="visually-hidden">Result by {rowHead}.{onCell && ' Choose a row name to filter or step into it, or a figure to see its working.'}</caption>
             <thead>
               <tr>
                 <th scope="col">{rowHead}</th>
@@ -108,7 +108,7 @@ export function Pivot({ d, a, limits, result, change, startClosed, onCell }: Piv
                     <th scope="row">
                       <span className="ds-member" style={{ ['--depth' as string]: row.depth - 1 }}>
                         {parent && (
-                          <button type="button" className="ds-toggle" aria-expanded={!closed.has(id)} aria-label={`${closed.has(id) ? 'Open' : 'Close'} ${rowLabel(row)}`} onClick={() => toggle(id)}>
+                          <button type="button" className="ds-toggle" aria-expanded={!closed.has(id)} aria-label={`Rows under ${rowLabel(row)}`} onClick={() => toggle(id)}>
                             {closed.has(id) ? <ChevronRight aria-hidden="true" focusable="false" /> : <ChevronDown aria-hidden="true" focusable="false" />}
                           </button>
                         )}

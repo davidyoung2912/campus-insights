@@ -391,11 +391,11 @@ CROSS JOIN(SELECT COUNT(*) n FROM app.AppUser u CROSS APPLY app.fnAllowedProject
 SELECT N'DsProjectsNeedAGrant' CheckName,CASE WHEN COUNT(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.AppUser u CROSS APPLY sem.fnDsMilestones(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst';
 SELECT N'DsStaffingHasHistory' CheckName,CASE WHEN COUNT(DISTINCT f.WeekDate)>=78 THEN N'PASS' ELSE N'FAIL' END Result
-FROM app.AppUser u CROSS APPLY sem.fnDsStaffing(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.executive';
+FROM app.AppUser u CROSS APPLY sem.fnDsStaffing(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.ceo';
 SELECT N'DsIncidentsInScope' CheckName,CASE WHEN COUNT(*)>0 THEN N'PASS' ELSE N'FAIL' END Result
-FROM app.AppUser u CROSS APPLY sem.fnDsIncidents(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.executive';
+FROM app.AppUser u CROSS APPLY sem.fnDsIncidents(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.ceo';
 SELECT N'DsInspectionsAgree' CheckName,CASE WHEN COUNT(*)>0 AND SUM(f.IsPassed)<=SUM(f.IsCompleted) AND SUM(f.IsCompleted+f.IsOverdue)<=COUNT(*) THEN N'PASS' ELSE N'FAIL' END Result
-FROM app.AppUser u CROSS APPLY sem.fnDsInspections(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.executive';
+FROM app.AppUser u CROSS APPLY sem.fnDsInspections(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.ceo';
 GO
 SET NOEXEC OFF;
 GO

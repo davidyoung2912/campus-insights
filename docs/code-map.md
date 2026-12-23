@@ -554,6 +554,8 @@ Plan `datascope-plan.md`, ADR-020. No screen yet. SQL: `sem.fnDsWork(@userKey,@u
 
 **DS12 (projects, capacity, safety, what-if, outlook).** Datasets `PROJECTS`, `MILESTONES` (`DatasetDef.AlsoRequires`: two permissions, scope `app.fnAllowedProject`), `STAFFING`, `INCIDENTS` (minimum group), `INSPECTIONS`; SQL `sem.fnDsProjects`, `fnDsMilestones`, `fnDsStaffing`, `fnDsIncidents`, `fnDsInspections`; checks `Ds…` in `02-verify.sql`; no seed. Methods `WHATIF` (`IScenarioService`) and `OUTLOOK` (published occupancy version by `ScopeSignature`, `IForecastVersionStore.LatestPublishedAsync`, else baseline) in `DataScopeService`; `MethodRow.Unit`; address keys `ws`, `wr`, `wo`. Tests: `DataScopeOutlookTests.cs`, `logic/method.test.ts`.
 
+**DS13 (close-out).** `Shelf` keeps focus on a moved field (`data-field`); persona intro text is `DATASCOPE_WHAT` in `personaIntros.ts` (a role granted `DATASCOPE.USE` needs a line); demonstration in `datascope-demo-script.md`. About pages not done.
+
 **DS4c (added fields).** `db/seed/128-datascope-detail.sql` fills turn delay reasons and stage dates, `RepeatOfWorkOrderKey` and tour format and outcome; checks `DsDetail…` in `02-verify.sql`. `check-seed-sql.mjs` now reads columns added by `ALTER TABLE`.
 
 Elsewhere: `WorkScreen` and `AnswersScreen` now clear the router state that opens a form once read, so Back does not open it again. Work's other pages are one grouped button (`features/work/ui/WorkPages.tsx`; add a new Work page there), action views are a "Show" dropdown, and `PhoneMenu` takes `always` and `primary`. `shared/property/RelatedPages` folds three or more links behind "Related pages".

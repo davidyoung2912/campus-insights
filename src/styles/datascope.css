@@ -5,7 +5,8 @@
 .ds__main { display: grid; gap: var(--space-4); min-width: 0; }
 .ds__main h2 { margin-block: 0 var(--space-2); }
 @media (min-width: 1024px) {
-  .ds { grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr); }
+  /* The shelf grows with the text size but never takes more than about a third, so the answer keeps its room at 150%. */
+  .ds { grid-template-columns: min(19rem, 34%) minmax(0, 1fr); }
   .ds__shelf { position: sticky; top: var(--space-4); max-height: calc(100dvh - 2 * var(--space-4)); overflow: auto; padding: var(--space-1); }
 }
 .ds-shelf { display: grid; gap: var(--space-4); }
@@ -27,6 +28,8 @@
 .ds-scroll { max-height: 70vh; overflow: auto; }
 .ds-scroll .table-wrap { overflow: visible; }
 .ds-pivot .num { white-space: nowrap; }
+/* Stacked on a phone, the column's name sits above the value and has to wrap. */
+.ds-pivot .num::before, .ds-pivot .ds-against { white-space: normal; }
 .ds-pivot tfoot th, .ds-pivot tfoot td, .ds-pivot .ds-parent th, .ds-pivot .ds-parent td { font-weight: 700; }
 .ds-member { display: inline-flex; align-items: center; gap: var(--space-2); padding-inline-start: calc(var(--depth) * 1.25rem); }
 .ds-sort, .ds-name, .ds-toggle { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2rem; padding: 0; background: transparent; color: inherit; font: inherit; border: 0; cursor: pointer; }
@@ -48,7 +51,7 @@
 @media (pointer: coarse) { .ds-figure { min-height: var(--target-min); } }
 .ds-against { display: block; font-size: var(--fs-caption); font-weight: 400; color: var(--text-muted); }
 .ds-time { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.ds-time__label { display: grid; flex: 1; min-width: 12rem; gap: var(--space-1); }
+.ds-time__label { display: grid; flex: 1; min-width: min(12rem, 100%); gap: var(--space-1); }
 .ds-time__label input { width: 100%; accent-color: var(--primary); min-height: var(--target-min); }
 .ds-figures { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: 0; }
 /* A chart draws its own box, so it, and whatever follows it in the same card, needs air above. */
@@ -56,13 +59,22 @@
 .ds-figures dt { font-size: var(--fs-caption); color: var(--text-muted); }
 .ds-figures dd { margin: 0; font-size: var(--fs-title, 1.25rem); font-weight: 700; }
 .ds-cut, .ds-trail { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ds-cut { container: dscut / inline-size; }
+.ds-cut__name { min-width: 0; overflow-wrap: anywhere; }
+.ds-trail .chip { max-width: 100%; text-align: start; }
 .ds-cut li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-1) var(--space-2); align-items: center; }
 .ds-cut__bar { grid-column: 1 / 3; grid-row: 2; height: 0.4rem; width: calc(var(--share) * 100%); background: var(--primary); border-radius: var(--radius-card); }
 .ds-cut li .btn { grid-column: 3; grid-row: 1 / 3; }
 .ds-cut__figure { font-variant-numeric: tabular-nums; }
+@media (forced-colors: active) { .ds-cut__bar { background: CanvasText; forced-color-adjust: none; } }
+/* In the docked panel, or with large text on a phone, "Step in" goes under the bar so the name keeps its width. */
+@container dscut (max-width: 22rem) {
+  .ds-cut li { grid-template-columns: minmax(0, 1fr) auto; }
+  .ds-cut li .btn { grid-column: 1 / -1; grid-row: 3; justify-self: start; }
+}
 .ds-trail li { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-inline-start: calc(var(--level) * 1.25rem); }
-.ds-trail [aria-current='step'] { background: var(--sky-tint); font-weight: 700; }
-.ds-xray { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin: 0; }
+.ds-trail [aria-current='step'] { background: var(--sky-tint); border-width: 4px; font-weight: 700; }
+.ds-xray { display: grid; grid-template-columns: fit-content(40%) minmax(0, 1fr); gap: var(--space-2) var(--space-3); margin: 0; overflow-wrap: anywhere; }
 .ds-xray dt { font-weight: 700; }
 .ds-xray dd { margin: 0; }
 .ds-checks { border: 0; margin: 0; padding: 0; display: grid; gap: 0.25rem; }

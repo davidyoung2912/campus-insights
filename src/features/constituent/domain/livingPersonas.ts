@@ -85,7 +85,7 @@ export const LIVING_TEAM_APP: AppDef = {
     profile({ code: 'community_manager', name: 'Community manager', story: 'Owns the resident experience', tabs: ['content', 'service', 'community', 'performance'],
       welcome: { intro: 'You own communications, programmes, amenities and service recovery for your properties.', firstSteps: ['Open the service recovery queue', 'Check this week’s calendar', 'Review issue patterns'] },
       goals: ['A coherent experience', 'Friction fixed quickly', 'Participation that grows'],
-      includes: ['Resident-experience settings and records for your properties'], excludes: ['Resident cases not assigned to you', 'Finance and lease records'] }),
+      includes: ['Resident-experience settings and records for your properties', 'Explore your data: service requests, events and amenity use, from Home'], excludes: ['Resident cases not assigned to you', 'Finance and lease records'] }),
     profile({ code: 'front_desk', name: 'Front desk coordinator', story: 'Staffs the service desk', tabs: ['desk', 'packages', 'requests', 'log'],
       welcome: { intro: 'You answer questions, take in packages and route requests with the least private information needed.', firstSteps: ['Open the start-of-shift queue', 'Log packages', 'Read the outage board'] },
       goals: ['Quick answers', 'Nothing lost', 'Privacy protected'],

@@ -4,7 +4,7 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS12 (projects, milestones, staffing and safety datasets, what-if and outlook) is built; the web checks pass. It awaits your schema run and `dotnet` build and tests (the DS12 run list below), which also covers DS6 to DS11. Next is **DS13** (themes, large text, narrow phone, screen reader pass, demonstration script, persona intros, About pages). DS2 still awaits your review; the reads added in DS2 and DS4 to DS12, and the saved-set, saved-analysis and watch writes, have had no separate security review. DS11 opens data to outside accounts, so it is the first to review.
+**Resume here (23 December 2026):** DS13 is done except the About pages, which were left out on request. The web checks pass. Still to do: the schema run and `dotnet` build and tests for DS6 to DS12 (the DS12 run list below), a walk-through of `datascope-demo-script.md`, the manual checks listed under "DS13 as built", and the About pages. DS2 still awaits your review; the reads added in DS2 and DS4 to DS12, and the saved-set, saved-analysis and watch writes, have had no separate security review. DS11 opens data to outside accounts, so it is the first to review.
 
 **DS10 run list** (also covers DS6 to DS9): `db\reset-db.ps1` (or `db/01-schema.sql`, seeds `126` to `129` if not yet run, then `db/02-verify.sql`); then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. The DS10 .NET code and SQL have not been compiled or run.
 
@@ -131,7 +131,7 @@ Under a method there is no Ties out, X-ray or records. Five more starter questio
 | DS10 | Leasing team and Living team | `dotnet`, SQL | Built, awaiting your run |
 | DS11 | Crew, Connect, and preview pages in the proposed apps | `dotnet`, SQL | Built |
 | DS12 | What-if, outlook and capacity | `dotnet`, SQL | Built, awaiting your run |
-| DS13 | Close-out, demonstration script, About pages | None | Proposed |
+| DS13 | Close-out, demonstration script, About pages | None | Done except About pages: web checks pass |
 
 **DS0 run list:** `db/01-schema.sql`, `db/seed/126-datascope-stories.sql` (if not yet run), `db/seed/127-datascope-access.sql`, `db/02-verify.sql`; then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. A reset with `db/reset-db.ps1` does the SQL steps in order.
 
@@ -546,6 +546,21 @@ Owner personas: **developer** (capital projects), **property and regional manage
 As built: no change from the design above. Also fixed: the "Measured by" list now names every date in words.
 
 **DS12 run list** (also covers DS6 to DS11): `db\reset-db.ps1`; then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. The DS12 .NET code has not been compiled. A first reset on 23 December overlapped the edits and failed in `02-verify.sql` with `sem.fnDsProjects` not found; run it again. None of the DS12 SQL has run yet.
+
+### DS13 as built (23 December 2026)
+
+About pages were left out on request.
+
+| Area | Change |
+| --- | --- |
+| Large text and phones | The shelf takes at most about a third of the width; stacked pivot headings wrap; Explain's "Step in" moves under its bar in a narrow panel; X-ray and the as-of slider no longer force width |
+| Themes | DataScope styles use tokens only. The current Trail step has a heavier border, and Explain's bars stay visible in forced colours |
+| Screen reader and keyboard | Focus follows a field after it is moved and returns from the filter dialog; side by side takes focus; closing records or side by side returns to the answer's heading; row toggles are named "Rows under …"; the table caption matches what it can do |
+| Persona intros | Every role with `DATASCOPE.USE` has a DataScope entry naming its datasets (Finance, Marketing and Legal were missing); the team, Crew and Connect profiles list "Explore your data" |
+| Entry | The Home quick task needs only `DATASCOPE.USE`, so Finance, Marketing and Legal can add it |
+| Demonstration | `datascope-demo-script.md` |
+
+Not done: no browser or screen reader was used (the pass was by reading the code), so the 150% text, narrow phone, theme and screen reader checks still need a person. In the phone's "Change view" sheet, focus after closing a filter dialog opened from the sheet is not restored.
 
 ## 5. The demonstration (about eight minutes)
 
