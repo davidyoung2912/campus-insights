@@ -1,11 +1,16 @@
 import type { ReactNode } from 'react'
 import { Card } from '../ui/Card'
+import { CircleHelp, CircleUser, Handshake, LayoutGrid, ThumbsUp } from '../ui/icons'
 import { Mascot } from '../ui/Mascot'
+import { PERSONA_TOGETHER } from './collaboration'
+import { IntroSections } from './IntroSections'
+import { WorkingTogether } from './WorkingTogether'
 import { featureGroups, personaFitFor, toolsFor, winstonFor, type PersonaIntro } from './personaIntros'
 
 /** The introduction's content for one role, drawn the same on the first-sign-in screen and in the About site's Roles dialog. `action` is the button under the opening text. */
 export function PersonaIntroBody({ intro, action }: { intro: PersonaIntro; action?: ReactNode }) {
   const fit = personaFitFor(intro.code)
+  const together = PERSONA_TOGETHER[intro.code]
   return (
     <>
       <Card hero>
@@ -20,6 +25,8 @@ export function PersonaIntroBody({ intro, action }: { intro: PersonaIntro; actio
         </div>
       </Card>
 
+      <IntroSections key={intro.code} sections={[
+        { label: 'Your Role', icon: CircleUser, content: (<>
       <div className="persona__pair">
         <Card labelledBy="pi-resp">
           <h2 id="pi-resp">Your key responsibilities</h2>
@@ -35,7 +42,8 @@ export function PersonaIntroBody({ intro, action }: { intro: PersonaIntro; actio
         <h2 id="pi-needs">What you need from Campus Insights</h2>
         <ul className="persona__needs">{intro.needs.map((n) => <li key={n}>{n}</li>)}</ul>
       </Card>
-
+        </>) },
+        { label: 'What You Get', icon: LayoutGrid, content: (<>
       <section aria-labelledby="pi-features">
         <h2 id="pi-features">How Campus Insights meets those needs</h2>
         {featureGroups(intro.features).map(({ title, features }) => (
@@ -53,9 +61,9 @@ export function PersonaIntroBody({ intro, action }: { intro: PersonaIntro; actio
           </div>
         ))}
       </section>
-
-      {fit && (
-        <>
+        </>) },
+        ...(together ? [{ label: 'Working Together', icon: Handshake, content: <WorkingTogether rows={together} /> }] : []),
+        ...(fit ? [{ label: 'How It Fits', icon: ThumbsUp, content: (<>
           <Card info labelledBy="pi-fit">
             <h2 id="pi-fit">Why it fits the way you work</h2>
             {fit.messages.map((m) => <blockquote key={m} className="persona__quote">{m}</blockquote>)}
@@ -77,9 +85,8 @@ export function PersonaIntroBody({ intro, action }: { intro: PersonaIntro; actio
               )}
             </Card>
           </div>
-        </>
-      )}
-
+        </>) }] : []),
+        { label: 'Help And Tools', icon: CircleHelp, content: (<>
       <Card labelledBy="pi-winston">
         <h2 id="pi-winston">Winston, your guide</h2>
         <ul>{winstonFor(intro.code).map((w) => <li key={w}>{w}</li>)}</ul>
@@ -89,6 +96,8 @@ export function PersonaIntroBody({ intro, action }: { intro: PersonaIntro; actio
         <h2 id="pi-tools">Tools beside the page</h2>
         <ul>{toolsFor(intro.code).map((t) => <li key={t}>{t}</li>)}</ul>
       </Card>
+        </>) },
+      ]} />
     </>
   )
 }

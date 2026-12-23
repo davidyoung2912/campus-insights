@@ -31,6 +31,40 @@ export interface LivingIntro {
   features: readonly LivingIntroFeature[]
 }
 
+/** Who the resident works with in each phase, and how (only what is built). */
+export const LIVING_TOGETHER: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
+  PRE_ARRIVAL: [
+    ['Your roommates', 'Those who choose to share a first name, an introduction and interests appear to you, and you to them if you choose.'],
+    ['Your building team', 'Ask the office with a short form, such as arriving as planned or parking.'],
+    ['Family', 'You choose what a supporter or delegate sees, and can end it.'],
+  ],
+  MOVE_IN: [
+    ['Your building team', 'Report a problem and follow it on a shared thread; confirm notices that need you.'],
+    ['Your roommates', 'Write a household agreement together that everyone confirms.'],
+    ['Family', 'Give a move-in delegate the arrival appointment and tasks only.'],
+  ],
+  DAILY: [
+    ['Your building team', 'Repairs you can follow, short asks to the office and plain updates on where things have got to.'],
+    ['Your roommates', 'A chores rota, a packing list and a bill split.'],
+    ['Maintenance vendors', 'Only the job itself reaches them, through the office.'],
+  ],
+  COMMUNITY: [
+    ['Neighbours', 'Take a place at events, and use a moderated board and clubs.'],
+    ['Your building team', 'Event places and building notices.'],
+    ['Your roommates', 'Shared plans and household tasks.'],
+  ],
+  RENEWAL: [
+    ['Your roommates', 'See who in your household has answered about renewal.'],
+    ['Your building team', 'Ask about a room change or another option, and follow the reply.'],
+    ['Family', 'Guarantor tasks are theirs; your day-to-day stays yours.'],
+  ],
+  MOVE_OUT: [
+    ['Your building team', 'Questions and updates on a shared thread, with things to confirm by date.'],
+    ['Your roommates', 'Household tasks and the shared packing list.'],
+    ['Family', 'A delegate helps only with what you give them.'],
+  ],
+}
+
 /** The one feature every phase has today: the Updates inbox (touchpoints). */
 const UPDATES: LivingIntroFeature = {
   title: 'Updates from your building',

@@ -6,10 +6,12 @@ import { markLivingIntroSeen } from '../../../shared/welcome/livingIntro'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Companion } from '../../../shared/ui/Companion'
-import { House } from '../../../shared/ui/icons'
+import { CalendarDays, CircleHelp, Handshake, House, LayoutGrid } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { findPage } from '../domain/livingNav'
-import { livingIntroFor } from '../../../shared/living/livingIntros'
+import { LIVING_TOGETHER, livingIntroFor } from '../../../shared/living/livingIntros'
+import { IntroSections } from '../../../shared/persona/IntroSections'
+import { WorkingTogether } from '../../../shared/persona/WorkingTogether'
 import { useLiving } from '../hooks/livingContext'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
@@ -64,6 +66,8 @@ export default function LivingWelcome() {
           </div>
         </Card>
 
+        <IntroSections key={me.stage.code} sections={[
+          { label: 'This Phase', icon: CalendarDays, content: (<>
         <Picture id="living-welcome-journey" data={journey} points={journeyPoints(journey)} onAsk={ask} />
 
         <div className="persona__pair">
@@ -81,7 +85,8 @@ export default function LivingWelcome() {
           <h2 id="lw-needs">What you need</h2>
           <ul className="persona__needs">{intro.needs.map((n) => <li key={n}>{n}</li>)}</ul>
         </Card>
-
+          </>) },
+          { label: 'What You Get', icon: LayoutGrid, content: (<>
         <section aria-labelledby="lw-features">
           <h2 id="lw-features">How Campus Living meets those needs</h2>
           <ul className="persona__features">
@@ -94,8 +99,12 @@ export default function LivingWelcome() {
             ))}
           </ul>
         </section>
-
+          </>) },
+          { label: 'Working Together', icon: Handshake, content: <WorkingTogether rows={LIVING_TOGETHER[intro.stageCode] ?? []} /> },
+          { label: 'Help And Tools', icon: CircleHelp, content: (<>
         <HelperIntroCards appName={PRODUCTS.living.name} />
+          </>) },
+        ]} />
 
         <div className="persona__go">
           <Button icon={House} onClick={() => void proceed()}>Go to my Home</Button>

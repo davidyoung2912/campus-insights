@@ -4,10 +4,13 @@ import { markConstituentIntroSeen } from '../../../shared/welcome/constituentInt
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Companion } from '../../../shared/ui/Companion'
-import { House } from '../../../shared/ui/icons'
+import { CircleHelp, Handshake, House, LayoutGrid, Rocket } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PRODUCTS } from '../../../shared/product/product'
 import { appBase, tabsFor } from '../domain/apps'
+import { IntroSections } from '../../../shared/persona/IntroSections'
+import { WorkingTogether } from '../../../shared/persona/WorkingTogether'
+import { PROFILE_TOGETHER, PROPOSED_COLLAB } from '../domain/introCollaboration'
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
 import { firstStepsFlow } from '../domain/homePictures'
@@ -23,6 +26,7 @@ export default function ConstituentWelcome() {
   const product = PRODUCTS[app.id]
   const go = () => { markConstituentIntroSeen(app.id, profile.code); void navigate(appBase(app), { replace: true }) }
   const tabs = tabsFor(app, profile).filter((t) => t.key !== 'home' && t.key !== 'me')
+  const together = PROFILE_TOGETHER[app.id + ':' + profile.code]
   return (
     <>
       <PageHeader title="Welcome" subtext={product.tagline.toLowerCase().replace(/^./, (c) => c.toUpperCase())} icon={House} />
@@ -40,11 +44,15 @@ export default function ConstituentWelcome() {
             <Companion pose="wave" size={200} className="persona__art" />
           </div>
         </Card>
+        <IntroSections key={app.id + profile.code} sections={[
+          { label: 'Getting Started', icon: Rocket, content: (<>
         <Visual id="welcome-steps" data={firstStepsFlow(profile)} />
         {profile.goals && profile.goals.length > 0 && (
           <Card labelledBy="cs-w-goals"><h2 id="cs-w-goals">What you are working towards</h2><ul>{profile.goals.map((x) => <li key={x}>{x}</li>)}</ul></Card>
         )}
         <Card labelledBy="cs-w-first"><h2 id="cs-w-first">Your first steps</h2><ol>{profile.welcome.firstSteps.map((x) => <li key={x}>{x}</li>)}</ol></Card>
+          </>) },
+          { label: 'What You Can Do', icon: LayoutGrid, content: (<>
         <div className="persona__pair">
           <Card labelledBy="cs-w-in"><h2 id="cs-w-in">What you can do</h2><ul>{profile.includes.map((x) => <li key={x}>{x}</li>)}</ul></Card>
           <Card labelledBy="cs-w-out"><h2 id="cs-w-out">What is kept out</h2><ul>{profile.excludes.map((x) => <li key={x}>{x}</li>)}</ul></Card>
@@ -55,7 +63,12 @@ export default function ConstituentWelcome() {
             <ul>{tabs.map((t) => { const Icon = constituentTabIcon(app.id, t.key); return <li key={t.key}><Icon aria-hidden="true" className="btn__icon" /> <strong>{t.label}.</strong> {t.blurb}</li> })}</ul>
           </Card>
         )}
+          </>) },
+          ...(together ? [{ label: 'Working Together', icon: Handshake, content: <WorkingTogether rows={together} note={PROPOSED_COLLAB.has(app.id) ? 'Proposed: working together is not built in this app yet. This is how it would work.' : undefined} /> }] : []),
+          { label: 'Help And Tools', icon: CircleHelp, content: (<>
         <HelperIntroCards appName={product.name} />
+          </>) },
+        ]} />
       </div>
     </>
   )

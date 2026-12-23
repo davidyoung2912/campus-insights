@@ -21,6 +21,12 @@
 .persona__where { margin-top: auto !important; padding-top: var(--space-2); color: var(--text-muted); font-size: var(--fs-caption); }
 .persona__quote { margin: 0 0 var(--space-3); padding-inline-start: var(--space-4); border-inline-start: 4px solid var(--teal); font-weight: 600; }
 .persona__go { display: flex; justify-content: center; padding-block: var(--space-4); }
+.persona__sections > * + *, .persona__panel > * + * { margin-block-start: var(--space-5); }
+.persona__nav { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.persona__nav [aria-selected='true'] { background: var(--sky-tint); border-color: var(--primary); color: var(--primary); box-shadow: inset 0 -3px 0 var(--primary); }
+.persona__panel[hidden] { display: none; }
+.persona__panel .card h3 { margin-top: 0; }
+@media print { .persona__nav, .persona__sections > .persona__go { display: none; } .persona__panel[hidden] { display: block; } }
 @media (min-width: 800px) { .persona__hero { grid-template-columns: 1fr auto; } .persona__art { width: 12rem; } }
 @media (prefers-reduced-motion: reduce) { .persona__feature:hover { transform: none; } }
 :root[data-motion='reduced'] .persona__feature:hover { transform: none; }
