@@ -18,6 +18,9 @@ import { WinstonUsePanel } from '../../../shared/winston/WinstonUsePanel'
 import { SCENARIOS, actionErrorMessage, canRecover, canSimulate, certificationSummary, formatRows, isMetricCode, statusView } from '../logic/dataOpsModel'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { qualityPicture, runsPicture } from '../logic/pictures'
 
 const Badge = ({ code }: { code: string | null | undefined }) => {
   const v = statusView(code)
@@ -31,6 +34,7 @@ export default function DataHealthScreen() {
   const health = useDataHealth()
   const runs = usePipelineRuns()
   const quality = useQualityResults()
+  const onAskRuns = useAskAboutMark('Refresh history')
   if (!allowed) {
     return (
       <>
@@ -43,6 +47,7 @@ export default function DataHealthScreen() {
     <section aria-labelledby="runs-heading" className="page__section">
           <h3 id="runs-heading">Refresh history</h3>
           {runs.isError && <p role="alert">Run history could not be loaded.</p>}
+          {runs.data && <Picture id="data-health-runs" data={runsPicture(runs.data.data.items)} onAsk={onAskRuns} />}
           {runs.data && (
             <ManagedTable
               tableId="data-health-runs"
@@ -125,12 +130,14 @@ function Overview({ data }: { data: DataHealthData }) {
     })
   }
   const overall = statusView(data.overallStatus)
+  const onAsk = useAskAboutMark('Data quality')
   return (
     <>
       <Banner kind={data.needsAttention ? 'warning' : 'success'} title={data.needsAttention ? `Needs attention: the worst dataset is ${overall.label.toLowerCase()}` : 'All datasets are current and every quality rule passes'}>
         {data.datasetCounts.map((c) => `${c.count} ${statusView(c.statusCode).label.toLowerCase()}`).join(', ')}. {data.qualityFailures} of {data.qualityRules} quality rules failing.
       </Banner>
       <p className="muted">{data.notice}</p>
+      <Picture id="data-health-quality" data={qualityPicture(data)} onAsk={onAsk} />
       {message && <Banner kind={message.kind} title={message.text} />}
       <section aria-labelledby="datasets-heading" className="page__section">
         <h3 id="datasets-heading">Datasets</h3>

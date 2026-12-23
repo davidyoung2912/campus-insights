@@ -7,11 +7,14 @@ import { noticePicture } from '../features/alerts/logic/pictures'
 import { myWeekPicture } from '../features/home/logic/myWeek'
 import { targetGauge } from '../features/kpi/logic/pictures'
 import { buildingPicture, waitingPicture } from '../features/performance/logic/pictures'
+import { qualityPicture, runsPicture, RUNS_DRAWN } from '../features/dataops/logic/pictures'
+import { checklistPicture, crewDayPicture } from '../features/facilities/logic/pictures'
+import { BUILDING_UNITS, moveOutPicture, queuePicture, unitPicture } from '../features/turns/logic/pictures'
 import { expiryPicture, lifecyclePicture, sharesPicture } from '../features/portfolio/logic/pictures'
 import { compareChart } from '../features/studio/logic/compareChart'
 import { weekPicture } from '../features/teamwork/logic/weekPicture'
 import { countStairs, moneyStairs } from '../features/value/logic/pictures'
-import type { ActionItem, DashboardData, InventoryMixData, KpiDetailData, LeasingFunnelWorkData, Notification, PropertyStructureData, ValueQuarter, CollectionsForecastData, PlanData, PricingData, ResidentCollectionsData } from '../shared/api/types'
+import type { CrewBatchesPropertyData, CrewReviewQueueData, DataHealthData, MaintenanceData, TurnBoardData, ActionItem, DashboardData, InventoryMixData, KpiDetailData, LeasingFunnelWorkData, Notification, PropertyStructureData, ValueQuarter, CollectionsForecastData, PlanData, PricingData, ResidentCollectionsData } from '../shared/api/types'
 
 type KpiCard = DashboardData['kpis'][number]
 
@@ -120,5 +123,43 @@ describe('Finance, collections, pricing and planners', () => {
     expect(p.marks.filter((m) => m.lane === 'Proposed')).toHaveLength(PLAN_LANE_CARDS)
     expect(p.marks.filter((m) => m.lane === 'Left out').map((m) => m.id)).toEqual(['k0'])
     expect(p.marks.at(-1)?.detail).toEqual(['Why'])
+  })
+})
+
+// The VI3 mappings (operations).
+
+describe('operations', () => {
+  const unit = (n: number, over: object = {}) => ({ turnId: `t${n}`, unitCode: `U${n}`, buildingCode: 'A', riskCode: 'ON_TRACK', moveInDate: '2027-01-10', daysToMoveIn: 19, ...over })
+  it('draws the riskiest units of each building, all one size', () => {
+    const items = [...Array.from({ length: BUILDING_UNITS }, (_, i) => unit(i)), unit(99, { riskCode: 'LATE' }), unit(100, { buildingCode: 'B', riskCode: 'READY' })]
+    const p = unitPicture({ items } as unknown as TurnBoardData)
+    expect(p.marks).toHaveLength(BUILDING_UNITS + 1)
+    expect(p.marks[0]).toMatchObject({ id: 't99', state: 'bad', group: 'Building A' })
+    expect(p.marks.at(-1)).toMatchObject({ group: 'Building B', state: 'done' })
+    expect(p.marks.every((m) => m.value === undefined)).toBe(true)
+  })
+  it('dates move-outs and says where the keys are', () => {
+    const p = moveOutPicture({ note: '', items: [{ unitCode: '1', leaseEnd: '2026-12-31', keysReturned: false, keysBookedOn: '2026-12-30', inspectionOn: null }] }, '2026-12-22')
+    expect(p.marks[0]).toMatchObject({ date: '2026-12-31', stateText: 'Key return booked' })
+  })
+  it('lanes the queue by priority, oldest first', () => {
+    const w = (id: string, priorityCode: string, ageDays: number) => ({ workOrderId: id, workOrderCode: id, priorityCode, ageDays, statusCode: 'OPEN', categoryCode: 'PLUMBING' })
+    const p = queuePicture({ queue: [w('a', 'LOW', 9), w('b', 'CRITICAL', 1), w('c', 'LOW', 20)] } as unknown as MaintenanceData)
+    expect(p.marks.map((m) => [m.id, m.lane])).toEqual([['b', 'Critical'], ['c', 'Low'], ['a', 'Low']])
+  })
+  it('gauges checklists and dates crew batches', () => {
+    const job = (jobId: string, checklistDone: number, checklistTotal: number) => ({ jobId, workOrderCode: jobId, propertyName: 'P', checklistDone, checklistTotal })
+    const g = checklistPicture({ awaiting: [job('a', 2, 3), job('b', 0, 0)] } as unknown as CrewReviewQueueData)
+    expect(g.marks.map((m) => [m.id, m.value, m.target, m.state])).toEqual([['a', 2, 3, 'watch']])
+    const c = crewDayPicture({ asOfDate: '2026-12-22', batches: [{ id: 'x', workDate: '2026-12-23', state: 'LATE', stateLabel: 'Late', units: [] }] } as unknown as CrewBatchesPropertyData)
+    expect(c.marks[0]).toMatchObject({ date: '2026-12-23', state: 'bad' })
+  })
+  it('keeps the latest runs and gauges only what was read', () => {
+    const run = (day: number) => ({ pipelineCode: 'P', startedAtUtc: `2026-12-${String(day).padStart(2, '0')}T01:00:00Z`, statusCode: 'SUCCEEDED' as const, rowsRead: 0, rowsWritten: 0, rowsRejected: 0 })
+    const p = runsPicture(Array.from({ length: RUNS_DRAWN + 2 }, (_, i) => run(i + 1)))
+    expect(p.marks).toHaveLength(RUNS_DRAWN)
+    expect(p.marks[0]!.date).toBe('2026-12-03')
+    const q = qualityPicture({ qualityRules: 5, qualityFailures: 1, latestRun: run(1) } as unknown as DataHealthData)
+    expect(q.marks.map((m) => m.id)).toEqual(['rules'])
   })
 })

@@ -16,6 +16,9 @@ import { repairPareto, replacementChart, titleWord } from '../logic/turnModel'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { ProposeReplacement } from './ProposeReplacement'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { queuePicture } from '../logic/pictures'
 
 type Write = Parameters<ReturnType<typeof usePropertySheet<MaintenanceData>>['save']['mutate']>[0]
 
@@ -47,6 +50,7 @@ const REPAIR_WINDOWS = [12, 24, 36] as const
 
 function Body({ d, months, setMonths, save, busy }: { d: MaintenanceData; months: number; setMonths: (m: number) => void; save: (w: Write) => void; busy: boolean }) {
   const [open, setOpen] = useState<TriageItemData | null>(null)
+  const onAsk = useAskAboutMark('Triage queue')
   const watch = d.equipment.filter((e) => e.watch).sort((a, b) => a.conditionScore - b.conditionScore || b.repairCost - a.repairCost)
   return (
     <>
@@ -63,6 +67,7 @@ function Body({ d, months, setMonths, save, busy }: { d: MaintenanceData; months
       <Card>
         {d.queue.length === 0 && <><h3>Triage queue</h3><p className="muted">No open work orders.</p></>}
         {d.queueTotal > d.queue.length && <p className="muted">The most urgent {d.queue.length} of {d.queueTotal}.</p>}
+        <Picture id="maintenance-queue" data={queuePicture(d)} onAsk={onAsk} />
         {d.queue.length > 0 && (
           <ManagedTable
             tableId="maintenance-triage"

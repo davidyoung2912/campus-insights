@@ -427,3 +427,9 @@ Plan: `visual-pages-plan.md` (VI2 as built). Front end only.
 
 - Mappings: `finance/logic/forecastPictures` (stairs), `collections/logic/collectionsModel` (`rollChart` SANKEY, `promisePicture`), `pricing/logic/pricingModel` (`capGauge`), `planners/logic/pictures` (`planPicture`, `PLAN_LANE_CARDS`); fixtures in `gates/insightPictures.test.ts`.
 - `finance/ui/ForecastStairs.tsx` draws the forecast stairs on Finance (inside the forecast card) and on the property drill-down (`PropertyForecastStairs.tsx`).
+
+## Visual pages VI3 (operations)
+
+Plan: `visual-pages-plan.md` (VI3 as built). Front end only.
+
+- Mappings: `turns/logic/pictures` (`unitPicture`, `moveOutPicture`, `queuePicture`), `facilities/logic/pictures` (`checklistPicture`, `crewDayPicture`), `dataops/logic/pictures` (`runsPicture`, `qualityPicture`); fixtures in `gates/insightPictures.test.ts`.

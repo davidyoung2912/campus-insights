@@ -17,7 +17,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VP1 | Showcase in Insights, Living, Family, Crew and Leasing. **Stops for your review** | None | Built; VI1 started after it with no changes asked |
 | VI1 | Insights: executive and property pages | None | Built (not yet looked at) |
 | VI2 | Insights: finance, asset, pricing and collections | None | Built (not yet looked at) |
-| VI3 | Insights: operations | None | Proposed |
+| VI3 | Insights: operations | None | Built (not yet looked at) |
 | VI4 | Insights: Work and coordination | None | Proposed |
 | VI5 | Insights: oversight functions and personal pages | None | Proposed |
 | VI6 | Insights: industry-expansion pages | None | Proposed |
@@ -472,6 +472,29 @@ Changes from the plan:
 | Procurement | Treemap (existing form) | Spend by vendor, if not already shown by the page's charts |
 | Marketing | None new | Already charted; campaign River (VP13) |
 | Data health | River, Gauge | Load runs through time; rows rejected against rules |
+
+#### VI3 as built (22 December 2026)
+
+| Page | Picture | Mapping |
+| --- | --- | --- |
+| Turn board | Building: units by building, worst first, up to 10 each | `turns/logic/pictures.ts` |
+| Turn move-outs | Calendar by lease end | the same file |
+| Maintenance | Lanes: triage queue by priority, oldest first | the same file |
+| Crew review | Gauges: checklist done of total for jobs waiting; calendar of turn crew batches | `facilities/logic/pictures.ts` |
+| Facilities, Marketing | None new; already charted | |
+| Procurement | None new: the vendor spend chart already offers the treemap view | |
+| Data health | River of the latest load runs; gauges of quality rules failing and rows rejected | `dataops/logic/pictures.ts` |
+
+Tests: `src/gates/insightPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- No terrain on the turn board: it would need counts the server does not send (VP13). Units are unsized blocks, so days to move-in are in each block's words.
+- Maintenance lanes are priorities, not age bands: no age threshold exists to band by.
+- Crew review uses gauges, not rings (one per job), and a calendar, not the day theatre: batches have work dates and no times.
+- `BUILDING_UNITS`, `QUEUE_LANE_CARDS`, `CHECKLIST_GAUGES` and `RUNS_DRAWN` are untuned starting values.
+
+**Resume here (after VI3):** VI4 next.
 
 ### VI4 Work and coordination
 

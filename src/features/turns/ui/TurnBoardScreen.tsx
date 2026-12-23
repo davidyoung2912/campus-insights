@@ -14,6 +14,9 @@ import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { boardColumns, readyChart, riskLabel, TURN_STAGES } from '../logic/turnModel'
 import { MoveOutsCard } from './MoveOutsCard'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { unitPicture } from '../logic/pictures'
 
 type Write = Parameters<ReturnType<typeof usePropertySheet<TurnBoardData>>['save']['mutate']>[0]
 
@@ -42,6 +45,7 @@ function Body({ d, save, busy }: { d: TurnBoardData; save: (w: Write) => void; b
   const [onlyRisk, setOnlyRisk] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const open = d.items.find((i) => i.turnId === openId)
+  const onAsk = useAskAboutMark('Turn board')
   return (
     <>
       <Card>
@@ -53,6 +57,7 @@ function Body({ d, save, busy }: { d: TurnBoardData; save: (w: Write) => void; b
         </div>
         <p className="muted">{d.basis}</p>
       </Card>
+      <Picture id="turn-units" data={unitPicture(d)} onAsk={onAsk} />
       <div className="board">
         {boardColumns(d.items, onlyRisk).map((c) => (
           <section key={c.code} className="board__column" aria-label={`${c.label}: ${c.items.length} units`}>
@@ -62,7 +67,7 @@ function Body({ d, save, busy }: { d: TurnBoardData; save: (w: Write) => void; b
                 const r = riskLabel(i.riskCode)
                 return (
                   <li key={i.turnId}>
-                    <button type="button" className={`board__card board__card--${r.tone}`} onClick={() => setOpenId(i.turnId)}>
+                    <button type="button" id={`turn-${i.turnId}`} className={`board__card board__card--${r.tone}`} onClick={() => setOpenId(i.turnId)}>
                       <PencilRuler aria-hidden="true" className="btn__icon" />
                       <span><strong>{i.unitCode}</strong> <span className={`badge badge--${r.tone}`}>{r.text}</span><br />
                         <span className="muted">Move-in {i.moveInDate} · {i.daysInStage} days here{i.failedInspections > 0 ? ` · ${i.failedInspections} failed` : ''}</span></span>
@@ -74,7 +79,7 @@ function Body({ d, save, busy }: { d: TurnBoardData; save: (w: Write) => void; b
           </section>
         ))}
       </div>
-      <MoveOutsCard propertyId={d.propertyId} />
+      <MoveOutsCard propertyId={d.propertyId} asOf={d.asOfDate} />
       <ChartWidget chart={readyChart(d)} headingLevel={2} />
       {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={2} />)}
       {open && <TurnDialog item={open} d={d} save={save} busy={busy} onClose={() => setOpenId(null)} />}

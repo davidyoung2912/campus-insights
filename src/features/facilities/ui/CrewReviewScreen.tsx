@@ -19,6 +19,9 @@ import { TurnCrewsCard } from './TurnCrewsCard'
 import {
   DECISIONS, checklistSummary, decisionSchema, decisionServerErrors, decisionTone, hoursText, picturesText, placeText, queueSummary, reasonsFor, waitingText,
 } from '../logic/crewReview'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { checklistPicture } from '../logic/pictures'
 
 const messageOf = (e: unknown) => (isApiError(e) ? e.message : 'That did not work and nothing was changed. Try again.')
 
@@ -51,7 +54,7 @@ function Facts({ j }: { j: CrewReviewItemData }) {
 
 function Item({ j, onDecide }: { j: CrewReviewItemData; onDecide?: (j: CrewReviewItemData) => void }) {
   return (
-    <li className="card-item">
+    <li className="card-item" id={`crew-job-${j.jobId}`}>
       <p>
         <strong>{j.workOrderCode}</strong> · {placeText(j)} · {j.categoryTitle}
       </p>
@@ -138,6 +141,7 @@ export default function CrewReviewScreen() {
   const { query, decide } = useCrewReviews()
   const [open, setOpen] = useState<CrewReviewItemData | null>(null)
   const d = query.data?.data
+  const onAsk = useAskAboutMark('Crew review')
   return (
     <>
       <PageHeader title="Crew review" subtext="Finished vendor work waiting for the property" icon={HardHat} back />
@@ -151,6 +155,7 @@ export default function CrewReviewScreen() {
               <p className="muted">{d.note}</p>
               {!d.canWork && <p className="muted">You can read this queue. Deciding needs the right to run turns and maintenance.</p>}
             </Card>
+            <Picture id="crew-checklists" data={checklistPicture(d)} onAsk={onAsk} />
             <Group title="Waiting for review" empty="Nothing is waiting for your review." items={d.awaiting} onDecide={(j) => { decide.reset(); setOpen(j) }} />
             <Group title="Sent back to the vendor" empty="No job is with a vendor for rework." items={d.withVendor} />
             <Group title="Recent decisions" empty="No decisions yet." items={d.decided} />
