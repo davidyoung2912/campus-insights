@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { useId, useState, type FormEvent } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router'
+import { useEffect, useId, useState, type FormEvent } from 'react'
+import { Link, useLocation, useSearchParams, useNavigate } from 'react-router'
 import { createKnowledge, decideCaseTemplate, listKnowledge, listSavedCaseTemplates, retireKnowledge, searchKnowledge, updateKnowledge } from '../../../shared/api/knowledgeEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import type { KnowledgeList, KnowledgeNoteData, KnowledgeSaveRequest, SavedCaseTemplate } from '../../../shared/api/types'
@@ -29,8 +29,14 @@ export default function AnswersScreen() {
   const noteId = params.get('note') ?? ''
   const one = isGuid(noteId) ? noteId : undefined
   // An answered question can be carried here to be saved; the person still reviews it.
-  const carried = useLocation().state as Draft | null
+  // It is taken out of the history entry once read, or Back to this page would open the form again.
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [carried] = useState(() => location.state as Draft | null)
   const [adding, setAdding] = useState(carried?.question !== undefined)
+  useEffect(() => {
+    if ((location.state as Draft | null)?.question !== undefined) void navigate({ pathname: location.pathname, search: location.search }, { replace: true, state: null })
+  }, [location, navigate])
   const query = useQuery({ queryKey: queryKeys.work(owner, 'knowledge', { noteId: one ?? '' }), queryFn: ({ signal }) => listKnowledge({ noteId: one }, signal) })
   const list = query.data?.data
   const onAsk = useAskAboutMark('Saved answers')

@@ -1,14 +1,16 @@
 import { updateAction } from '../../../shared/api/endpoints'
-import { createElement, useState } from 'react'
+import { createElement, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useActions, useExceptions, useWorkMutation } from '../hooks/useWork'
-import { ACTION_VIEWS, actionViewFrom, applyActionView, type ActionViewKey } from '../logic/workRules'
+import { ACTION_VIEWS, actionViewFrom, applyActionView } from '../logic/workRules'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { TrendingUp, FlaskConical, ClipboardCheck, CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus, ArrowLeftRight, BookOpen, Grid3x3, Inbox, FolderOpen, CalendarCheck, Megaphone, MapPin, Radar, RefreshCw, StickyNote, Siren, Gavel, Handshake, Workflow, Gauge, Target } from '../../../shared/ui/icons'
+import { CalendarDays, ListChecks, Plus, TriangleAlert, Bell, type LucideIcon, ListPlus, Inbox, FolderOpen } from '../../../shared/ui/icons'
 import { FileDownload } from '../../../shared/ui/FileDownload'
 import { getActionCalendar } from '../../../shared/api/reviewEndpoints'
-import { RelatedPages } from '../../../shared/property/RelatedPages'
+import { SelectField } from '../../../shared/ui/Field'
+import { PhoneMenu } from '../../../shared/ui/PhoneMenu'
+import { WorkPages } from './WorkPages'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { readDraftException } from '../../../shared/winston/draftState'
 import { hasOutcomeCheck } from '../../../shared/widgets/logic/recommendation'
@@ -27,7 +29,6 @@ import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
 import { actionLanes } from '../logic/pictures'
 
 const TAB_ICONS: Record<Tab, LucideIcon> = { inbox: Inbox, cases: FolderOpen, actions: ListChecks, exceptions: TriangleAlert, notifications: Bell }
-const ACTION_VIEW_ICONS: Record<ActionViewKey, LucideIcon> = { mine: CircleUser, property: Layers, overdue: AlarmClock, blocked: Ban, done: CircleCheck }
 
 type Tab = 'inbox' | 'cases' | 'actions' | 'exceptions' | 'notifications'
 const TABS: readonly { key: Tab; label: string }[] = [
@@ -81,33 +82,24 @@ export default function WorkScreen() {
   // The inbox answers first. A link to an action view, or a drafted step, still opens the actions.
   const tab: Tab = asked ?? (params.has('view') || draftTitle !== undefined || draftException !== undefined || draft.blank ? 'actions' : 'inbox')
   const navigate = useNavigate()
+  // The instruction to open a form is used once. It is taken out of the history entry, or Back to this page would open the form again.
+  useEffect(() => {
+    const arrived = readDraft(location)
+    if (arrived.title === undefined && arrived.exception === undefined && !arrived.blank) return
+    const search = new URLSearchParams(location.search)
+    if (!search.has('tab')) search.set('tab', 'actions')
+    void navigate({ pathname: location.pathname, search: search.toString() }, { replace: true, state: null })
+  }, [location, navigate])
+  const closeForm = () => {
+    setCreating(false)
+    // A later "New action" starts empty, not with the last draft.
+    setDraft({ ...readDraft({ key: draft.key, state: null }), key: draft.key })
+  }
   return (
     <>
       <PageHeader title="Work" subtext="Actions, exceptions and follow-ups" icon={ListChecks} />
       <div className="page">
-        <RelatedPages pages={[
-          { to: '/work/day', label: 'The day', icon: CalendarCheck, permission: 'PORTFOLIO.READ' },
-          { to: '/work/ahead', label: 'Ahead', icon: Radar, permission: 'PORTFOLIO.READ' },
-          { to: '/work/cycles', label: 'Cycles', icon: RefreshCw, permission: 'PORTFOLIO.READ' },
-          { to: '/work/commentary', label: 'Commentary', icon: StickyNote, permission: 'PORTFOLIO.READ' },
-          { to: '/work/field', label: 'Field checks', icon: ClipboardCheck, permission: 'OPERATIONS.READ' },
-          { to: '/planners', label: 'Planners', icon: Workflow, permission: 'OPERATIONS.READ' },
-          { to: '/process', label: 'Where time goes', icon: Gauge, permission: 'OPERATIONS.READ' },
-          { to: '/value', label: 'Value record', icon: Target, permission: 'PORTFOLIO.READ' },
-          { to: '/work/automations', label: 'Automations', icon: Workflow, permission: 'ACTIONS.WRITE' },
-          { to: '/predictions', label: 'Predictions', icon: TrendingUp, permission: 'PORTFOLIO.READ' },
-          { to: '/season', label: 'Season', icon: FlaskConical, permission: 'SEASON.PLAY' },
-          { to: '/work/incidents', label: 'Incidents', icon: Siren, permission: 'PORTFOLIO.READ' },
-          { to: '/work/notices', label: 'Resident notices', icon: Bell, permission: 'RESIDENTCOMMS.READ' },
-          { to: '/work/announcements', label: 'Announcements', icon: Megaphone, permission: 'PORTFOLIO.READ' },
-          { to: '/work/handovers', label: 'Handovers', icon: ArrowLeftRight, permission: 'PORTFOLIO.READ' },
-          { to: '/work/answers', label: 'How we do this', icon: BookOpen, permission: 'PORTFOLIO.READ' },
-          { to: '/work/roll-outs', label: 'Roll-outs', icon: Grid3x3, permission: 'PORTFOLIO.READ' },
-          { to: '/work/places', label: 'Places', icon: MapPin, permission: 'PORTFOLIO.READ' },
-          { to: '/work/decision-requests', label: 'Decisions', icon: Gavel, permission: 'PORTFOLIO.READ' },
-          { to: '/work/shared-outside', label: 'Shared outside', icon: Handshake, permission: 'PORTFOLIO.READ' },
-          { to: '/work/approvals', label: 'Waiting for my approval', icon: ThumbsUp, permission: 'PORTFOLIO.READ' },
-        ]} />
+        <WorkPages />
         <TeamQueue />
         <nav aria-label="Work sections" className="subnav">
           {TABS.map((t) => <Link key={t.key} to={`/work?tab=${t.key}`} replace aria-current={t.key === tab ? 'page' : undefined} className="subnav__link">{createElement(TAB_ICONS[t.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{t.label}</Link>)}
@@ -117,11 +109,13 @@ export default function WorkScreen() {
         {tab === 'actions' && (
           <>
             <div className="work-toolbar">
-              <nav aria-label="Action views" className="subnav">
-                {ACTION_VIEWS.map((v) => <Link key={v.key} to={`/work?tab=actions&view=${v.key}`} replace aria-current={v.key === view.key ? 'page' : undefined} className="subnav__link">{createElement(ACTION_VIEW_ICONS[v.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{v.label}</Link>)}
-              </nav>
-              <Button icon={Plus} onClick={() => setCreating(true)}>New action</Button>
-              <Button icon={ListPlus} variant="secondary" onClick={() => setPlaybook(true)}>Several properties</Button>
+              <SelectField label="Show" value={view.key} options={ACTION_VIEWS.map((v) => ({ value: v.key, label: v.label }))} onChange={(key) => void navigate(`/work?tab=actions&view=${key}`, { replace: true })} />
+              <PhoneMenu always primary label="Create" current="New action" icon={Plus}>
+                <div className="work-actions">
+                  <Button icon={Plus} variant="secondary" onClick={() => setCreating(true)}>One action</Button>
+                  <Button icon={ListPlus} variant="secondary" onClick={() => setPlaybook(true)}>Several properties</Button>
+                </div>
+              </PhoneMenu>
             </div>
             <ActionList assignedToMe={view.assignedToMe} view={view.key} />
             <div className="work-actions"><FileDownload icon={CalendarDays} label="Add my due dates to a calendar" fileName="my-actions.ics" fetchFile={getActionCalendar} /></div>
@@ -138,7 +132,7 @@ export default function WorkScreen() {
         {tab === 'notifications' && <NotificationList />}
         {raising && <NewExceptionDialog onClose={() => setRaising(false)} onCreated={(x) => { setRaising(false); void navigate(`/work/exceptions/${x.exceptionId}`) }} />}
         {playbook && <RollOutDialog onClose={() => setPlaybook(false)} onCreated={(rollOutId) => void navigate(`/work/roll-outs/${rollOutId}`)} />}
-        {creating && <NewActionDialog draftTitle={draftTitle} draftDetails={draft.details} draftDue={draft.due} watch={draft.watch} fromException={draftException} onClose={() => setCreating(false)} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
+        {creating && <NewActionDialog draftTitle={draftTitle} draftDetails={draft.details} draftDue={draft.due} watch={draft.watch} fromException={draftException} onClose={closeForm} onCreated={(a) => { closeForm(); void navigate(`/work/actions/${a.actionId}`) }} />}
       </div>
     </>
   )

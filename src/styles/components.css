@@ -333,6 +333,13 @@ textarea.tool-brief { max-width: 100%; font-size: var(--fs-caption); }
 /* A button group folded away on phones (shared/ui/PhoneMenu.tsx). Wider screens see only the group. */
 .phone-menu, .phone-menu__panel { display: contents; }
 .btn.phone-menu__toggle { display: none; }
+/* Folded at every width: the button is sized to its words, and the open set takes the line under it. */
+.phone-menu.phone-menu--always { display: block; position: relative; max-width: 100%; }
+.phone-menu--always > .btn.phone-menu__toggle { display: inline-flex; align-items: center; min-height: var(--target-min); }
+.phone-menu--always > .phone-menu__panel { display: none; }
+.phone-menu--always > .phone-menu__panel--open { display: grid; gap: var(--space-3); padding-block: var(--space-3) 0; }
+.phone-menu--always .phone-menu__chevron { flex: none; width: 1.25rem; height: 1.25rem; }
+
 @media (max-width: 40rem) {
   .phone-menu { display: block; position: relative; width: 100%; }
   .btn.phone-menu__toggle { display: flex; width: 100%; justify-content: flex-start; min-height: var(--target-min); }

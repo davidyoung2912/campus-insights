@@ -250,7 +250,14 @@
 /* Buttons above a table or card inside a card: the block below lifts 6px on hover, so it needs more room than the usual gap. */
 .card > .work-actions:not(:last-child) { margin-bottom: var(--space-5); }
 .work-actions > .work-actions { margin: 0; } /* a nested group (PinButton inside the property page's row) adds no margin of its own, or its siblings stretch to fill it */
+/* Work: the other pages, folded behind one button and set out in groups. */
+.work-pages h2 { margin: 0 0 var(--space-2); font-size: var(--fs-caption); color: var(--text-muted); }
+.work-pages .work-actions { margin: 0; }
+@media (min-width: 40rem) { .work-pages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); align-content: start; } }
 .work-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0 0 var(--space-3); }
+/* With a dropdown in the bar, its button lines up with the box rather than with the label above it. */
+.work-toolbar:has(> .field) { align-items: flex-end; justify-content: flex-start; }
+.work-toolbar > .field { flex: 1 1 11rem; max-width: 18rem; margin: 0; }
 .notes { margin: var(--space-3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
 .notes li { white-space: pre-wrap; overflow-wrap: anywhere; }
 .thread__replies { margin-inline-start: var(--space-4); }
@@ -300,6 +307,8 @@
 .form-flow > .field { flex: 1 1 11rem; }
 .form-flow > :is(fieldset, .banner, p, .error-summary, .row, .button-row, .choice, .check, .field:has(textarea), h3, ul) { flex-basis: 100%; }
 .form-flow > .field:has(textarea) { max-width: 32rem; }
+/* A form that starts with its own heading, under other content, needs air above it: the form drops its children's margins. */
+.page * + form.form-flow:has(> :is(h2, h3):first-child) { margin-block-start: var(--space-5); }
 .table .btn { min-height: 2rem; padding: 0 var(--space-3); font-size: var(--fs-caption); }
 @media (pointer: coarse) { .table .btn { min-height: var(--target-min); } }
 .page__tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-3); }
