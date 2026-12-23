@@ -48,7 +48,8 @@ public static partial class AnnotationRules
     {
         "PROPERTY" => $"/performance/properties/{id}",
         "ACTION" => $"/work/actions/{id}",
-        "PROJECT" => "/development",
+        "PROJECT" => RecordKinds.Route(RecordKinds.Project, id),
+        "BUILDING" or "UNIT" or "LEASE" or "VENDOR" or "EQUIPMENT" or "CAMPUS" or "DEAL" => RecordKinds.Route(kind.ToLowerInvariant(), id),
         "REPORT" => "/me/reports",
         "METRIC" => "/me/glossary",
         _ => "/",

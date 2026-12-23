@@ -18515,10 +18515,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/records/{kind}/{recordId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One record and what the domains hold about it
+         * @description The permission depends on the kind. A section the caller may not read is absent. A record outside the caller's property scope is 404.
+         */
+        get: operations["getRecord"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        RecordDataEnvelope: {
+            data: components["schemas"]["RecordData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        RecordData: {
+            kind: string;
+            kindLabel: string;
+            /** Format: uuid */
+            recordId: string;
+            title: string;
+            subtitle?: string | null;
+            /** Format: uuid */
+            propertyId?: string | null;
+            propertyName?: string | null;
+            threadSubjectType: string;
+            facts: components["schemas"]["RecordFact"][];
+            sections: components["schemas"]["RecordSection"][];
+            timeline: components["schemas"]["RecordMoment"][];
+            openItems: components["schemas"]["RecordOpenItem"][];
+            links: components["schemas"]["RecordLink"][];
+        };
+        RecordValue: {
+            text?: string | null;
+            number?: number | null;
+            /** Format: date */
+            date?: string | null;
+        };
+        RecordFact: {
+            label: string;
+            format: string;
+            value: components["schemas"]["RecordValue"];
+            route?: string | null;
+        };
+        RecordColumn: {
+            label: string;
+            format: string;
+        };
+        RecordRow: {
+            cells: components["schemas"]["RecordValue"][];
+            route?: string | null;
+        };
+        RecordSection: {
+            code: string;
+            title: string;
+            columns: components["schemas"]["RecordColumn"][];
+            rows: components["schemas"]["RecordRow"][];
+            total: number;
+        };
+        RecordMoment: {
+            /** Format: date */
+            date: string;
+            text: string;
+        };
+        RecordOpenItem: {
+            kind: string;
+            title: string;
+            status: string;
+            route: string;
+        };
+        RecordLink: {
+            label: string;
+            route: string;
+        };
         PlaceSummary: {
             kind: string;
             /** Format: uuid */
@@ -141169,6 +141252,50 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
+            };
+        };
+    };
+    getRecord: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "property" | "building" | "unit" | "lease" | "vendor" | "equipment" | "project" | "campus" | "deal";
+                recordId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The record */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The kind needs a permission the caller does not hold */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not found or out of scope */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

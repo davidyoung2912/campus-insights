@@ -61,12 +61,16 @@ public sealed class AnnotationService(IAnnotationStore store, IAuditLog audit, I
         var canProjects = permissions.Contains(PermissionCodes.FinanceRead) && permissions.Contains(PermissionCodes.OperationsRead);
         var canReports = permissions.Contains(PermissionCodes.ReportsExport);
 
-        var hits = (await store.SearchAsync(user.Id, clock.UtcNow, pattern, canPortfolio, canProjects, canReports, AnnotationRules.SearchPerKind, ct))
+        var hits = (await store.SearchAsync(user.Id, clock.UtcNow, pattern, canPortfolio, canProjects, canReports, permissions, AnnotationRules.SearchPerKind, ct))
             .Select(r => new SearchHit(r.Kind, r.Id, r.Title, r.Subtitle, AnnotationRules.RouteFor(r.Kind, r.Id ?? Guid.Empty))).ToList();
         var kinds = new List<string>();
         if (canPortfolio) kinds.AddRange(["PROPERTY", "ACTION", "METRIC"]);
         if (canProjects) kinds.Add("PROJECT");
         if (canReports) kinds.Add("REPORT");
+        if (canPortfolio) kinds.AddRange(["BUILDING", "UNIT", "CAMPUS"]);
+        if (permissions.Contains(PermissionCodes.LeasingRead)) kinds.Add("LEASE");
+        if (permissions.Contains(PermissionCodes.OperationsRead)) kinds.AddRange(["VENDOR", "EQUIPMENT"]);
+        if (permissions.Contains(PermissionCodes.DealsRead)) kinds.Add("DEAL");
 
         // Metrics are the registry's own definitions, the same for everyone who can read the portfolio.
         if (canPortfolio)

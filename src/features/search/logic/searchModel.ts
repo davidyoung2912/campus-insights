@@ -1,9 +1,9 @@
 export const MIN_SEARCH = 2
 export const MAX_SEARCH = 80
 
-const KIND: Record<string, string> = { PROPERTY: 'Properties', ACTION: 'Actions', METRIC: 'Metrics', PROJECT: 'Projects', REPORT: 'Reports' }
+const KIND: Record<string, string> = { PROPERTY: 'Properties', ACTION: 'Actions', METRIC: 'Metrics', PROJECT: 'Projects', REPORT: 'Reports', BUILDING: 'Buildings', UNIT: 'Units', LEASE: 'Leases', VENDOR: 'Vendors', EQUIPMENT: 'Equipment', CAMPUS: 'Campuses', DEAL: 'Deals' }
 export const kindText = (kind: string): string => KIND[kind] ?? kind
-export const KIND_ORDER = ['PROPERTY', 'ACTION', 'METRIC', 'PROJECT', 'REPORT'] as const
+export const KIND_ORDER = ['PROPERTY', 'BUILDING', 'UNIT', 'LEASE', 'ACTION', 'METRIC', 'PROJECT', 'CAMPUS', 'DEAL', 'VENDOR', 'EQUIPMENT', 'REPORT'] as const
 
 /** The search text as it will be sent: whitespace collapsed. Null when it is too short or too long, so nothing is sent. */
 export function normaliseQuery(text: string): string | null {

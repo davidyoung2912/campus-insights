@@ -6,6 +6,7 @@ export const TIP_ROUTES: readonly string[] = [
   '/performance',
   '/performance/properties/:propertyId/structure',
   '/performance/properties/:propertyId',
+  '/records/:kind/:recordId',
   '/finance',
   '/finance/properties/:propertyId',
   '/facilities',

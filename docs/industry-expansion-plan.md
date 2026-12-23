@@ -6,9 +6,9 @@
 | V1 | New views over data already loaded (37 charts) | none | built, awaiting your `dotnet` run (`industry-expansion-v1-plan.md`) |
 | V2 | E25, E26, E28, then E1 to E8: work the revenue and protect it | one, additive | built and passing; deep pass after review ([plan](industry-expansion-v2-plan.md)) |
 | V3 | E9 to E16 and E27: costs, capital, ownership, compliance and openings | one, additive | built; builds and runs ([plan](industry-expansion-v3-plan.md)) |
-| V4 | E17 to E24 and E29 to E32: residents, buildings and how the company works | one, additive | proposed |
+| V4 | E17 to E24 and E29 to E32: residents, buildings and how the company works | one, additive | built; builds and runs ([plan](industry-expansion-v4-plan.md)) |
 | V5 | Opportunity board, playbooks, field mode, benchmarks, tools, Winston | one small, additive | built, awaiting your run ([plan](industry-expansion-v5-plan.md)) |
-| V6 | Entity pages, cause explorer, planners that optimise, process intelligence, value record | one, additive | proposed |
+| V6 | Entity pages, cause explorer, planners that optimise, process intelligence, value record | one, additive | in progress ([plan](industry-expansion-v6-plan.md)) |
 | V7 | Living simulation, decision lab, predictions with a track record, automation builder | one, additive, in the current database | proposed |
 
 Date: 2026-12-08, third round. Nothing here is built. Everything stays synthetic and standalone. Industry points come from public 2026 market, vendor and legal commentary found by web search; they are not verified and are not facts about any real company. Laws vary by place and are changing: the app tracks dates and evidence, it does not give legal advice.

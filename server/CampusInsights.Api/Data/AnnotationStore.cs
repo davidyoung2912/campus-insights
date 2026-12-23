@@ -35,7 +35,7 @@ public interface IAnnotationStore
     Task<IReadOnlyList<AnnotationRow>> ListAsync(long userKey, DateTime now, bool canPortfolio, AnnotationFilter filter, int take, CancellationToken ct);
     Task<(AnnotationResult Result, Guid? Id)> CreateAsync(long userKey, DateTime now, bool canPortfolio, NewAnnotation n, CancellationToken ct);
     Task<AnnotationResult> RemoveAsync(long userKey, DateTime now, bool isAdmin, Guid annotationId, CancellationToken ct);
-    Task<IReadOnlyList<SearchRow>> SearchAsync(long userKey, DateTime now, string pattern, bool canPortfolio, bool canProjects, bool canReports, int perKind, CancellationToken ct);
+    Task<IReadOnlyList<SearchRow>> SearchAsync(long userKey, DateTime now, string pattern, bool canPortfolio, bool canProjects, bool canReports, IReadOnlySet<string> permissions, int perKind, CancellationToken ct);
 }
 
 public sealed class DapperAnnotationStore(IDbConnectionFactory db) : IAnnotationStore
@@ -100,7 +100,7 @@ public sealed class DapperAnnotationStore(IDbConnectionFactory db) : IAnnotation
         return rows == 1 ? AnnotationResult.Ok : AnnotationResult.NotFound;
     }
 
-    public async Task<IReadOnlyList<SearchRow>> SearchAsync(long userKey, DateTime now, string pattern, bool canPortfolio, bool canProjects, bool canReports, int perKind, CancellationToken ct)
+    public async Task<IReadOnlyList<SearchRow>> SearchAsync(long userKey, DateTime now, string pattern, bool canPortfolio, bool canProjects, bool canReports, IReadOnlySet<string> permissions, int perKind, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<SearchRow>(new CommandDefinition("""
@@ -124,10 +124,55 @@ public sealed class DapperAnnotationStore(IDbConnectionFactory db) : IAnnotation
             ) x WHERE rn <= @perKind
             UNION ALL
             SELECT Kind, Id, Title, Subtitle FROM (
+              SELECT N'BUILDING' AS Kind, b.PublicId AS Id, b.BuildingName AS Title, b.BuildingCode AS Subtitle, ROW_NUMBER() OVER (ORDER BY b.BuildingName) AS rn
+              FROM dw.DimBuilding b JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = b.PropertyKey
+              WHERE @canPortfolio = 1 AND (b.BuildingName LIKE @pattern ESCAPE N'\' OR b.BuildingCode LIKE @pattern ESCAPE N'\')
+            ) x WHERE rn <= @perKind
+            UNION ALL
+            SELECT Kind, Id, Title, Subtitle FROM (
+              SELECT N'UNIT' AS Kind, u.PublicId AS Id, N'Unit ' + u.UnitCode AS Title, p.PropertyName AS Subtitle, ROW_NUMBER() OVER (ORDER BY u.UnitCode) AS rn
+              FROM dw.DimUnit u JOIN dw.DimProperty p ON p.PropertyKey = u.PropertyKey JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = u.PropertyKey
+              WHERE @canPortfolio = 1 AND u.UnitCode LIKE @pattern ESCAPE N'\'
+            ) x WHERE rn <= @perKind
+            UNION ALL
+            SELECT Kind, Id, Title, Subtitle FROM (
+              SELECT N'LEASE' AS Kind, l.PublicId AS Id, N'Lease ' + l.LeaseBusinessCode AS Title, p.PropertyName AS Subtitle, ROW_NUMBER() OVER (ORDER BY l.LeaseBusinessCode) AS rn
+              FROM dw.FactLeaseAgreement l JOIN dw.DimProperty p ON p.PropertyKey = l.PropertyKey JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = l.PropertyKey
+              WHERE @canLeasing = 1 AND l.LeaseBusinessCode LIKE @pattern ESCAPE N'\'
+            ) x WHERE rn <= @perKind
+            UNION ALL
+            SELECT Kind, Id, Title, Subtitle FROM (
+              SELECT N'VENDOR' AS Kind, v.PublicId AS Id, v.VendorName AS Title, v.VendorCode AS Subtitle, ROW_NUMBER() OVER (ORDER BY v.VendorName) AS rn
+              FROM dw.DimVendor v
+              WHERE @canOperations = 1 AND (v.VendorName LIKE @pattern ESCAPE N'\' OR v.VendorCode LIKE @pattern ESCAPE N'\')
+            ) x WHERE rn <= @perKind
+            UNION ALL
+            SELECT Kind, Id, Title, Subtitle FROM (
+              SELECT N'EQUIPMENT' AS Kind, e.PublicId AS Id, e.EquipmentCode AS Title, e.SystemCode + N', ' + p.PropertyName AS Subtitle, ROW_NUMBER() OVER (ORDER BY e.EquipmentCode) AS rn
+              FROM dw.DimEquipment e JOIN dw.DimProperty p ON p.PropertyKey = e.PropertyKey JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = e.PropertyKey
+              WHERE @canOperations = 1 AND e.EquipmentCode LIKE @pattern ESCAPE N'\'
+            ) x WHERE rn <= @perKind
+            UNION ALL
+            SELECT Kind, Id, Title, Subtitle FROM (
+              SELECT N'CAMPUS' AS Kind, c.PublicId AS Id, c.CampusName AS Title, c.CampusCode AS Subtitle, ROW_NUMBER() OVER (ORDER BY c.CampusName) AS rn
+              FROM dw.DimCampus c
+              WHERE @canPortfolio = 1 AND (c.CampusName LIKE @pattern ESCAPE N'\' OR c.CampusCode LIKE @pattern ESCAPE N'\')
+                AND EXISTS (SELECT 1 FROM dw.DimProperty p JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = p.PropertyKey WHERE p.PrimaryCampusKey = c.CampusKey)
+            ) x WHERE rn <= @perKind
+            UNION ALL
+            SELECT Kind, Id, Title, Subtitle FROM (
+              SELECT N'DEAL' AS Kind, d.PublicId AS Id, d.DealName AS Title, d.DealCode AS Subtitle, ROW_NUMBER() OVER (ORDER BY d.DealName) AS rn
+              FROM dw.FactDeal d JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = d.AnchorPropertyKey
+              WHERE @canDeals = 1 AND (d.DealName LIKE @pattern ESCAPE N'\' OR d.DealCode LIKE @pattern ESCAPE N'\')
+            ) x WHERE rn <= @perKind
+            UNION ALL
+            SELECT Kind, Id, Title, Subtitle FROM (
               SELECT N'REPORT' AS Kind, r.PublicId AS Id, r.ReportName AS Title, r.ModuleCode AS Subtitle, ROW_NUMBER() OVER (ORDER BY r.CreatedAtUtc DESC) AS rn
               FROM app.ReportDefinition r
               WHERE @canReports = 1 AND r.AppUserKey = @userKey AND (r.ReportName LIKE @pattern ESCAPE N'\' OR r.ReportCode LIKE @pattern ESCAPE N'\')
             ) x WHERE rn <= @perKind
-            """, new { userKey, now, pattern, canPortfolio = canPortfolio ? 1 : 0, canProjects = canProjects ? 1 : 0, canReports = canReports ? 1 : 0, perKind }, cancellationToken: ct))).ToList();
+            """, new { userKey, now, pattern, canPortfolio = canPortfolio ? 1 : 0, canProjects = canProjects ? 1 : 0, canReports = canReports ? 1 : 0,
+                canLeasing = permissions.Contains(Auth.PermissionCodes.LeasingRead) ? 1 : 0, canOperations = permissions.Contains(Auth.PermissionCodes.OperationsRead) ? 1 : 0,
+                canDeals = permissions.Contains(Auth.PermissionCodes.DealsRead) ? 1 : 0, perKind }, cancellationToken: ct))).ToList();
     }
 }

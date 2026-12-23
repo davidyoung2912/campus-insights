@@ -171,6 +171,9 @@ IF OBJECT_ID(N'dw.DimBuilding',N'U') IS NULL CREATE TABLE dw.DimBuilding(
  CONSTRAINT UQ_DimBuilding_Code UNIQUE(PropertyKey,BuildingCode),
  CONSTRAINT FK_DimBuilding_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
 GO
+/* V6a: a public id, so the record can have a page. The default fills existing rows and the seeds' inserts. */
+IF COL_LENGTH(N'dw.DimBuilding',N'PublicId') IS NULL ALTER TABLE dw.DimBuilding ADD PublicId UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_DimBuilding_PublicId DEFAULT NEWID() CONSTRAINT UQ_DimBuilding_PublicId UNIQUE;
+GO
 IF OBJECT_ID(N'dw.DimFloorPlan',N'U') IS NULL CREATE TABLE dw.DimFloorPlan(
  FloorPlanKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL,
  FloorPlanCode NVARCHAR(30) NOT NULL, FloorPlanName NVARCHAR(80) NOT NULL, BedroomCount TINYINT NOT NULL,
@@ -187,6 +190,9 @@ IF OBJECT_ID(N'dw.DimUnit',N'U') IS NULL CREATE TABLE dw.DimUnit(
  CONSTRAINT FK_DimUnit_Building FOREIGN KEY(BuildingKey) REFERENCES dw.DimBuilding(BuildingKey),
  CONSTRAINT FK_DimUnit_FloorPlan FOREIGN KEY(FloorPlanKey) REFERENCES dw.DimFloorPlan(FloorPlanKey),
  CONSTRAINT CK_DimUnit_Status CHECK(UnitStatusCode IN(N'ACTIVE',N'OFFLINE',N'RETIRED')));
+GO
+/* V6a: a public id, so the record can have a page. The default fills existing rows and the seeds' inserts. */
+IF COL_LENGTH(N'dw.DimUnit',N'PublicId') IS NULL ALTER TABLE dw.DimUnit ADD PublicId UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_DimUnit_PublicId DEFAULT NEWID() CONSTRAINT UQ_DimUnit_PublicId UNIQUE;
 GO
 IF OBJECT_ID(N'dw.DimRoom',N'U') IS NULL CREATE TABLE dw.DimRoom(
  RoomKey BIGINT IDENTITY PRIMARY KEY, UnitKey BIGINT NOT NULL,
@@ -257,6 +263,9 @@ IF OBJECT_ID(N'dw.DimVendor',N'U') IS NULL CREATE TABLE dw.DimVendor(
  VendorName NVARCHAR(160) NOT NULL, VendorCategoryCode NVARCHAR(40) NOT NULL, IsActive BIT NOT NULL DEFAULT(1),
  CONSTRAINT UQ_DimVendor_Code UNIQUE(VendorCode));
 GO
+/* V6a: a public id, so the record can have a page. The default fills existing rows and the seeds' inserts. */
+IF COL_LENGTH(N'dw.DimVendor',N'PublicId') IS NULL ALTER TABLE dw.DimVendor ADD PublicId UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_DimVendor_PublicId DEFAULT NEWID() CONSTRAINT UQ_DimVendor_PublicId UNIQUE;
+GO
 IF OBJECT_ID(N'dw.DimProject',N'U') IS NULL CREATE TABLE dw.DimProject(
  ProjectKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ProjectCode NVARCHAR(40) NOT NULL,
  ProjectName NVARCHAR(160) NOT NULL, PropertyKey BIGINT NULL, ProjectTypeCode NVARCHAR(40) NOT NULL, ProjectStatusCode NVARCHAR(30) NOT NULL,
@@ -325,6 +334,9 @@ IF OBJECT_ID(N'dw.FactLeaseAgreement',N'U') IS NULL CREATE TABLE dw.FactLeaseAgr
  CONSTRAINT FK_Lease_Source FOREIGN KEY(SourceSystemId) REFERENCES ref.SourceSystem(SourceSystemId),
  CONSTRAINT CK_Lease_Amounts CHECK(ContractualMonthlyRent>=0 AND TotalConcessionAmount>=0 AND AllocatedBedCount>0),
  CONSTRAINT CK_FactLease_Status CHECK(LeaseStatusCode IN(N'OFFERED',N'EXECUTED',N'CANCELLED',N'TERMINATED',N'EXPIRED')));
+GO
+/* V6a: a public id, so the record can have a page. The default fills existing rows and the seeds' inserts. */
+IF COL_LENGTH(N'dw.FactLeaseAgreement',N'PublicId') IS NULL ALTER TABLE dw.FactLeaseAgreement ADD PublicId UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_FactLease_PublicId DEFAULT NEWID() CONSTRAINT UQ_FactLease_PublicId UNIQUE;
 GO
 IF OBJECT_ID(N'dw.BridgeLeaseSpaceAllocation',N'U') IS NULL CREATE TABLE dw.BridgeLeaseSpaceAllocation(
  LeaseSpaceAllocationKey BIGINT IDENTITY PRIMARY KEY, LeaseKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, UnitKey BIGINT NULL, BedKey BIGINT NULL,
@@ -5347,6 +5359,9 @@ IF OBJECT_ID(N'dw.FactComparableSale',N'U') IS NULL CREATE TABLE dw.FactComparab
  ComparableSaleKey BIGINT IDENTITY PRIMARY KEY, SaleCode NVARCHAR(20) NOT NULL, CampusKey BIGINT NOT NULL, SaleDate DATE NOT NULL, Beds INT NOT NULL, Price DECIMAL(19,4) NOT NULL, CapRate DECIMAL(9,6) NOT NULL,
  CONSTRAINT UQ_ComparableSale_Code UNIQUE(SaleCode),
  CONSTRAINT FK_ComparableSale_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+GO
+/* V6a: a public id, so the record can have a page. The default fills existing rows and the seeds' inserts. */
+IF COL_LENGTH(N'dw.FactDeal',N'PublicId') IS NULL ALTER TABLE dw.FactDeal ADD PublicId UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_FactDeal_PublicId DEFAULT NEWID() CONSTRAINT UQ_FactDeal_PublicId UNIQUE;
 GO
 /* MANAGEMENT AGREEMENTS AND OWNER SERVICES (industry expansion V3d, E12). Fictional owners: fees, monthly service results, onboarding tasks and owner requests as codes. Read-only to the API. */
 IF OBJECT_ID(N'dw.FactAgreement',N'U') IS NULL CREATE TABLE dw.FactAgreement(

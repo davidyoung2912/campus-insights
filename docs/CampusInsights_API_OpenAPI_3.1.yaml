@@ -31860,6 +31860,21 @@ paths:
         '503': *id002
       parameters:
       - { name: days, in: query, required: false, schema: { type: integer } }
+  /records/{kind}/{recordId}:
+    get:
+      tags: [Records]
+      operationId: getRecord
+      summary: One record and what the domains hold about it
+      description: The permission depends on the kind. A section the caller may not read is absent. A record outside the caller's property scope is 404.
+      security: [{ bearerAuth: [] }]
+      parameters:
+      - { name: kind, in: path, required: true, schema: { type: string, enum: [property, building, unit, lease, vendor, equipment, project, campus, deal] } }
+      - { name: recordId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: The record, content: { application/json: { schema: { $ref: '#/components/schemas/RecordDataEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: The kind needs a permission the caller does not hold }
+        '404': { description: Not found or out of scope }
 components:
   securitySchemes:
     bearerAuth:
@@ -32333,6 +32348,16 @@ components:
         minimum: 1
         maximum: 6
   schemas:
+    RecordDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/RecordData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    RecordData: {"type":"object","properties":{"kind":{"type":"string"},"kindLabel":{"type":"string"},"recordId":{"type":"string","format":"uuid"},"title":{"type":"string"},"subtitle":{"type":"string","nullable":true},"propertyId":{"type":"string","format":"uuid","nullable":true},"propertyName":{"type":"string","nullable":true},"threadSubjectType":{"type":"string"},"facts":{"type":"array","items":{"$ref":"#/components/schemas/RecordFact"}},"sections":{"type":"array","items":{"$ref":"#/components/schemas/RecordSection"}},"timeline":{"type":"array","items":{"$ref":"#/components/schemas/RecordMoment"}},"openItems":{"type":"array","items":{"$ref":"#/components/schemas/RecordOpenItem"}},"links":{"type":"array","items":{"$ref":"#/components/schemas/RecordLink"}}},"required":["kind","kindLabel","recordId","title","threadSubjectType","facts","sections","timeline","openItems","links"]}
+    RecordValue: {"type":"object","properties":{"text":{"type":"string","nullable":true},"number":{"type":"number","nullable":true},"date":{"type":"string","format":"date","nullable":true}},"required":[]}
+    RecordFact: {"type":"object","properties":{"label":{"type":"string"},"format":{"type":"string"},"value":{"$ref":"#/components/schemas/RecordValue"},"route":{"type":"string","nullable":true}},"required":["label","format","value"]}
+    RecordColumn: {"type":"object","properties":{"label":{"type":"string"},"format":{"type":"string"}},"required":["label","format"]}
+    RecordRow: {"type":"object","properties":{"cells":{"type":"array","items":{"$ref":"#/components/schemas/RecordValue"}},"route":{"type":"string","nullable":true}},"required":["cells"]}
+    RecordSection: {"type":"object","properties":{"code":{"type":"string"},"title":{"type":"string"},"columns":{"type":"array","items":{"$ref":"#/components/schemas/RecordColumn"}},"rows":{"type":"array","items":{"$ref":"#/components/schemas/RecordRow"}},"total":{"type":"integer"}},"required":["code","title","columns","rows","total"]}
+    RecordMoment: {"type":"object","properties":{"date":{"type":"string","format":"date"},"text":{"type":"string"}},"required":["date","text"]}
+    RecordOpenItem: {"type":"object","properties":{"kind":{"type":"string"},"title":{"type":"string"},"status":{"type":"string"},"route":{"type":"string"}},"required":["kind","title","status","route"]}
+    RecordLink: {"type":"object","properties":{"label":{"type":"string"},"route":{"type":"string"}},"required":["label","route"]}
     PlaceSummary:
       type: object
       properties:

@@ -150,6 +150,13 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         ThreadSubjects.ConnectPackage => "SELECT a.PartnershipAgreementKey AS RecordKey, k.Title FROM app.ConnectPackage k JOIN app.ConnectAgreement a ON a.ConnectAgreementKey = k.ConnectAgreementKey WHERE k.PublicId = @id",
         ThreadSubjects.LeasingLead => "SELECT l.LeasingLeadKey AS RecordKey, l.PropertyKey, N'A lead' AS Title FROM app.LeasingLead l WHERE l.PublicId = @id",
         ThreadSubjects.LeasingTour => "SELECT b.LeasingTourBookingKey AS RecordKey, b.PropertyKey, N'A tour' AS Title FROM app.LeasingTourBooking b WHERE b.PublicId = @id",
+        ThreadSubjects.Building => "SELECT b.BuildingKey AS RecordKey, b.PropertyKey, b.BuildingName AS Title FROM dw.DimBuilding b WHERE b.PublicId = @id",
+        ThreadSubjects.Unit => "SELECT u.UnitKey AS RecordKey, u.PropertyKey, N'Unit ' + u.UnitCode AS Title FROM dw.DimUnit u WHERE u.PublicId = @id",
+        ThreadSubjects.Lease => "SELECT l.LeaseKey AS RecordKey, l.PropertyKey, N'Lease ' + l.LeaseBusinessCode AS Title FROM dw.FactLeaseAgreement l WHERE l.PublicId = @id",
+        ThreadSubjects.Vendor => "SELECT v.VendorKey AS RecordKey, v.VendorName AS Title FROM dw.DimVendor v WHERE v.PublicId = @id",
+        ThreadSubjects.Equipment => "SELECT e.EquipmentKey AS RecordKey, e.PropertyKey, e.EquipmentCode AS Title FROM dw.DimEquipment e WHERE e.PublicId = @id",
+        ThreadSubjects.Campus => "SELECT c.CampusKey AS RecordKey, c.CampusName AS Title FROM dw.DimCampus c WHERE c.PublicId = @id",
+        ThreadSubjects.Deal => "SELECT d.DealKey AS RecordKey, d.AnchorPropertyKey AS PropertyKey, d.DealName AS Title FROM dw.FactDeal d WHERE d.PublicId = @id",
         _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 
@@ -164,6 +171,9 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         ThreadSubjects.ConnectPackage => Auth.PermissionCodes.PartnerRead,
         ThreadSubjects.LeasingLead => Auth.PermissionCodes.LeasingTeamLeads,
         ThreadSubjects.LeasingTour => Auth.PermissionCodes.LeasingTeamUse,
+        ThreadSubjects.Lease => Auth.PermissionCodes.LeasingRead,
+        ThreadSubjects.Vendor or ThreadSubjects.Equipment => Auth.PermissionCodes.OperationsRead,
+        ThreadSubjects.Deal => Auth.PermissionCodes.DealsRead,
         _ => Auth.PermissionCodes.PortfolioRead,
     };
 
@@ -182,6 +192,8 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         ThreadSubjects.CrewJob => "/crew-review",
         ThreadSubjects.ConnectPackage => "/partnerships",
         ThreadSubjects.LeasingLead or ThreadSubjects.LeasingTour => "/leasing/team/desk",
+        ThreadSubjects.Building or ThreadSubjects.Unit or ThreadSubjects.Lease or ThreadSubjects.Vendor or ThreadSubjects.Equipment or ThreadSubjects.Campus or ThreadSubjects.Deal
+            => RecordKinds.Route(s.Type.ToLowerInvariant(), s.Id),
         _ => "/development",
     };
 

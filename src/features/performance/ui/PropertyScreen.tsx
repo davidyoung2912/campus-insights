@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Card } from '../../../shared/ui/Card'
 import { ThreadPanel } from '../../../shared/threads/ui/ThreadPanel'
-import { Building2 } from '../../../shared/ui/icons'
+import { Building2, Layers } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { FoundByMycroft } from '../../../shared/mycroft/FoundByMycroft'
 import { PageHeader } from '../../../shared/ui/PageHeader'
@@ -44,7 +44,7 @@ function PropertyDetail({ propertyId }: { propertyId: string }) {
         <Card>
           <ThreadPanel subjectType="PROPERTY" subjectId={propertyId} title="About this property" />
         </Card>
-        <nav aria-label="Go further" className="subnav"><Link to={`/performance/properties/${propertyId}/structure`} className="subnav__link"><Building2 aria-hidden="true" focusable="false" className="btn__icon" />Structure, Targets and Records</Link></nav>
+        <nav aria-label="Go further" className="subnav"><Link to={`/performance/properties/${propertyId}/structure`} className="subnav__link"><Building2 aria-hidden="true" focusable="false" className="btn__icon" />Structure, Targets and Records</Link><Link to={`/records/property/${propertyId}`} className="subnav__link"><Layers aria-hidden="true" focusable="false" className="btn__icon" />Everything About This Property</Link></nav>
       </div>
     </>
   )

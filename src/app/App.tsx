@@ -16,7 +16,7 @@ import { Splash } from '../shared/ui/Splash'
 import { ScrollHints } from '../shared/ui/ScrollHints'
 import { ToolsDrawerContext } from '../shared/tools/toolsSlot'
 import { EverydayToolsDrawer } from './EverydayTools'
-import { SharedOutside, Handovers, Answers, RollOuts, DecisionRequests, DecisionRequest, About, LivingAbout, PersonaIntro, Analysis, DataHealth, Mycroft, MycroftEvents, MycroftFindings, Finding, MycroftActivity, MycroftSimulator, MycroftConfig, MycroftDelivery, MycroftRule, MycroftFindingAdmin, WinstonAdmin, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, CrewReview, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, Notices, Responsibilities, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, WorkCase, Places, Place, PlaceThreadPage, Announcements, Incidents, ResidentNoticesScreen, DayPage, FieldPage, Ahead, Cycles, Cycle, Commentary, Kpi, Alerts, ResidentComms, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare, Slack, SlackHealth, SlackShared } from './screens'
+import { SharedOutside, Handovers, Answers, RollOuts, DecisionRequests, DecisionRequest, About, LivingAbout, PersonaIntro, Analysis, DataHealth, Mycroft, MycroftEvents, MycroftFindings, Finding, MycroftActivity, MycroftSimulator, MycroftConfig, MycroftDelivery, MycroftRule, MycroftFindingAdmin, WinstonAdmin, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, CrewReview, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, RecordPage, Reports, WidgetGallery, Work, Notices, Responsibilities, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, WorkCase, Places, Place, PlaceThreadPage, Announcements, Incidents, ResidentNoticesScreen, DayPage, FieldPage, Ahead, Cycles, Cycle, Commentary, Kpi, Alerts, ResidentComms, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare, Slack, SlackHealth, SlackShared } from './screens'
 import { HomeAfterSignIn } from './HomeAfterSignIn'
 import { IntroGate } from './IntroGate'
 import { Shell } from './shell/Shell'
@@ -70,6 +70,7 @@ export default function App() {
                 <Route index element={<IntroGate><Home /></IntroGate>} />
                 <Route path="welcome" element={<PersonaIntro />} />
                 <Route path="performance" element={<Performance />} />
+                <Route path="records/:kind/:recordId" element={<RecordPage />} />
                 <Route path="performance/properties/:propertyId" element={<Property />} />
                 <Route path="performance/properties/:propertyId/structure" element={<PropertyStructure />} />
                 <Route path="finance" element={<Finance />} />

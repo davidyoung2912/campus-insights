@@ -32,9 +32,17 @@ public static class ThreadSubjects
     public const string LeasingTour = "LEASING_TOUR";
     /// <summary>A point, bar or cell on one property's chart (C2e, CHT-01). The thread's subject is the property; the mark says which point.</summary>
     public const string Chart = "CHART";
+    /// <summary>Records that got a page in V6a.</summary>
+    public const string Building = "BUILDING";
+    public const string Unit = "UNIT";
+    public const string Lease = "LEASE";
+    public const string Vendor = "VENDOR";
+    public const string Equipment = "EQUIPMENT";
+    public const string Campus = "CAMPUS";
+    public const string Deal = "DEAL";
     public const int MaxMark = 200;
 
-    public static readonly IReadOnlyList<string> All = [Exception, Finding, Action, Note, Review, Property, Project, ResidentRequest, CrewJob, ConnectPackage, LeasingLead, LeasingTour, Chart, Case, RoomThread, Incident];
+    public static readonly IReadOnlyList<string> All = [Exception, Finding, Action, Note, Review, Property, Project, ResidentRequest, CrewJob, ConnectPackage, LeasingLead, LeasingTour, Chart, Case, RoomThread, Incident, Building, Unit, Lease, Vendor, Equipment, Campus, Deal];
 
     /// <summary>The staff who hold the internal thread on each kind of record: each staff domain sees its own and no other.</summary>
     public static string DomainOf(string subjectType) => subjectType switch

@@ -1985,6 +1985,10 @@ Staff only. A case belongs to one property and grants nothing: each linked recor
 
 Residents and families never call these: an announcement for them is written to the announcement or notice store they already read.
 
+## Record pages (industry expansion V6a)
+
+`GET /records/{kind}/{recordId}` for `property`, `building`, `unit`, `lease`, `vendor`, `equipment`, `project`, `campus` and `deal`. Each returns header facts, related sections (the first rows and the total), a timeline, open items and links. The permission depends on the kind (`LEASING.READ` for a lease, `OPERATIONS.READ` for vendor and equipment, `DEALS.READ` for a deal, `FINANCE.READ` and `OPERATIONS.READ` for a project, otherwise `PORTFOLIO.READ`); a section needing more is absent. Search returns these kinds, and each takes a conversation through `/threads`. A lead keeps its page on the leasing desk.
+
 ## Early warning (collaboration C5)
 
 | Route | Permission | What it does |

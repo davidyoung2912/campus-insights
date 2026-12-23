@@ -8,7 +8,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useSearch } from '../hooks/useSearch'
 import { MAX_SEARCH, MIN_SEARCH, groupHits, normaliseQuery, safeRoute } from '../logic/searchModel'
 
-/** Search across the properties, actions, metrics, projects and reports you can reach. Results are the server's: what you cannot see is not searched. */
+/** Search across the records, actions, metrics and reports you can reach. Results are the server's: what you cannot see is not searched. */
 export default function SearchScreen() {
   // Keyed on the visit, so a second hand-over from the command bar while already here is taken up.
   const location = useLocation()
@@ -26,7 +26,7 @@ function SearchPage({ handed }: { handed: unknown }) {
   const groups = data ? groupHits(data.hits) : []
   return (
     <>
-      <PageHeader title="Search" subtext="Properties, actions, metrics, projects and reports" icon={Search} back />
+      <PageHeader title="Search" subtext="Records, actions, metrics and reports" icon={Search} back />
       <div className="page">
         <form role="search" onSubmit={(e) => { e.preventDefault(); const q = normaliseQuery(text); setProblem(q ? null : `Search for ${MIN_SEARCH} to ${MAX_SEARCH} characters.`); setQuery(q) }} noValidate>
           <Field label="Search" maxLength={MAX_SEARCH} value={text} onChange={(e) => setText(e.target.value)} {...(problem ? { error: problem } : {})} />

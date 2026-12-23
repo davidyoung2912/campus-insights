@@ -27,6 +27,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Export a table from its menu. The export is produced on the server, so it never shows more than you can see here.',
     'Open the property structure to see its lifecycle, sites, targets and records.',
   ],
+  '/records/:kind/:recordId': [
+    'This page gathers what is held about one record. Links in the lists open the records they name.',
+    'Open now lists exceptions, actions and review records that are about this record.',
+    'A list you may not read is left out, so two people can see different pages.',
+    'Who handles this names the duty holder at the record\'s property.',
+    'Search finds these pages by name or code, for example a unit, a lease or a vendor.',
+    'The conversation at the foot stays with this record, for staff who may read it.',
+  ],
   '/performance/properties/:propertyId/structure': [
     'Property structure holds the facts that rarely change: lifecycle history, sites, managers, legal entities and universities.',
     'The beds across sites should add up to the property capacity. A warning appears when they do not.',

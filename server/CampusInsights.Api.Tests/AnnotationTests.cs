@@ -76,7 +76,7 @@ public class AnnotationTests
         }
         public Task<(AnnotationResult Result, Guid? Id)> CreateAsync(long userKey, DateTime now, bool canPortfolio, NewAnnotation n, CancellationToken ct) { Last = Guid.NewGuid(); return Task.FromResult((Create, Create == AnnotationResult.Ok ? (Guid?)Last : null)); }
         public Task<AnnotationResult> RemoveAsync(long userKey, DateTime now, bool isAdmin, Guid annotationId, CancellationToken ct) => Task.FromResult(Remove);
-        public Task<IReadOnlyList<SearchRow>> SearchAsync(long userKey, DateTime now, string pattern, bool canPortfolio, bool canProjects, bool canReports, int perKind, CancellationToken ct) { LastPattern = pattern; return Task.FromResult<IReadOnlyList<SearchRow>>(SearchRows); }
+        public Task<IReadOnlyList<SearchRow>> SearchAsync(long userKey, DateTime now, string pattern, bool canPortfolio, bool canProjects, bool canReports, IReadOnlySet<string> permissions, int perKind, CancellationToken ct) { LastPattern = pattern; return Task.FromResult<IReadOnlyList<SearchRow>>(SearchRows); }
     }
     private static (AnnotationService Svc, Store Store, Audit Audit) Make() { var s = new Store(); var a = new Audit(); return (new AnnotationService(s, a, new Clock()), s, a); }
     private static UserRecord User() => new() { Id = 1, PublicId = Guid.NewGuid(), ExternalSubject = "u1", DisplayName = "U1" };
