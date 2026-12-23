@@ -4,16 +4,30 @@ import { PRODUCTS, type AppId } from '../../../../shared/product/product'
 import { NotFound } from '../../../../shared/ui/NotFound'
 import { Compass, Gauge, LayoutGrid, House, Layers, Lightbulb, ShieldCheck, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Handshake, HardHat, KeyRound, MapPin, Search, Users, Wallet, Wrench, FileText, MessageSquare, Truck, DoorOpen, Sparkles, Star, type LucideIcon } from '../../../../shared/ui/icons'
 import { SiteLayout } from '../../ui/SiteLayout'
-import { AppIntelligencePage } from '../../ui/AgentViews'
-import { AppCollaborationPage } from '../../ui/CollaborationViews'
 import { constituentSite } from '../domain/content'
 import { PRODUCT_PAGES } from '../domain/pages'
-import { Architecture, Overview, Security, Status, Trust } from './ConstituentPages'
-import { NextPlanPage } from './NextPlanPage'
-import { ProductPage, Try } from './ProductPages'
-import { SuiteRolePage } from '../../suite/ui/SuiteRolePage'
-import { VisionAppPage } from '../../suite/ui/VisionPages'
 import { isVisionApp } from '../../suite/domain/vision'
+import { sitePagesOf } from '../../ui/sitePagesOf'
+
+const agentViews = sitePagesOf(() => import('../../ui/AgentViews'))
+const AppIntelligencePage = agentViews('AppIntelligencePage')
+const collaborationViews = sitePagesOf(() => import('../../ui/CollaborationViews'))
+const AppCollaborationPage = collaborationViews('AppCollaborationPage')
+const constituentPages = sitePagesOf(() => import('./ConstituentPages'))
+const Architecture = constituentPages('Architecture')
+const Overview = constituentPages('Overview')
+const Security = constituentPages('Security')
+const Status = constituentPages('Status')
+const Trust = constituentPages('Trust')
+const nextPlanPage = sitePagesOf(() => import('./NextPlanPage'))
+const NextPlanPage = nextPlanPage('NextPlanPage')
+const productPages = sitePagesOf(() => import('./ProductPages'))
+const ProductPage = productPages('ProductPage')
+const Try = productPages('Try')
+const suiteRolePage = sitePagesOf(() => import('../../suite/ui/SuiteRolePage'))
+const SuiteRolePage = suiteRolePage('SuiteRolePage')
+const visionPages = sitePagesOf(() => import('../../suite/ui/VisionPages'))
+const VisionAppPage = visionPages('VisionAppPage')
 
 const ICONS: Readonly<Record<string, LucideIcon>> = {
   '': House, 'north-star': Star, intelligence: Sparkles, collaboration: Handshake, 'campus-one': LayoutGrid, architecture: Layers, trust: BadgeCheck, security: ShieldCheck, status: Gauge, next: Lightbulb, try: Compass,

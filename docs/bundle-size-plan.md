@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | BS1 | First load under 250 kB | None | Built (not yet looked at) |
 | BS2 | Constituent apps chunk under 60 kB | None | Built (not yet looked at) |
-| BS3 | About site chunks under 60 kB, a fuller budget report, close-out | None | Proposed |
+| BS3 | About site chunks under 60 kB, a fuller budget report, close-out | None | Built (not yet looked at); `bundle:check` passes |
 
 ## 1. Summary
 
@@ -91,6 +91,19 @@ The shared constituent chunk is 31 kB (was 166), and the next largest, `familyPe
 - Not needed: a chunk of its own for the preview page text (open decision 2).
 
 **Resume here (after BS2):** BS3 next (About chunks and the check).
+
+### BS3 as built
+
+`bundle:check` passes: first load 200 kB of 250, largest screen chunk `apps` (constituent tips) 52 kB of 60. Tests, lint, type check, build and contrast pass.
+
+- The four About sites (Insights, Campus One, Living, constituent) load each page module on demand through `about/ui/sitePagesOf.tsx`. That was enough: the word modules did not need splitting, and no chunk group was added to `vite.config.ts`.
+- `pagesOf` moved to `shared/ui/onDemand.tsx`, since two features use it.
+- `gates/aboutSplit.test.ts` fails on a static page import in a site file.
+- `check-bundle.mjs` lists every chunk over budget.
+
+Not checked: whether a link straight to a `#section` of an About page scrolls there on first load, now that the section arrives a moment later.
+
+**Resume here (after BS3):** nothing left in this plan.
 
 ## 5. Risks
 

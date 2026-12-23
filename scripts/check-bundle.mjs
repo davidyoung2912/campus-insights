@@ -22,7 +22,7 @@ const biggest = screens.reduce((a, b) => (b.size > a.size ? b : a), { f: '', siz
 
 const problems = []
 if (firstLoad > FIRST_LOAD_MAX) problems.push(`first load is ${(firstLoad / KB).toFixed(1)} kB gzip, budget ${FIRST_LOAD_MAX / KB} kB (${first.join(', ')})`)
-if (biggest.size > SCREEN_MAX) problems.push(`${biggest.f} is ${(biggest.size / KB).toFixed(1)} kB gzip, budget ${SCREEN_MAX / KB} kB for one screen chunk`)
+for (const s of screens.filter((a) => a.size > SCREEN_MAX).sort((a, b) => b.size - a.size)) problems.push(`${s.f} is ${(s.size / KB).toFixed(1)} kB gzip, budget ${SCREEN_MAX / KB} kB for one screen chunk`)
 
 console.log(`first load ${(firstLoad / KB).toFixed(1)} kB gzip of ${FIRST_LOAD_MAX / KB}; largest screen chunk ${biggest.f || '(none)'} ${(biggest.size / KB).toFixed(1)} kB of ${SCREEN_MAX / KB}`)
 if (problems.length) {

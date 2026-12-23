@@ -1,5 +1,5 @@
 import { createElement, lazy, Suspense, type ComponentType, type ReactNode } from 'react'
-import { PageLoading } from '../../../shared/ui/Skeleton'
+import { PageLoading } from './Skeleton'
 
 /**
  * The named page components of one module, each downloaded when first drawn (docs/bundle-size-plan.md, BS2). Call it, and the function it returns, at module level only:

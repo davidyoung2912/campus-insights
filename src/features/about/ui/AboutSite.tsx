@@ -2,21 +2,47 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { SITE_PAGES, pageFor, type SitePage } from '../domain/content'
-import { Assistant, Demo, Overview, Roles, Security, Status, Trust } from './Pages'
-import { Mycroft } from './EnginePages'
-import { Architecture } from './ArchitecturePages'
-import { Intelligence } from './IntelligencePages'
-import { AppCollaborationPage } from './CollaborationViews'
-import { Entrata } from './EntrataPages'
-import { Ecosystem } from './EcosystemPages'
-import { Product, Teamwork, Tools } from './FeaturePages'
-import { Story, Value } from './ValuePages'
-import { TopicPage, Walkthroughs } from './ExpansionPages'
 import { TOPICS } from '../domain/expansion'
 import { SiteLayout } from './SiteLayout'
-import { ConceptPage, NextHub } from './NextPages'
-import { SuiteRolePage } from '../suite/ui/SuiteRolePage'
-import { VisionAppPage } from '../suite/ui/VisionPages'
+import { sitePagesOf } from './sitePagesOf'
+
+const pages = sitePagesOf(() => import('./Pages'))
+const Assistant = pages('Assistant')
+const Demo = pages('Demo')
+const Overview = pages('Overview')
+const Roles = pages('Roles')
+const Security = pages('Security')
+const Status = pages('Status')
+const Trust = pages('Trust')
+const enginePages = sitePagesOf(() => import('./EnginePages'))
+const Mycroft = enginePages('Mycroft')
+const architecturePages = sitePagesOf(() => import('./ArchitecturePages'))
+const Architecture = architecturePages('Architecture')
+const intelligencePages = sitePagesOf(() => import('./IntelligencePages'))
+const Intelligence = intelligencePages('Intelligence')
+const collaborationViews = sitePagesOf(() => import('./CollaborationViews'))
+const AppCollaborationPage = collaborationViews('AppCollaborationPage')
+const entrataPages = sitePagesOf(() => import('./EntrataPages'))
+const Entrata = entrataPages('Entrata')
+const ecosystemPages = sitePagesOf(() => import('./EcosystemPages'))
+const Ecosystem = ecosystemPages('Ecosystem')
+const featurePages = sitePagesOf(() => import('./FeaturePages'))
+const Product = featurePages('Product')
+const Teamwork = featurePages('Teamwork')
+const Tools = featurePages('Tools')
+const valuePages = sitePagesOf(() => import('./ValuePages'))
+const Story = valuePages('Story')
+const Value = valuePages('Value')
+const expansionPages = sitePagesOf(() => import('./ExpansionPages'))
+const TopicPage = expansionPages('TopicPage')
+const Walkthroughs = expansionPages('Walkthroughs')
+const nextPages = sitePagesOf(() => import('./NextPages'))
+const ConceptPage = nextPages('ConceptPage')
+const NextHub = nextPages('NextHub')
+const suiteRolePage = sitePagesOf(() => import('../suite/ui/SuiteRolePage'))
+const SuiteRolePage = suiteRolePage('SuiteRolePage')
+const visionPages = sitePagesOf(() => import('../suite/ui/VisionPages'))
+const VisionAppPage = visionPages('VisionAppPage')
 
 /** Its own chunk: only this page needs the chart code. */
 const ChartGallery = lazy(() => import('./ChartGallery'))

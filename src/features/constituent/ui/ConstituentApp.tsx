@@ -18,7 +18,7 @@ import { PAGE_ROUTES } from './pageRoutes'
 import FamilyInvite from './FamilyInvite'
 import LeasingInvite from './LeasingInvite'
 import LeasingLanding from './LeasingLanding'
-import { pagesOf } from './onDemand'
+import { pagesOf } from '../../../shared/ui/onDemand'
 
 const teamCoordination = pagesOf(() => import('./TeamCoordination'))
 const TeamAnnouncements = teamCoordination('TeamAnnouncements')

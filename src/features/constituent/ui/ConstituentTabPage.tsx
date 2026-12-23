@@ -28,7 +28,7 @@ import { delegateViewOf } from '../domain/familyDelegate'
 import { guarantyViewOf } from '../domain/familyGuaranty'
 import { payerViewOf } from '../domain/familyPayer'
 import { SubNav } from './SubNav'
-import { pagesOf } from './onDemand'
+import { pagesOf } from '../../../shared/ui/onDemand'
 
 const leasingAsk = pagesOf(() => import('./LeasingAsk'))
 const LeasingPersonPage = leasingAsk('LeasingPersonPage')

@@ -13,7 +13,7 @@ import { useConstituent } from '../hooks/constituentContext'
 import { choosePersona, previewKey } from '../../../shared/constituent/personaChoice'
 import { authProvider } from '../../../shared/auth/instance'
 import { ConnectAgreements } from './ConnectAgreements'
-import { pagesOf } from './onDemand'
+import { pagesOf } from '../../../shared/ui/onDemand'
 
 // Each is for one relationship, so it loads only for that one, and shows nothing while it does.
 const CrewCompany = pagesOf(() => import('./CrewCompany'), null)('CrewCompany')

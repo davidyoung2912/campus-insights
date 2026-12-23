@@ -1,14 +1,36 @@
 import { Route, Routes } from 'react-router'
 import { NotFound } from '../../../../shared/ui/NotFound'
 import { Accessibility, Send, LayoutGrid, Lightbulb, BadgeCheck, BookOpen, CalendarDays, Layers, Compass, Gauge, House, Info, MessageSquare, ShieldCheck, Users, Wrench, Sparkles, Star, Handshake, type LucideIcon } from '../../../../shared/ui/icons'
-import type { SitePage } from '../../domain/content'
 import { SiteLayout } from '../../ui/SiteLayout'
-import { AppIntelligencePage } from '../../ui/AgentViews'
-import { AppCollaborationPage } from '../../ui/CollaborationViews'
-import { SuiteRolePage } from '../../suite/ui/SuiteRolePage'
-import { VisionAppPage } from '../../suite/ui/VisionPages'
 import { LIVING_SITE, LIVING_SITE_PAGES, livingPageFor } from '../domain/content'
-import { Access, Architecture, Ask, Trust, Community, Fix, Guarantors, Journey, Loop, Next, Overview, Privacy, Renew, Status, Try } from './LivingPages'
+import { sitePagesOf } from '../../ui/sitePagesOf'
+
+const agentViews = sitePagesOf(() => import('../../ui/AgentViews'))
+const AppIntelligencePage = agentViews('AppIntelligencePage')
+const collaborationViews = sitePagesOf(() => import('../../ui/CollaborationViews'))
+const AppCollaborationPage = collaborationViews('AppCollaborationPage')
+const suiteRolePage = sitePagesOf(() => import('../../suite/ui/SuiteRolePage'))
+const SuiteRolePage = suiteRolePage('SuiteRolePage')
+const visionPages = sitePagesOf(() => import('../../suite/ui/VisionPages'))
+const VisionAppPage = visionPages('VisionAppPage')
+const livingPages = sitePagesOf(() => import('./LivingPages'))
+const Access = livingPages('Access')
+const Architecture = livingPages('Architecture')
+const Ask = livingPages('Ask')
+const Trust = livingPages('Trust')
+const Community = livingPages('Community')
+const Fix = livingPages('Fix')
+const Guarantors = livingPages('Guarantors')
+const Journey = livingPages('Journey')
+const Loop = livingPages('Loop')
+const Next = livingPages('Next')
+const Overview = livingPages('Overview')
+const Privacy = livingPages('Privacy')
+const Renew = livingPages('Renew')
+const Status = livingPages('Status')
+const Try = livingPages('Try')
+
+import type { SitePage } from '../../domain/content'
 
 const ICONS: Readonly<Record<string, LucideIcon>> = {
   '': House, 'north-star': Star, intelligence: Sparkles, collaboration: Handshake, 'campus-one': LayoutGrid, journey: CalendarDays, ask: Send, access: Accessibility, fix: Wrench, loop: MessageSquare, community: Users, renew: BookOpen, guarantors: Info, try: Compass, next: Lightbulb, privacy: ShieldCheck, status: Gauge, architecture: Layers, trust: BadgeCheck,

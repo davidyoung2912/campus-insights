@@ -1,18 +1,35 @@
 import { Route, Routes } from 'react-router'
 import { NotFound } from '../../../../shared/ui/NotFound'
-import type { SitePage } from '../../domain/content'
 import { SiteLayout } from '../../ui/SiteLayout'
 import { SUITE_ICONS } from './suiteIcons'
 import { SUITE_PAGES, SUITE_SITE, suitePageFor } from '../domain/content'
-import { Architecture } from '../../ui/ArchitecturePages'
-import { SuiteIntelligence } from './SuiteIntelligence'
-import { SuiteCollaboration } from './SuiteCollaboration'
-import { VisionPage } from './VisionPages'
-import { SuiteJourneys } from './SuiteJourneys'
-import { SuiteWork } from './SuiteWork'
-import { Entrata } from '../../ui/EntrataPages'
-import { Security, Status, Trust } from '../../ui/Pages'
-import { SuiteApps, SuiteNext, SuiteOverview, SuitePlatform } from './SuitePages'
+import { sitePagesOf } from '../../ui/sitePagesOf'
+
+const architecturePages = sitePagesOf(() => import('../../ui/ArchitecturePages'))
+const Architecture = architecturePages('Architecture')
+const suiteIntelligence = sitePagesOf(() => import('./SuiteIntelligence'))
+const SuiteIntelligence = suiteIntelligence('SuiteIntelligence')
+const suiteCollaboration = sitePagesOf(() => import('./SuiteCollaboration'))
+const SuiteCollaboration = suiteCollaboration('SuiteCollaboration')
+const visionPages = sitePagesOf(() => import('./VisionPages'))
+const VisionPage = visionPages('VisionPage')
+const suiteJourneys = sitePagesOf(() => import('./SuiteJourneys'))
+const SuiteJourneys = suiteJourneys('SuiteJourneys')
+const suiteWork = sitePagesOf(() => import('./SuiteWork'))
+const SuiteWork = suiteWork('SuiteWork')
+const entrataPages = sitePagesOf(() => import('../../ui/EntrataPages'))
+const Entrata = entrataPages('Entrata')
+const pages = sitePagesOf(() => import('../../ui/Pages'))
+const Security = pages('Security')
+const Status = pages('Status')
+const Trust = pages('Trust')
+const suitePages = sitePagesOf(() => import('./SuitePages'))
+const SuiteApps = suitePages('SuiteApps')
+const SuiteNext = suitePages('SuiteNext')
+const SuiteOverview = suitePages('SuiteOverview')
+const SuitePlatform = suitePages('SuitePlatform')
+
+import type { SitePage } from '../../domain/content'
 
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = { '': SuiteOverview, work: SuiteWork, together: SuiteJourneys, apps: SuiteApps, platform: SuitePlatform, next: SuiteNext, architecture: Architecture, intelligence: SuiteIntelligence, collaboration: SuiteCollaboration, entrata: Entrata, trust: Trust, security: Security, status: Status, 'north-star': VisionPage }
 

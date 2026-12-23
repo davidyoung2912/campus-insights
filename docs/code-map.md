@@ -512,4 +512,8 @@ Plan: `bundle-size-plan.md`. Keep the About site's words, the persona introducti
 
 ## Bundle size BS2 (constituent apps)
 
-Plan: `bundle-size-plan.md`. Constituent pages load on demand through `features/constituent/ui/onDemand.tsx` (`pagesOf`, module level only). A new page module is imported that way and added to the pattern in `gates/constituentSplit.test.ts`.
+Plan: `bundle-size-plan.md`. Constituent pages load on demand through `shared/ui/onDemand.tsx` (`pagesOf`, module level only). A new page module is imported that way and added to the pattern in `gates/constituentSplit.test.ts`.
+
+## Bundle size BS3 (About sites)
+
+Plan: `bundle-size-plan.md`. About site pages load on demand (`about/ui/sitePagesOf.tsx`); gate `gates/aboutSplit.test.ts`. `npm run bundle:check` lists every chunk over budget.

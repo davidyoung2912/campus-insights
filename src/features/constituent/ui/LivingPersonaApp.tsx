@@ -5,7 +5,7 @@ import { getLivingHouseholdMe, getLivingTeamMe } from '../../../shared/api/const
 import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../domain/livingPersonas'
 import { SignedInFrame } from './ConstituentFrame'
 import { PAGE_ROUTES } from './pageRoutes'
-import { pagesOf } from './onDemand'
+import { pagesOf } from '../../../shared/ui/onDemand'
 
 const teamCoordination = pagesOf(() => import('./TeamCoordination'))
 const TeamAnnouncements = teamCoordination('TeamAnnouncements')

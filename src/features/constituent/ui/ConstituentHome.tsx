@@ -17,7 +17,7 @@ import { Visual } from './Visual'
 import { tabPathFlow } from '../domain/homePictures'
 import { EXTENSION_IDS } from '../../../shared/product/product'
 import ConstituentUpdates from './ConstituentUpdates'
-import { pagesOf } from './onDemand'
+import { pagesOf } from '../../../shared/ui/onDemand'
 
 const leasingBrowse = pagesOf(() => import('./LeasingBrowse'))
 const LeasingPropertyPage = leasingBrowse('LeasingPropertyPage')
