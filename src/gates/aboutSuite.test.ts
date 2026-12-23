@@ -20,7 +20,7 @@ describe('the Campus One About site', () => {
   })
   it('has Overview, Intelligence, DataScope, Collaboration, two middle pages, What’s Next and the North Star, then the other Campus Insights technical pages unchanged', () => {
     const own = SUITE_PAGES.filter((p) => !p.group)
-    expect(own.map((p) => p.label)).toEqual(['Overview', 'Intelligence', 'DataScope', 'Collaboration', 'What You Can Do', 'Across the Apps', 'The Apps', 'One Platform', "What's Next", 'North Star'])
+    expect(own.map((p) => p.label)).toEqual(['Overview', 'Intelligence', 'DataScope', 'Collaboration', 'Reviews', 'Events', 'The Apps', 'One Platform', "What's Next", 'North Star'])
     const tech = SUITE_PAGES.filter((p) => p.group === 'technical')
     expect(tech.map((p) => p.path)).toEqual(SITE_PAGES.filter((p) => p.group === 'technical').map((p) => p.path))
     for (const p of [...own, ...tech]) expect(p.href).toBeUndefined() // drawn inside the Campus One frame at /one/<path>, so /about is untouched

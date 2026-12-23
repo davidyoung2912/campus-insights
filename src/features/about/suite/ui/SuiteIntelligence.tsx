@@ -25,7 +25,7 @@ function Why() {
       </Band>
       <Band id="si-now" title="Already true today" lead="These run in Campus Insights now, each keeping the principles.">
         <Cards items={SUITE_NOW} />
-        <div className="row"><LinkButton icon={Rocket} to="/one/work" variant="secondary">What you can do</LinkButton></div>
+        <div className="row"><LinkButton icon={Rocket} to="/one/work" variant="secondary">Reviews</LinkButton></div>
       </Band>
       <Band id="si-first" tone="warm" title="Where we would start" lead="Prove it on a few things that matter before adding more. Trusted agents beat a long list.">
         <StepList steps={SUITE_FIRST} />

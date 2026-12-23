@@ -25,7 +25,6 @@ export function ScopeShowcase({ label, items }: { label: string; items: readonly
           <p className="mk-tag">The question</p>
           <p className="mk-scope__question">{shown.question}</p>
           <p>{shown.reading}</p>
-          <p className="muted">Made-up figures, for this page only.</p>
         </div>
         <ChartLinkProvider><ChartWidget key={shown.id} chart={widget(shown)} headingLevel={3} /></ChartLinkProvider>
       </div>

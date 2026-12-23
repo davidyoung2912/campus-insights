@@ -77,7 +77,7 @@ export function SuiteOverview({ page }: { page: SitePage }) {
       <Band id="suite-new" tone="warm" title="More than a dashboard" lead="The suite now runs much of the work, not only reports on it.">
         <ul className="mk-grid mk-grid--3">{SUITE_NEW.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
         <div className="row">
-          <LinkButton icon={ClipboardCheck} to="/one/work">What you can do</LinkButton>
+          <LinkButton icon={ClipboardCheck} to="/one/work">Reviews</LinkButton>
           <LinkButton icon={Compass} to="/one/together" variant="secondary">Follow one event across the apps</LinkButton>
         </div>
       </Band>
