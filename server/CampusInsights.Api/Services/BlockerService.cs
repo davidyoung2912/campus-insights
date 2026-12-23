@@ -5,9 +5,14 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IBlockerService
+/// <summary>An item's open blockers, for callers that must not be able to change anything.</summary>
+public interface IBlockerReader
 {
     Task<BlockerList> ListAsync(UserRecord user, IReadOnlySet<string> have, string? itemType, Guid itemId, CancellationToken ct);
+}
+
+public interface IBlockerService : IBlockerReader
+{
     Task<BlockerList> AddAsync(UserRecord user, IReadOnlySet<string> have, BlockerAddRequest request, CancellationToken ct);
     Task ClearAsync(UserRecord user, IReadOnlySet<string> have, Guid blockerId, CancellationToken ct);
 }

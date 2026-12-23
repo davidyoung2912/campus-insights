@@ -9,7 +9,7 @@ import type { Beat } from './sections'
 /* ---------- Overview ---------- */
 
 export const PROOF: readonly Stat[] = [
-  { value: '60', label: 'tools beside the page' },
+  { value: '74', label: 'tools beside the page' },
   { value: '42', label: 'working reviews' },
   { value: '60', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
@@ -124,7 +124,7 @@ export const TOOL_POINTS: readonly Point[] = [
   { icon: 'lock', title: 'Cannot change anything', text: 'Calculating tools read only what your role may read, and a test keeps them unable to write.' },
 ]
 
-export const EVERYDAY_TOOLS: readonly string[] = ['Calculator', 'Term clock', 'Show the working', 'Can I quote this?', 'Copy a briefing', 'Notes here']
+export const EVERYDAY_TOOLS: readonly string[] = ['Calculator', 'Term clock', 'Show the working', 'Can I quote this?', 'Copy a briefing', 'Notes here', 'Row brief', 'Row history', 'List summary', 'Ticked rows', 'Chase list', 'Sort my day', 'Draft a message', 'Changed since I last looked', 'Question for the owner', 'Meeting one-pager']
 
 /** A shelf names its tools; once it is long, the rest are counted in `more`. Named and counted together are the whole catalogue (gates/about.test.ts). */
 export const TOOL_SHELVES: readonly { title: string; tools: readonly string[]; more?: number }[] = [
@@ -132,6 +132,7 @@ export const TOOL_SHELVES: readonly { title: string; tools: readonly string[]; m
   { title: 'Finance', tools: ['NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Variance commentary', 'Close check', 'Collections what-if', 'Refinance check', 'Hold or sell', 'Total monthly cost'] },
   { title: 'Properties and operations', tools: ['Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire', 'Property visit sheet', 'Payment plan', 'Reorder point'] },
   { title: 'Suppliers, projects and demand', tools: ['Vendor review sheet', 'Contract renewal', 'Budget headroom', 'Gate readiness', 'Move marketing budget', 'Beds per student'] },
+  { title: 'The record in view', tools: ['Open items here', 'Who do I ask', "This record's clock", 'Record brief'] },
   { title: 'The work in the middle', tools: ['Lead follow-up plan', 'Renewal offer price', 'Billing put-right', 'Screening queue', 'Re-let value', 'Bed filling', 'Deposit deadline clock', 'Add-on price', 'Summer block', 'Move weekend staffing'] },
   { title: 'Costs, capital and compliance', tools: ['Thirteen-week cash', 'Appeal value', 'Cash stress', 'Price at a cap rate', 'Fees kept', 'Storm loss', 'Energy penalty', 'Renewal runway', 'Replacement budget', 'Opening slip'] },
   { title: 'Registers and data', tools: ['Deadline radar', 'Capital position', 'Missed-date exposure', 'What does this dataset touch?'] },

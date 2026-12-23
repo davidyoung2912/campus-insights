@@ -4,6 +4,7 @@ import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { ArrowRight, CheckCheck, ListChecks, Play, Search, X } from '../../../shared/ui/icons'
 import { cellText, type ColumnInput, type Row } from '../../../shared/widgets/logic/table'
+import { useReportTicked } from '../../../shared/tools/useReportRows'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { bulkActions, canSelect, FIRST_ROWS, shownRows } from '../logic/reviewModel'
 import { ReviewActionButtons } from './ReviewActionButtons'
@@ -38,6 +39,7 @@ export function ReviewListCard({ list, queue, label, onPick, onBulk, onOpen, bus
   const stop = () => { setSelecting(false); setChosen(new Set()) }
   const acts = rows.filter((r) => r.actions.length > 0)
   const narrowed = queue !== null || byLabel
+  useReportTicked(selectable.length > 1 ? list.title : null, columns, rows.filter((r) => selected.has(r.rowRef)).map((r) => r.cells))
   return (
     <Card>
       {rows.length === 0 && <><h2>{list.title} <span className="muted">{narrowed ? 0 : list.totalRows}</span></h2><p className="muted">{narrowed ? 'Nothing here in this queue.' : list.emptyMessage}</p></>}

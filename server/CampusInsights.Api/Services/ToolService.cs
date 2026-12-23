@@ -26,7 +26,8 @@ public interface IToolService
 public sealed partial class ToolService(IForecastStore paceHistory, IForecastService forecasts, ILeasingService leasing, IOccupancyService occupancy, IRenewalService renewals, IScenarioService scenarios,
     IFinanceService finance, IAssetInvestmentService assets, IFacilitiesService facilities, IExpenseService expenses, IDevelopmentService development, IProjectGateReader gates,
     IMarketingService marketing, IWorkReader queues, IPartnershipService partnerships, ILegalService legal, IInvestorService investors, IDatasetReader datasets,
-    IReviewFactsReader reviews, IPricingReader pricing, ICollectionsReader collections, ITurnReader turnBoard, IClock clock) : IToolService
+    IReviewFactsReader reviews, IPricingReader pricing, ICollectionsReader collections, ITurnReader turnBoard, IRecordService records, IWorkItemReader workItems, ICaseReader cases, IBlockerReader blockers, IDutyReader duties,
+    IFindingReader findings, IClock clock) : IToolService
 {
     public Task<ToolRun> RunAsync(UserRecord user, IReadOnlySet<string> permissions, ToolSpec tool, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds,
         IReadOnlyDictionary<string, string> choices, CancellationToken ct)
@@ -66,7 +67,7 @@ public sealed partial class ToolService(IForecastStore paceHistory, IForecastSer
             "blast" => DatasetReachAsync(choices, ct),
             "addon-price" => AddOnPriceAsync(userKey, scope, inputs, choices, ct),
             "hold-sell" => AssetAsync(userKey, scope, a => ToolCalculators.HoldSell(a.CurrencyCode, a.Result.CapRate, inputs), ct),
-            _ => ReviewTool(tool.Code, userKey, permissions, scope, inputs, ct) ?? throw ApiException.NotFound(),
+            _ => ReviewTool(tool.Code, userKey, permissions, scope, inputs, ct) ?? RecordTool(tool.Code, user, permissions, scope, choices, ct) ?? throw ApiException.NotFound(),
         };
     }
 

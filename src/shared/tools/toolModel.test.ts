@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PAGE_TOOLS, calcTools, filterTools, groupTools, missingNeed, offeredTools, type Tool } from './toolModel'
+import { PAGE_TOOLS, calcTools, filterTools, groupTools, missingNeed, offeredTools, toolsFor, type Tool } from './toolModel'
 
 const tool = (code: string, over: Partial<Tool> = {}): Tool => ({ code, title: code, summary: '', kind: 'CALC', permissions: [], personas: ['FINANCE'], pages: [], needs: [], ...over })
 
@@ -20,6 +20,21 @@ describe('groupTools', () => {
     const groups = groupTools(tools, { pageKey: 'finance', persona: 'FINANCE', pinned: ['pin', 'here'] })
     expect(groups.map((g) => [g.key, g.tools.map((t) => t.code)])).toEqual([['page', ['here']], ['pinned', ['pin']], ['role', ['mine']], ['everyday', ['any']], ['other', ['theirs']]])
     expect(groupTools([tool('any', { personas: 'any' })], { persona: null }).map((g) => g.title)).toEqual(['Everyday'])
+  })
+})
+
+describe('tools that follow the selection', () => {
+  const none = { rows: false, row: false, ticking: false, history: false }
+  const codes = (has: typeof none) => toolsFor(PAGE_TOOLS, has).filter((t) => t.follows).map((t) => t.code)
+  it('are offered only where the page has what they work on', () => {
+    expect(codes(none)).toEqual([])
+    expect(codes({ ...none, rows: true })).toEqual(['row-brief', 'list-summary', 'chase-list', 'sort-day', 'draft-message', 'changed-since', 'question-owner'])
+    expect(codes({ ...none, ticking: true, history: true })).toEqual(['row-history', 'ticked-rows'])
+  })
+  it('come with the row once one is selected', () => {
+    const groups = groupTools(toolsFor(PAGE_TOOLS, { ...none, rows: true }), { persona: null, rowSelected: true })
+    expect(groups.find((g) => g.key === 'subject')!.tools.map((t) => t.code)).toEqual(['row-brief', 'draft-message', 'question-owner'])
+    expect(groups.find((g) => g.key === 'page')!.tools.map((t) => t.code)).toEqual(['list-summary', 'chase-list', 'sort-day', 'changed-since'])
   })
 })
 

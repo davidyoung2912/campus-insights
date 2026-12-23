@@ -570,3 +570,9 @@ Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on eve
 - Drawer: `toolCategory.ts` (kind chips), groups for the row and recent; `RightSlotContext` in `openToolContext.ts` shares the right-hand slot between a review's row panel and the drawer.
 - Server: `Services/Tools/*.cs` (parts of `ToolService`), `Metrics/ToolFamilies.cs` (`ToolFamilyTests.cs`), input kinds DATE, TEXT, CHOICE sent in `choices`.
 - Gates read the catalogue and seed grants through `testing/toolSources.ts`.
+
+## Tool expansion TE1 (tools that follow the selection)
+
+- Page tools: `features/tools/logic/rowTools.ts` (tests beside it), `ui/RowTools.tsx` and `CopyBox.tsx`; offered by what the page has (`toolsFor`, `Tool.follows` in `shared/tools/toolModel.ts`). Selected rows travel in `PageSubject.row`; ticked rows in `pageTicked` (`useReportTicked`, used by `ReviewListCard`).
+- Server: `Domain/Tools/RecordToolSpecs.cs`, `Services/Tools/RecordTools.cs`, `Metrics/RecordToolCalculators.cs` (`open-items`, `who-to-ask`, `record-clock`, `record-brief`), fixtures in `docs/tool-fixtures.md`. They read through `IWorkItemReader`, `ICaseReader`, `IBlockerReader`, `IDutyReader`, `IFindingReader` and `IRecordService`.
+- A record page sends choices `record` and `kind` (`toolContext.ts`).

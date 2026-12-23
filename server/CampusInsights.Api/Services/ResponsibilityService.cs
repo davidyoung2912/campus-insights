@@ -6,10 +6,15 @@ using CampusInsights.Api.Endpoints;
 
 namespace CampusInsights.Api.Services;
 
-public interface IResponsibilityService
+/// <summary>Who answers for a property, for callers that must not be able to change anything.</summary>
+public interface IDutyReader
+{
+    Task<IReadOnlyList<DutyWho>> WhoAsync(UserRecord user, Guid propertyId, CancellationToken ct);
+}
+
+public interface IResponsibilityService : IDutyReader
 {
     Task<ResponsibilityOverview> OverviewAsync(UserRecord user, bool mayManage, CancellationToken ct);
-    Task<IReadOnlyList<DutyWho>> WhoAsync(UserRecord user, Guid propertyId, CancellationToken ct);
     Task<IReadOnlyList<ActionAssignee>> PeopleAsync(UserRecord user, string? scopeType, Guid scopeId, CancellationToken ct);
     Task<ResponsibilityOverview> SetAsync(UserRecord user, ResponsibilitySetRequest request, CancellationToken ct);
     Task<ExceptionOwnership> OwnershipAsync(UserRecord user, Guid exceptionId, bool mayManage, bool mayWrite, CancellationToken ct);

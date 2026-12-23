@@ -2,8 +2,8 @@
 
 | Phase | Scope | Parts | New tools | Status |
 |---|---|---|---|---|
-| TE0 | Framework: context, rows, handoffs, inputs, drawer for many tools | 5 | 0 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TE1 | Tools that follow the selection, on every list and record | 3 | 15 | not started |
+| TE0 | Framework: context, rows, handoffs, inputs, drawer for many tools | 5 | 0 | **built** |
+| TE1 | Tools that follow the selection, on every list and record | 3 | 14 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA0 | App framework: the other ten apps get page-aware tools | 4 | 0 | not started |
 | TA1 | Campus Living, residents | 3 | ~39 | not started |
 | TA2 | Campus Living, team and roommates | 3 | ~35 | not started |
@@ -22,7 +22,17 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE0 is built. Once the user's `dotnet build` and `dotnet test` pass, start TE1.
+**Resume here:** TE1 is built. Once the user's `dotnet build` and `dotnet test` pass, start TA0.
+
+**TE1, what shipped differently:**
+- 14 tools: 10 page tools and 4 calculating tools. The fifteenth entry, figure reporting, shipped with TE0.
+- A page tool is offered only where the page has what it works on (`toolsFor`): rows, a selected row, ticking, or a review. Any listed row can be picked in the tool, so no screen needed its own selection.
+- Row history covers review rows only; no other list keeps a history it can read.
+- Changed since I last looked compares with the list as it was the first time the tool was opened on that page in the session.
+- Who do I ask names primary and backup. Absence cover is **not** shown: `app.fnDutyCandidates` does not read absences and there is no read of another person's (‡, backlog).
+- The record clock covers actions, exceptions and cases. An exception has no date, so its earliest open action is used.
+- Open items counts the person's own findings for a property; a record shows what its record page lists.
+- The other apps' drawers do not have the row tools yet; that comes with TA0.
 
 **TE0, what shipped differently:**
 - The service is split by area as parts of `ToolService` under `Services/Tools/`, each with its own switch, not one handler class per tool. The review-record tools moved there; the rest stay in `ToolService.cs`. Catalogue entries stay in `ToolCatalog.cs`; new areas go in `Domain/Tools/`, which the gates already read.

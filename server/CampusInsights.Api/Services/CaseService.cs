@@ -5,11 +5,16 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface ICaseService
+/// <summary>One case, for callers that must not be able to change anything.</summary>
+public interface ICaseReader
+{
+    Task<CaseDetail> GetAsync(UserRecord user, IReadOnlySet<string> have, Guid caseId, CancellationToken ct);
+}
+
+public interface ICaseService : ICaseReader
 {
     Task<CaseOptions> OptionsAsync(UserRecord user, CancellationToken ct);
     Task<IReadOnlyList<CaseSummary>> ListAsync(UserRecord user, bool closed, Guid? propertyId, string? subjectType, Guid? subjectId, CancellationToken ct);
-    Task<CaseDetail> GetAsync(UserRecord user, IReadOnlySet<string> have, Guid caseId, CancellationToken ct);
     Task<IReadOnlyList<CaseLinkData>> LinkableAsync(UserRecord user, IReadOnlySet<string> have, Guid caseId, CancellationToken ct);
     Task<CaseDetail> CreateAsync(UserRecord user, IReadOnlySet<string> have, CaseCreateRequest request, CancellationToken ct);
     Task<CaseDetail> UpdateAsync(UserRecord user, IReadOnlySet<string> have, Guid caseId, CaseUpdateRequest request, CancellationToken ct);

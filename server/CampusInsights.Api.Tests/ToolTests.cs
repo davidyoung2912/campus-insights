@@ -394,7 +394,8 @@ public class ToolCalculatorTests
         var allowed = new[] { typeof(IForecastStore), typeof(IForecastService), typeof(ILeasingService), typeof(IOccupancyService), typeof(IRenewalService), typeof(IScenarioService),
             typeof(IFinanceService), typeof(IAssetInvestmentService), typeof(IFacilitiesService), typeof(IExpenseService), typeof(IDevelopmentService),
             typeof(IProjectGateReader), typeof(IMarketingService), typeof(IWorkReader), typeof(IPartnershipService), typeof(ILegalService), typeof(IInvestorService),
-            typeof(IDatasetReader), typeof(IReviewFactsReader), typeof(IPricingReader), typeof(ICollectionsReader), typeof(ITurnReader), typeof(IClock) };
+            typeof(IDatasetReader), typeof(IReviewFactsReader), typeof(IPricingReader), typeof(ICollectionsReader), typeof(ITurnReader), typeof(IRecordService),
+            typeof(IWorkItemReader), typeof(ICaseReader), typeof(IBlockerReader), typeof(IDutyReader), typeof(IFindingReader), typeof(IClock) };
         var used = typeof(ToolService).GetConstructors().Single().GetParameters().Select(p => p.ParameterType);
         Assert.Empty(used.Except(allowed));
     }

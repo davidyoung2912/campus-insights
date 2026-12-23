@@ -12,6 +12,9 @@ export type ToolKind = 'PAGE' | 'CALC'
 
 export type ToolNeed = 'property' | 'academicYear' | 'subject'
 
+/** What a page instrument works on: the listed rows, one row, the ticked rows, or a row's history. It is offered only where the page has that. */
+export type ToolFollows = 'rows' | 'row' | 'ticked' | 'history'
+
 export interface Tool {
   code: string
   title: string
@@ -27,6 +30,7 @@ export interface Tool {
   subjects?: readonly SubjectType[]
   /** What it cannot work without. A missing need is asked for, never guessed. */
   needs: readonly ToolNeed[]
+  follows?: ToolFollows
   /** Calculating tools only: what the form asks for, and how many properties are to be chosen. */
   inputs?: readonly ToolInputSpec[]
   minProperties?: number
@@ -45,7 +49,38 @@ export const PAGE_TOOLS: readonly Tool[] = [
   { code: 'quote', title: 'Can I quote this?', summary: 'Anything stale, missing or not certified on this page.', kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },
   { code: 'brief', title: 'Copy a briefing', summary: 'This page’s headline figures as plain text for a message or an agenda.', kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },
   { code: 'notes', title: 'Notes here', summary: 'Read and add notes on the property in view.', kind: 'PAGE', permissions: ['PORTFOLIO.READ'], personas: 'any', pages: [], needs: ['property'] },
+  following('row-brief', 'row', 'Row brief', 'One row’s columns, actions and link as text to copy.'),
+  following('row-history', 'history', 'Row history', 'Stages, records and evidence of a review row.'),
+  following('list-summary', 'rows', 'List summary', 'Count, totals, oldest and largest of the rows shown.'),
+  following('ticked-rows', 'ticked', 'Ticked rows', 'Totals of the rows ticked, before a bulk action.'),
+  following('chase-list', 'rows', 'Chase list', 'Overdue rows grouped by owner or property, as message text.'),
+  following('sort-day', 'rows', 'Sort my day', 'The rows by due date then priority, as a checklist to copy.'),
+  following('draft-message', 'row', 'Draft a message', 'Fixed sentences about one row, to edit and copy.'),
+  following('changed-since', 'rows', 'Changed since I last looked', 'Rows new, changed or gone since you last looked this session.'),
+  following('question-owner', 'row', 'Question for the owner', 'The reference, one figure, the date and your question, ready to send.'),
+  { code: 'one-pager', title: 'Meeting one-pager', summary: 'Collect figures from several pages into one text.', kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },
 ]
+
+/** A page instrument that follows what is on screen. */
+function following(code: string, follows: ToolFollows, title: string, summary: string): Tool {
+  return { code, title, summary, follows, kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] }
+}
+
+/** What the page has that a following tool could work on. */
+export interface PageHas {
+  rows: boolean
+  /** A selected row. */
+  row: boolean
+  /** A list that can be ticked. */
+  ticking: boolean
+  /** Rows that keep a history (a review). */
+  history: boolean
+}
+
+export function toolsFor(tools: readonly Tool[], has: PageHas): Tool[] {
+  const available: Readonly<Record<ToolFollows, boolean>> = { rows: has.rows, row: has.rows || has.row, ticked: has.ticking, history: has.history }
+  return tools.filter((t) => !t.follows || available[t.follows])
+}
 
 /** The tools the apps with no Insights workspace offer (Living, Family, Crew, Leasing, Connect): the Everyday tools that need no page figures or permissions. */
 export const APP_TOOL_CODES: readonly string[] = ['calc', 'dates']
@@ -78,16 +113,22 @@ export interface GroupOptions {
   recent?: readonly string[]
   /** The kind of record selected on the page. */
   subject?: SubjectType
+  /** A row is selected, so the tools that work on one come with it. */
+  rowSelected?: boolean
 }
 
 /** Sorts offered tools into the drawer's groups. A tool is listed once, in the first group that claims it; empty groups are left out. */
-export function groupTools(tools: readonly Tool[], { pageKey, pageTab, persona, pinned = [], recent = [], subject }: GroupOptions): ToolGroup[] {
+export function groupTools(tools: readonly Tool[], { pageKey, pageTab, persona, pinned = [], recent = [], subject, rowSelected = false }: GroupOptions): ToolGroup[] {
   const here = pageKey ? [pageKey, ...(pageTab ? [`${pageKey}:${pageTab}`] : [])] : []
   const groupOf = (t: Tool): ToolGroupKey => {
     if (subject && (t.subjects?.includes(subject) || t.choices?.includes(subject))) return 'subject'
+    const onRow = t.follows === 'row' || t.follows === 'history'
+    if (onRow && rowSelected) return 'subject'
     if (t.pages.some((p) => here.includes(p))) return 'page'
     if (pinned.includes(t.code)) return 'pinned'
     if (recent.includes(t.code)) return 'recent'
+    // What follows the rows belongs to the page that has them.
+    if (t.follows) return 'page'
     if (t.personas === 'any') return 'everyday'
     return persona && t.personas.includes(persona) ? 'role' : 'other'
   }

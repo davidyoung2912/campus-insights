@@ -212,7 +212,7 @@ export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '16', label: 'role workspaces', note: 'each with its own Home' },
   { value: '2,035', label: 'automated .NET tests', note: 'plus 349 web test files' },
   { value: '102,754', label: 'lines of C#', note: 'hand-written SQL, no ORM' },
-  { value: '93,116', label: 'lines of hand-written TypeScript', note: 'plain CSS, no framework' },
+  { value: '95,342', label: 'lines of hand-written TypeScript', note: 'plain CSS, no framework' },
   { value: '55', label: 'chart views', note: 'our own SVG, no charting library' },
   { value: '54', label: 'tools', note: 'calculators that start from the page you are on' },
   { value: '3', label: 'themes', note: 'light, dark and high contrast' },

@@ -41,7 +41,7 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'worth', label: 'Time & Worth', title: 'Where time goes, and what it was worth', summary: 'Days by step and team, and what each finding came to: measured, estimated or not known.', group: 'work' },
   { path: 'rehearse', label: 'Rehearse & Predict', title: 'Rehearse, decide, predict and automate', summary: 'A season that answers your choices, figures on decisions, predictions with a record and automations that only draft.', group: 'work' },
   { path: 'walkthroughs', label: 'Walkthroughs', title: 'Follow one problem through the work', summary: 'Six stories across the new pages, with who to sign in as at each step.', group: 'work' },
-  { path: 'tools', label: 'Tools', title: 'The right instrument, already filled in', summary: 'Sixty tools that work from the page you are on.' },
+  { path: 'tools', label: 'Tools', title: 'The right instrument, already filled in', summary: 'Seventy-four tools that work from the page you are on.' },
   { path: 'mycroft', label: 'Mycroft', title: 'Mycroft never stops watching', summary: 'The always-on intelligence behind Winston: it watches the data, decides by rule, keeps the evidence and tells the right people.' },
   { path: 'charts', label: 'Charts', title: 'Every chart, live', summary: 'Fifty-five honest views that point things out, are watched by Mycroft and explained by Winston.' },
   { path: 'assistant', label: 'Winston', title: 'Winston is on every page', summary: 'He explains, guides and prepares the next step. Answers use only what you can see, and nothing changes until you confirm.' },

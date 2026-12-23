@@ -2,6 +2,8 @@
  * The record in view: one a screen has selected (reported with `usePageSubject`) or one its address names (`toolContext`). The tool drawer reads it. A type that is also a tool's picker
  * key (project, vendor, loan, meter and the rest) starts that picker. Memory only. Framework-free.
  */
+import type { ColumnInput, Row } from '../widgets/logic/table'
+
 export type SubjectType =
   | 'project' | 'agreement' | 'vehicle' | 'vendor' | 'contract' | 'loan' | 'meter' | 'equipment' | 'account' | 'position' | 'campus' | 'plan'
   | 'action' | 'exception' | 'case' | 'decision' | 'incident' | 'cycle' | 'rollOut' | 'announcement' | 'finding' | 'metric' | 'record' | 'reviewRow'
@@ -13,6 +15,17 @@ export interface PageSubject {
   label: string
   /** Other pickers the record settles, by key (a loan row may also name its property). */
   choices?: Readonly<Record<string, string>>
+  /** The selected row as its list draws it, for the tools that follow the selection. */
+  row?: SubjectRow
+}
+
+export interface SubjectRow {
+  /** The list it is in. */
+  title: string
+  columns: readonly ColumnInput[]
+  cells: Row
+  /** What can be done with it, in the screen's own words. */
+  actions: readonly string[]
 }
 
 let current: PageSubject | null = null

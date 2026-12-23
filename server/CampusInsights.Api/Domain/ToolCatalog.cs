@@ -39,7 +39,7 @@ public sealed record ToolSpec(string Code, string Title, string Summary, IReadOn
 /// </summary>
 public static class ToolCatalog
 {
-    public const int Version = 9;
+    public const int Version = 10;
 
     /// <summary>What each deadline source needs, the same as its own page.</summary>
     public static readonly IReadOnlyList<string> PartnershipSource = [PermissionCodes.PartnerRead];
@@ -64,7 +64,7 @@ public static class ToolCatalog
 
     private static ToolInput Share(string key, string label) => new(key, label, ToolInputKinds.Number, 0m, 100m);
 
-    private static ToolSpec T(string code, string title, string summary, string[] permissions, string[] personas, string[] pages, ToolInput[] inputs, int minProperties = 0, int maxProperties = 0, string[]? choices = null, IReadOnlyList<string>[]? anyOf = null)
+    internal static ToolSpec T(string code, string title, string summary, string[] permissions, string[] personas, string[] pages, ToolInput[] inputs, int minProperties = 0, int maxProperties = 0, string[]? choices = null, IReadOnlyList<string>[]? anyOf = null)
         => new(code, title, summary, permissions, personas, pages, inputs, minProperties, maxProperties, choices, anyOf);
 
     public static readonly IReadOnlyList<ToolSpec> All =
@@ -388,6 +388,7 @@ public static class ToolCatalog
             ["DEVELOPMENT", "COO", "LEASING_MANAGER", "PROPERTY_MANAGER"],
             ["review-openings"],
             [new("extraDays", "Further days late", ToolInputKinds.Number, 0m, 180m), new("nightlyCost", "Fallback cost a bed a night", ToolInputKinds.Number, 1m, 1000m)]),
+        .. RecordToolSpecs.All,
     ];
 
     public static ToolSpec? Find(string? code) => All.FirstOrDefault(t => string.Equals(t.Code, code, StringComparison.Ordinal));

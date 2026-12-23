@@ -5,12 +5,13 @@ import { listTools } from '../../../shared/api/endpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import type { WinstonPageData } from '../../../shared/api/types'
 import { useWide } from '../../../shared/hooks/useWide'
+import { pageRows, pageTicked } from '../../../shared/tools/pageRows'
 import { pageSubject } from '../../../shared/tools/pageSubject'
 import { CATEGORY_LABELS, categoryOf, type ToolCategory } from '../../../shared/tools/toolCategory'
 import { toolContext } from '../../../shared/tools/toolContext'
 import { ToolIcon } from '../../../shared/tools/toolIcon'
 import type { ToolMemory } from '../../../shared/tools/toolMemory'
-import { FOLDED_AT_FIRST, GROUP_SHOWS, PAGE_TOOLS, calcTools, filterTools, groupTools, missingNeed, offeredTools } from '../../../shared/tools/toolModel'
+import { FOLDED_AT_FIRST, GROUP_SHOWS, PAGE_TOOLS, calcTools, filterTools, groupTools, missingNeed, offeredTools, toolsFor } from '../../../shared/tools/toolModel'
 import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { DockPanel } from '../../../shared/ui/DockPanel'
@@ -57,11 +58,14 @@ export default function ToolDrawer({ pages, memory, onClose }: { pages: readonly
   const moved = useRef(false)
 
   const context = toolContext({ pathname: location.pathname, pages, selection: usesContext ? selection : null, filters, subject, search: location.search, persona: activePersona })
-  const offered = offeredTools([...calcTools(listing.data?.data.items ?? []), ...PAGE_TOOLS], user?.permissions ?? [])
+  const hasRows = useSyncExternalStore(pageRows.subscribe, pageRows.get).length > 0
+  const ticking = useSyncExternalStore(pageTicked.subscribe, pageTicked.get).length > 0
+  const offered = toolsFor(offeredTools([...calcTools(listing.data?.data.items ?? []), ...PAGE_TOOLS], user?.permissions ?? []),
+    { rows: hasRows, row: !!subject?.row, ticking, history: !!context.pageKey?.startsWith('review-') })
   const open = offered.find((t) => t.code === openCode)
   const kinds = (Object.keys(CATEGORY_LABELS) as ToolCategory[]).filter((k) => offered.some((t) => categoryOf(t.code) === k))
   const sorted = kind && kinds.includes(kind) ? offered.filter((t) => categoryOf(t.code) === kind) : offered
-  const groups = groupTools(filterTools(sorted, text), { pageKey: context.pageKey, pageTab: context.pageTab, persona: activePersona, pinned: pins.pinned, recent, subject: context.subject?.type })
+  const groups = groupTools(filterTools(sorted, text), { pageKey: context.pageKey, pageTab: context.pageTab, persona: activePersona, pinned: pins.pinned, recent, subject: context.subject?.type, rowSelected: !!subject?.row })
   const View = open ? (TOOL_VIEWS[open.code] ?? (open.kind === 'CALC' ? CALC_VIEW : undefined)) : undefined
   const ask = open ? missingNeed(open, { property: context.propertyId, academicYear: context.academicYearId, subject: context.subject }) : null
 

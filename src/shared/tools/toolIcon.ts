@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { AlarmClock, ArrowLeftRight, BadgeCheck, Building2, Coins, Radar, DoorOpen, HardHat, ListChecks, MapPin, Truck, Wrench, Calculator, CalendarDays, ClipboardCheck, Copy, FileText, FlaskConical, Gauge, Landmark, Layers, PencilRuler, PiggyBank, ShieldCheck, Sigma, StickyNote, TrendingUp, Users, Scale, CalendarClock, CalendarCheck, ArchiveRestore, Handshake, Lightbulb, ChartColumn, RefreshCw, UserPlus, Inbox, CalendarRange, Siren, type LucideIcon } from '../ui/icons'
 
 const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dates: CalendarDays, working: Sigma, quote: BadgeCheck, brief: Copy, notes: StickyNote,
+  'row-brief': FileText, 'row-history': ArchiveRestore, 'list-summary': Sigma, 'ticked-rows': ListChecks, 'chase-list': AlarmClock, 'sort-day': CalendarCheck, 'draft-message': StickyNote, 'changed-since': RefreshCw, 'question-owner': Inbox, 'one-pager': Layers, 'open-items': ListChecks, 'who-to-ask': Users, 'record-clock': AlarmClock, 'record-brief': FileText,
   'pace-target': Gauge, 'net-rent': PiggyBank, 'funnel-back': Users, whatif: FlaskConical, compare: Layers,
   'noi-sense': TrendingUp, dscr: ShieldCheck, value: Building2, 'variance-note': FileText, 'close-check': ClipboardCheck, collect: Landmark,
   backlog: Wrench, turns: DoorOpen, 'vendor-sheet': Truck, headroom: HardHat, 'gate-check': ListChecks, visit: MapPin, 'channel-shift': ArrowLeftRight,

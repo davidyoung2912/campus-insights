@@ -77,7 +77,11 @@ export default function ReviewScreen() {
       if (found) return setRow({ scope, rowRef, label: first ? cellText(first, found.cells) : rowRef })
     }
   }
-  usePageSubject('reviewRow', row?.scope === scope ? row.rowRef : undefined, row?.label)
+  const selectedRef = row?.scope === scope ? row.rowRef : undefined
+  const selectedList = query.data?.data.lists.find((l) => l.rows.some((r) => r.rowRef === selectedRef))
+  const selectedRow = selectedList?.rows.find((r) => r.rowRef === selectedRef)
+  usePageSubject('reviewRow', selectedRef, row?.label, undefined,
+    selectedList && selectedRow && { title: selectedList.title, columns: selectedList.columns as ColumnInput[], cells: selectedRow.cells, actions: selectedRow.actions.map((a) => a.label) })
   const pick = (next: Picked) => {
     if (next.rowRef) select(next.rowRef)
     save.reset()

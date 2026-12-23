@@ -14,14 +14,19 @@ public interface IWorkReader
     Task<PagedData<ActionItem>> ListActionsAsync(UserRecord user, ActionFilter filter, string? cursor, int? pageSize, CancellationToken ct);
 }
 
-public interface IActionService : IWorkReader
+/// <summary>One exception or action, for callers that must not be able to change anything.</summary>
+public interface IWorkItemReader
 {
     Task<ExceptionDetail> GetExceptionAsync(UserRecord user, Guid exceptionId, CancellationToken ct);
+    Task<ActionItem> GetActionAsync(UserRecord user, Guid actionId, CancellationToken ct);
+}
+
+public interface IActionService : IWorkReader, IWorkItemReader
+{
     Task<ExceptionPlan> GetExceptionPlanAsync(UserRecord user, Guid exceptionId, CancellationToken ct);
     Task<ExceptionDetail> CreateExceptionAsync(UserRecord user, ExceptionCreateRequest request, CancellationToken ct);
     Task<ExceptionDetail> UpdateExceptionAsync(UserRecord user, Guid exceptionId, ExceptionUpdateRequest request, CancellationToken ct);
 
-    Task<ActionItem> GetActionAsync(UserRecord user, Guid actionId, CancellationToken ct);
     Task<ActionItem> CreateActionAsync(UserRecord user, ActionCreateRequest request, CancellationToken ct);
     Task<ActionItem> UpdateActionAsync(UserRecord user, Guid actionId, ActionUpdateRequest request, CancellationToken ct);
     Task<ActionComment> AddCommentAsync(UserRecord user, Guid actionId, ActionCommentRequest request, CancellationToken ct);

@@ -53,7 +53,8 @@ const MAX_ID = 64
 
 const routeSubject = (params: Readonly<Record<string, string>>): PageSubject | undefined => {
   const found = Object.entries(params).find(([name, value]) => ROUTE_SUBJECTS[name] && value.length <= MAX_ID)
-  return found && { type: ROUTE_SUBJECTS[found[0]]!, id: found[1], label: '' }
+  // A record page also needs to say which kind of record it is.
+  return found && { type: ROUTE_SUBJECTS[found[0]]!, id: found[1], label: '', ...(found[0] === 'recordId' && params.kind ? { choices: { kind: params.kind } } : {}) }
 }
 
 /** The property in the address wins over the context bar, because it is what the person is looking at. */

@@ -11,7 +11,9 @@ export interface ToolViewProps {
   onOpenTool: (code: string) => void
 }
 
-/** One chunk per tool, loaded when it is first opened. */
+const rowTools = lazy(() => import('./RowTools'))
+
+/** One chunk per tool (one for the tools that follow the selection), loaded when it is first opened. */
 export const TOOL_VIEWS: Readonly<Record<string, LazyExoticComponent<ComponentType<ToolViewProps>>>> = {
   calc: lazy(() => import('./CalculatorTool')),
   dates: lazy(() => import('./DatesTool')),
@@ -19,6 +21,7 @@ export const TOOL_VIEWS: Readonly<Record<string, LazyExoticComponent<ComponentTy
   quote: lazy(() => import('./QuoteTool')),
   brief: lazy(() => import('./BriefTool')),
   notes: lazy(() => import('./NotesTool')),
+  ...Object.fromEntries(['row-brief', 'row-history', 'list-summary', 'ticked-rows', 'chase-list', 'sort-day', 'draft-message', 'changed-since', 'question-owner', 'one-pager'].map((code) => [code, rowTools])),
 }
 
 /** Every calculating tool is drawn by this one, unless it is given a view of its own above. */

@@ -8,9 +8,14 @@ using CampusInsights.Api.Mycroft.Rules;
 
 namespace CampusInsights.Api.Services;
 
-public interface IMycroftFindingService
+/// <summary>The person's own findings, for callers that must not be able to change anything.</summary>
+public interface IFindingReader
 {
     Task<MycroftFindingList> MineAsync(UserRecord user, IReadOnlySet<string> permissions, string scope, string? severity, int limit, CancellationToken ct);
+}
+
+public interface IMycroftFindingService : IFindingReader
+{
     /// <summary>The marks a chart for this metric draws: findings of the linked monitor this person already hears about (Phase 27 C4).</summary>
     Task<MycroftChartMarkers> ChartMarkersAsync(UserRecord user, IReadOnlySet<string> permissions, string metricCode, Guid? propertyId, CancellationToken ct);
     Task<MycroftFindingDetail> DetailAsync(UserRecord user, IReadOnlySet<string> permissions, Guid id, CancellationToken ct);
