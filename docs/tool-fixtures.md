@@ -88,6 +88,9 @@ Untuned: `ToolCalculators.NoShowMinutes` (15), `AssistantShiftDays` (14), `Short
 | Days to recover uptime, Credit owed | Days at 90%, 100%, 100%, target 99%, 20 a day | 1 day; 20 |
 | Unreturned key charges, Treatment days | Two keys, one already asked, 25; 5 reports at 4 a day | 25; 2 days |
 
+| People to train for the floor | 8 of 11 trained, floor 90% | 2 |
+| Relocation capacity, Drill and plan calendar | Latest month: 5 and 20 empty; a plan review 400 days old, no drill | 5 near, 25 in all; 1 overdue, 1 due now |
+
 Untuned: `SiteToolParameters.VisitsPerDay` (4), `CreditDays` (30), `PatrolWeeks` (4).
 
 Untuned: `MoneyToolParameters.CoverWeeks` (8), `MoneyToolParameters.PunchWeeks` (8), `MoneyToolParameters.RateShiftPercent` (1), `MoneyToolParameters.Instalments` (3). The approval limit is `SupplyParameters.PurchaseApprovalLimit` and the autopay target `PaymentReviews.AutopayTarget`.

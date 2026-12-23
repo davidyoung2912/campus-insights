@@ -50,4 +50,31 @@ public class SiteToolTests
         Assert.Equal(2m, Fact(ToolCalculators.TreatmentDays(issues, None), "days"));
         Assert.Equal(1m, Fact(ToolCalculators.RepeatUnits(issues, AsOf, Name), "units"));
     }
+
+    [Fact]
+    public void The_training_floor_is_rounded_up_to_a_person()
+    {
+        var training = new[] { new TrainingRow { PropertyCode = "A", CourseCode = "FIRE", RoleCount = 11, TrainedCount = 8 } };
+        Assert.Equal(2m, Fact(ToolCalculators.TrainingFloor(training, Name), "people"));
+    }
+
+    [Fact]
+    public void Empty_beds_are_counted_on_the_latest_month()
+    {
+        var events = new[] { new EmergencyEventRow { EventCode = "E", PropertyCode = "A", HazardCode = "FIRE", BedsOutNow = 12, StartDate = AsOf } };
+        var properties = new[] { ("A", "C1"), ("B", "C1"), ("D", "C2") }.Select(p => new ReviewPropertyRow { PropertyCode = p.Item1, PropertyName = p.Item1, CampusName = p.Item2 }).ToList();
+        BenchmarkRow Row(string code, int month, decimal occupied) => new() { PropertyCode = code, MonthStart = new DateOnly(2026, month, 1), Numerator = occupied, Denominator = 100m };
+        var r = ToolCalculators.RelocationRoom(events, [Row("A", 2, 90m), Row("B", 1, 10m), Row("B", 2, 95m), Row("D", 2, 80m)], properties, NoChoice);
+        Assert.Equal(5m, Fact(r, "near"));
+        Assert.Equal(25m, Fact(r, "all"));
+    }
+
+    [Fact]
+    public void A_drill_never_recorded_is_due_now()
+    {
+        var plans = new[] { new ContinuityRow { PropertyCode = "A", PlanReviewedDate = AsOf.AddDays(-400) } };
+        var r = ToolCalculators.DrillCalendar(plans, AsOf, Name);
+        Assert.Equal(1m, Fact(r, "overdue"));
+        Assert.Equal(1m, Fact(r, "soon"));
+    }
 }

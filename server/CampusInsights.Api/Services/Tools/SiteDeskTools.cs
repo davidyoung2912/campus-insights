@@ -24,6 +24,22 @@ public sealed partial class ToolService
         "key-charges" => DeskAsync(userKey, scope, async r => ToolCalculators.KeyCharges((await reviews.AccessAsync(r, ct)).Keys, await reviews.RecordsAsync(r, "access", ct), r.AsOf, await NamesAsync(r, ct), inputs), ct),
         "patrol-short" => DeskAsync(userKey, scope, async r => ToolCalculators.PatrolShort((await reviews.AccessAsync(r, ct)).Patrols, r.AsOf, await NamesAsync(r, ct)), ct),
         "door-ageing" => DeskAsync(userKey, scope, async r => ToolCalculators.DoorAgeing((await reviews.AccessAsync(r, ct)).Faults, r.AsOf, await NamesAsync(r, ct)), ct),
+        "vacancy-coverage" => DeskAsync(userKey, scope, async r => ToolCalculators.VacancyCoverage((await reviews.PeopleAsync(r, ct)).Positions, inputs, choices), ct),
+        "load-after-hire" => DeskAsync(userKey, scope, async r => ToolCalculators.LoadAfterHire(await reviews.PeopleAsync(r, ct), r.AsOf, inputs, choices), ct),
+        "payroll-effect" => DeskAsync(userKey, scope, async r => ToolCalculators.PayrollEffect(await reviews.PeopleAsync(r, ct), await NamesAsync(r, ct)), ct),
+        "mitigation-score" => DeskAsync(userKey, scope, async r => ToolCalculators.MitigationScore((await reviews.RiskAsync(r, ct)).Risks, await NamesAsync(r, ct), inputs, choices), ct),
+        "claims-premium" => DeskAsync(userKey, scope, async r => ToolCalculators.ClaimsPremium(await reviews.RiskAsync(r, ct), r.AsOf), ct),
+        "relocation-room" => DeskAsync(userKey, scope, async r =>
+        {
+            // Beds may be found at any property the person may see.
+            var all = r with { PropertyId = null };
+            var events = (await reviews.EmergenciesAsync(r, ct)).Events;
+            var occupancy = await reviews.BenchmarkAsync(all, BenchmarkReviews.PhysicalOccupancy, ct);
+            return ToolCalculators.RelocationRoom(events, occupancy, await reviews.PropertiesAsync(all, ct), choices);
+        }, ct),
+        "drill-calendar" => DeskAsync(userKey, scope, async r => ToolCalculators.DrillCalendar((await reviews.EmergenciesAsync(r, ct)).Plans, r.AsOf, await NamesAsync(r, ct)), ct),
+        "training-floor" => DeskAsync(userKey, scope, async r => ToolCalculators.TrainingFloor((await reviews.LicencesAsync(r, ct)).Training, await NamesAsync(r, ct)), ct),
+        "sign-off-ready" => DeskAsync(userKey, scope, async r => ToolCalculators.SignOffReady(await reviews.LicencesAsync(r, ct), r.AsOf, await NamesAsync(r, ct)), ct),
         _ => null,
     };
 }
