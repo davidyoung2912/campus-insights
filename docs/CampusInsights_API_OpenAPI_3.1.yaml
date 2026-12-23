@@ -31326,6 +31326,540 @@ paths:
         '503': *id002
       parameters:
       - {"name":"publicationId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}
+  /api/v1/handovers:
+    get:
+      summary: "Handovers I am part of"
+      operationId: listHandovers
+      tags:
+      - Handover
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoverListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: "Offer a property or a duty"
+      operationId: offerHandover
+      tags:
+      - Handover
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoverEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandoverCreateRequest'
+  /api/v1/handovers/options:
+    get:
+      summary: "Properties and people for a handover"
+      operationId: getHandoverOptions
+      tags:
+      - Handover
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoverOptionsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/handovers/preview:
+    get:
+      summary: "What a handover would hold now"
+      operationId: previewHandover
+      tags:
+      - Handover
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoverItemsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: propertyId, in: query, required: true, schema: { type: string, format: uuid } }
+      - { name: dutyCode, in: query, required: false, schema: { type: string } }
+      - { name: fromUserId, in: query, required: false, schema: { type: string, format: uuid } }
+  /api/v1/handovers/{handoverId}:
+    get:
+      summary: "One handover with what is in it"
+      operationId: getHandover
+      tags:
+      - Handover
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoverEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: handoverId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/handovers/{handoverId}/answer:
+    post:
+      summary: "Accept, or return with a reason"
+      operationId: answerHandover
+      tags:
+      - Handover
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoverEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: handoverId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandoverAnswerRequest'
+  /api/v1/handovers/{handoverId}/withdraw:
+    post:
+      summary: "Withdraw an open offer"
+      operationId: withdrawHandover
+      tags:
+      - Handover
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoverEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: handoverId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/knowledge:
+    get:
+      summary: "Saved answers I can read"
+      operationId: listKnowledge
+      tags:
+      - Knowledge
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: propertyId, in: query, required: false, schema: { type: string, format: uuid } }
+      - { name: dutyCode, in: query, required: false, schema: { type: string } }
+      - { name: playbookCode, in: query, required: false, schema: { type: string } }
+      - { name: noteId, in: query, required: false, schema: { type: string, format: uuid } }
+    post:
+      summary: "Save an answer"
+      operationId: createKnowledge
+      tags:
+      - Knowledge
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeNoteEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeSaveRequest'
+  /api/v1/knowledge/{noteId}:
+    put:
+      summary: "Change a saved answer"
+      operationId: updateKnowledge
+      tags:
+      - Knowledge
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeNoteEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: noteId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeSaveRequest'
+  /api/v1/knowledge/{noteId}/retire:
+    post:
+      summary: "Retire a saved answer"
+      operationId: retireKnowledge
+      tags:
+      - Knowledge
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeNoteEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: noteId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/knowledge/earlier:
+    get:
+      summary: "Saved answers like a question being asked"
+      operationId: findEarlierAnswers
+      tags:
+      - Knowledge
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeHitsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: question, in: query, required: false, schema: { type: string } }
+  /api/v1/knowledge/search:
+    get:
+      summary: "Search answers, conversations, decisions and announcements"
+      operationId: searchKnowledge
+      tags:
+      - Knowledge
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeHitsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: q, in: query, required: false, schema: { type: string } }
+  /api/v1/cases/{caseId}/seen-before:
+    get:
+      summary: "Closed cases like this one"
+      operationId: listSeenBefore
+      tags:
+      - Knowledge
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeenBeforeEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/case-templates/saved:
+    get:
+      summary: "Saved case templates"
+      operationId: listSavedCaseTemplates
+      tags:
+      - Knowledge
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCaseTemplatesEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/cases/{caseId}/template:
+    post:
+      summary: "Save a closed case as a template"
+      operationId: proposeCaseTemplate
+      tags:
+      - Knowledge
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCaseTemplatesEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveCaseTemplateRequest'
+  /api/v1/case-templates/saved/{templateId}/decide:
+    post:
+      summary: "Approve or return a saved template"
+      operationId: decideCaseTemplate
+      tags:
+      - Knowledge
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedCaseTemplatesEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: templateId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideCaseTemplateRequest'
+  /api/v1/roll-outs:
+    get:
+      summary: "Roll-outs across properties"
+      operationId: listRollOuts
+      tags:
+      - Roll-outs
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RollOutListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: "Start a roll-out"
+      operationId: createRollOut
+      tags:
+      - Roll-outs
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RollOutEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RollOutCreateRequest'
+  /api/v1/roll-outs/{rollOutId}:
+    get:
+      summary: "One roll-out as a progress grid"
+      operationId: getRollOut
+      tags:
+      - Roll-outs
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RollOutEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: rollOutId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/communications/health:
+    get:
+      summary: "How work moves across the apps"
+      operationId: getCollaborationHealth
+      tags:
+      - Inbox
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollaborationHealthEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: days, in: query, required: false, schema: { type: integer } }
 components:
   securitySchemes:
     bearerAuth:
@@ -32681,6 +33215,317 @@ components:
         people: { type: array, items: { $ref: '#/components/schemas/CasePerson' } }
         duties: { type: array, items: { $ref: '#/components/schemas/CaseDuty' } }
       required: [questions, people, duties]
+    HandoverSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        propertyId: { type: string, format: uuid }
+        propertyName: { type: string }
+        dutyCode: { type: [string, 'null'] }
+        fromId: { type: string, format: uuid }
+        fromName: { type: string }
+        toId: { type: string, format: uuid }
+        toName: { type: string }
+        status: { type: string }
+        note: { type: [string, 'null'] }
+        reason: { type: [string, 'null'] }
+        createdAtUtc: { type: string, format: date-time }
+        answeredAtUtc: { type: [string, 'null'], format: date-time }
+        canAnswer: { type: boolean }
+        canWithdraw: { type: boolean }
+      required: [id, propertyId, propertyName, fromId, fromName, toId, toName, status, createdAtUtc, canAnswer, canWithdraw]
+    HandoverItem:
+      type: object
+      properties:
+        kind: { type: string }
+        id: { type: [string, 'null'], format: uuid }
+        label: { type: string }
+        route: { type: [string, 'null'] }
+        moves: { type: boolean }
+      required: [kind, label, moves]
+    HandoverDetail:
+      type: object
+      properties:
+        pack: { $ref: '#/components/schemas/HandoverSummary' }
+        items: { type: array, items: { $ref: '#/components/schemas/HandoverItem' } }
+        movedDuties: { type: integer }
+        movedExceptions: { type: integer }
+        movedCases: { type: integer }
+        movedChannels: { type: integer }
+        movedAnswers: { type: integer }
+      required: [pack, items, movedDuties, movedExceptions, movedCases, movedChannels, movedAnswers]
+    HandoverPerson:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+      required: [id, name]
+    HandoverProperty:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        people: { type: array, items: { $ref: '#/components/schemas/HandoverPerson' } }
+      required: [id, name, people]
+    HandoverOptions:
+      type: object
+      properties:
+        meId: { type: string, format: uuid }
+        canOfferForOthers: { type: boolean }
+        properties: { type: array, items: { $ref: '#/components/schemas/HandoverProperty' } }
+      required: [meId, canOfferForOthers, properties]
+    HandoverCreateRequest:
+      type: object
+      properties:
+        propertyId: { type: string, format: uuid }
+        dutyCode: { type: [string, 'null'] }
+        toUserId: { type: string, format: uuid }
+        fromUserId: { type: [string, 'null'], format: uuid }
+        note: { type: [string, 'null'] }
+      required: [propertyId, toUserId]
+    HandoverAnswerRequest:
+      type: object
+      properties:
+        accept: { type: boolean }
+        reason: { type: [string, 'null'] }
+      required: [accept]
+    KnowledgeNoteData:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        question: { type: string }
+        answer: { type: string }
+        propertyId: { type: [string, 'null'], format: uuid }
+        propertyName: { type: [string, 'null'] }
+        dutyCode: { type: [string, 'null'] }
+        playbookCode: { type: [string, 'null'] }
+        sourceType: { type: string }
+        sourceId: { type: [string, 'null'], format: uuid }
+        ownerId: { type: string, format: uuid }
+        ownerName: { type: string }
+        reviewDate: { type: string, format: date }
+        reviewDue: { type: boolean }
+        retired: { type: boolean }
+        updatedAtUtc: { type: string, format: date-time }
+        canChange: { type: boolean }
+      required: [id, title, question, answer, sourceType, ownerId, ownerName, reviewDate, reviewDue, retired, updatedAtUtc, canChange]
+    KnowledgeProperty:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+      required: [id, name]
+    KnowledgeList:
+      type: object
+      properties:
+        notes: { type: array, items: { $ref: '#/components/schemas/KnowledgeNoteData' } }
+        properties: { type: array, items: { $ref: '#/components/schemas/KnowledgeProperty' } }
+        canWrite: { type: boolean }
+        canWriteCompany: { type: boolean }
+      required: [notes, properties, canWrite, canWriteCompany]
+    KnowledgeSaveRequest:
+      type: object
+      properties:
+        title: { type: string }
+        question: { type: string }
+        answer: { type: string }
+        propertyId: { type: [string, 'null'], format: uuid }
+        dutyCode: { type: [string, 'null'] }
+        playbookCode: { type: [string, 'null'] }
+        sourceType: { type: [string, 'null'] }
+        sourceId: { type: [string, 'null'], format: uuid }
+        reviewDate: { type: [string, 'null'], format: date }
+      required: [title, question, answer]
+    KnowledgeHit:
+      type: object
+      properties:
+        kind: { type: string }
+        id: { type: string, format: uuid }
+        title: { type: string }
+        snippet: { type: string }
+        route: { type: string }
+        date: { type: string, format: date }
+      required: [kind, id, title, snippet, route, date]
+    SeenBeforeCase:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        propertyId: { type: string, format: uuid }
+        propertyName: { type: string }
+        outcome: { type: [string, 'null'] }
+        cause: { type: [string, 'null'] }
+        outcomeText: { type: [string, 'null'] }
+        closedAtUtc: { type: string, format: date-time }
+      required: [id, title, propertyId, propertyName, closedAtUtc]
+    SavedCaseTemplate:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+        title: { type: string }
+        dutyCodes: { type: array, items: { type: string } }
+        state: { type: string }
+        caseId: { type: string, format: uuid }
+        proposedByName: { type: string }
+        reason: { type: [string, 'null'] }
+        canDecide: { type: boolean }
+      required: [id, label, title, dutyCodes, state, caseId, proposedByName, canDecide]
+    SaveCaseTemplateRequest:
+      type: object
+      properties:
+        label: { type: string }
+      required: [label]
+    DecideCaseTemplateRequest:
+      type: object
+      properties:
+        approve: { type: boolean }
+        reason: { type: [string, 'null'] }
+      required: [approve]
+    RollOutSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        code: { type: string }
+        priorityCode: { type: string }
+        dueDate: { type: [string, 'null'], format: date }
+        leadName: { type: string }
+        isMine: { type: boolean }
+        total: { type: integer }
+        done: { type: integer }
+        blocked: { type: integer }
+        late: { type: integer }
+        open: { type: integer }
+        hidden: { type: integer }
+      required: [id, title, code, priorityCode, leadName, isMine, total, done, blocked, late, open, hidden]
+    RollOutRow:
+      type: object
+      properties:
+        propertyId: { type: string, format: uuid }
+        propertyName: { type: string }
+        actionId: { type: string, format: uuid }
+        statusCode: { type: string }
+        ownerName: { type: [string, 'null'] }
+        dueDate: { type: [string, 'null'], format: date }
+        late: { type: boolean }
+        completedAtUtc: { type: [string, 'null'], format: date-time }
+      required: [propertyId, propertyName, actionId, statusCode, late]
+    RollOutDetail:
+      type: object
+      properties:
+        summary: { $ref: '#/components/schemas/RollOutSummary' }
+        description: { type: [string, 'null'] }
+        rows: { type: array, items: { $ref: '#/components/schemas/RollOutRow' } }
+      required: [summary, rows]
+    RollOutCreateRequest:
+      type: object
+      properties:
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        priorityCode: { type: string }
+        dueDate: { type: [string, 'null'], format: date }
+        propertyIds: { type: array, items: { type: string, format: uuid } }
+      required: [title, priorityCode, propertyIds]
+    HealthRow:
+      type: object
+      properties:
+        label: { type: string }
+        value: { type: [number, 'null'] }
+        numerator: { type: number }
+        denominator: { type: number }
+      required: [label, numerator, denominator]
+    HealthMeasure:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+        definition: { type: string }
+        unit: { type: string }
+        value: { type: [number, 'null'] }
+        numerator: { type: number }
+        denominator: { type: number }
+        rows: { type: array, items: { $ref: '#/components/schemas/HealthRow' } }
+      required: [code, label, definition, unit, numerator, denominator, rows]
+    CollaborationHealthData:
+      type: object
+      properties:
+        days: { type: integer }
+        measures: { type: array, items: { $ref: '#/components/schemas/HealthMeasure' } }
+      required: [days, measures]
+    HandoverListEnvelope:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/HandoverSummary' } }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    HandoverEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/HandoverDetail' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    HandoverOptionsEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/HandoverOptions' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    HandoverItemsEnvelope:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/HandoverItem' } }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    KnowledgeListEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/KnowledgeList' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    KnowledgeNoteEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/KnowledgeNoteData' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    KnowledgeHitsEnvelope:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/KnowledgeHit' } }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    SeenBeforeEnvelope:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/SeenBeforeCase' } }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    SavedCaseTemplatesEnvelope:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/SavedCaseTemplate' } }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    RollOutListEnvelope:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/RollOutSummary' } }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    RollOutEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/RollOutDetail' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    CollaborationHealthEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/CollaborationHealthData' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
     CaseListEnvelope:
       type: object
       properties:

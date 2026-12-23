@@ -118,6 +118,7 @@
 :r $(DbFolder)/seed/108-c9-shared.sql
 :r $(DbFolder)/seed/109-sl5-connect.sql
 :r $(DbFolder)/seed/110-v5-field.sql
+:r $(DbFolder)/seed/111-c10-handover-knowledge.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

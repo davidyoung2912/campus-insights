@@ -2113,3 +2113,19 @@ Tools added: `hold-sell` (`FINANCE.READ`; cap rate, selling cost, years, growth,
 `benchmarks` (`PORTFOLIO.READ`; `GET /reviews/benchmarks?measure=`, `GET /dashboards/benchmarks`): `PHYSICAL_OCCUPANCY`, `LEASED_OCCUPANCY` or `NOI_MARGIN` (`FINANCE.READ`, else 403). `propertyId` picks one property out and does not narrow the comparison. Values are ratios of sums.
 
 `GET /field-checks?propertyId=` (`OPERATIONS.READ`): the kinds of check with their items and answers, the chosen property's units, and recent checks with what needs attention. `POST /field-checks` (also `ACTIONS.WRITE`): every item of the kind answered once, not all `NOT_CHECKED`; 404 for a unit outside the person's properties. `GET|POST /crew/jobs/{jobId}/field/condition-checks` (`CREW.USE`): pest, water and unit checks on the technician's own job while on site.
+
+## Handover, knowledge, roll-outs and health (collaboration C10)
+
+Staff only. Reads need `PORTFOLIO.READ`; writes need `ACTIONS.WRITE`.
+
+Handover: `GET /handovers`, `GET /handovers/options`, `GET /handovers/preview?propertyId=`, `GET /handovers/{id}`, `POST /handovers`, `POST /handovers/{id}/answer`, `POST /handovers/{id}/withdraw`. Offering another person's work needs `RESPONSIBILITY.MANAGE`. Accepting moves duties, exception ownership, case lead (whole property only), Slack channel ownership and saved answers; actions are listed, not moved. It grants no access.
+
+Knowledge: `GET|POST /knowledge`, `PUT /knowledge/{id}`, `POST /knowledge/{id}/retire`, `GET /knowledge/earlier?question=`, `GET /knowledge/search?q=` (saved answers, staff conversations, decisions asked of or by the reader, announcements; each through the record's own access rule), `GET /cases/{id}/seen-before`, `GET /case-templates/saved`, `POST /cases/{id}/template`, `POST /case-templates/saved/{id}/decide` (`RESPONSIBILITY.MANAGE`, never the proposer). A company-wide answer needs `RESPONSIBILITY.MANAGE`.
+
+Roll-outs: `GET /roll-outs`, `GET /roll-outs/{id}`, `POST /roll-outs` (accepts `Idempotency-Key`; 2 to 20 properties; one action each under one initiative code, in one transaction).
+
+Health: `GET /communications/health?days=` (`RESPONSIBILITY.MANAGE`): process measures as ratios of sums, grouped by kind or property, never by person.
+
+Winston tools added: `waiting_on`, `case_catch_up`, `who_handles`, `saved_answers`, `draft_note`. All read-only; none returns text people wrote about a case or conversation.
+
+Starting values (untuned): answer title 120, question 300, answer 1500, review after 180 days; handover note 500; 25 search hits, 5 earlier answers, 5 seen-before cases.

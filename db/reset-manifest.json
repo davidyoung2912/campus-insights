@@ -450,6 +450,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/111-c10-handover-knowledge.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },
