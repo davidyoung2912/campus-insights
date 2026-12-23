@@ -7,6 +7,8 @@ import { Dialog } from '../../../shared/ui/Dialog'
 import { Field, SelectField } from '../../../shared/ui/Field'
 import { Check, CircleCheck, ClipboardCheck, MapPin, Paperclip, Plus, Send, Trash2, TriangleAlert, Wrench, X } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { evidenceTilesPicture, fieldRingPicture, fieldStepsPicture } from '../domain/crewMorePictures'
 import { checklistText, evidenceText, fieldTone, lineSchema, lineServerErrors } from '../domain/crewField'
 import { placeText } from '../domain/crewJobs'
 import { formatDay } from '../domain/familyTasks'
@@ -60,6 +62,7 @@ function FieldBody({ d, relationshipId, onClose }: { d: CrewFieldData; relations
       </p>
       {d.reviewNote && <p>{d.reviewNote}</p>}
       <p>{d.categoryTitle}: {d.summary}</p>
+      <Picture id="crew-field-steps" data={fieldStepsPicture(d)} points={[]} />
       {failed && <Banner kind="warning" title="That did not work"><p>{messageOf(failed.error)}</p></Banner>}
       {d.state === 'BLOCKED' && d.exceptionTitle && <Banner kind="warning" title="This job is blocked"><p>{d.exceptionTitle}. Record your arrival again when it is clear.</p></Banner>}
       {d.state === 'COMPLETED' && <Banner kind="info" title="Sent for review"><p>The property team reviews the work. Nothing below can be changed now.</p></Banner>}
@@ -72,6 +75,7 @@ function FieldBody({ d, relationshipId, onClose }: { d: CrewFieldData; relations
       )}
 
       <h3>Checklist <span className="muted">{checklistText(d.checklist)}</span></h3>
+      <Picture id="crew-field-ring" data={fieldRingPicture(d)} points={[]} />
       <ul className="family-tasks">
         {d.checklist.map((c) => (
           <li key={c.code} className="family-task">
@@ -99,6 +103,7 @@ function FieldBody({ d, relationshipId, onClose }: { d: CrewFieldData; relations
 
       <h3>Pictures <span className="muted">{evidenceText(d.evidence)}</span></h3>
       <p className="muted">A sample picker in this demonstration: choosing one records that you took it, and nothing is uploaded.</p>
+      <Picture id="crew-field-evidence" data={evidenceTilesPicture(d)} points={[]} />
       <ul className="family-tasks">
         {d.evidence.map((e) => (
           <li key={e.code} className="family-task">

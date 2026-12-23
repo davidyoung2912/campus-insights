@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { bookedRowId, slotCalendarPicture, tourTimelinePicture } from '../domain/leasingPictures'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useSearchParams } from 'react-router'
@@ -66,17 +69,20 @@ function CalendarButton({ booking }: { booking: TourBookingData }) {
 /** A verified prospect's own tours (LSG9). */
 function MyTours() {
   const q = useLeasingProspectTours(true)
+  const ask = useHelpAboutPictures()
   if (q.isPending) return <Skeleton height="6rem" />
   if (q.isError || !q.data) return <Failed what="Your tours" retry={() => void q.refetch()} />
   const d = q.data.data
   return (
+    <>
+    <Picture id="leasing-my-tours" data={tourTimelinePicture(d.tours)} points={[]} onAsk={ask} />
     <Card labelledBy="ls-mine-h">
       <h2 id="ls-mine-h">Your tours</h2>
       <p className="muted">{d.note}</p>
       {d.verified && d.tours.length === 0 && <p>No tour is booked with your address.</p>}
       <ul className="family-tasks">
         {d.tours.map((t) => (
-          <li key={t.reference} className="family-task">
+          <li key={t.reference} id={bookedRowId(t.reference)} className="family-task">
             <div>
               <strong>{t.propertyName}</strong>
               <p>{bookingWhen(t)}. {t.statusLabel}{t.hostName ? `. With ${t.hostName}` : ''}</p>
@@ -87,6 +93,7 @@ function MyTours() {
         ))}
       </ul>
     </Card>
+    </>
   )
 }
 
@@ -168,6 +175,7 @@ function BookForm({ onBooked }: { onBooked: (b: TourBookingData, email: string) 
   const challenge = useLeadChallenge(true)
   const book = useBookTour()
   const [trap, setTrap] = useState('')
+  const ask = useHelpAboutPictures()
   const { register, handleSubmit, setError, setValue, control, formState: { errors } } = useForm<TourValues>({ resolver: zodResolver(tourSchema), defaultValues: EMPTY_TOUR })
   const slot = useWatch({ control, name: 'slot' })
   const followUp = useWatch({ control, name: 'followUp' })
@@ -195,6 +203,8 @@ function BookForm({ onBooked }: { onBooked: (b: TourBookingData, email: string) 
   const problems = [errors.slot?.message, errors.givenName?.message, errors.email?.message, errors.phone?.message, errors.followUp?.message, errors.consent?.message].filter((x): x is string => !!x)
   const sv = book.isError ? (isApiError(book.error) ? (serverTourErrors(book.error.fieldErrors).challenge ?? (book.error.code === 'invalid' ? '' : book.error.message)) : 'That did not work and nothing was booked. Try again.') : ''
   return (
+    <>
+    {offer && offer.slots.length > 0 && <Picture id="leasing-slots" data={slotCalendarPicture(offer)} points={[]} onAsk={ask} />}
     <Card labelledBy="ls-tour-h">
       <h2 id="ls-tour-h"><CalendarPlus className="btn__icon" aria-hidden="true" /> Book a staffed tour</h2>
       <p className="muted">{offer?.note ?? 'A staffed tour is a visit with a person at the property. Choose a property to see its times.'}</p>
@@ -235,6 +245,7 @@ function BookForm({ onBooked }: { onBooked: (b: TourBookingData, email: string) 
         </>
       )}
     </Card>
+    </>
   )
 }
 

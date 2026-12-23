@@ -1,5 +1,8 @@
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { jobCalendarPicture, jobPoints, jobRowId, jobSplitPicture } from '../domain/crewMorePictures'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { isApiError } from '../../../shared/api/errors'
 import type { CrewAssignableWorkerData, CrewChoiceData, CrewJobData, CrewJobsData } from '../../../shared/api/types'
@@ -96,7 +99,7 @@ function RecordDialog({ job, busy, error, onClose, onSend }: { job: CrewJobData;
 function JobCard({ job, onMode, onAccept, onWork, busy }: { job: CrewJobData; onMode: (m: Mode) => void; onAccept: (id: string) => void; onWork: (j: CrewJobData) => void; busy: boolean }) {
   const work = workButtonLabel(job)
   return (
-    <li className="family-task crew-job">
+    <li id={jobRowId(job.id)} className="family-task crew-job">
       <div>
         <strong>{placeText(job)}</strong>
         <p>{job.categoryTitle}: {job.summary}</p>
@@ -138,7 +141,24 @@ function Queue({ d, relationshipId }: { d: CrewJobsData; relationshipId: string 
   const busy = actions.accept.isPending || actions.decline.isPending || actions.assign.isPending || actions.ask.isPending || actions.record.isPending
   const close = () => { setMode(null); actions.decline.reset(); actions.assign.reset(); actions.ask.reset(); actions.record.reset() }
   const acceptError = actions.accept.isError ? messageOf(actions.accept.error) : ''
+  const ask = useHelpAboutPictures()
+  const accept = (id: string) => { actions.accept.reset(); actions.accept.mutate(id) }
+  // The same buttons the job's row carries, on the calendar's detail card.
+  const act = (markId: string) => {
+    const job = d.jobs.find((j) => j.id === markId)
+    const work = job && workButtonLabel(job)
+    if (!job || (job.state !== 'OFFERED' && !work)) return null
+    return (
+      <>
+        {job.state === 'OFFERED' && <Button icon={CircleCheck} className="btn--small" disabled={busy || !job.canAccept} onClick={() => accept(job.id)}>Accept</Button>}
+        {work && <Button icon={Wrench} className="btn--small" disabled={busy} onClick={() => setWorking(job)}>{work}</Button>}
+      </>
+    )
+  }
   return (
+    <>
+    {d.jobs.length > 0 && <Picture id="crew-queue-calendar" data={jobCalendarPicture(d)} points={jobPoints(d)} action={(m) => act(m.id)} onAsk={ask} />}
+    {d.jobs.length > 0 && <Picture id="crew-queue-states" data={jobSplitPicture(d)} points={[]} onAsk={ask} />}
     <Card labelledBy="crew-jobs-h">
       <h2 id="crew-jobs-h">Assigned jobs</h2>
       <p role="status">{queueSummary(d)}</p>
@@ -147,7 +167,7 @@ function Queue({ d, relationshipId }: { d: CrewJobsData; relationshipId: string 
       {acceptError && <Banner kind="warning" title="That did not work"><p>{acceptError}</p></Banner>}
       {d.jobs.length > 0 && (
         <ul className="family-tasks">
-          {orderJobs(d.jobs).map((j) => <JobCard key={j.id} job={j} busy={busy} onMode={(m) => { actions.accept.reset(); setMode(m) }} onAccept={(id) => { actions.accept.reset(); actions.accept.mutate(id) }} onWork={setWorking} />)}
+          {orderJobs(d.jobs).map((j) => <JobCard key={j.id} job={j} busy={busy} onMode={(m) => { actions.accept.reset(); setMode(m) }} onAccept={accept} onWork={setWorking} />)}
         </ul>
       )}
       <p className="muted">{d.note}</p>
@@ -173,6 +193,7 @@ function Queue({ d, relationshipId }: { d: CrewJobsData; relationshipId: string 
           })} />
       )}
     </Card>
+    </>
   )
 }
 

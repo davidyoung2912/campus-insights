@@ -1,4 +1,7 @@
 import { useState, type ReactNode } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { acceptedRingPicture, correctionPoints, documentStepsPicture, eventRowId, identityStepsPicture, messageRowId, messageTimelinePicture, stageJourneyPicture, statusTimelinePicture, taskPoints, taskRailPicture, taskRingPicture, taskRowId, versionRowId } from '../domain/leasingApplicantPictures'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { isApiError } from '../../../shared/api/errors'
@@ -81,12 +84,14 @@ function DetailsForm({ d }: { d: ApplicantWorkspace }) {
 }
 
 export function ApplicationContinuityPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace open>
       {(d) => !d.hasApplication ? (
         <Banner kind="info" title="No application yet" action={<LinkButton icon={ListChecks} to={`${appBase(APPS.leasing)}/apply/apply`} variant="secondary">Go to Apply</LinkButton>}><p>{d.note}</p></Banner>
       ) : (
         <>
+          {d.timeline.length > 0 && <Picture id="leasing-stages" data={stageJourneyPicture(d.timeline)} onAsk={ask} />}
           <Card labelledBy="la-app-h">
             <div className="family-doc__head">
               <h2 id="la-app-h">{d.propertyName}</h2>
@@ -110,11 +115,14 @@ export function ApplicationContinuityPage() {
 }
 
 export function ApplicationIdentityPage() {
+  const ask = useHelpAboutPictures()
   const start = useStartIdentity()
   const report = useReportIdentity()
   return (
     <Workspace open>
       {(d) => !d.identity ? <Banner kind="info" title="No application yet"><p>{d.note}</p></Banner> : (
+        <>
+        <Picture id="leasing-identity" data={identityStepsPicture(d.identity)} points={[]} onAsk={ask} />
         <Card labelledBy="la-id-h">
           <div className="family-doc__head">
             <h2 id="la-id-h">Identity check</h2>
@@ -133,6 +141,7 @@ export function ApplicationIdentityPage() {
           )}
           <Failed error={start.error ?? report.error} />
         </Card>
+        </>
       )}
     </Workspace>
   )
@@ -151,16 +160,20 @@ function SubmitBlock({ d }: { d: ApplicantWorkspace }) {
 }
 
 export function ApplicationChecklistPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d) => (
+        <>
+        <Picture id="leasing-tasks" data={taskRingPicture(d.tasks)} points={taskPoints(d.tasks)} onAsk={ask} />
+        <Picture id="leasing-due" data={taskRailPicture(d.tasks)} points={[]} onAsk={ask} />
         <Card labelledBy="la-check-h">
           <h2 id="la-check-h">Your checklist</h2>
           <p role="status">{checklistSummary(d.tasks)}</p>
           {!d.details?.applicantType && <Banner kind="info" title="More may appear" action={<LinkButton icon={ListChecks} to={path(APPLICATION_SLUGS.continuity)} variant="secondary">Add your details</LinkButton>}><p>Which documents you need depends on what you tell us about yourself.</p></Banner>}
           <ul className="family-tasks">
             {d.tasks.map((t) => (
-              <li key={t.code} className="family-task">
+              <li key={t.code} id={taskRowId(t.code)} className="family-task">
                 <div>
                   <strong>{t.title}</strong>
                   <p className="muted">{t.explain}</p>
@@ -175,6 +188,7 @@ export function ApplicationChecklistPage() {
           </ul>
           <SubmitBlock d={d} />
         </Card>
+        </>
       )}
     </Workspace>
   )
@@ -215,7 +229,7 @@ export function Versions({ doc }: { doc: ApplicationDocumentData }) {
   return (
     <ul className="family-tasks">
       {doc.versions.map((v) => (
-        <li key={v.id} className="family-task">
+        <li key={v.id} id={versionRowId(v.id)} className="family-task">
           <div>
             <strong>Version {v.version}</strong>
             <p className="muted">{v.sampleLabel}, reference {v.reference}, sent {day(v.submittedAtUtc)}{v.reviewedAtUtc ? `, reviewed ${day(v.reviewedAtUtc)}` : ''}.</p>
@@ -229,11 +243,13 @@ export function Versions({ doc }: { doc: ApplicationDocumentData }) {
 }
 
 export function ApplicationDocumentsPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d) => d.documents.length === 0 ? <Banner kind="info" title="No documents asked for yet"><p>Add your details and the checklist shows what you need.</p></Banner> : (
         <>
           <p className="muted">A document here is a sample picked from a list and a reference. Do not use real documents: no file is uploaded or kept.</p>
+          {d.documents.some((x) => x.versions.length > 0) && <Picture id="leasing-documents" data={documentStepsPicture(d.documents)} points={[]} onAsk={ask} />}
           {d.documents.map((doc) => (
             <Card key={doc.requirementCode} labelledBy={`la-doc-${doc.requirementCode}`}>
               <h2 id={`la-doc-${doc.requirementCode}`}>{doc.title}</h2>
@@ -249,10 +265,13 @@ export function ApplicationDocumentsPage() {
 }
 
 export function ApplicationTimelinePage() {
+  const ask = useHelpAboutPictures()
   const report = useReportStatus()
   return (
     <Workspace>
       {(d) => (
+        <>
+        <Picture id="leasing-timeline" data={statusTimelinePicture(d.timeline)} points={[]} onAsk={ask} />
         <Card labelledBy="la-time-h">
           <div className="family-doc__head">
             <h2 id="la-time-h">Where it stands</h2>
@@ -260,7 +279,7 @@ export function ApplicationTimelinePage() {
           </div>
           <ol className="family-tasks">
             {d.timeline.map((e) => (
-              <li key={`${e.status}-${e.observedAtUtc}`} className="family-task">
+              <li key={`${e.status}-${e.observedAtUtc}`} id={eventRowId(e.status, e.observedAtUtc)} className="family-task">
                 <div>
                   <strong>{e.label}</strong>
                   <p className="muted">{e.source} said “{e.sourceStatus}”.</p>
@@ -280,6 +299,7 @@ export function ApplicationTimelinePage() {
             </>
           )}
         </Card>
+        </>
       )}
     </Workspace>
   )
@@ -304,12 +324,14 @@ function QuestionForm({ d, start }: { d: ApplicantWorkspace; start: string }) {
 }
 
 export function ApplicationCorrectionsPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d) => {
         const open = needsCorrection(d.documents)
         return (
           <>
+            {d.documents.length > 0 && <Picture id="leasing-accepted" data={acceptedRingPicture(d.documents)} points={correctionPoints(d.documents)} onAsk={ask} />}
             {open.length === 0 && <Banner kind="success" title="Nothing to correct"><p>No document is waiting for a replacement.</p></Banner>}
             {open.map((doc) => (
               <Card key={doc.requirementCode} labelledBy={`la-fix-${doc.requirementCode}`}>
@@ -327,16 +349,18 @@ export function ApplicationCorrectionsPage() {
 }
 
 export function ApplicationMessagesPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d) => (
         <>
+          <Picture id="leasing-messages" data={messageTimelinePicture(d.messages)} points={[]} onAsk={ask} />
           <Card labelledBy="la-msg-h">
             <h2 id="la-msg-h">Messages</h2>
             {d.messages.length === 0 ? <p className="muted">Nothing yet.</p> : (
               <ul className="family-tasks">
                 {d.messages.map((m, i) => (
-                  <li key={`${m.createdAtUtc}-${i}`} className="family-task">
+                  <li key={`${m.createdAtUtc}-${i}`} id={messageRowId(i)} className="family-task">
                     <div>
                       <strong>{m.title}</strong>
                       <p>{m.body}</p>

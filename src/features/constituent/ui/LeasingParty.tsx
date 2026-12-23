@@ -1,4 +1,7 @@
 import { useState, type ReactNode } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { acceptedRingPicture, correctionPoints, documentStepsPicture, eventRowId, identityStepsPicture, signerTilesPicture, statusTimelinePicture, taskPoints, taskRailPicture, taskRingPicture, taskRowId } from '../domain/leasingApplicantPictures'
 import { isApiError } from '../../../shared/api/errors'
 import type { PartyWorkspace } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
@@ -38,9 +41,12 @@ function Part({ children, open = false }: { children: (d: PartyWorkspace) => Rea
 export function PartyIdentityPage() {
   const start = useStartPartyIdentity()
   const report = useReportPartyIdentity()
+  const ask = useHelpAboutPictures()
   return (
     <Part open>
       {(d) => !d.identity ? <Banner kind="info" title="No application"><p>{d.note}</p></Banner> : (
+        <>
+        <Picture id="leasing-identity" data={identityStepsPicture(d.identity)} points={[]} onAsk={ask} />
         <Card labelledBy="lp-id-h">
           <div className="family-doc__head">
             <h2 id="lp-id-h">Identity check</h2>
@@ -58,6 +64,7 @@ export function PartyIdentityPage() {
           )}
           <Failed error={start.error ?? report.error} />
         </Card>
+        </>
       )}
     </Part>
   )
@@ -80,16 +87,19 @@ function TypeForm({ d }: { d: PartyWorkspace }) {
 }
 
 export function PartyChecklistPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Part>
       {(d) => (
         <>
+          <Picture id="leasing-tasks" data={taskRingPicture(d.tasks)} points={taskPoints(d.tasks)} onAsk={ask} />
+          <Picture id="leasing-due" data={taskRailPicture(d.tasks)} points={[]} onAsk={ask} />
           <Card labelledBy="lp-check-h">
             <h2 id="lp-check-h">Your part for {d.propertyName}</h2>
             <p role="status">{checklistSummary(d.tasks)}</p>
             <ul className="family-tasks">
               {d.tasks.map((t) => (
-                <li key={t.code} className="family-task">
+                <li key={t.code} id={taskRowId(t.code)} className="family-task">
                   <div>
                     <strong>{t.title}</strong>
                     <p className="muted">{t.explain}</p>
@@ -108,11 +118,13 @@ export function PartyChecklistPage() {
 }
 
 export function PartyDocumentsPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Part>
       {(d) => d.documents.length === 0 ? <Banner kind="info" title="No documents asked for yet" action={<LinkButton icon={Save} to={path(APPLICATION_SLUGS.checklist)} variant="secondary">Your checklist</LinkButton>}><p>Say what best describes you and the documents appear.</p></Banner> : (
         <>
           <p className="muted">A document here is a sample picked from a list and a reference. Do not use real documents: no file is uploaded or kept.</p>
+          {d.documents.some((x) => x.versions.length > 0) && <Picture id="leasing-documents" data={documentStepsPicture(d.documents)} points={[]} onAsk={ask} />}
           {d.documents.map((doc) => (
             <Card key={doc.requirementCode} labelledBy={`lp-doc-${doc.requirementCode}`}>
               <h2 id={`lp-doc-${doc.requirementCode}`}>{doc.title}</h2>
@@ -128,12 +140,14 @@ export function PartyDocumentsPage() {
 }
 
 export function PartyCorrectionsPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Part>
       {(d) => {
         const open = needsCorrection(d.documents)
         return (
           <>
+            {d.documents.length > 0 && <Picture id="leasing-accepted" data={acceptedRingPicture(d.documents)} points={correctionPoints(d.documents)} onAsk={ask} />}
             {open.length === 0 && <Banner kind="success" title="Nothing to correct"><p>No document of yours is waiting for a replacement.</p></Banner>}
             {open.map((doc) => (
               <Card key={doc.requirementCode} labelledBy={`lp-fix-${doc.requirementCode}`}>
@@ -150,9 +164,12 @@ export function PartyCorrectionsPage() {
 }
 
 export function PartyTimelinePage() {
+  const ask = useHelpAboutPictures()
   return (
     <Part>
       {(d) => (
+        <>
+        <Picture id="leasing-timeline" data={statusTimelinePicture(d.timeline)} points={[]} onAsk={ask} />
         <Card labelledBy="lp-time-h">
           <div className="family-doc__head">
             <h2 id="lp-time-h">Where it stands</h2>
@@ -160,13 +177,14 @@ export function PartyTimelinePage() {
           </div>
           <ol className="family-tasks">
             {d.timeline.map((e) => (
-              <li key={`${e.status}-${e.observedAtUtc}`} className="family-task">
+              <li key={`${e.status}-${e.observedAtUtc}`} id={eventRowId(e.status, e.observedAtUtc)} className="family-task">
                 <div><strong>{e.label}</strong><p className="muted">{e.source} said “{e.sourceStatus}”.</p></div>
                 <span>Last observed {day(e.observedAtUtc)}</span>
               </li>
             ))}
           </ol>
         </Card>
+        </>
       )}
     </Part>
   )
@@ -188,9 +206,12 @@ export function PartyInvitationPage() {
 
 export function PartySignaturePage() {
   const sign = useSignAsParty()
+  const ask = useHelpAboutPictures()
   return (
     <Part>
       {(d) => (
+        <>
+        {d.signatures.length > 0 && <Picture id="leasing-signers" data={signerTilesPicture(d.signatures)} points={[]} onAsk={ask} />}
         <Card labelledBy="lp-sign-h">
           <h2 id="lp-sign-h">Your signature</h2>
           {d.stage !== 'LEASE_PREPARATION' && d.stage !== 'LEASE_EXECUTED' && <p className="muted">Signing opens when the application system says the lease is being prepared.</p>}
@@ -199,6 +220,7 @@ export function PartySignaturePage() {
           <p className="muted">Only the status is kept. No document or signature is held here.</p>
           <Failed error={sign.error} />
         </Card>
+        </>
       )}
     </Part>
   )

@@ -4,6 +4,9 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { ListChecks } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { documentRowId, expiryRailPicture, rosterSplitPicture, workerRowId } from '../domain/crewMorePictures'
 import { coverageSummary, documentTone, offerSummary, rosterSummary, stateTone } from '../domain/crewCompany'
 import { formatDay } from '../domain/familyTasks'
 import { useConstituent } from '../hooks/constituentContext'
@@ -14,6 +17,7 @@ import { CrewOwnPerformance } from './CrewOwnPerformance'
 export function CrewCompany() {
   const { me } = useConstituent()
   const query = useCrewCompany(me?.relationship.id)
+  const ask = useHelpAboutPictures()
   if (!query.data) {
     if (query.isPending) return <Skeleton height="8rem" />
     return (
@@ -43,13 +47,14 @@ export function CrewCompany() {
         <p className="muted">{c.note}</p>
       </Card>
       {['ADMIN', 'DISPATCHER', 'SUPERVISOR'].includes(c.roleCode) && <CrewOwnPerformance relationshipId={me?.relationship.id} />}
+      {c.workers.length > 0 && <Picture id="crew-roster" data={rosterSplitPicture(c)} points={[]} onAsk={ask} />}
       {c.workers.length > 0 && (
         <Card labelledBy="crew-roster-h">
           <h2 id="crew-roster-h">Roster</h2>
           <p className="muted">{rosterSummary(c.workers)}.</p>
           <ul>
             {c.workers.map((w) => (
-              <li key={w.id}>
+              <li key={w.id} id={workerRowId(w.id)}>
                 <strong>{w.givenName}{w.isYou ? ' (you)' : ''}</strong>, {w.roleName.toLowerCase()} <span className={`family-badge family-badge--${stateTone(w.state)}`}>{w.stateLabel}</span>
                 {w.blockReason && <span className="muted"> {w.blockReason}</span>}
               </li>
@@ -57,12 +62,13 @@ export function CrewCompany() {
           </ul>
         </Card>
       )}
+      {c.documents.length > 0 && <Picture id="crew-expiry" data={expiryRailPicture(c)} points={[]} onAsk={ask} />}
       {c.documents.length > 0 && (
         <Card labelledBy="crew-docs-h">
           <h2 id="crew-docs-h">Compliance documents</h2>
           <ul>
             {c.documents.map((d) => (
-              <li key={d.code}>
+              <li key={d.code} id={documentRowId(d.code)}>
                 <strong>{d.title}</strong>{d.required ? ' (required)' : ''} <span className={`family-badge family-badge--${documentTone(d.state)}`}>{d.stateLabel}</span>
                 {d.expiryDate && <span className="muted"> ends {formatDay(d.expiryDate)}{d.referenceCode ? `, ref ${d.referenceCode}` : ''}</span>}
               </li>

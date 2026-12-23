@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { applyStepsPicture, leadRowId, savedRingPicture, savedRowId, savedTimelinePicture, verifyStepsPicture } from '../domain/leasingPictures'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from 'react-router'
@@ -64,10 +67,13 @@ function VerifyChannel({ channel, verified }: { channel: 'EMAIL' | 'PHONE'; veri
 /** Me: what separates a verified prospect from a visitor. The code is a simulated message on screen; nothing is sent. */
 export function LeasingVerifyCard() {
   const q = useLeasingProspect()
+  const ask = useHelpAboutPictures()
   if (q.isPending) return <Skeleton height="6rem" />
   if (q.isError || !q.data) return <Failed retry={() => void q.refetch()} />
   const d = q.data.data
   return (
+    <>
+    <Picture id="leasing-verify" data={verifyStepsPicture(d)} points={[]} onAsk={ask} />
     <Card labelledBy="ls-verify-h">
       <h2 id="ls-verify-h"><ShieldCheck className="btn__icon" aria-hidden="true" /> {d.statusLabel}</h2>
       <p>{verificationSummary(d)}</p>
@@ -77,6 +83,7 @@ export function LeasingVerifyCard() {
         : <VerifyChannel channel="PHONE" verified={false} />)}
       <p className="muted">A prospect is not a resident. Verifying creates no lease, no application and no resident account.</p>
     </Card>
+    </>
   )
 }
 
@@ -173,11 +180,14 @@ export function LeasingPreferencesCard() {
 export function LeasingSavedPage() {
   const q = useLeasingProspect()
   const remove = useRemovePlace()
+  const ask = useHelpAboutPictures()
   if (q.isPending) return <Skeleton height="10rem" />
   if (q.isError || !q.data) return <Failed retry={() => void q.refetch()} />
   const d = q.data.data
   return (
     <>
+      {d.saved.length > 0 && <Picture id="leasing-saved" data={savedRingPicture(d)} points={[]} onAsk={ask} />}
+      <Picture id="leasing-history" data={savedTimelinePicture(d)} points={[]} onAsk={ask} />
       <ContactForm d={d} />
       <Card labelledBy="ls-saved-h">
         <h2 id="ls-saved-h">Saved places</h2>
@@ -185,7 +195,7 @@ export function LeasingSavedPage() {
         {d.saved.length > 0 && (
           <ul className="family-tasks">
             {d.saved.map((s) => (
-              <li key={s.propertyId} className="family-task">
+              <li key={s.propertyId} id={savedRowId(s.propertyId)} className="family-task">
                 <div>
                   <strong>{s.propertyName}</strong><p className="muted">Saved {formatDay(s.savedAtUtc.slice(0, 10))}</p>
                   <PlaceNote key={`${s.label ?? ''}|${s.note ?? ''}`} propertyId={s.propertyId} name={s.propertyName} label={s.label ?? ''} note={s.note ?? ''} />
@@ -206,7 +216,7 @@ export function LeasingSavedPage() {
           ? <p className="muted">Once your email address is verified, an earlier interest left with it is linked here. Until then it is only text someone typed.</p>
           : d.leads.length === 0
             ? <p className="muted">No earlier interest was left with {d.emailMasked}.</p>
-            : <ul>{d.leads.map((l) => <li key={`${l.propertyName}-${l.createdAtUtc}`}>{leadLine(l)}. {l.sourceLabel}.</li>)}</ul>}
+            : <ul>{d.leads.map((l, i) => <li key={`${l.propertyName}-${l.createdAtUtc}`} id={leadRowId(i)}>{leadLine(l)}. {l.sourceLabel}.</li>)}</ul>}
       </Card>
     </>
   )
@@ -245,6 +255,7 @@ export function LeasingApplyPage() {
   const handOff = useHandOff()
   const report = useReportApplication()
   const [choice, setChoice] = useState('')
+  const ask = useHelpAboutPictures()
   if (q.isPending) return <Skeleton height="10rem" />
   if (q.isError || !q.data) return <Failed retry={() => void q.refetch()} />
   const d = q.data.data
@@ -253,6 +264,7 @@ export function LeasingApplyPage() {
   const propertyId = choice !== '' ? choice : d.saved[0]?.propertyId ?? ''
   return (
     <>
+      <Picture id="leasing-apply" data={applyStepsPicture(d)} points={[]} onAsk={ask} />
       <Card labelledBy="ls-apply-h">
         <h2 id="ls-apply-h"><Handshake className="btn__icon" aria-hidden="true" /> Hand off to the application</h2>
         <p className="muted">{d.handoffNote}</p>

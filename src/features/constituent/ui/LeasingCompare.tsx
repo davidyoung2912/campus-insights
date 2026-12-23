@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { compareBarsPicture, compareRowId, planBarsPicture, planRowId } from '../domain/leasingPictures'
 import { useQueries } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { getLeasingProperty } from '../../../shared/api/leasingPublicEndpoints'
@@ -23,6 +26,7 @@ const propertyRoute = (id: string) => `/leasing/property?property=${encodeURICom
 /** Floor plans side by side, up to three, chosen on property pages. */
 function ComparePlans() {
   const [list, change] = useShortlist()
+  const ask = useHelpAboutPictures()
   const results = useQueries({ queries: list.plans.map((p) => ({ queryKey: ['leasing-public', 'property', p.propertyId], queryFn: ({ signal }: { signal: AbortSignal }) => getLeasingProperty(p.propertyId, signal), retry: false })) })
   const columns = list.plans.flatMap((ref, i) => {
     const d = results[i]?.data?.data
@@ -40,7 +44,10 @@ function ComparePlans() {
     { label: 'Open beds', value: (c) => (c.x ? openBedsText(c.x) : 'Ask a person') },
     { label: 'As of', value: (c) => `${asOfText(c.d.availability)}, ${c.d.availability.termLabel}` },
   ]
+  const chosen = columns.map((c) => ({ propertyId: c.d.id, code: c.plan.code, propertyName: c.d.name, planName: c.plan.name, rate: c.x?.monthlyRatePerBed }))
   return (
+    <>
+    {chosen.length > 0 && <Picture id="leasing-compare" data={compareBarsPicture(chosen)} points={[]} onAsk={ask} />}
     <Card labelledBy="ls-cmp-h">
       <h2 id="ls-cmp-h">Compare floor plans</h2>
       {list.plans.length === 0 && <p>Choose Compare on up to three floor plans. No details are needed, and the choice stays on this device.</p>}
@@ -50,7 +57,7 @@ function ComparePlans() {
         <TableWrap>
           <table>
             <caption className="muted">Published information side by side. Nothing is added into a total.</caption>
-            <thead><tr><th scope="col">Detail</th>{columns.map((c) => <th key={c.d.id + c.plan.code} scope="col">{c.plan.name}</th>)}</tr></thead>
+            <thead><tr><th scope="col">Detail</th>{columns.map((c) => <th key={c.d.id + c.plan.code} id={compareRowId(c.d.id, c.plan.code)} scope="col">{c.plan.name}</th>)}</tr></thead>
             <tbody>
               {rows.map((r) => <tr key={r.label}><th scope="row">{r.label}</th>{columns.map((c) => <td key={c.d.id + c.plan.code}>{r.value(c)}</td>)}</tr>)}
               <tr><th scope="row">Remove</th>{columns.map((c) => <td key={c.d.id + c.plan.code}><Button icon={Trash2} variant="secondary" aria-label={`Remove ${c.plan.name} at ${c.d.name}`} onClick={() => change((s) => togglePlan(s, c.ref))}>Remove</Button></td>)}</tr>
@@ -59,6 +66,7 @@ function ComparePlans() {
         </TableWrap>
       )}
     </Card>
+    </>
   )
 }
 
@@ -126,11 +134,13 @@ export function LeasingPricingPage() {
   const list = useLeasingProperties()
   const [id, setId] = useState('')
   const q = useLeasingProperty(id || null)
+  const ask = useHelpAboutPictures()
   if (list.isPending) return <Skeleton height="10rem" />
   if (list.isError || !list.data) return <Banner kind="warning" title="The properties could not load"><p>The server could not be reached. Nothing was changed.</p></Banner>
   const d = q.data?.data
   return (
     <>
+      {d && d.availability.plans.length > 0 && <Picture id="leasing-pricing" data={planBarsPicture(d, d.availability.plans.map((x) => x.floorPlanCode), true)} points={[]} onAsk={ask} />}
       <Card labelledBy="ls-price-h">
         <h2 id="ls-price-h">Availability and pricing</h2>
         <SelectField label="Property" value={id} emptyLabel="Choose a property" options={list.data.data.properties.map((p) => ({ value: p.id, label: p.name }))} onChange={setId} />
@@ -140,7 +150,7 @@ export function LeasingPricingPage() {
           <>
             <p><strong>{d.availability.statusLabel}</strong>. {d.availability.termLabel}. {asOfText(d.availability)}. {d.availability.confidenceLabel}.</p>
             <ul>
-              {d.availability.plans.map((x) => <li key={x.floorPlanCode}><strong>{d.floorPlans.find((f) => f.code === x.floorPlanCode)?.name ?? x.floorPlanCode}</strong>: {openBedsText(x)}. {rateText(x)}.</li>)}
+              {d.availability.plans.map((x) => <li key={x.floorPlanCode} id={planRowId(x.floorPlanCode)}><strong>{d.floorPlans.find((f) => f.code === x.floorPlanCode)?.name ?? x.floorPlanCode}</strong>: {openBedsText(x)}. {rateText(x)}.</li>)}
             </ul>
             <p className="muted">{d.availability.rateBasis}</p>
             <p><Link to={propertyRoute(d.id)}>Open the property page</Link></p>

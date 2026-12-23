@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { shareOpenedPicture, shareSpanPicture } from '../domain/leasingPictures'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { isApiError } from '../../../shared/api/errors'
@@ -101,6 +104,7 @@ function NewShare({ d }: { d: ProspectShareList }) {
 export function LeasingSharePage() {
   const q = useLeasingShares()
   const revokeAll = useRevokeAllShares()
+  const ask = useHelpAboutPictures()
   if (q.isPending) return <Skeleton height="8rem" />
   if (q.isError || !q.data)
     return (
@@ -112,6 +116,8 @@ export function LeasingSharePage() {
   return (
     <>
       <p>{d.note}</p>
+      {d.shares.length > 0 && <Picture id="leasing-share-span" data={shareSpanPicture(d)} points={[]} onAsk={ask} />}
+      <Picture id="leasing-share-opened" data={shareOpenedPicture(d)} points={[]} onAsk={ask} />
       {d.shares.map((s) => <ShareCard key={s.id} share={s} />)}
       {d.shares.some((s) => s.status === 'ACTIVE') && <p><Button icon={Ban} variant="secondary" disabled={revokeAll.isPending} onClick={() => revokeAll.mutate(undefined)}>Stop all sharing</Button></p>}
       {d.shares.filter((s) => s.status === 'ACTIVE').length < d.maxActive && <NewShare d={d} />}

@@ -469,3 +469,11 @@ Plan: `visual-pages-plan.md` (VP4 as built). Front end only. Money, Documents an
 ## Visual pages VP5 (Family supporter and delegate)
 
 Plan: `visual-pages-plan.md` (VP5 as built). Front end only. Supporter, delegate, Access, invitation and notification pictures map in `constituent/domain/familySharedPictures.ts` (row ids exported there; question and notice timelines reuse `familyGuarantorPictures.ts`); fixtures in `gates/familySharedPictures.test.ts`.
+
+## Visual pages VP6 (Campus Crew)
+
+Plan: `visual-pages-plan.md` (VP6 as built). Front end only. Jobs, work-on-site, unit checks, Batches and Me pictures, and the paths on the three plan pages (`ui/CrewFlowPicture.tsx`), map in `constituent/domain/crewMorePictures.ts` (row ids exported there; the turn board stays in `crewPictures.ts`); fixtures in `gates/crewPictures.test.ts`.
+
+## Visual pages VP7 (Campus Leasing visitor, applicant and supporter)
+
+Plan: `visual-pages-plan.md` (VP7 as built). Front end only. Visitor and prospect pictures map in `constituent/domain/leasingPictures.ts`, applicant, co-applicant and guarantor ones in `leasingApplicantPictures.ts`, supporter, invitation and landing ones in `leasingSupporterPictures.ts` (row ids exported in each); fixtures in `gates/leasingPictures.test.ts`.

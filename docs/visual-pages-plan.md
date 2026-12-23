@@ -26,8 +26,8 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VP3 | Living resident, second half | None | Built (not yet looked at) |
 | VP4 | Family: guarantor and payer | None | Built (not yet looked at) |
 | VP5 | Family: supporter and delegate | None | Built (not yet looked at) |
-| VP6 | Crew | None | Proposed |
-| VP7 | Leasing: public, applicant and supporter | None | Proposed |
+| VP6 | Crew | None | Built (not yet looked at) |
+| VP7 | Leasing: public, applicant and supporter | None | Built (not yet looked at) |
 | VP8 | Leasing: consultant and tour coordinator | None | Proposed |
 | VP9 | Leasing: manager and marketing | None | Proposed |
 | VP10 | Connect | None | Proposed |
@@ -935,6 +935,18 @@ Changes from the plan:
 | Me (company) | Rail, Split | expiry dates; roster by state |
 | Me (your performance) | Ring | each rate with its counts |
 
+#### VP6 as built (22 December 2026)
+
+Every page in the VP6 tables has its picture, mapped in `constituent/domain/crewMorePictures.ts` (the turn board stays in `crewPictures.ts`). Tests: `src/gates/crewPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- Your performance uses bars, not rings: a rate is not a done-of-total, and the server sends it as a percentage. Measures in hours have no 0 to 100 scale and stay in the list; a measure with no value is hatched and reads "No data".
+- "Units against lead capacity" is one bar for each lead and day, from the figure the server sends on the batch. Batches without a lead have no bar.
+- Job states and the roster are one equal part for each job or person, so the client counts nothing.
+- "Unit-check tiles by area" shows the checks already saved, one row for each kind of check. The form keeps the ring it already had.
+- Detail, Evidence and Invoices are still plan pages; their paths are fixed words with no figures, and the Planned label is unchanged.
+
 ### VP7 Campus Leasing: visitor, prospect, applicant, co-applicant, guarantor, supporter
 
 **Visitor and prospect**
@@ -995,6 +1007,21 @@ Changes from the plan:
 | Campaign landing page | Tiles | amenities as icons |
 | Invitation link | Span, Tiles | days left; will see, will not see |
 | Co applicant and guarantor workspace | Ring, Timeline, Steps | the applicant pictures, for their own tasks |
+
+#### VP7 as built (22 December 2026)
+
+Every page in the VP7 tables has its picture, mapped in `constituent/domain/{leasingPictures,leasingApplicantPictures,leasingSupporterPictures}.ts`. Tests: `src/gates/leasingPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- Tour notes uses a calendar of the days shares end, not a span: a supporter's share has no start date. Privacy and share controls has the same calendar beside the tiles. The invitation link uses it too, in place of a "days left" span, so the client works out no number of days.
+- The self-guided "what to do" steps are a path of the server's words, with no state on them.
+- No applicant response carries an as-of date, so no applicant picture has a today marker, and nothing is called overdue.
+- The bed layout is one tile for each bed in a plan's unit.
+- The property page's two pictures follow the "Moving in" filter, like the plan list under them.
+- Picture marks do not repeat row buttons; booking, inviting, paying and signing stay on the page's own controls.
+
+**Resume here (after VP7):** VP8 next (Campus Leasing: consultant and tour coordinator).
 
 ### VP8 Campus Leasing: consultant and tour coordinator
 

@@ -1,4 +1,7 @@
 import { useState, type ReactNode } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { callbackRowId, callbackTimelinePicture, costRowId, costSplitPicture, GUARANTOR_FLOW, handoverStepsPicture, moveInFlowPicture, noticeRowId, partyTilesPicture as supportPartyPicture, scopeTilesPicture, shareEndsPicture, sharedBarsPicture, sharedPlaceRowId, sharedTourPicture, supportNoticePicture } from '../domain/leasingSupporterPictures'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { isApiError } from '../../../shared/api/errors'
@@ -42,11 +45,12 @@ function Nothing({ what }: { what: string }) {
 }
 
 export function SupportTourPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Home>
       {(d) => {
         const shares = d.shares.filter((s) => s.tour)
-        return shares.length === 0 ? <Nothing what="No tour is shared with you." /> : <>{shares.map((s) => (
+        return shares.length === 0 ? <Nothing what="No tour is shared with you." /> : <><Picture id="leasing-shared-tour" data={sharedTourPicture(shares)} points={[]} onAsk={ask} />{shares.map((s) => (
           <Card key={s.id} labelledBy={`st-${s.id}`}>
             <h2 id={`st-${s.id}`}>{s.tour!.propertyName}</h2>
             <SharedBy share={s} />
@@ -60,15 +64,16 @@ export function SupportTourPage() {
 }
 
 export function SupportShortlistPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Home>
-      {(d) => d.shares.every((s) => s.places.length === 0) ? <Nothing what="No places are shared with you." /> : <>{d.shares.filter((s) => s.places.length > 0).map((s) => (
+      {(d) => d.shares.every((s) => s.places.length === 0) ? <Nothing what="No places are shared with you." /> : <><Picture id="leasing-shared-places" data={sharedBarsPicture(d.shares)} points={[]} onAsk={ask} />{d.shares.filter((s) => s.places.length > 0).map((s) => (
         <Card key={s.id} labelledBy={`sl-${s.id}`}>
           <h2 id={`sl-${s.id}`}>Places {s.sharedBy} shared</h2>
           <SharedBy share={s} />
           <ul className="family-tasks">
             {s.places.map((p) => (
-              <li key={p.propertyId} className="family-task">
+              <li key={p.propertyId} id={sharedPlaceRowId(s.id, p.propertyId)} className="family-task">
                 <div>
                   <strong>{p.propertyName}</strong>
                   <p className="muted">{p.headline} Near {p.campusName}.</p>
@@ -108,22 +113,24 @@ function PartyForm({ share, d }: { share: SupporterShare; d: SupporterHome }) {
 }
 
 export function SupportPartyPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Home>
       {(d) => {
         const shares = d.shares.filter((s) => s.tour?.status === 'BOOKED')
-        return shares.length === 0 ? <Nothing what="No upcoming tour is shared with you." /> : <>{shares.map((s) => <PartyForm key={s.id} share={s} d={d} />)}</>
+        return shares.length === 0 ? <Nothing what="No upcoming tour is shared with you." /> : <><Picture id="leasing-party" data={supportPartyPicture(shares)} points={[]} onAsk={ask} />{shares.map((s) => <PartyForm key={s.id} share={s} d={d} />)}</>
       }}
     </Home>
   )
 }
 
 export function SupportNotesPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Home>
       {(d) => {
         const shares = d.shares.filter((s) => s.tourNotes || s.places.some((p) => p.floorPlans.length > 0))
-        return shares.length === 0 ? <Nothing what="No notes or floor plans are shared with you." /> : <>{shares.map((s) => (
+        return shares.length === 0 ? <Nothing what="No notes or floor plans are shared with you." /> : <><Picture id="leasing-note-ends" data={shareEndsPicture(shares, (id) => `sn-${id}`)} points={[]} onAsk={ask} />{shares.map((s) => (
           <Card key={s.id} labelledBy={`sn-${s.id}`}>
             <h2 id={`sn-${s.id}`}>From {s.sharedBy}</h2>
             <SharedBy share={s} />
@@ -138,11 +145,14 @@ export function SupportNotesPage() {
 }
 
 export function SupportPrivacyPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Home>
       {(d) => (
         <>
           {d.shares.length === 0 && <Nothing what="Nothing is shared with you." />}
+          <Picture id="leasing-scope" data={scopeTilesPicture(d.shares)} points={[]} onAsk={ask} />
+          <Picture id="leasing-share-ends" data={shareEndsPicture(d.shares, (id) => `sv-${id}`)} points={[]} onAsk={ask} />
           {d.shares.map((s) => (
             <Card key={s.id} labelledBy={`sv-${s.id}`}>
               <h2 id={`sv-${s.id}`}>Share from {s.sharedBy}</h2>
@@ -177,6 +187,7 @@ export function SupportCostsPage() {
   const plan = p?.plans.find((x) => x.code === planCode)
   const estimate = useCostEstimate(propertyId, plan?.code ?? '', Number(months), parking, pet)
   const e = estimate.data?.data
+  const ask = useHelpAboutPictures()
   return (
     <>
       <Card labelledBy="sc-h">
@@ -190,12 +201,13 @@ export function SupportCostsPage() {
         </div>
         <Failed error={property.error ?? estimate.error} />
       </Card>
+      {e && e.lines.length > 0 && <Picture id="leasing-costs" data={costSplitPicture(e)} points={[]} onAsk={ask} />}
       {e && (
         <Card labelledBy="sc-est-h">
           <h2 id="sc-est-h">Estimate: {usd(e.estimateTotal)}</h2>
           <p className="muted">{e.propertyName}, {e.planName}, {e.months} months.{e.rateAsOf ? ` Rent published as of ${formatDay(e.rateAsOf)}.` : ''}</p>
           <ul className="family-tasks">
-            {e.lines.map((l) => <li key={l.label} className="family-task"><div><strong>{l.label}</strong><p className="muted">{l.basis}</p></div><span>{usd(l.amount)}</span></li>)}
+            {e.lines.map((l, i) => <li key={l.label} id={costRowId(i)} className="family-task"><div><strong>{l.label}</strong><p className="muted">{l.basis}</p></div><span>{usd(l.amount)}</span></li>)}
           </ul>
           {e.deposit != null && <p>Security deposit, not in the estimate: {usd(e.deposit)}.</p>}
           {e.notIncluded.length > 0 && <p>Also not included: {e.notIncluded.join(' ')}</p>}
@@ -227,12 +239,16 @@ export function SupportFaqPage() {
 }
 
 export function SupportGuarantorPage() {
+  const ask = useHelpAboutPictures()
   return (
+    <>
+    <Picture id="leasing-guarantor" data={GUARANTOR_FLOW} points={[]} onAsk={ask} />
     <Card labelledBy="sg-h">
       <h2 id="sg-h">How a guarantor usually works</h2>
       <Banner kind="info" title="For information only"><p>Reading this makes nobody a guarantor and shows no applicant’s tasks.</p></Banner>
       <ol>{GUARANTOR_STEPS.map((s) => <li key={s.title}><strong>{s.title}.</strong> {s.detail}</li>)}</ol>
     </Card>
+    </>
   )
 }
 
@@ -240,6 +256,7 @@ export function SupportMoveInPage() {
   const [propertyId, setProperty] = useState('')
   const property = useSupportProperty(propertyId)
   const g = property.data?.data.moveIn
+  const ask = useHelpAboutPictures()
   return (
     <>
       <Card labelledBy="sm-h">
@@ -247,6 +264,7 @@ export function SupportMoveInPage() {
         <PropertyPicker value={propertyId} onChange={setProperty} />
         <Failed error={property.error} />
       </Card>
+      {g && <Picture id="leasing-move-in" data={moveInFlowPicture(g)} points={[]} onAsk={ask} />}
       {property.data && (g ? (
         <Card labelledBy="sm-g-h">
           <h2 id="sm-g-h">{property.data.data.propertyName}</h2>
@@ -294,15 +312,17 @@ function CallbackForm({ d }: { d: SupporterHome }) {
 }
 
 export function SupportContactPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Home>
       {(d) => (
         <>
           <CallbackForm d={d} />
+          <Picture id="leasing-callbacks" data={callbackTimelinePicture(d.callbacks)} points={[]} onAsk={ask} />
           {d.callbacks.length > 0 && (
             <Card labelledBy="sk-mine-h">
               <h2 id="sk-mine-h">Your requests</h2>
-              <ul className="family-tasks">{d.callbacks.map((c) => <li key={c.id} className="family-task"><div><strong>{c.topicLabel}, {c.propertyName}</strong><p className="muted">{day(c.createdAtUtc)}, reply by {c.preference.toLowerCase()}.{c.linked ? ' Linked to the student’s share.' : ''} {c.note}</p></div></li>)}</ul>
+              <ul className="family-tasks">{d.callbacks.map((c) => <li key={c.id} id={callbackRowId(c.id)} className="family-task"><div><strong>{c.topicLabel}, {c.propertyName}</strong><p className="muted">{day(c.createdAtUtc)}, reply by {c.preference.toLowerCase()}.{c.linked ? ' Linked to the student’s share.' : ''} {c.note}</p></div></li>)}</ul>
             </Card>
           )}
         </>
@@ -337,14 +357,16 @@ function PreferencesForm({ d }: { d: SupporterHome }) {
 }
 
 export function SupportNotificationsPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Home>
       {(d) => (
         <>
           <PreferencesForm d={d} />
+          <Picture id="leasing-notices" data={supportNoticePicture(d)} points={[]} onAsk={ask} />
           <Card labelledBy="sq-log-h">
             <h2 id="sq-log-h">What would have been sent</h2>
-            {d.notices.length === 0 ? <p className="muted">Nothing.</p> : <ul className="family-tasks">{d.notices.map((n) => <li key={`${n.category}-${n.date}-${n.text}`} className="family-task"><div><strong>{n.text}</strong><p className="muted">{formatDay(n.date)}, {n.channel.toLowerCase()}.</p></div></li>)}</ul>}
+            {d.notices.length === 0 ? <p className="muted">Nothing.</p> : <ul className="family-tasks">{d.notices.map((n, i) => <li key={`${n.category}-${n.date}-${n.text}`} id={noticeRowId(i)} className="family-task"><div><strong>{n.text}</strong><p className="muted">{formatDay(n.date)}, {n.channel.toLowerCase()}.</p></div></li>)}</ul>}
             {d.preferences.history.length > 0 && <details><summary>Your choices over time</summary><ul>{d.preferences.history.map((h) => <li key={h.changedAtUtc}>{day(h.changedAtUtc)}: {h.categories.length === 0 ? 'nothing' : h.categories.length + ' categories'} by {h.channel === 'EMAIL' ? 'email' : 'the app'}</li>)}</ul></details>}
           </Card>
         </>
@@ -354,11 +376,13 @@ export function SupportNotificationsPage() {
 }
 
 export function SupportFamilyPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Home>
       {(d) => (
         <>
           {d.shares.length === 0 && <Nothing what="Nothing is shared with you, so there is nothing to hand over." />}
+          <Picture id="leasing-handover" data={handoverStepsPicture(d.shares)} points={[]} onAsk={ask} />
           {d.shares.map((s) => (
             <Card key={s.id} labelledBy={`sh-${s.id}`}>
               <div className="family-doc__head">

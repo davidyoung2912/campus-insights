@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { inviteSpanPicture, inviteTilesPicture } from '../domain/leasingSupporterPictures'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -83,6 +85,8 @@ export default function LeasingInvite() {
         <h2>{inv.kindLabel} · {inv.propertyName}</h2>
         <p className="muted">{inv.applicantName} invited {inv.inviteeEmailMasked}.</p>
         <Banner kind={notice.open ? 'info' : 'warning'} title={notice.title}><p>{notice.body}</p></Banner>
+        <Picture id="leasing-invite-ends" data={inviteSpanPicture(inv)} points={[]} />
+        <Picture id="leasing-invite-sees" data={inviteTilesPicture(inv)} points={[]} />
         <section aria-labelledby="li-see-h">
           <h3 id="li-see-h">What you will see</h3>
           <ul>{inv.willSee.map((s) => <li key={s}>{s}</li>)}</ul>

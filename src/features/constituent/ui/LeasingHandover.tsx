@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { feeRowId, feeSplitPicture, partyRowId, partyTilesPicture, signerRowId, signerTilesPicture, TRANSITION_FLOW } from '../domain/leasingApplicantPictures'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Banner } from '../../../shared/ui/Banner'
@@ -48,16 +51,18 @@ function InviteForm({ d }: { d: ApplicantWorkspace }) {
 
 export function ApplicationInvitationsPage() {
   const remove = useRemoveParty()
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d) => (
         <>
+          {d.parties.length > 0 && <Picture id="leasing-parties" data={partyTilesPicture(d.parties)} points={[]} onAsk={ask} />}
           <Card labelledBy="la-party-h">
             <h2 id="la-party-h">On this application</h2>
             {d.parties.length === 0 ? <p className="muted">Only you so far.</p> : (
               <ul className="family-tasks">
                 {d.parties.map((p) => (
-                  <li key={p.id} className="family-task">
+                  <li key={p.id} id={partyRowId(p.id)} className="family-task">
                     <div>
                       <strong>{p.kindLabel}</strong>
                       <p className="muted">{p.email}. {p.progress}</p>
@@ -82,15 +87,18 @@ export function ApplicationInvitationsPage() {
 
 export function ApplicationFeesPage() {
   const pay = usePayFee()
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d) => (
+        <>
+        {d.fees.length > 0 && <Picture id="leasing-fees" data={feeSplitPicture(d.fees)} points={[]} onAsk={ask} />}
         <Card labelledBy="la-fee-h">
           <h2 id="la-fee-h">Fees and deposit</h2>
           {d.fees.length === 0 ? <p className="muted">This property publishes no fee or deposit.</p> : (
             <ul className="family-tasks">
               {d.fees.map((f) => (
-                <li key={f.code} className="family-task">
+                <li key={f.code} id={feeRowId(f.code)} className="family-task">
                   <div>
                     <strong>{f.title}: {money(f.amount, f.currency)}</strong>
                     <p className="muted">{f.detail}</p>
@@ -107,6 +115,7 @@ export function ApplicationFeesPage() {
           <p className="muted">This stands in for a payment service. Nothing is charged and no card or bank detail is asked for.</p>
           <Failed error={pay.error} />
         </Card>
+        </>
       )}
     </Workspace>
   )
@@ -116,7 +125,7 @@ export function SignatureList({ signatures }: { signatures: readonly Application
   return (
     <ul className="family-tasks">
       {signatures.map((s, i) => (
-        <li key={`${s.signer}-${i}`} className="family-task">
+        <li key={`${s.signer}-${i}`} id={signerRowId(i)} className="family-task">
           <div>
             <strong>{s.signer}</strong>
             {s.reference && s.observedAtUtc && <p className="muted">Reference {s.reference}, reported {day(s.observedAtUtc)}.</p>}
@@ -142,9 +151,12 @@ export function SignButtons({ pending, onSign }: { pending: boolean; onSign: (ou
 
 export function ApplicationSignaturePage() {
   const sign = useSign()
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
       {(d) => (
+        <>
+        {d.signatures.length > 0 && <Picture id="leasing-signers" data={signerTilesPicture(d.signatures)} points={[]} onAsk={ask} />}
         <Card labelledBy="la-sign-h">
           <h2 id="la-sign-h">Signatures</h2>
           {d.stage !== 'LEASE_PREPARATION' && d.stage !== 'LEASE_EXECUTED' && <p className="muted">Signing opens when the application system says the lease is being prepared.</p>}
@@ -154,15 +166,20 @@ export function ApplicationSignaturePage() {
           <p className="muted">Only the status is kept. No document or signature is held here.</p>
           <Failed error={sign.error} />
         </Card>
+        </>
       )}
     </Workspace>
   )
 }
 
 export function ApplicationTransitionPage() {
+  const ask = useHelpAboutPictures()
   return (
     <Workspace>
-      {(d) => !d.transition ? (
+      {(d) => (
+        <>
+        <Picture id="leasing-transition" data={TRANSITION_FLOW} points={[]} onAsk={ask} />
+        {!d.transition ? (
         <Banner kind="info" title="Not yet"><p>Your Campus Living invitation appears here once the application system reports a signed lease. {d.leaseBlocked}</p></Banner>
       ) : (
         <Card labelledBy="la-live-h">
@@ -177,6 +194,8 @@ export function ApplicationTransitionPage() {
           <h3>What happens next</h3>
           <ul>{d.transition.nextSteps.map((c) => <li key={c}>{c}</li>)}</ul>
         </Card>
+      )}
+        </>
       )}
     </Workspace>
   )

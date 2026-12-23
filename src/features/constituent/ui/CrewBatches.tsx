@@ -14,6 +14,7 @@ import {
 } from '../domain/crewBatches'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { batchCalendarPicture, batchRowId, leadBarsPicture } from '../domain/crewMorePictures'
 import { turnBoardPicture, turnBoardPoints, unitRowId } from '../domain/crewPictures'
 import { formatDay } from '../domain/familyTasks'
 import { useConstituent } from '../hooks/constituentContext'
@@ -50,7 +51,7 @@ function Unit({ batch, unit, asOf, busy, onDone, onSendBack, onReopen }: {
 
 function BatchCard({ b, d, withUnits, onMark }: { b: CrewBatchData; d: CrewBatchesData; withUnits: boolean; onMark?: (b: CrewBatchData, u: CrewBatchUnitData, status: 'DONE' | 'REWORK' | 'PENDING') => void; busy?: boolean }) {
   return (
-    <li className="card-item crew-batch">
+    <li id={batchRowId(b.id)} className="card-item crew-batch">
       <h3>{batchTitle(b)}</h3>
       <p>
         <span className={`family-badge family-badge--${batchTone(b.state)}`}>{b.stateLabel}</span>{' '}
@@ -156,9 +157,13 @@ function Loading({ query }: { query: ReturnType<typeof useCrewBatches> }) {
 export function CrewBatchesPage() {
   const { query, actions } = useBatches()
   const [planning, setPlanning] = useState(false)
+  const ask = useHelpAboutPictures()
   if (!query.data) return <Loading query={query} />
   const d = query.data.data
   return (
+    <>
+    {d.batches.length > 0 && <Picture id="crew-batches-calendar" data={batchCalendarPicture(d)} points={[]} onAsk={ask} />}
+    {d.batches.length > 0 && <Picture id="crew-batches-capacity" data={leadBarsPicture(d)} points={[]} onAsk={ask} />}
     <Card labelledBy="crew-batches-h">
       <h2 id="crew-batches-h">Crew batches</h2>
       <p role="status">{batchSummary(d)}</p>
@@ -173,6 +178,7 @@ export function CrewBatchesPage() {
           onPlan={(v) => actions.plan.mutate(v, { onSuccess: () => setPlanning(false) })} />
       )}
     </Card>
+    </>
   )
 }
 

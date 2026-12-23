@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import { bedTilesPicture, placeRowId, planBarsPicture, planRowId, searchBarsPicture } from '../domain/leasingPictures'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useSearchParams } from 'react-router'
@@ -40,6 +43,7 @@ function Amenities({ items }: { items: PublicPropertySummary['amenities'] }) {
 export function LeasingSearchPage() {
   const q = useLeasingProperties()
   const [params, setParams] = useSearchParams()
+  const ask = useHelpAboutPictures()
   const f = filterFromParams(params)
   const setF = (next: BrowseFilter) => setParams(filterToParams(next), { replace: true })
   if (q.isPending) return <Skeleton height="10rem" />
@@ -79,9 +83,10 @@ export function LeasingSearchPage() {
         </form>
         <p role="status" aria-live="polite">{resultCount(shown.length, d.properties.length)}</p>
       </Card>
+      {shown.length > 0 && <Picture id="leasing-search" data={searchBarsPicture(shown)} points={[]} onAsk={ask} />}
       <ul className="leasing-results" aria-label="Properties">
         {shown.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} id={placeRowId(p.id)}>
             <Card labelledBy={`ls-${p.id}`}>
               <h3 id={`ls-${p.id}`}><Link to={propertyRoute(p.id)}>{p.name}</Link></h3>
               <p>{p.headline}</p>
@@ -102,21 +107,29 @@ export function LeasingSearchPage() {
 function FloorPlans({ d }: { d: LeasingPropertyDetail }) {
   const [list, change] = useShortlist()
   const [term, setTerm] = useState<BrowseFilter['term']>('')
+  const ask = useHelpAboutPictures()
   if (d.floorPlans.length === 0) return <p>No floor plans are listed for this property yet.</p>
   const a = d.availability
+  const codes = d.floorPlans.filter((fp) => leaseFitsTerm(fp.leaseMonths, term)).map((fp) => fp.code)
   return (
     <>
       <p className="muted" role="note">{a.termLabel}. {asOfText(a)}. {a.confidenceLabel}.</p>
       <SelectField label="Moving in" value={term} emptyLabel="Any term" options={TERM_CHOICES} onChange={(v) => setTerm(v as BrowseFilter['term'])} />
       {term === 'SPRING' && <p role="status">The open-bed estimate is for {a.termLabel} only. For a Spring start, ask a person what is open.</p>}
       <p className="muted">You rent a bed, not a whole apartment.</p>
+      {codes.length > 0 && (
+        <>
+          <Picture id="leasing-plan-rent" data={planBarsPicture(d, codes, term !== 'SPRING')} points={[]} onAsk={ask} />
+          <Picture id="leasing-plan-beds" data={bedTilesPicture(d, codes)} points={[]} onAsk={ask} />
+        </>
+      )}
       <ul className="leasing-plans" aria-label="Floor plans">
         {d.floorPlans.filter((fp) => leaseFitsTerm(fp.leaseMonths, term)).map((fp) => {
           const x = a.plans.find((p) => p.floorPlanCode === fp.code)
           const ref = { propertyId: d.id, planCode: fp.code }
           const chosen = hasPlan(list, ref)
           return (
-            <li key={fp.code}>
+            <li key={fp.code} id={planRowId(fp.code)}>
               <strong>{fp.name}</strong> {bedroomLabel(fp.bedrooms)}, {fp.bathrooms} {fp.bathrooms === 1 ? 'bathroom' : 'bathrooms'}, {fp.bedsPerUnit} {fp.bedsPerUnit === 1 ? 'bed' : 'beds'} in each unit
               {fp.roomType && <><br />{fp.roomType === 'PRIVATE' ? 'Private bedroom' : 'Shared bedroom'}{fp.leaseMonths.length > 0 && `. Leases of ${fp.leaseMonths.join(', ')} months`}</>}
               {x && term !== 'SPRING' && <><br />{openBedsText(x)}. {rateText(x)}.</>}

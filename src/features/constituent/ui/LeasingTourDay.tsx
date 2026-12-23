@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type ReactNode, Fragment } from 'react'
+import { checksRingPicture, howFlowPicture } from '../domain/leasingPictures'
 import { useSearchParams } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
 import type { TourDay, TourDayProperty, TourDayTour } from '../../../shared/api/types'
@@ -520,6 +521,7 @@ export function TourCloseoutPage() {
 export function LeasingSelfGuidedPage() {
   const signedIn = !!useSession()
   const q = useSelfGuided()
+  const ask = useHelpAboutPictures()
   if (!signedIn)
     return (
       <Banner kind="info" title="Verify to check a self-guided visit" action={<LinkButton icon={LogIn} to="/leasing/sign-in">Verify to continue</LinkButton>}>
@@ -532,6 +534,7 @@ export function LeasingSelfGuidedPage() {
   const d = q.data.data
   return (
     <>
+      {d.steps.length > 0 && <Picture id="leasing-self-how" data={howFlowPicture(d.steps)} points={[]} onAsk={ask} />}
       <Card labelledBy="sg-how">
         <h2 id="sg-how">How it works</h2>
         <ol>{d.steps.map((s) => <li key={s}>{s}</li>)}</ol>
@@ -540,11 +543,14 @@ export function LeasingSelfGuidedPage() {
       </Card>
       {d.tours.length === 0 && <p className="muted">No upcoming tour to check.</p>}
       {d.tours.map((t, i) => (
-        <Card key={`${t.propertyName}-${t.dayLabel}-${t.timeLabel}`} labelledBy={`sg-${i}`}>
+        <Fragment key={`${t.propertyName}-${t.dayLabel}-${t.timeLabel}`}>
+        {t.checks.length > 0 && <Picture id={`leasing-self-${i}`} data={checksRingPicture(t)} points={[]} onAsk={ask} />}
+        <Card labelledBy={`sg-${i}`}>
           <h2 id={`sg-${i}`}>{t.propertyName}, {t.dayLabel} {t.timeLabel}</h2>
           <p><Badge tone={t.eligible ? 'good' : 'neutral'}>{t.eligible ? 'Eligible' : 'Staffed tour'}</Badge>{t.masked ? ` Credential ${t.masked}: ${t.credentialStateLabel}.` : ' No credential issued.'}</p>
           <ul>{t.checks.map((c) => <li key={c.code}>{c.passed ? 'Passed' : 'Not passed'}: {c.label}</li>)}</ul>
         </Card>
+        </Fragment>
       ))}
     </>
   )

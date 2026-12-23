@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { amenityTilesPicture } from '../domain/leasingSupporterPictures'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router'
 import { getLeasingLandingPage } from '../../../shared/api/leasingPublicEndpoints'
@@ -32,6 +34,7 @@ export default function LeasingLanding() {
             <Card key={b.code} labelledBy={`ln-${b.code}`}>
               <h2 id={`ln-${b.code}`}>{b.label}</h2>
               {b.code === 'HIGHLIGHTS' && <><p><strong>{d.headline}</strong></p><p>{d.summary}</p></>}
+              {b.code === 'AMENITIES' && d.amenities.length > 0 && <Picture id="leasing-amenities" data={amenityTilesPicture(d.amenities)} points={[]} />}
               {b.code === 'AMENITIES' && <ul>{d.amenities.map((a) => <li key={a.code}>{a.label}</li>)}</ul>}
               {b.code === 'WALK' && <p>{d.walkNote ?? 'Ask a person about getting to campus.'}</p>}
               {b.code === 'TOUR' && <LinkButton icon={CalendarPlus} to={`/leasing/tour?property=${encodeURIComponent(d.propertyId)}`}>Book a staffed tour</LinkButton>}
