@@ -4,6 +4,7 @@ import { screen } from './screen'
 export const Home = screen(() => import('../features/home/ui/HomeScreen'))
 export const Performance = screen(() => import('../features/performance/ui/PerformanceScreen'))
 export const NoiTreePage = screen(() => import('../features/finance/ui/NoiTreeScreen'))
+export const Predictions = screen(() => import('../features/predictions/ui/PredictionsScreen'))
 export const Season = screen(() => import('../features/season/ui/SeasonScreen'))
 export const Planners = screen(() => import('../features/planners/ui/PlannerScreen'))
 export const ProcessTimePage = screen(() => import('../features/process/ui/ProcessScreen'))

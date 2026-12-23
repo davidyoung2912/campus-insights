@@ -31918,6 +31918,16 @@ paths:
         '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/CalibrationDataEnvelope' } } } }
         '401': { description: Sign in is required }
         '403': { description: A permission is missing }
+  /predictions:
+    get:
+      tags: [Predictions]
+      operationId: getPredictions
+      summary: Predictions with their record on past data; a poor one is withheld
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200': { description: Done, content: { application/json: { schema: { $ref: '#/components/schemas/PredictionListEnvelope' } } } }
+        '401': { description: Sign in is required }
+        '403': { description: A permission is missing }
   /season/notice:
     get:
       tags: [Season]
@@ -32574,6 +32584,10 @@ components:
     CalibrationLineData: {"type":"object","properties":{"kind":{"type":"string"},"figures":{"type":"integer"},"medianDifferencePercent":{"type":"number","nullable":true},"withinTolerance":{"type":"integer"}},"required":["kind","figures","withinTolerance"]}
     CalibrationData: {"type":"object","properties":{"lines":{"type":"array","items":{"$ref":"#/components/schemas/CalibrationLineData"}},"tolerancePercent":{"type":"integer"},"minFigures":{"type":"integer"}},"required":["lines","tolerancePercent","minFigures"]}
     CalibrationDataEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/CalibrationData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    PredictedSubjectData: {"type":"object","properties":{"subject":{"type":"string"},"value":{"type":"number"},"historyCount":{"type":"integer"}},"required":["subject","value","historyCount"]}
+    PredictionData: {"type":"object","properties":{"code":{"type":"string"},"title":{"type":"string"},"owner":{"type":"string"},"unit":{"type":"string"},"method":{"type":"string"},"tests":{"type":"integer"},"typicalMiss":{"type":"number","nullable":true},"relativeMiss":{"type":"number","nullable":true},"limit":{"type":"number"},"relativeLimit":{"type":"boolean"},"withheldReason":{"type":"string","nullable":true},"subjects":{"type":"array","items":{"$ref":"#/components/schemas/PredictedSubjectData"}},"totalSubjects":{"type":"integer"}},"required":["code","title","owner","unit","method","tests","limit","relativeLimit","subjects","totalSubjects"]}
+    PredictionList: {"type":"object","properties":{"asOfDate":{"type":"string","format":"date"},"predictions":{"type":"array","items":{"$ref":"#/components/schemas/PredictionData"}},"basis":{"type":"string"}},"required":["asOfDate","predictions","basis"]}
+    PredictionListEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/PredictionList"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     SavedPlanData: {"type":"object","properties":{"planId":{"type":"string","format":"uuid"},"plannerCode":{"type":"string"},"title":{"type":"string"},"propertyName":{"type":"string","nullable":true},"goal":{"type":"string"},"byName":{"type":"string"},"businessDate":{"type":"string","format":"date"},"lines":{"type":"integer"}},"required":["planId","plannerCode","title","goal","byName","businessDate","lines"]}
     PlannerList: {"type":"object","properties":{"planners":{"type":"array","items":{"$ref":"#/components/schemas/PlannerData"}},"recent":{"type":"array","items":{"$ref":"#/components/schemas/SavedPlanData"}}},"required":["planners","recent"]}
     PlanRequest: {"type":"object","properties":{"propertyId":{"type":"string","format":"uuid","nullable":true},"values":{"type":"object","additionalProperties":{"type":"string","nullable":true},"nullable":true}},"required":[]}

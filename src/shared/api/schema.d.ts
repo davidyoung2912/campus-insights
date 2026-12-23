@@ -18572,6 +18572,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/predictions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Predictions with their record on past data; a poor one is withheld */
+        get: operations["getPredictions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/season/notice": {
         parameters: {
             query?: never;
@@ -18933,6 +18950,36 @@ export interface components {
         };
         CalibrationDataEnvelope: {
             data: components["schemas"]["CalibrationData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        PredictedSubjectData: {
+            subject: string;
+            value: number;
+            historyCount: number;
+        };
+        PredictionData: {
+            code: string;
+            title: string;
+            owner: string;
+            unit: string;
+            method: string;
+            tests: number;
+            typicalMiss?: number | null;
+            relativeMiss?: number | null;
+            limit: number;
+            relativeLimit: boolean;
+            withheldReason?: string | null;
+            subjects: components["schemas"]["PredictedSubjectData"][];
+            totalSubjects: number;
+        };
+        PredictionList: {
+            /** Format: date */
+            asOfDate: string;
+            predictions: components["schemas"]["PredictionData"][];
+            basis: string;
+        };
+        PredictionListEnvelope: {
+            data: components["schemas"]["PredictionList"];
             meta: components["schemas"]["ResponseMeta"];
         };
         SavedPlanData: {
@@ -141988,6 +142035,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CalibrationDataEnvelope"];
+                };
+            };
+            /** @description Sign in is required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A permission is missing */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPredictions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PredictionListEnvelope"];
                 };
             };
             /** @description Sign in is required */

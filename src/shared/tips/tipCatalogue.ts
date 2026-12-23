@@ -43,6 +43,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Before and after a change shows two figures with their case counts.',
     'Choose one property to see its own paths. The history is synthetic.',
   ],
+  '/predictions': [
+    'Read the record first: how often it was tried and how far off it was.',
+    'A withheld prediction shows no figures at all.',
+    'Each figure is the mean of past values, nothing more.',
+    'Open a card to see the properties, highest first.',
+    'Only properties you can see are used, in the figures and in the test.',
+    'Nothing here is about an individual applicant or resident.',
+  ],
   '/season': [
     'A choice holds until you change it, from the coming week on.',
     'Every choice has a range, shown beside the box.',
