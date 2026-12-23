@@ -19,7 +19,7 @@ export default function Gauge({ ctx }: RenderProps) {
                 <span className="vis-gauge__fill" style={{ width: m.hidden ? '100%' : percent(scale(m.value)) }} />
                 {ctx.showTarget && limit != null && <span className="vis-gauge__limit" style={{ left: percent(scale(limit)) }} />}
               </span>
-              <span className="vis-gauge__value">{valueWords(m)}{ctx.showTarget && limitText ? `, limit ${limitText}` : ''}</span>
+              <span className="vis-gauge__value">{valueWords(m)}{ctx.showTarget && limitText ? `, ${data.limitWord ?? 'limit'} ${limitText}` : ''}</span>
             </button>
           </li>
         )

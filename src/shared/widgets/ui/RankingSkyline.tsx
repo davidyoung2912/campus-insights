@@ -1,18 +1,18 @@
 import { use, useState } from 'react'
-import type { DashboardData } from '../../../shared/api/types'
-import { LayoutGrid } from '../../../shared/ui/icons'
-import { askQuestion } from '../../../shared/visual/logic/ask'
-import { Picture } from '../../../shared/visual/ui/Picture'
-import { toRankingItems } from '../../../shared/widgets/logic/adapt'
-import { propertyIdFromRoute } from '../../../shared/widgets/logic/chart'
-import { picturePoints } from '../../../shared/widgets/logic/pictureForms'
-import { safeRoute } from '../../../shared/widgets/logic/widgetModel'
-import { AskWinstonContext } from '../../../shared/winston/askContext'
-import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import type { DashboardData } from '../../api/types'
+import { LayoutGrid } from '../../ui/icons'
+import { askQuestion } from '../../visual/logic/ask'
+import { Picture } from '../../visual/ui/Picture'
+import { AskWinstonContext } from '../../winston/askContext'
+import { useWorkspace } from '../../workspace/useWorkspace'
+import { toRankingItems } from '../logic/adapt'
+import { propertyIdFromRoute } from '../logic/chart'
+import { picturePoints } from '../logic/pictureForms'
 import { skylinePicture } from '../logic/skyline'
+import { safeRoute } from '../logic/widgetModel'
 
-/** The first ranking of properties on Home as a skyline, with a choice of region. The ranked list stays on the board below. */
-export function HomeSkyline({ data, asOfUtc }: { data: DashboardData; asOfUtc?: string }) {
+/** The first ranking of properties on a dashboard as a skyline, with a choice of region. The ranked list stays on the board below. */
+export function RankingSkyline({ id, data, asOfUtc }: { id: string; data: DashboardData; asOfUtc?: string }) {
   const { filters } = useWorkspace()
   const ask = use(AskWinstonContext)
   const [region, setRegion] = useState('')
@@ -40,7 +40,7 @@ export function HomeSkyline({ data, asOfUtc }: { data: DashboardData; asOfUtc?: 
           ))}
         </div>
       )}
-      <Picture id="home-skyline" data={shown} points={picturePoints(shown, picture.units)} headline
+      <Picture id={id} data={shown} points={picturePoints(shown, picture.units)} headline
         onAsk={ask ? (mark) => ask({ question: askQuestion(shown.title, mark) }) : undefined} />
     </>
   )

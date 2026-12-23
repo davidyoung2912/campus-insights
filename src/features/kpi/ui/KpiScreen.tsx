@@ -21,6 +21,9 @@ import { SectionedPage } from '../../../shared/sections/SectionedPage'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { AskFigureButton } from '../../../shared/ask/AskFigure'
 import { NotesPanel } from '../../../shared/notes/ui/NotesPanel'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { targetGauge } from '../logic/pictures'
+import { KpiSkyline } from './KpiSkyline'
 
 /** One measure: where it stands, how it has moved, which properties are behind it, what it means and what is being done about it. */
 export default function KpiScreen() {
@@ -49,6 +52,7 @@ export default function KpiScreen() {
   if (!data) return <>{header}<PageLoading label="Loading the measure" /></>
   const m = data.metric
   const chart = trendChart(data)
+  const gauge = targetGauge(data)
   return (
     <>
       {header}
@@ -64,11 +68,12 @@ export default function KpiScreen() {
             {selection?.propertyId && <div className="work-actions"><AskFigureButton anchor={{ propertyId: selection.propertyId, anchorKind: 'METRIC', anchorCode: data.definition.code, label: data.definition.name }} /></div>}
           </Card>
         )}
+        {gauge && <Picture id="kpi-gauge" data={gauge} />}
         {data.note && <Card info><p>{data.note}</p></Card>}
         {chart && <Card><ChartWidget chart={chart} asOfUtc={detail.data?.meta.asOfUtc} /></Card>}
             </>
           ) },
-          ...(data.properties.length > 0 ? [{ id: 'properties', title: 'By property, worst first', icon: 'properties' as const, bare: true, badge: { count: data.properties.length, noun: 'properties' }, node: <Properties data={data} filters={filters ?? {}} /> }] : []),
+          ...(data.properties.length > 0 ? [{ id: 'properties', title: 'By property, worst first', icon: 'properties' as const, bare: true, badge: { count: data.properties.length, noun: 'properties' }, node: <><KpiSkyline data={data} asOfUtc={detail.data?.meta.asOfUtc} /><Properties data={data} filters={filters ?? {}} /></> }] : []),
           { id: 'meaning', title: 'What it means', icon: 'meaning', bare: true, node: (
         <Card labelledBy="kpi-about">
           <h3 id="kpi-about">What it means</h3>

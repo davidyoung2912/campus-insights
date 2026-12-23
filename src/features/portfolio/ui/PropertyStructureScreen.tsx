@@ -17,6 +17,9 @@ import { LIFECYCLE_STATES, configurationText, contactRoleText, documentTypeText,
 import { changeProblem } from '../logic/problem'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { expiryPicture, lifecyclePicture, sharesPicture } from '../logic/pictures'
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const Badge = ({ tone, label }: { tone: string; label: string }) => <span className={`badge badge--${tone}`}>{label}</span>
@@ -36,6 +39,7 @@ function Structure({ propertyId }: { propertyId: string }) {
   const [asOf, setAsOf] = useState('')
   const q = useStructure(propertyId, asOf)
   const d = q.data?.data
+  const onAsk = useAskAboutMark('Property structure')
   return (
     <>
       <PageHeader title={d?.propertyName ?? 'Property structure'} subtext="Lifecycle, parties, sites, targets and records" back icon={Building2} />
@@ -56,6 +60,7 @@ function Structure({ propertyId }: { propertyId: string }) {
             </section>
 <section aria-labelledby="st-life" className="page__section">
               <h3 id="st-life">Lifecycle history</h3>
+              <Picture id="structure-lifecycle" data={lifecyclePicture(d)} facts={[]} onAsk={onAsk} />
               <ManagedTable
                 tableId="structure-lifecycle"
                 title="Lifecycle history"
@@ -77,6 +82,7 @@ function Structure({ propertyId }: { propertyId: string }) {
               { id: 'parties', title: 'Parties and sites', icon: 'parties', node: <>
 <section aria-labelledby="st-parties" className="page__section">
               <h3 id="st-parties">Managers, legal entities and universities</h3>
+              <Picture id="structure-shares" data={sharesPicture(d)} onAsk={onAsk} />
               <ManagedTable
                 tableId="structure-parties"
                 title="Managers, legal entities and universities"
@@ -115,6 +121,7 @@ function Structure({ propertyId }: { propertyId: string }) {
               { id: 'targets', title: 'Annual targets', icon: 'targets', bare: true, node: <Targets propertyId={propertyId} targets={d.targets} canPropose={permissions.includes('FORECAST.MANAGE')} /> },
               { id: 'records', title: 'Contacts and document records', icon: 'records', bare: true, node: <section aria-labelledby="st-people" className="page__section">
               <h3 id="st-people">Contacts and document records</h3>
+              <Picture id="structure-expiry" data={expiryPicture(d)} onAsk={onAsk} />
               <Card>
                 <ul className="plain">{d.contacts.map((c) => <li key={c.roleCode}>{contactRoleText(c.roleCode)}: {c.name}, {c.emailAddress}</li>)}</ul>
               </Card>

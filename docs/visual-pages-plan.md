@@ -14,8 +14,8 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | --- | --- | --- | --- |
 | VP0 | Groundwork: kit, depth engine, interaction, Show me and Ask, stylesheet, page register, gate, gallery | None | Built (not yet looked at) |
 | VP0D | Fuller demonstration data | SQL seed (you run it) | Built, not yet run |
-| VP1 | Showcase in Insights, Living, Family, Crew and Leasing. **Stops for your review** | None | Built, waiting for your review |
-| VI1 | Insights: executive and property pages | None | Proposed |
+| VP1 | Showcase in Insights, Living, Family, Crew and Leasing. **Stops for your review** | None | Built; VI1 started after it with no changes asked |
+| VI1 | Insights: executive and property pages | None | Built (not yet looked at) |
 | VI2 | Insights: finance, asset, pricing and collections | None | Proposed |
 | VI3 | Insights: operations | None | Proposed |
 | VI4 | Insights: Work and coordination | None | Proposed |
@@ -398,6 +398,34 @@ Rules for all of them: a page that is already charted gets depth and interaction
 | Compare (`/me/compare`) | Dumbbell, Radar (existing forms) | Chosen properties side by side |
 | Alerts | Swimlanes | Notices by severity and date |
 | Value record (`/value`) | Stairs | Found and acted by quarter; measured and estimated as separate stairs, never added |
+
+#### VI1 as built (22 December 2026)
+
+| Page | Picture | Mapping |
+| --- | --- | --- |
+| Home | The VP1 skyline, and my dated open actions on a calendar | `home/logic/myWeek.ts` |
+| Performance | Skyline where the view has a property ranking; waiting leads, questions and tours in lanes, oldest first | `shared/widgets/logic/skyline.ts`, `performance/logic/pictures.ts` |
+| Property | Building: a block per building and floor plan, height the beds, solid part leased | `performance/logic/pictures.ts` |
+| Property structure | Lifecycle river, ownership share stairs, document expiry rail | `portfolio/logic/pictures.ts` |
+| KPI page | Skyline of the properties; gauge against the target | `kpi/logic/pictures.ts`, `kpi/ui/KpiSkyline.tsx` |
+| Weekly | Timeline of overdue, completed and decided | `teamwork/logic/weekPicture.ts` |
+| Compare | Percentage measures: dumbbell for two properties, profile for more (the chart widget) | `studio/logic/compareChart.ts` |
+| Alerts | Notices in lanes by date | `alerts/logic/pictures.ts` |
+| Value record | Stairs for found and acted on; separate stairs for measured and estimated | `value/logic/pictures.ts` |
+
+Tests: `src/gates/insightPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- Home uses the calendar, not the day theatre: actions have due dates and no times.
+- Alerts lanes are "Action needed" and "For information": a notice has no severity.
+- The skyline moved to `shared/widgets` so Home, Performance and the KPI page share it.
+- The building view now sizes blocks by value and fills the target part; the gauge can call its line "target".
+- Packs is unchanged (its charts already have depth). Presentation captions are not done.
+- The dumbbell prints "first then second", its existing wording, which suits periods better than two properties.
+- `bundle:check` still fails as before (first load 306 kB of 250; `TeamCoordination` 143 kB of 60).
+
+**Resume here (after VI1):** VI2 next.
 
 ### VI2 Finance, asset, pricing and collections
 

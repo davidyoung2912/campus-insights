@@ -5,6 +5,9 @@ import { queryKeys } from '../../../shared/api/queryKeys'
 import { Card } from '../../../shared/ui/Card'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { buildingPicture } from '../logic/pictures'
 
 /** The sunburst is its own chunk (d3-hierarchy and d3-shape, ADR-013). */
 const SunburstChart = lazy(() => import('../../../shared/widgets/ui/SunburstChart'))
@@ -14,12 +17,14 @@ export function InventoryMixCard({ propertyId }: { propertyId: string }) {
   const { owner } = useWorkspace()
   const q = useQuery({ queryKey: queryKeys.analytics(owner, 'inventory-mix', { propertyId }), queryFn: ({ signal }) => getInventoryMix({ propertyId }, signal) })
   const rows = q.data?.data.rows ?? []
+  const onAsk = useAskAboutMark('Beds by building')
   return (
     <section aria-labelledby="mix-heading" className="page__section">
       <h2 id="mix-heading">Beds by building and floor plan</h2>
       {q.isError && <p role="alert">The bed mix could not be loaded.</p>}
       {q.isPending && <p>Loading the bed mix…</p>}
       {q.data && rows.length === 0 && <p>No inventory is recorded for this property.</p>}
+      {q.data && <Picture id="property-building" data={buildingPicture(q.data.data)} onAsk={onAsk} />}
       {rows.length > 0 && (
         <Card>
           <Suspense fallback={<p className="muted">Loading chart…</p>}>

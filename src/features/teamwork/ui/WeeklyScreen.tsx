@@ -13,12 +13,16 @@ import { PageLoading } from '../../../shared/ui/Skeleton'
 import { WidgetBoard } from '../../../shared/widgets/ui/WidgetBoard'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { teamSummary } from '../logic/teamModel'
+import { weekPicture } from '../logic/weekPicture'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
 import { DecisionRows } from './DecisionList'
 
 /** The regional weekly review on one page: where the properties stand, what is overdue, what got done and what was decided. */
 export default function WeeklyScreen() {
   const { owner, filters } = useWorkspace()
   const [regionId, setRegionId] = useState('')
+  const onAsk = useAskAboutMark('The week in order')
   const [now] = useState(() => Date.now())
   const query: Record<string, string> = regionId ? { regionId } : {}
   const dashboard = useQuery({ queryKey: queryKeys.analytics(owner, 'weekly', query), queryFn: ({ signal }) => getDashboard('regional', query, signal) })
@@ -41,6 +45,7 @@ export default function WeeklyScreen() {
         {dashboard.isPending && <PageLoading label="Loading the week" />}
         {dashboard.isError && <Banner kind="warning" title="Regional figures are not available to you"><p>The actions and decisions below still are.</p></Banner>}
         {d && <WidgetBoard cells={d.data.widgets.slice(0, 4).map((w) => ({ id: w.key, widget: w, asOfUtc: d.meta.asOfUtc, now }))} />}
+        <Picture id="weekly-timeline" data={weekPicture(summary.overdue.slice(0, 8), summary.doneLately.slice(0, 8), (decisions.data?.data.items ?? []).filter((x) => x.decidedDate >= weekAgo), d?.meta.asOfUtc)} onAsk={onAsk} />
         <Card labelledBy="wk-over-h">
           <h2 id="wk-over-h">Overdue ({summary.overdue.length}) and completed ({summary.doneLately.length})</h2>
           <ul className="plain">

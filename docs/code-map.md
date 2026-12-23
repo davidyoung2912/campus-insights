@@ -413,3 +413,10 @@ Plan: `visual-pages-plan.md` (VP1 as built). Front end only.
 - One mapping module per app: `living/domain/pictures.ts`, `constituent/domain/{familyPictures,crewPictures,tourPictures}.ts`, `home/logic/skyline.ts`, `finance/logic/noiPictures.ts`, `work/logic/aheadPictures.ts`; fixtures in `gates/showcasePictures.test.ts`.
 - "Show in list": a mark's `row` is the DOM id of the list row (`chargeRowId`, `unitRowId`, `tourRowId`).
 - "Ask about this": `AskWinstonContext` in Insights; elsewhere `useHelpAboutPictures()` opens the `pictures` helper topic (`PICTURE_TOPIC`).
+
+## Visual pages VI1 (executive and property pages)
+
+Plan: `visual-pages-plan.md` (VI1 as built). Front end only.
+
+- Each feature maps its own response in `logic/` (`home/myWeek`, `performance/pictures`, `portfolio/pictures`, `kpi/pictures`, `teamwork/weekPicture`, `studio/compareChart`, `alerts/pictures`, `value/pictures`); fixtures in `gates/insightPictures.test.ts`.
+- Shared: `shared/widgets/ui/RankingSkyline.tsx` (Home, Performance), `shared/winston/useAskAboutMark.ts` ("Ask about this" for a picture).

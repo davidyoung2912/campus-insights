@@ -1,9 +1,9 @@
-import type { RankingItem } from '../../../shared/widgets/logic/adapt'
-import { formatValue, isNumber } from '../../../shared/widgets/logic/format'
-import { MAP_MIN_ITEMS } from '../../../shared/widgets/logic/portfolioMap'
-import type { Mark, PictureData } from '../../../shared/visual/logic/model'
+import type { Mark, PictureData } from '../../visual/logic/model'
+import type { RankingItem } from './adapt'
+import { formatValue, isNumber } from './format'
+import { MAP_MIN_ITEMS } from './portfolioMap'
 
-/** The Home ranking as towers grouped by region (docs/visual-pages-plan.md, VP1). Heights start at zero, so a ranking with a negative value is not drawn. */
+/** A ranking of properties as towers grouped by region (docs/visual-pages-plan.md, VP1). Heights start at zero, so a ranking with a negative value is not drawn. */
 
 export interface TowerProperty { propertyId: string; propertyCode: string; regionName?: string }
 

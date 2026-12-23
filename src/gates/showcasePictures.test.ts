@@ -3,7 +3,7 @@ import { turnBoardPicture, turnBoardPoints } from '../features/constituent/domai
 import { chargeFacts, chargeRailPicture, chargeSplitPicture } from '../features/constituent/domain/familyPictures'
 import { capacityPicture, minutesOf, tourLanesPicture, tourPoints } from '../features/constituent/domain/tourPictures'
 import { noiBridgeRows, noiPoints, noiTreePicture } from '../features/finance/logic/noiPictures'
-import { skylinePicture } from '../features/home/logic/skyline'
+import { skylinePicture } from '../shared/widgets/logic/skyline'
 import { depositSplitPicture, depositStepsPicture, journeyPicture, journeyPoints } from '../features/living/domain/pictures'
 import { terrainPicture } from '../features/work/logic/aheadPictures'
 import { showMePoints } from '../shared/visual/logic/showMe'

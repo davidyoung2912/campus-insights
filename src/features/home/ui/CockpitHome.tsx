@@ -18,7 +18,8 @@ import { useHomeLayout } from '../hooks/useHomeLayout'
 import { keyOf, orderedCodes, pageOf, sourcesOf, visibleCodes, widgetCode, widgetFrom } from '../logic/board'
 import { isStandalone, type HomeDashboard } from '../logic/home'
 import { ArrangePanel } from './ArrangePanel'
-import { HomeSkyline } from './HomeSkyline'
+import { RankingSkyline } from '../../../shared/widgets/ui/RankingSkyline'
+import { MyWeek } from './MyWeek'
 import { NewForYou } from './NewForYou'
 import { QuickTasks } from './QuickTasks'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
@@ -84,7 +85,7 @@ export function CockpitHome({ page }: { page: HomeDashboard }) {
       <PageHeader title={workspace?.workspaceTitle ?? 'Home'} subtext={subtext} icon={House} />
       <div className="page">
         <SectionedPage page="home" scope={page} items={[
-          { id: 'today', title: 'Needs you today', icon: 'queue', node: <><WinstonBriefing /><QuickTasks /><NewForYou /></> },
+          { id: 'today', title: 'Needs you today', icon: 'queue', node: <><WinstonBriefing /><MyWeek asOfUtc={result.query.data?.meta?.asOfUtc} /><QuickTasks /><NewForYou /></> },
           { id: 'board', title: 'My widgets', icon: 'overview', node: (
             <>
         {canSave && all.length > 0 && (
@@ -103,7 +104,7 @@ export function CockpitHome({ page }: { page: HomeDashboard }) {
         )}
         {noProperty
           ? <Card info><p>No property is in your scope for this view.</p></Card>
-          : <DashboardBody result={result} label={LABEL[page]} render={(d) => <><HomeSkyline data={d} asOfUtc={result.query.data?.meta?.asOfUtc} /><WidgetBoard cells={cellsFor(d)} /></>} />}
+          : <DashboardBody result={result} label={LABEL[page]} render={(d) => <><RankingSkyline id="home-skyline" data={d} asOfUtc={result.query.data?.meta?.asOfUtc} /><WidgetBoard cells={cellsFor(d)} /></>} />}
             </>
           ) },
           ...(!isStandalone(page) ? [{ id: 'scenarios', title: 'Scenarios to try', icon: 'scenarios' as const, node: <ScenarioSwitcher area="home" /> }] : []),

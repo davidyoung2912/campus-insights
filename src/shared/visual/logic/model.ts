@@ -64,6 +64,8 @@ export interface PictureData {
   /** A limit the server sent: the ring's total, a gauge's threshold, bars' scale. */
   limit?: number
   limitText?: string
+  /** What a gauge calls its line ("target"); "limit" when absent. */
+  limitWord?: string
 }
 
 /** What a depth picture draws as when flat: the same values without the isometric faces. The others are only shaded, which the stylesheet removes. */

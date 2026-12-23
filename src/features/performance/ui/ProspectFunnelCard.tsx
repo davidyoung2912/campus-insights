@@ -9,6 +9,9 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Ban, CircleCheck } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { waitingPicture, waitingRowId } from '../logic/pictures'
 import {
   followUpLabel, funnelSummary, measureCounts, measureValue, moreWaitingNote, scorecardHeading, shortDate, smallSampleNote, workSummary,
 } from '../../../domain/leasingFunnel'
@@ -38,6 +41,7 @@ function Scorecard({ card }: { card: FunnelScorecardData }) {
 /** Leads and tours waiting for a person. Shown only to someone who may work them (the server says 403 to anyone else). */
 function FunnelWork() {
   const userId = useSession()?.user.userId ?? ''
+  const onAsk = useAskAboutMark('Waiting for a person')
   const key = queryKeys.work({ userId, persona: null }, 'prospect-funnel-work')
   const qc = useQueryClient()
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => getFunnelWork(signal), retry: false })
@@ -61,12 +65,13 @@ function FunnelWork() {
       <p role="status"><strong>{workSummary(w)}</strong></p>
       <p className="muted">{w.note}</p>
       {failure && <Banner kind="danger" title="That was not saved"><p>{messageOf(failure)}</p></Banner>}
+      <Picture id="performance-waiting" data={waitingPicture(w)} onAsk={onAsk} />
       {w.leads.length > 0 && (
         <>
           <h4>New leads</h4>
           <ul className="card-list">
             {w.leads.map((l) => (
-              <li key={l.leadId} className="card-item">
+              <li key={l.leadId} id={waitingRowId(l.leadId)} className="card-item">
                 <p><strong>{l.givenName}</strong> · {l.propertyName} · {shortDate(l.createdAtUtc)} · {followUpLabel(l.followUp)}{l.overdue && <span className="family-badge family-badge--bad"> Past the response time</span>}</p>
                 <Button icon={CircleCheck} variant="secondary" disabled={busy} onClick={() => contacted.mutate(l.leadId)}>Mark contacted</Button>
               </li>
@@ -80,7 +85,7 @@ function FunnelWork() {
           <h4>Questions from prospects</h4>
           <ul className="card-list">
             {w.questions.map((q) => (
-              <li key={q.questionId} className="card-item">
+              <li key={q.questionId} id={waitingRowId(q.questionId)} className="card-item">
                 <p><strong>{q.givenName}</strong> · {q.propertyName} · {q.topicLabel} · {shortDate(q.createdAtUtc)} · {followUpLabel(q.followUp)}{q.overdue && <span className="family-badge family-badge--bad"> Past the response time</span>}</p>
                 {q.note && <p className="muted">{q.note}</p>}
                 <Button icon={CircleCheck} variant="secondary" disabled={busy} onClick={() => answered.mutate(q.questionId)}>Mark answered</Button>
@@ -95,7 +100,7 @@ function FunnelWork() {
           <h4>Tours with no outcome</h4>
           <ul className="card-list">
             {w.tours.map((t) => (
-              <li key={t.bookingId} className="card-item">
+              <li key={t.bookingId} id={waitingRowId(t.bookingId)} className="card-item">
                 <p><strong>{t.givenName}</strong> · {t.propertyName} · {shortDate(t.slotDate)} at {t.timeLabel}</p>
                 <div className="work-actions">
                   <Button icon={CircleCheck} variant="secondary" disabled={busy} onClick={() => outcome.mutate({ bookingId: t.bookingId, outcome: 'ATTENDED' })}>Attended</Button>
