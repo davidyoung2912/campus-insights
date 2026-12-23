@@ -10,6 +10,9 @@ import { ArrowRight, Check, CheckCheck, Plus, Trash2 } from '../../ui/icons'
 import { PageLoading } from '../../ui/Skeleton'
 import { formatDate } from '../../widgets/logic/format'
 import { coordinationProblem } from '../logic/coordination'
+import { Picture } from '../../visual/ui/Picture'
+import { useAskAboutMark } from '../../winston/useAskAboutMark'
+import { tourDay } from '../logic/pictures'
 
 type Act = (run: () => Promise<{ data: DayBoard }>) => void
 
@@ -19,6 +22,7 @@ export function DayView({ base }: { base: DayBase }) {
   const [propertyId, setPropertyId] = useState('')
   const key = ['day', base, propertyId] as const
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => getDayBoard(base, propertyId || undefined, signal) })
+  const onAsk = useAskAboutMark('The day')
   const change = useMutation({ mutationFn: (run: () => Promise<{ data: DayBoard }>) => run(), onSuccess: (r) => client.setQueryData(key, r) })
   if (query.isPending) return <PageLoading label="Loading the day" />
   if (query.isError) return <Banner kind="warning" title="The day could not be loaded"><p>{coordinationProblem(query.error)}</p></Banner>
@@ -28,6 +32,7 @@ export function DayView({ base }: { base: DayBase }) {
     <>
       <SelectField label="Property" value={b.propertyId} options={b.properties.map((p) => ({ value: p.id, label: p.name }))} onChange={setPropertyId} />
       {change.isError && <p role="alert" className="field__error">{coordinationProblem(change.error)}</p>}
+      <Picture id="day-tours" data={tourDay(b)} onAsk={base === '' ? onAsk : undefined} />
       <Card labelledBy="day-board-h">
         <h2 id="day-board-h">{formatDate(b.date)}</h2>
         <Group title={`Arrivals: ${b.arrivals.booked} booked, ${b.arrivals.arrived} arrived`} />

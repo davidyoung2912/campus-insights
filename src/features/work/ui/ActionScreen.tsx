@@ -28,6 +28,9 @@ import { ShareToSlack } from '../../../shared/slack/ShareToSlack'
 import { NewActionDialog } from './NewActionDialog'
 import { BlockerCard } from './BlockerCard'
 import { CasesCard } from './CasesCard'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { actionRiver, outcomeGauge } from '../logic/pictures'
 
 /** One action: its facts, the moves the lifecycle allows, and its conversation. */
 export default function ActionScreen() {
@@ -44,6 +47,7 @@ function ActionBody({ id }: { id: string }) {
   const [outcomeProblem, setOutcomeProblem] = useState<string | undefined>()
   const [draft, setDraft] = useState<string | null>(null)
   const navigate = useNavigate()
+  const onAsk = useAskAboutMark('Action')
   const header = <PageHeader title="Action" subtext="Status, notes and follow-up" back icon={ListChecks} />
   if (query.isPending || query.isError) {
     const gone = query.isError && (query.error as { code?: string }).code === 'notFound'
@@ -92,6 +96,8 @@ function ActionBody({ id }: { id: string }) {
           </div>
           {move.isError && <Banner kind="danger" title="The status was not changed"><p>{problemText(move.error, 'the change')}</p></Banner>}
         </Card>
+        <Picture id="action-dates" data={actionRiver(a)} onAsk={onAsk} />
+        <Picture id="action-outcome" data={outcomeGauge(a)} onAsk={onAsk} />
         <ActionOutcomeCard actionId={id} />
         <BlockerCard itemType="ACTION" itemId={id} />
         <CasesCard source={{ type: 'ACTION', id, title: a.title }} />

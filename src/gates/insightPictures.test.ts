@@ -14,7 +14,9 @@ import { expiryPicture, lifecyclePicture, sharesPicture } from '../features/port
 import { compareChart } from '../features/studio/logic/compareChart'
 import { weekPicture } from '../features/teamwork/logic/weekPicture'
 import { countStairs, moneyStairs } from '../features/value/logic/pictures'
-import type { CrewBatchesPropertyData, CrewReviewQueueData, DataHealthData, MaintenanceData, TurnBoardData, ActionItem, DashboardData, InventoryMixData, KpiDetailData, LeasingFunnelWorkData, Notification, PropertyStructureData, ValueQuarter, CollectionsForecastData, PlanData, PricingData, ResidentCollectionsData } from '../shared/api/types'
+import { actionLanes, blockerFlow, caseSteps, checkGauge, commentaryBars, cycleRiver, fieldTiles, STEPS_DRAWN, thresholdGauge, voteGauge } from '../features/work/logic/pictures'
+import { coveragePicture, tourDay } from '../shared/coordination/logic/pictures'
+import type { CommentaryPlace, CycleBoard, DecisionAskDetail, ExceptionDetail, CrewBatchesPropertyData, CrewReviewQueueData, DataHealthData, MaintenanceData, TurnBoardData, ActionItem, DashboardData, InventoryMixData, KpiDetailData, LeasingFunnelWorkData, Notification, PropertyStructureData, ValueQuarter, CollectionsForecastData, PlanData, PricingData, ResidentCollectionsData } from '../shared/api/types'
 
 type KpiCard = DashboardData['kpis'][number]
 
@@ -161,5 +163,41 @@ describe('operations', () => {
     expect(p.marks[0]!.date).toBe('2026-12-03')
     const q = qualityPicture({ qualityRules: 5, qualityFailures: 1, latestRun: run(1) } as unknown as DataHealthData)
     expect(q.marks.map((m) => m.id)).toEqual(['rules'])
+  })
+})
+
+describe('Work and coordination', () => {
+  it('lanes open actions by priority and marks only what the server calls overdue', () => {
+    const p = actionLanes([action({ actionId: '1', priorityCode: 'LOW' }), action({ actionId: '2', priorityCode: 'CRITICAL', isOverdue: true }), action({ actionId: '3', statusCode: 'COMPLETED' })])
+    expect(p.marks.map((m) => [m.id, m.lane, m.state])).toEqual([['2', 'Critical', 'bad'], ['1', 'Low', 'neutral']])
+  })
+  it('points each blocker at what it holds up', () => {
+    const p = blockerFlow([{ blockerId: 'a', itemId: 'me', onId: 'x', kind: 'ACTION', first: false }, { blockerId: 'b', itemId: 'x', kind: 'PERSON', first: true }], 'me')
+    expect(p.marks.map((m) => m.to)).toEqual([['this'], ['a'], undefined])
+  })
+  it('draws no gauge without both figures', () => {
+    expect(thresholdGauge({ title: 'T', observedValue: 1 } as ExceptionDetail).marks).toEqual([])
+    expect(checkGauge({ asked: 0, answered: 0, mineWaiting: false, waiting: [] }).marks).toEqual([])
+    expect(voteGauge({ summary: { isCommittee: false }, views: [] } as unknown as DecisionAskDetail).marks).toEqual([])
+    expect(commentaryBars([{ placeId: 'p', name: 'P', slots: [{ subjectCode: 's', actual: 1 }] }] as unknown as CommentaryPlace[]).marks).toEqual([])
+  })
+  it('walks the case stages', () => {
+    expect(caseSteps({ stage: 'DECIDING' }).marks.map((m) => m.state)).toEqual(['done', 'done', 'current', 'later', 'later', 'later'])
+  })
+  it('keeps late steps when the cycle is cut to the cap', () => {
+    const step = (id: string, over: object) => ({ id, title: id, state: 'DONE', late: false, dueDate: '2026-12-01', holdsUp: [], ...over })
+    const steps = [...Array.from({ length: STEPS_DRAWN }, (_, i) => step(`d${i}`, {})), step('late', { state: 'OPEN', late: true, dueDate: '2026-12-20', expectedDate: '2026-12-28' })]
+    const p = cycleRiver({ steps, asOf: '2026-12-22' } as unknown as CycleBoard)
+    expect(p.marks).toHaveLength(STEPS_DRAWN)
+    expect(p.marks.at(-1)).toMatchObject({ id: 'late', end: '2026-12-28', state: 'bad' })
+  })
+  it('keeps one tile for each unit and kind, the latest', () => {
+    const check = (checkId: string, checkedOn: string) => ({ checkId, propertyName: 'P', unitCode: '1', kindCode: 'PEST', kindLabel: 'Pest', checkedOn, byName: 'A', findings: [] })
+    expect(fieldTiles([check('old', '2026-12-01'), check('new', '2026-12-20')]).marks.map((m) => m.id)).toEqual(['new'])
+  })
+  it('places tours at their times, and coverage by the server percent', () => {
+    expect(tourDay({ tours: [{ time: '14:30:00', visitors: 2 }] }).marks[0]).toMatchObject({ start: 870, time: '14:30', label: '2 visitors' })
+    expect(coveragePicture([{ placeName: 'P', asked: 4, confirmed: 1, percent: 25 }], true).marks[0]!.value).toBe(25)
+    expect(coveragePicture([{ placeName: 'P', asked: 4, confirmed: 1, percent: 25 }], false).marks).toEqual([])
   })
 })

@@ -433,3 +433,9 @@ Plan: `visual-pages-plan.md` (VI2 as built). Front end only.
 Plan: `visual-pages-plan.md` (VI3 as built). Front end only.
 
 - Mappings: `turns/logic/pictures` (`unitPicture`, `moveOutPicture`, `queuePicture`), `facilities/logic/pictures` (`checklistPicture`, `crewDayPicture`), `dataops/logic/pictures` (`runsPicture`, `qualityPicture`); fixtures in `gates/insightPictures.test.ts`.
+
+## Visual pages VI4 (Work and coordination)
+
+Plan: `visual-pages-plan.md` (VI4 as built). Front end only.
+
+- Mappings: `work/logic/pictures` (every Work page) and `shared/coordination/logic/pictures` (`tourDay`, `coveragePicture`, `noticeLanes`, also seen on the Living team pages); fixtures in `gates/insightPictures.test.ts`.

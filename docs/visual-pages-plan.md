@@ -18,7 +18,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VI1 | Insights: executive and property pages | None | Built (not yet looked at) |
 | VI2 | Insights: finance, asset, pricing and collections | None | Built (not yet looked at) |
 | VI3 | Insights: operations | None | Built (not yet looked at) |
-| VI4 | Insights: Work and coordination | None | Proposed |
+| VI4 | Insights: Work and coordination | None | Built (not yet looked at) |
 | VI5 | Insights: oversight functions and personal pages | None | Proposed |
 | VI6 | Insights: industry-expansion pages | None | Proposed |
 | VI7 | Insights: Mycroft, Winston and studio | None | Proposed |
@@ -519,6 +519,42 @@ Changes from the plan:
 | Handovers | Flow map | From, to, accepted or not |
 | Answers | Rail | Review dates |
 | Roll-outs | Tiles | Properties by status, due and late |
+
+#### VI4 as built (22 December 2026)
+
+| Page | Picture | Mapping |
+| --- | --- | --- |
+| Work: actions, inbox | Lanes: open actions by priority; inbox by lane | `work/logic/pictures.ts` |
+| Action | River of its dates; gauge actual against expected | the same file |
+| Waiting on (actions and cases) | Flow map: what holds up what | the same file |
+| Exception | Gauge observed against threshold, exposure in the detail | the same file |
+| Case | Stage steps; river of the latest timeline entries | the same file |
+| Approvals | Lanes by kind, oldest first | the same file |
+| The day | Day theatre of tours | `shared/coordination/logic/pictures.ts` |
+| Field checks | Calendar; latest check by unit as tiles | `work/logic/pictures.ts` |
+| Work ahead | Terrain (VP1) and a rail of the next items | the same file |
+| Place | Rail of what is coming up | the same file |
+| Incidents, incident | River by declaration date; gauge of check-ins; river of the log | the same file |
+| Resident notices | Lanes by state | `shared/coordination/logic/pictures.ts` |
+| Announcement | Bars of the server's percent confirmed by property | the same file |
+| Cycles, cycle | Gauges of steps done; river of steps, late ones kept | `work/logic/pictures.ts` |
+| Commentary | Bars actual against budget | the same file |
+| Decisions, decision | Rail by date needed; gauge of votes; bars actual against projected | the same file |
+| Shared outside | Rail of replies due; timeline of an exchange | the same file |
+| Handovers, answers, roll-outs | Lanes by state; rail by review date; gauges and tiles | the same file |
+
+Tests: `src/gates/insightPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- The day, announcement and resident notice views are shared with Campus Living's team pages, so their pictures appear there too (ahead of VP11). Ask Winston is offered in Insights only.
+- Choosing a lane does not filter the list: the mark's detail card opens the record instead.
+- No picture on the Places list (only conversation counts) or the Announcements list (no coverage). The team queue has none.
+- The day theatre holds tours only: visits and deadlines carry no time.
+- Flow maps of notices and handovers became lanes, since a count per stage would be worked out in the client. Check-ins and votes are gauges, not rings.
+- Caps (`LANE_CARDS`, `TIMELINE_DRAWN`, `STEPS_DRAWN`, `RAIL_MARKS`, `GAUGES_DRAWN`, `NOTICE_CARDS`) are untuned starting values.
+
+**Resume here (after VI4):** VI5 next.
 
 ### VI5 Oversight functions and personal pages
 

@@ -19,6 +19,9 @@ import { LANES, SNOOZE_CHOICES, inAppRoute, laneFrom, rowActions, rowKey, snooze
 import { problemText } from '../logic/problemText'
 import { reasonOk } from '../logic/ownership'
 import { LevelBadge, QueryGate } from './WorkParts'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { inboxLanes } from '../logic/pictures'
 
 const LANE_ICONS: Record<LaneKey, LucideIcon> = { me: CircleUser, waiting: Users, coming: CalendarClock, info: Info, snoozed: BellOff }
 const ACTION_ICONS: Record<RowActionKey, LucideIcon> = {
@@ -37,6 +40,7 @@ export function InboxSection() {
   const [asking, setAsking] = useState<Asking | null>(null)
   const [told, setTold] = useState('')
   const [passing, setPassing] = useState(false)
+  const onAsk = useAskAboutMark('Inbox')
   const run = useWorkMutation((call: () => Promise<unknown>) => call())
   const gate = <QueryGate query={query} label="your inbox" />
   if (query.isPending || query.isError) return gate
@@ -75,6 +79,7 @@ export function InboxSection() {
       </div>
       {run.isError && <Banner kind="danger" title="That was not done"><p>{problemText(run.error, 'the change')}</p></Banner>}
       <p className="muted" role="status">{told}</p>
+      {lane !== 'info' && lane !== 'snoozed' && <Picture id="work-inbox" data={inboxLanes(data)} onAsk={onAsk} />}
       {rows.length === 0 ? <Card info><p>{current.empty}</p></Card> : (
         <section className="item-list" aria-label={current.label}>
           <ul>

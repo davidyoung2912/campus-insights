@@ -13,11 +13,15 @@ import { ExternalLink, ListPlus, PencilRuler, Play, RefreshCw, Save, StickyNote,
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { periodChoices } from '../logic/cycles'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { cycleGauges } from '../logic/pictures'
 
 /** Recurring company work (collaboration C7): what is running, and the templates behind it. */
 export default function CyclesScreen() {
   const query = useQuery({ queryKey: ['cycles'], queryFn: ({ signal }) => listCycles(signal) })
   const [starting, setStarting] = useState(false)
+  const onAsk = useAskAboutMark('Cycles')
   const data = query.data?.data
   return (
     <>
@@ -34,6 +38,7 @@ export default function CyclesScreen() {
                 <LinkButton icon={StickyNote} variant="secondary" to="/work/commentary">Commentary</LinkButton>
               </div>
               {data.items.length === 0 && <p className="muted">No cycle has been started.</p>}
+              <Picture id="cycles" data={cycleGauges(data.items)} onAsk={onAsk} />
               <section className="item-list" aria-label="Cycles">
                 <ul>
                   {data.items.map((c) => (

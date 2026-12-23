@@ -10,6 +10,9 @@ import { Check, Megaphone, Plus, Send, Trash2, X } from '../../ui/icons'
 import { PageLoading } from '../../ui/Skeleton'
 import { coordinationProblem } from '../logic/coordination'
 import { LEASE_PHASES, NOTICE_AUDIENCES, noticeState, RECORDED_NOT_SENT } from '../logic/incidents'
+import { Picture } from '../../visual/ui/Picture'
+import { useAskAboutMark } from '../../winston/useAskAboutMark'
+import { noticeLanes } from '../logic/pictures'
 
 function NewNoticeDialog({ base, options: o, onClose, onSaved }: { base: NoticeBase; options: ResidentNoticeList; onClose: () => void; onSaved: () => void }) {
   const [propertyId, setProperty] = useState(o.properties[0]?.id ?? '')
@@ -59,6 +62,7 @@ function NewNoticeDialog({ base, options: o, onClose, onSaved }: { base: NoticeB
 export function ResidentNotices({ base }: { base: NoticeBase }) {
   const client = useQueryClient()
   const [writing, setWriting] = useState(false)
+  const onAsk = useAskAboutMark('Resident notices')
   const key = ['resident-notices', base] as const
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => listResidentNotices(base, signal) })
   const act = useMutation({
@@ -73,10 +77,11 @@ export function ResidentNotices({ base }: { base: NoticeBase }) {
       {query.isError && <Banner kind="warning" title="Notices could not be loaded"><p>{coordinationProblem(query.error)}</p></Banner>}
       {act.isError && <Banner kind="danger" title="That did not go through"><p>{coordinationProblem(act.error)}</p></Banner>}
       {list?.items.length === 0 && <p className="muted">No notices yet.</p>}
+      {list && <Picture id="resident-notices" data={noticeLanes(list.items)} onAsk={base === '/resident-notices' ? onAsk : undefined} />}
       <section className="item-list" aria-label="Resident notices">
         <ul>
           {list?.items.map((n) => (
-            <li className="item" key={n.id}>
+            <li className="item" key={n.id} id={`notice-${n.id}`}>
               <p className="item__title">{n.title}</p>
               <p>{n.body}</p>
               <p className="item__meta">

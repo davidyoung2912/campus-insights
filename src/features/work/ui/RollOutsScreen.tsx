@@ -13,6 +13,9 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { problemText } from '../logic/problemText'
 import { rollOutProgress } from '../logic/rollOut'
 import { isGuid, words } from '../logic/workRules'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { rollOutGauges, rollOutTiles } from '../logic/pictures'
 
 /** One piece of work across several properties, and where each one stands. */
 export default function RollOutsScreen() {
@@ -27,6 +30,7 @@ function RollOutList() {
   const { owner } = useWorkspace()
   const query = useQuery({ queryKey: queryKeys.work(owner, 'roll-outs'), queryFn: ({ signal }) => listRollOuts(signal) })
   const rows = query.data?.data ?? []
+  const onAsk = useAskAboutMark('Roll-outs')
   return (
     <>
       {header}
@@ -34,6 +38,7 @@ function RollOutList() {
         {query.isPending && <PageLoading label="Loading roll-outs" />}
         {query.isError && <Banner kind="warning" title="Roll-outs could not be loaded"><p>{problemText(query.error, 'loading roll-outs')}</p></Banner>}
         {query.isSuccess && rows.length === 0 && <p className="muted">No roll-outs. Start one from Work, Actions, Several properties.</p>}
+        <Picture id="roll-outs" data={rollOutGauges(rows)} onAsk={onAsk} />
         {rows.map((r) => (
           <Card key={r.id}>
             <h2><Link to={`/work/roll-outs/${r.id}`}>{r.title}</Link></h2>
@@ -47,6 +52,7 @@ function RollOutList() {
 
 function RollOutGrid({ id }: { id: string }) {
   const { owner } = useWorkspace()
+  const onAsk = useAskAboutMark('Roll-out')
   const query = useQuery({ queryKey: queryKeys.work(owner, 'roll-out', { id }), queryFn: ({ signal }) => getRollOut(id, signal) })
   if (query.isPending) return <>{header}<div className="page"><PageLoading label="Loading the roll-out" /></div></>
   if (query.isError) return <>{header}<div className="page"><Banner kind="warning" title="Not available"><p>This roll-out is not available to you.</p></Banner></div></>
@@ -60,6 +66,7 @@ function RollOutGrid({ id }: { id: string }) {
           {r.description && <p>{r.description}</p>}
           <p className="item__meta"><span>{rollOutProgress(r.summary)}</span><span>{r.summary.code}</span></p>
         </Card>
+        <Picture id="roll-out-properties" data={rollOutTiles(r.rows)} onAsk={onAsk} />
         <Card>
           <ul className="ranking__list" aria-label="Progress by property">
             {r.rows.map((row) => (

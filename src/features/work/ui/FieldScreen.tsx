@@ -16,6 +16,9 @@ import { useWorkMutation } from '../hooks/useWork'
 import { problemText } from '../logic/problemText'
 import { NewActionDialog } from './NewActionDialog'
 import { QueryGate } from './WorkParts'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { fieldCalendar, fieldTiles } from '../logic/pictures'
 
 /** Field mode: record a move-in, move-out, inspection, pest or water check of a unit on a phone, and see the recent ones. Online only. */
 export default function FieldScreen() {
@@ -23,6 +26,7 @@ export default function FieldScreen() {
   const [propertyId, setPropertyId] = useState(selection?.propertyId ?? '')
   const [unit, setUnit] = useState('')
   const [raise, setRaise] = useState<FieldCheckData | null>(null)
+  const onAsk = useAskAboutMark('Field checks')
   const query = useQuery({ queryKey: queryKeys.work(owner, 'field-checks', { propertyId }), queryFn: ({ signal }) => getFieldChecks(propertyId || undefined, signal) })
   const save = useWorkMutation((body: FieldCheckRequest) => recordFieldCheck(body))
   const data = query.data?.data
@@ -43,12 +47,14 @@ export default function FieldScreen() {
                   {save.isSuccess && <p role="status">Saved.</p>}
                 </Card>
               )}
+              <Picture id="field-calendar" data={fieldCalendar(data.recent)} onAsk={onAsk} />
+              <Picture id="field-units" data={fieldTiles(data.recent)} onAsk={onAsk} />
               <section className="item-list">
                 <h2 className="chart__title">Recent checks</h2>
                 {data.recent.length === 0 ? <p className="muted">None yet.</p> : (
                   <ul>
                     {data.recent.map((c) => (
-                      <li key={c.checkId} className="item-row">
+                      <li key={c.checkId} id={`field-${c.checkId}`} className="item-row">
                         <div>
                           <strong>{c.propertyName} {c.unitCode}: {c.kindLabel}</strong>
                           <p className="muted">{formatDate(c.checkedOn)} by {c.byName}. {c.findings.length ? c.findings.join('; ') : 'Nothing needs attention.'}</p>

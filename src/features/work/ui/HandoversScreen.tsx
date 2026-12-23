@@ -16,6 +16,9 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useWorkMutation } from '../hooks/useWork'
 import { problemText } from '../logic/problemText'
 import { words } from '../logic/workRules'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { handoverLanes } from '../logic/pictures'
 
 const DUTIES = ['LEASING', 'RENEWALS', 'TURNS', 'MAINTENANCE', 'COLLECTIONS', 'FRONT_DESK', 'COMMUNITY', 'VENDOR', 'UTILITIES', 'CLOSE', 'SAFETY', 'DATA', 'PARTNER', 'PROJECT']
 
@@ -24,6 +27,7 @@ export default function HandoversScreen() {
   const { owner, user } = useWorkspace()
   const query = useQuery({ queryKey: queryKeys.work(owner, 'handovers'), queryFn: ({ signal }) => listHandovers(signal) })
   const packs = query.data?.data ?? []
+  const onAsk = useAskAboutMark('Handovers')
   return (
     <>
       <PageHeader title="Handovers" subtext="Pass work on so nothing is dropped" back icon={ArrowLeftRight} />
@@ -32,6 +36,7 @@ export default function HandoversScreen() {
         {query.isPending && <PageLoading label="Loading handovers" />}
         {query.isError && <Banner kind="warning" title="Handovers could not be loaded"><p>{problemText(query.error, 'loading handovers')}</p></Banner>}
         {query.isSuccess && packs.length === 0 && <p className="muted">No handovers.</p>}
+        <Picture id="handovers" data={handoverLanes(packs)} onAsk={onAsk} />
         {packs.map((p) => <Pack key={p.id} p={p} />)}
       </div>
     </>

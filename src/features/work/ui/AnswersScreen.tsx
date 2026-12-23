@@ -16,6 +16,9 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useWorkMutation } from '../hooks/useWork'
 import { problemText } from '../logic/problemText'
 import { isGuid } from '../logic/workRules'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { reviewRail } from '../logic/pictures'
 
 type Draft = Partial<KnowledgeSaveRequest>
 
@@ -30,6 +33,7 @@ export default function AnswersScreen() {
   const [adding, setAdding] = useState(carried?.question !== undefined)
   const query = useQuery({ queryKey: queryKeys.work(owner, 'knowledge', { noteId: one ?? '' }), queryFn: ({ signal }) => listKnowledge({ noteId: one }, signal) })
   const list = query.data?.data
+  const onAsk = useAskAboutMark('Saved answers')
   return (
     <>
       <PageHeader title="How we do this" subtext="Answers worth keeping" back icon={BookOpen} />
@@ -41,6 +45,7 @@ export default function AnswersScreen() {
         {list && adding && <Card><h2>Save an answer</h2><NoteForm list={list} draft={carried ?? {}} onDone={() => setAdding(false)} /></Card>}
         {one && <p><Link to="/work/answers">All saved answers</Link></p>}
         {list && list.notes.length === 0 && <p className="muted">No saved answers.</p>}
+        {list && <Picture id="answer-reviews" data={reviewRail(list.notes)} onAsk={onAsk} />}
         {list?.notes.map((n) => <Note key={n.id} n={n} list={list} />)}
         <Templates />
       </div>

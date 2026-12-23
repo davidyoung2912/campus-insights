@@ -7,12 +7,16 @@ import { ArrowRight, ThumbsUp } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { QueryGate } from './WorkParts'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { approvalLanes } from '../logic/pictures'
 
 const KIND: Record<string, string> = { DECISION_REQUEST: 'Decision', RATE_CHANGE: 'Rate change', WRITE_OFF: 'Write-off', REPORT: 'Report', STAGE_GATE: 'Stage gate', SNAPSHOT: 'Snapshot', PURCHASE_REQUEST: 'Purchase', BUDGET_MOVE: 'Campaign budget', CAPITAL_REQUEST: 'Capital request', CHANGE_ORDER: 'Change order', BUDGET: 'Budget', REQUISITION: 'Requisition', OVERTIME: 'Overtime', OVERAGE_BILLING: 'Utility overage billing', DRAW_REQUEST: 'Project draw' }
 
 /** Everything waiting for this person's decision, in one list. The decision itself is made on the page it belongs to, with the context in front of you. */
 export default function ApprovalsScreen() {
   const { owner } = useWorkspace()
+  const onAsk = useAskAboutMark('Approvals')
   const query = useQuery({ queryKey: queryKeys.work(owner, 'approvals'), queryFn: ({ signal }) => getApprovals(signal) })
   return (
     <>
@@ -20,6 +24,7 @@ export default function ApprovalsScreen() {
       <div className="page">
         {(query.isPending || query.isError) && <QueryGate query={query} label="your approvals" />}
         {query.isSuccess && query.data.data.items.length === 0 && <Card><p>Nothing is waiting for you.</p></Card>}
+        {query.isSuccess && <Picture id="approvals" data={approvalLanes(query.data.data, (k) => KIND[k] ?? k)} onAsk={onAsk} />}
         {query.isSuccess && query.data.data.items.map((item, i) => (
           <Card key={i}>
             <h2>{item.title}</h2>

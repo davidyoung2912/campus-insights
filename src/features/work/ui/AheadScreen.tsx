@@ -19,6 +19,7 @@ import { AskWinstonContext } from '../../../shared/winston/askContext'
 import { terrainPicture } from '../logic/aheadPictures'
 import { loadTable, needsAttention, READINESS, RESPONSES, WINDOWS } from '../logic/ahead'
 import { NewCaseDialog } from './NewCaseDialog'
+import { horizonRail } from '../logic/pictures'
 
 /** What is coming and what another team's problem may mean for you (collaboration C5). Alerts first: they ask for an answer. */
 export default function AheadScreen() {
@@ -102,6 +103,7 @@ function HorizonCard() {
   return (
     <>
       {terrain && <Picture id="work-ahead-terrain" data={terrain} points={picturePoints(terrain, [])} headline onAsk={ask ? (mark) => ask({ question: askQuestion(terrain.title, mark) }) : undefined} />}
+      {data && <Picture id="work-ahead-rail" data={horizonRail(data)} onAsk={ask ? (mark) => ask({ question: askQuestion('What is coming', mark) }) : undefined} />}
       <Card labelledBy="horizon-h">
         <h2 id="horizon-h">Coming up</h2>
         <div className="work-actions" role="group" aria-label="How far ahead">

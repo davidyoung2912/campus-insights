@@ -13,6 +13,9 @@ import { formatDate } from '../../../shared/widgets/logic/format'
 import { PART_LABEL, STATUS_LABEL, needsMeFirst, statusBadge } from '../logic/decisions'
 import { kindLabel } from '../logic/decisionFigures'
 import { NewDecisionDialog } from './NewDecisionDialog'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { decisionRail } from '../logic/pictures'
 
 /** Decisions asked of you or by you (collaboration C8). Only the people named on a request can read it. */
 export default function DecisionRequestsScreen() {
@@ -20,6 +23,7 @@ export default function DecisionRequestsScreen() {
   const [params, setParams] = useSearchParams()
   const caseId = params.get('caseId')
   const [asking, setAsking] = useState(false)
+  const onAsk = useAskAboutMark('Decisions')
   const data = query.data?.data
   return (
     <>
@@ -35,6 +39,7 @@ export default function DecisionRequestsScreen() {
               <LinkButton icon={ExternalLink} variant="secondary" to="/me/decisions">Decision register</LinkButton>
             </div>
             {data.items.length === 0 && <p className="muted">Nothing has been asked.</p>}
+            <Picture id="decisions-due" data={decisionRail(data.items)} onAsk={onAsk} />
             <section className="item-list" aria-label="Decision requests">
               <ul>
                 {needsMeFirst(data.items).map((d) => (

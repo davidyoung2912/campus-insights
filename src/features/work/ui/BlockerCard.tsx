@@ -14,6 +14,9 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useWorkMutation } from '../hooks/useWork'
 import { BLOCKER_KINDS, waitingOn } from '../logic/cases'
 import { problemText } from '../logic/problemText'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { blockerFlow } from '../logic/pictures'
 
 /** What an action or a case is waiting on, as a chain: the first thing to unstick is marked. */
 export function BlockerCard({ itemType, itemId }: { itemType: 'ACTION' | 'CASE'; itemId: string }) {
@@ -21,6 +24,7 @@ export function BlockerCard({ itemType, itemId }: { itemType: 'ACTION' | 'CASE';
   const query = useQuery({ queryKey: queryKeys.work(owner, 'blockers', { id: itemId }), queryFn: ({ signal }) => getBlockers(itemType, itemId, signal) })
   const clear = useWorkMutation((blockerId: string) => clearBlocker(blockerId))
   const [adding, setAdding] = useState(false)
+  const onAsk = useAskAboutMark('Waiting on')
   const list = query.data?.data
   if (!list || (list.blockers.length === 0 && !list.canAdd)) return null
   return (
@@ -30,6 +34,7 @@ export function BlockerCard({ itemType, itemId }: { itemType: 'ACTION' | 'CASE';
         {list.canAdd && <Button icon={Ban} variant="secondary" onClick={() => setAdding(true)}>{itemType === 'ACTION' ? 'Mark blocked' : 'Add a blocker'}</Button>}
       </div>
       {list.blockers.length === 0 && <p className="muted">Nothing is in the way.</p>}
+      <Picture id="waiting-on" data={blockerFlow(list.blockers, itemId)} onAsk={onAsk} />
       <ul className="ranking__list">
         {list.blockers.map((b) => (
           <li className="item" key={b.blockerId} style={{ marginInlineStart: `calc(var(--space-4) * ${b.depth})` }}>

@@ -12,6 +12,9 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { stageLabel } from '../logic/cases'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { placeRail } from '../logic/pictures'
 
 /** A place's front page (ROM-03): who is responsible, what is open and what is coming, then titled conversations. */
 export default function PlaceScreen() {
@@ -24,6 +27,7 @@ export default function PlaceScreen() {
   const places = useQuery({ queryKey: ['places'], queryFn: ({ signal }) => listPlaces(signal) })
   const [type, setType] = useState('QUESTION')
   const [title, setTitle] = useState('')
+  const onAsk = useAskAboutMark('Place')
   const start = useMutation({
     mutationFn: () => startPlaceThread({ kind: code, placeId: code === 'DUTY' ? undefined : placeKey, dutyCode: code === 'DUTY' ? placeKey : undefined, type, title: title.trim() }),
     onSuccess: (r) => { void client.invalidateQueries({ queryKey: key }); void navigate(`/work/places/threads/${r.data.id}`) },
@@ -54,6 +58,7 @@ export default function PlaceScreen() {
                 <ul>{page.cases.map((c) => <li key={c.id}><Link to={`/work/cases/${c.id}`}>{c.title}</Link> <span className="muted">{stageLabel(c.stage)}, {c.propertyName}</span></li>)}</ul>
               </Card>
             )}
+            <Picture id="place-dates" data={placeRail(page.dates)} onAsk={onAsk} />
             {page.dates.length > 0 && (
               <Card labelledBy="pl-dates">
                 <h2 id="pl-dates">Coming up</h2>

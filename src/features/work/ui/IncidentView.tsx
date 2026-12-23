@@ -11,6 +11,9 @@ import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
 import { Check, CircleStop, ListPlus, Save, Send, ShieldCheck, UserPlus } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { checkGauge, incidentLogRiver } from '../logic/pictures'
 
 type Run = (call: () => Promise<{ data: IncidentDetail }>, after?: () => void) => void
 interface Part { d: IncidentDetail; id: string; run: Run; busy: boolean }
@@ -173,6 +176,7 @@ export function IncidentView({ incidentId }: { incidentId: string }) {
   const key = ['incident', incidentId] as const
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => api.getIncident(incidentId, signal) })
   const [note, setNote] = useState('')
+  const onAsk = useAskAboutMark('Incident')
   const act = useMutation({
     mutationFn: (call: () => Promise<{ data: IncidentDetail }>) => call(),
     onSuccess: (r) => {
@@ -200,6 +204,7 @@ export function IncidentView({ incidentId }: { incidentId: string }) {
       </p>
       {act.isError && <Banner kind="danger" title="That did not go through"><p>{coordinationProblem(act.error)}</p></Banner>}
       {d.check.mineWaiting && <div className="button-row"><Button icon={ShieldCheck} disabled={act.isPending} onClick={() => run(() => api.answerIncidentCheck(incidentId))}>I am reachable and safe</Button></div>}
+      <Picture id="incident-check" data={checkGauge(d.check)} onAsk={onAsk} />
       <p className="muted">{d.check.answered} of {d.check.asked} have said they are reachable and safe.{d.check.waiting.length > 0 ? ` Waiting for ${d.check.waiting.join(', ')}.` : ''}</p>
       {open && d.canManage && (
         <div className="form-flow">
@@ -213,6 +218,7 @@ export function IncidentView({ incidentId }: { incidentId: string }) {
       <Reports {...part} />
       <Roles {...part} />
       <ThreadPanel subjectType="INCIDENT" subjectId={incidentId} />
+      <Picture id="incident-log" data={incidentLogRiver(d.log)} onAsk={onAsk} />
       <Card labelledBy="in-log">
         <h2 id="in-log">Log</h2>
         {open && d.canWrite && (

@@ -12,6 +12,9 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { byStep, filterSteps, STEP_STATES, type StepFilter } from '../logic/cycles'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { cycleRiver } from '../logic/pictures'
 
 /** One cycle's progress by step and property: who has it, what is late and what that holds up. */
 export default function CycleScreen() {
@@ -19,6 +22,7 @@ export default function CycleScreen() {
   const client = useQueryClient()
   const query = useQuery({ queryKey: ['cycle', cycleId], queryFn: ({ signal }) => getCycle(cycleId, signal) })
   const [filter, setFilter] = useState<StepFilter>('open')
+  const onAsk = useAskAboutMark('Cycle')
   const complete = useMutation({
     mutationFn: (stepId: string) => completeCycleStep(cycleId, stepId),
     onSuccess: (r) => {
@@ -55,6 +59,7 @@ export default function CycleScreen() {
               {complete.isError && <p role="alert" className="field__error">{coordinationProblem(complete.error)}</p>}
               {shown.length === 0 && <p className="muted">{filter === 'late' ? 'Nothing is late.' : 'Nothing to show.'}</p>}
             </Card>
+            <Picture id="cycle-steps" data={cycleRiver(data)} onAsk={onAsk} />
             {byStep(shown).map((g) => (
               <Card key={g.code} labelledBy={`step-${g.code}`}>
                 <h2 id={`step-${g.code}`}>{g.title}</h2>
@@ -92,7 +97,7 @@ export default function CycleScreen() {
 function Step({ step: s, busy, onComplete }: { step: CycleStepData; busy: boolean; onComplete: () => void }) {
   const state = STEP_STATES[s.state]
   return (
-    <li className="item">
+    <li className="item" id={`cycle-step-${s.id}`}>
       <p className="item__title">{s.propertyName ?? 'Company-wide'}</p>
       <p className="item__meta">
         <span className={`badge ${state?.badge ?? ''}`}>{state?.label ?? s.state}</span>

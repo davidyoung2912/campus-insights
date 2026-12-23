@@ -22,6 +22,9 @@ import { WhoWasTold } from './WhoWasTold'
 import { ActionRow, LevelBadge, QueryGate, StatusBadge } from './WorkParts'
 import { problemText } from '../logic/problemText'
 import { moveIcon } from './moveIcon'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { thresholdGauge } from '../logic/pictures'
 
 /** One exception: what was found, the moves allowed, and the actions raised for it. A new action from here is linked to the exception. */
 export default function ExceptionScreen() {
@@ -37,6 +40,7 @@ function ExceptionBody({ id }: { id: string }) {
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState('')
   const [planned, setPlanned] = useState(false)
+  const onAsk = useAskAboutMark('Exception')
   const plan = useExceptionPlan(id, !!query.data?.data.ruleCode)
   const move = useWorkMutation((statusCode: ExceptionStatus) => updateException(id, { statusCode, note: note.trim() || undefined }))
   const header = <PageHeader title="Exception" subtext="What was found and what is being done" back icon={ListChecks} />
@@ -79,6 +83,7 @@ function ExceptionBody({ id }: { id: string }) {
           </div>
           {move.isError && <Banner kind="danger" title="The status was not changed"><p>{problemText(move.error, 'the change')}</p></Banner>}
         </Card>
+        <Picture id="exception-threshold" data={thresholdGauge(e)} onAsk={onAsk} />
         <ExceptionOwnerCard exceptionId={e.exceptionId} propertyId={e.propertyId} closed={e.statusCode === 'RESOLVED' || e.statusCode === 'DISMISSED'} />
         <CasesCard source={{ type: 'EXCEPTION', id: e.exceptionId, title: e.title }} />
         <ShareToSlack subjectType="EXCEPTION" subjectId={e.exceptionId} />

@@ -15,6 +15,9 @@ import { Ban, ExternalLink, Eye, Handshake, Send, X } from '../../../shared/ui/i
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { exchangeTimeline, replyRail } from '../logic/pictures'
 
 const exchangeKey = (t: PublicationTarget) => ['publications', t.kind, t.id]
 
@@ -23,6 +26,7 @@ export default function SharedOutsideScreen() {
   const query = useQuery({ queryKey: ['publications', 'targets'], queryFn: ({ signal }) => getPublicationTargets(signal) })
   const [params, setParams] = useSearchParams()
   const data = query.data?.data
+  const onAsk = useAskAboutMark('Shared outside')
   const chosen = data?.targets.find((t) => t.kind === params.get('kind') && t.id === params.get('id'))
   return (
     <>
@@ -36,6 +40,7 @@ export default function SharedOutsideScreen() {
           <Card labelledBy="outside-h">
             <h2 id="outside-h">Records</h2>
             {data.targets.length === 0 && <p className="muted">Nothing in your access can be shared.</p>}
+            <Picture id="replies-due" data={replyRail(data.targets)} onAsk={onAsk} />
             <section className="item-list" aria-label="Records you may publish to">
               <ul>
                 {data.targets.map((t) => {
@@ -67,6 +72,7 @@ function Exchange({ target, data }: { target: PublicationTarget; data: Publicati
   const client = useQueryClient()
   const query = useQuery({ queryKey: exchangeKey(target), queryFn: ({ signal }) => getExchange(target.kind, target.id, signal) })
   const refresh = () => client.invalidateQueries({ queryKey: ['publications'] })
+  const onAsk = useAskAboutMark('Shared outside')
   const withdraw = useMutation({ mutationFn: withdrawPublication, onSuccess: refresh })
   return (
     <Card labelledBy="exchange-h">
@@ -75,6 +81,7 @@ function Exchange({ target, data }: { target: PublicationTarget; data: Publicati
       {query.isError && <Banner kind="warning" title="The history could not be loaded"><p>{coordinationProblem(query.error)}</p></Banner>}
       {withdraw.isError && <p role="alert" className="field__error">{coordinationProblem(withdraw.error)}</p>}
       {query.data && query.data.data.items.length === 0 && <p className="muted">Nothing has been said yet.</p>}
+      {query.data && <Picture id="exchange" data={exchangeTimeline(query.data.data.items)} onAsk={onAsk} />}
       <section className="item-list" aria-label={`Said on ${target.title}`}>
         <ul>
           {query.data?.data.items.map((item, i) => (

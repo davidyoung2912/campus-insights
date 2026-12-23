@@ -15,6 +15,9 @@ import { PageLoading } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { HISTORY_LABEL, OUTCOMES, RESPONSE_LABEL, STATUS_LABEL, statusBadge } from '../logic/decisions'
 import { figureText, kindLabel } from '../logic/decisionFigures'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { figureBars, voteGauge } from '../logic/pictures'
 
 /** One decision request: what is asked, what people think, and the choice with its reason. */
 export default function DecisionRequestScreen() {
@@ -36,6 +39,7 @@ export default function DecisionRequestScreen() {
 function Request({ d }: { d: DecisionAskDetail }) {
   const client = useQueryClient()
   const id = d.summary.id
+  const onAsk = useAskAboutMark('Decision')
   const act = useMutation({
     mutationFn: (run: () => ReturnType<typeof getDecisionRequest>) => run(),
     onSuccess: (r) => {
@@ -65,6 +69,8 @@ function Request({ d }: { d: DecisionAskDetail }) {
         {d.caseId && <LinkButton icon={ExternalLink} variant="tertiary" to={`/work/cases/${d.caseId}`}>Open the case</LinkButton>}
       </Card>
 
+      <Picture id="decision-votes" data={voteGauge(d)} onAsk={onAsk} />
+      <Picture id="decision-figures" data={figureBars(d)} onAsk={onAsk} />
       {d.views.length > 0 && (
         <Card labelledBy="views-h">
           <h2 id="views-h">{d.summary.isCommittee ? `Votes: ${d.votesIn} of ${d.views.length}, ${d.votesNeeded} needed` : 'Consulted'}</h2>

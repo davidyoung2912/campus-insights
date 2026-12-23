@@ -24,6 +24,9 @@ import { problemText } from '../logic/problemText'
 import { isGuid } from '../logic/workRules'
 import { BlockerCard } from './BlockerCard'
 import { CaseKnowledge } from './CaseKnowledge'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { caseRiver, caseSteps } from '../logic/pictures'
 
 /** One case: where it stands, whose turn and the next date first, then what is on it. */
 export default function CaseScreen() {
@@ -37,6 +40,7 @@ function CaseBody({ id }: { id: string }) {
   const query = useQuery({ queryKey: queryKeys.work(owner, 'case', { id }), queryFn: ({ signal }) => getCase(id, signal) })
   // Every change answers with the case as it now is; the work queries are then read again.
   const change = useWorkMutation((run: () => Promise<Envelope<CaseDetail>>) => run())
+  const onAsk = useAskAboutMark('Case')
   const header = <PageHeader title="Case" subtext="One problem, one place" back icon={FolderOpen} />
   if (query.isPending) return <>{header}<div className="page"><PageLoading label="Loading the case" /></div></>
   if (query.isError) return <>{header}<div className="page"><Banner kind="warning" title="Not available"><p>This case is not available to you, or no longer exists.</p></Banner></div></>
@@ -65,6 +69,8 @@ function CaseBody({ id }: { id: string }) {
           {edit && <details><summary>Update where it stands</summary><StandsForm c={c} busy={change.isPending} onSave={(body) => run(() => updateCase(id, body))} /></details>}
           {c.canEdit && <details><summary>{open ? 'Move to another stage' : 'Reopen'}</summary><StageForm c={c} busy={change.isPending} onSave={(body) => run(() => moveCaseStage(id, body))} /></details>}
         </Card>
+
+        <Picture id="case-stage" data={caseSteps(c)} onAsk={onAsk} />
 
         <BlockerCard itemType="CASE" itemId={id} />
 
@@ -102,6 +108,7 @@ function CaseBody({ id }: { id: string }) {
         <ShareToSlack subjectType="CASE" subjectId={id} />
         <div className="work-actions"><LinkButton icon={Gavel} variant="secondary" to={`/work/decision-requests?caseId=${id}`}>Ask for a decision</LinkButton></div>
         <ThreadPanel subjectType="CASE" subjectId={id} />
+        <Picture id="case-timeline" data={caseRiver(c)} onAsk={onAsk} />
         <Timeline c={c} />
       </div>
     </>

@@ -14,6 +14,9 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { formatValue } from '../../../shared/widgets/logic/format'
 import { BLOCK_STATES, missing, monthName } from '../logic/cycles'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { commentaryBars } from '../logic/pictures'
 
 type Editing = { place: CommentaryPlace; slot: CommentarySlot }
 
@@ -23,6 +26,7 @@ export default function CommentaryScreen() {
   const period = params.get('period') ?? undefined
   const query = useQuery({ queryKey: ['commentary', period ?? ''], queryFn: ({ signal }) => getCommentary(period, signal) })
   const [placeId, setPlace] = useState('')
+  const onAsk = useAskAboutMark('Commentary')
   const data = query.data?.data
   // A region or the portfolio shows its own summary with the property blocks beneath it.
   const chosen = data?.places.find((p) => p.placeId === placeId)
@@ -42,6 +46,7 @@ export default function CommentaryScreen() {
               <SelectField label="Month" value={data.periodStart} options={data.periods.map((p) => ({ value: p, label: monthName(p) }))} onChange={(v) => setParams({ period: v }, { replace: true })} />
               <SelectField label="Show" value={placeId} emptyLabel="Everything you can see" options={data.places.map((p) => ({ value: p.placeId, label: p.name }))} onChange={setPlace} />
             </Card>
+            <Picture id="commentary" data={commentaryBars(places)} onAsk={onAsk} />
             {places.map((p) => <Place key={p.placeId} place={p} board={data} />)}
           </>
         )}
@@ -72,7 +77,7 @@ function Place({ place, board }: { place: CommentaryPlace; board: CommentaryBoar
           {place.slots.map((s) => {
             const state = s.status ? BLOCK_STATES[s.status] : undefined
             return (
-              <li key={s.subjectCode} className="item">
+              <li key={s.subjectCode} id={`commentary-${place.placeId}-${s.subjectCode}`} className="item">
                 <p className="item__title">{s.subjectLabel}</p>
                 <p className="item__meta">
                   <span className={`badge ${state?.badge ?? ''}`}>{state?.label ?? (s.required ? 'Needed' : 'Not written')}</span>

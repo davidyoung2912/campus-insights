@@ -22,6 +22,9 @@ import { NewActionDialog } from './NewActionDialog'
 import { RollOutDialog } from './RollOutDialog'
 import { NewExceptionDialog } from './NewExceptionDialog'
 import { ActionRow, QueryGate } from './WorkParts'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useAskAboutMark } from '../../../shared/winston/useAskAboutMark'
+import { actionLanes } from '../logic/pictures'
 
 const TAB_ICONS: Record<Tab, LucideIcon> = { inbox: Inbox, cases: FolderOpen, actions: ListChecks, exceptions: TriangleAlert, notifications: Bell }
 const ACTION_VIEW_ICONS: Record<ActionViewKey, LucideIcon> = { mine: CircleUser, property: Layers, overdue: AlarmClock, blocked: Ban, done: CircleCheck }
@@ -144,6 +147,7 @@ export default function WorkScreen() {
 function ActionList({ assignedToMe, view }: { assignedToMe: boolean; view: (typeof ACTION_VIEWS)[number]['key'] }) {
   const query = useActions(assignedToMe)
   const complete = useWorkMutation((id: string) => updateAction(id, { statusCode: 'COMPLETED' }))
+  const onAsk = useAskAboutMark('Actions')
   const gate = <QueryGate query={query} label="actions" />
   if (query.isPending || query.isError) return gate
   const rows = applyActionView(view, query.data.data.items)
@@ -151,6 +155,7 @@ function ActionList({ assignedToMe, view }: { assignedToMe: boolean; view: (type
   return (
     <>
       {complete.isError && <p role="alert" className="field__error">That action was not completed. Open it to see why.</p>}
+      <Picture id="work-actions" data={actionLanes(rows)} onAsk={onAsk} />
       <section className="item-list"><ul>{rows.map((a) => <ActionRow key={a.actionId} a={a} onComplete={assignedToMe ? () => complete.mutate(a.actionId) : undefined} />)}</ul></section>
       {query.data.data.page.hasMore && <p className="muted">Showing the first {query.data.data.items.length}. Narrow the property above to see others.</p>}
     </>
