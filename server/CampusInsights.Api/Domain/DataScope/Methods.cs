@@ -6,14 +6,15 @@ using CampusInsights.Api.Metrics;
 namespace CampusInsights.Api.Domain.DataScope;
 
 /// <summary>One method over the filters, period and comparison of a spec. Its rows, columns and lens are not read.</summary>
-public sealed record MethodRequest(AnalysisSpec? Spec, string? Method, string? Measure = null, string? Field = null, string? By = null, string? Peers = null, string? Against = null);
+public sealed record MethodRequest(AnalysisSpec? Spec, string? Method, string? Measure = null, string? Field = null, string? By = null, string? Peers = null, string? Against = null,
+    decimal? PaceShiftPoints = null, decimal? RentChangePercent = null, int? OfflineBeds = null);
 
 /// <summary>A headline figure of a method. No value is UNAVAILABLE, never 0. <c>Signed</c> marks a difference.</summary>
 public sealed record MethodFigure(string Label, decimal? Value, string Unit, bool Signed = false);
 public sealed record MethodColumn(string Label, string Unit, bool Signed = false);
 /// <summary>A row of a method's table; <c>Values</c> line up with its columns and <c>Note</c> is a word or two about the row. <c>Key</c> is the member's
-/// public id, given where the row can go into a saved set of properties.</summary>
-public sealed record MethodRow(string Label, IReadOnlyList<decimal?> Values, string? Note = null, string? Key = null);
+/// public id, given where the row can go into a saved set of properties. <c>Unit</c> is given where a row's figures are not in its columns' unit.</summary>
+public sealed record MethodRow(string Label, IReadOnlyList<decimal?> Values, string? Note = null, string? Key = null, string? Unit = null);
 public sealed record MethodOutput(string Title, IReadOnlyList<MethodFigure> Figures, IReadOnlyList<ChartWidget> Charts, string RowHeading, IReadOnlyList<MethodColumn> Columns,
     IReadOnlyList<MethodRow> Rows, IReadOnlyList<string> Notes);
 
@@ -28,7 +29,9 @@ public static class MethodCodes
     public const string Distribution = "DISTRIBUTION";
     public const string Relationship = "RELATIONSHIP";
     public const string Cohort = "COHORT";
-    public static readonly IReadOnlyList<string> All = [Compare, Bridge, Contribution, Funnel, Trend, Pace, Distribution, Relationship, Cohort];
+    public const string WhatIf = "WHATIF";
+    public const string Outlook = "OUTLOOK";
+    public static readonly IReadOnlyList<string> All = [Compare, Bridge, Contribution, Funnel, Trend, Pace, Distribution, Relationship, Cohort, WhatIf, Outlook];
     /// <summary>Compare each member with those of its own property type, instead of with all.</summary>
     public const string PeersByType = "TYPE";
 }
@@ -319,6 +322,38 @@ public static class DataScopeMethods
         return new(title, figures, table.Count == 0 ? [] : [new("LINE", title, series, MetricCode: MetricRegistry.LeasingPace)], "Point in the season",
             [new("This year", DataScopeRegistry.Percent), new("Year before", DataScopeRegistry.Percent), new("Target", DataScopeRegistry.Percent), new("Against target", DataScopeRegistry.Percent, true)],
             table, notes);
+    }
+
+    /// <summary>The scenario calculator's answer, beside the baseline it starts from. Nothing is kept or written back.</summary>
+    public static MethodOutput WhatIf(ScenarioResult r)
+    {
+        var title = $"What if, for the {r.AcademicYearCode} term";
+        var rows = r.Lines.Select(l => new MethodRow(l.Label, [l.Base, l.Scenario, l.Delta], Unit: l.Unit)).ToList();
+        var figures = r.Lines.Select(l => new MethodFigure($"{l.Label}, what-if", l.Scenario, l.Unit)).ToList();
+        var beds = r.Lines.FirstOrDefault(l => l.Key == "leased-beds");
+        List<ChartWidget> charts = beds is null ? [] :
+            [new("BAR", "Net leased beds at term start", [Series("beds", "Beds", DataScopeRegistry.BedsUnit, [Point("Baseline", beds.Base), Point("What-if", beds.Scenario)])])];
+        List<string> notes = ["HYPOTHETICAL: worked out from the leasing-pace baseline and the changes chosen. Nothing is saved or written back.", .. r.Warnings.Distinct()];
+        return new(title, figures, charts, "Line", [new("Baseline", DataScopeRegistry.Count), new("What-if", DataScopeRegistry.Count), new("Difference", DataScopeRegistry.Count, true)], rows, notes);
+    }
+
+    /// <summary>A forecast of occupancy with its range: a published version where one is given, and otherwise the live baseline, and says which.</summary>
+    public static MethodOutput Outlook(OccupancyForecastData data, string source, IEnumerable<string> warnings)
+    {
+        const string title = "Occupancy outlook";
+        var rows = data.Months.Select(m => new MethodRow(m.Month.ToString("yyyy-MM", CultureInfo.InvariantCulture), [m.Rate, m.RangeLow, m.RangeHigh])).ToList();
+        ChartSeries Line(string id, string name, int column) => Series(id, name, DataScopeRegistry.Percent, rows.Select(r => Point(r.Label, r.Values[column])));
+        var last = data.Months.LastOrDefault(m => m.Rate is not null);
+        List<MethodFigure> figures =
+        [
+            new("Latest month", data.LatestRate, DataScopeRegistry.Percent),
+            new("Furthest month forecast", last?.Rate, DataScopeRegistry.Percent),
+            new("Its low end", last?.RangeLow, DataScopeRegistry.Percent),
+            new("Its high end", last?.RangeHigh, DataScopeRegistry.Percent),
+        ];
+        return new(title, figures, rows.Count == 0 ? [] : [new("LINE", title, [Line("outlook", "Forecast", 0), Line("low", "Low end", 1), Line("high", "High end", 2)])], "Month",
+            [new("Forecast", DataScopeRegistry.Percent), new("Low end", DataScopeRegistry.Percent), new("High end", DataScopeRegistry.Percent)],
+            rows, [source, data.Method, .. warnings.Where(w => w != data.Method)]);
     }
 
     /// <summary>Each member against the middle (median) of its peer group. <paramref name="rows"/> are one level deep, or two with the property type first.</summary>

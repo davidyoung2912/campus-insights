@@ -80,6 +80,27 @@ public static class DataScopeRecords
             "x.ActivityDate DESC, x.PropertyName, x.LeadSourceName",
             All(For("x.Spend <> 0", "SPEND"), For("(x.Spend <> 0 OR x.Prospects = 1)", "COST_PER_LEAD"), For("(x.Spend <> 0 OR x.Applications = 1)", "COST_PER_APPLICATION"),
                 For("(x.Spend <> 0 OR x.Leases = 1)", "COST_PER_LEASE"), For("(x.Prospects = 1 OR x.Leases = 1)", "CONVERSION"))),
+
+        [DataScopeRegistry.Projects.Code] = ByProperty(
+            [Text("Project", "ProjectName"), Text("Property", "PropertyName"), Text("Type", "ProjectTypeCode"), Text("Status", "ProjectStatusCode"), Date("Baseline start", "StartedDate"),
+             Money("Approved budget", "ApprovedBudget"), Money("Spent", "SpentCost"), Money("Committed", "CommittedCost"), Money("Pending changes", "PendingChange")],
+            "x.StartedDate DESC, x.ProjectName",
+            All(For("x.PendingChange <> 0", "PENDING_CHANGE"))),
+
+        [DataScopeRegistry.Milestones.Code] = ByProperty(
+            [Text("Project", "ProjectName"), Text("Property", "PropertyName"), Text("Milestone", "MilestoneName"), Date("Baseline", "BaselineDate"), Date("Done", "ActualDate"),
+             Text("Outcome", "StateCode"), Number("Days past baseline", "SlipDays")],
+            "x.BaselineDate DESC, x.ProjectName",
+            All(For("x.IsComplete = 1", "ON_TIME_RATE", "SLIP_DAYS"))),
+
+        [DataScopeRegistry.Staffing.Code] = ByProperty(
+            [Text("Property", "PropertyName"), Text("Role", "RoleCode"), Date("Week", "WeekDate"), Number("Scheduled hours", "ScheduledHours"), Number("Overtime hours", "OvertimeHours"), Number("Work items", "WorkItems")],
+            "x.WeekDate DESC, x.PropertyName, x.RoleCode"),
+
+        [DataScopeRegistry.Inspections.Code] = ByProperty(
+            [Text("Inspection", "InspectionCode"), Text("Property", "PropertyName"), Text("Type", "InspectionTypeCode"), Date("Due", "DueDate"), Date("Completed", "CompletedDate"), Text("Result", "ResultCode")],
+            "x.DueDate DESC, x.InspectionCode",
+            All(For("x.IsCompleted = 1", "PASS_RATE"), For("x.IsOverdue = 1", "OVERDUE_INSPECTIONS"))),
     };
 
     public static RecordsDef For(DatasetDef dataset) => ByDataset[dataset.Code];

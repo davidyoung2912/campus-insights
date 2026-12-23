@@ -383,6 +383,19 @@ FROM app.AppUser u CROSS APPLY sem.fnDsAmenityUse(u.AppUserKey,SYSUTCDATETIME(),
 SELECT N'DsEventsE003Study' CheckName,CASE WHEN SUM(f.Attended)*100<SUM(f.Going)*50 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.AppUser u CROSS APPLY sem.fnDsEvents(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f JOIN dw.DimProperty p ON p.PublicId=f.PropertyId AND p.PropertyCode=N'E-003'
 WHERE u.ExternalSubject=N'demo.living.manager' AND f.KindCode=N'STUDY';
+/* DataScope DS12: projects come only through the project grant, and the property functions hold the history. Read only. */
+SELECT N'DsProjectsByProjectGrant' CheckName,CASE WHEN x.n=y.n AND x.n>0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT COUNT(*) n FROM app.AppUser u CROSS APPLY sem.fnDsProjects(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.development') x
+CROSS JOIN(SELECT COUNT(*) n FROM app.AppUser u CROSS APPLY app.fnAllowedProject(u.AppUserKey,SYSUTCDATETIME()) a JOIN dw.DimProject pr ON pr.ProjectKey=a.ProjectKey AND pr.BaselineStartDate<='2026-12-06'
+           WHERE u.ExternalSubject=N'demo.development') y;
+SELECT N'DsProjectsNeedAGrant' CheckName,CASE WHEN COUNT(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AppUser u CROSS APPLY sem.fnDsMilestones(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.analyst';
+SELECT N'DsStaffingHasHistory' CheckName,CASE WHEN COUNT(DISTINCT f.WeekDate)>=78 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AppUser u CROSS APPLY sem.fnDsStaffing(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.executive';
+SELECT N'DsIncidentsInScope' CheckName,CASE WHEN COUNT(*)>0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AppUser u CROSS APPLY sem.fnDsIncidents(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.executive';
+SELECT N'DsInspectionsAgree' CheckName,CASE WHEN COUNT(*)>0 AND SUM(f.IsPassed)<=SUM(f.IsCompleted) AND SUM(f.IsCompleted+f.IsOverdue)<=COUNT(*) THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AppUser u CROSS APPLY sem.fnDsInspections(u.AppUserKey,SYSUTCDATETIME(),'2026-12-06') f WHERE u.ExternalSubject=N'demo.executive';
 GO
 SET NOEXEC OFF;
 GO

@@ -271,7 +271,7 @@ export const DB_FIGURES: readonly Fig[] = [
   { value: '663', label: 'CHECK constraints' },
   { value: '496', label: 'DEFAULT constraints' },
   { value: '413', label: 'explicit indexes', note: 'covering, filtered and unique' },
-  { value: '64', label: 'inline table functions', note: 'fifty-three semantic, six for scope and routing' },
+  { value: '69', label: 'inline table functions', note: 'fifty-eight semantic, six for scope and routing' },
   { value: '6', label: 'semantic views' },
   { value: '3', label: 'immutability triggers' },
   { value: '168', label: 'tables with a public GUID' },

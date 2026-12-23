@@ -62,7 +62,7 @@ public sealed class AnalysisService(IAnalysisStore store, IAccessService access,
     }
 
     private static bool Allowed((DatasetDef Dataset, IReadOnlyList<MeasureDef> Measures) read, IReadOnlySet<string> have) =>
-        have.Contains(read.Dataset.Permission) && read.Measures.All(m => m.Permission is null || have.Contains(m.Permission));
+        read.Dataset.OpenTo(have) && read.Measures.All(m => m.Permission is null || have.Contains(m.Permission));
 
     private static bool MayRead(AnalysisRow row, IReadOnlySet<string> have) =>
         row.Kind == SavedKinds.Story

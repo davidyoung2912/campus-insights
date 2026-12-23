@@ -27,6 +27,9 @@ public interface IForecastVersionStore
 
     /// <summary>Published versions in the caller's scope, newest first (the accuracy report's input).</summary>
     Task<IReadOnlyList<ForecastVersionRow>> PublishedAsync(long userKey, DateTime now, int take, CancellationToken ct);
+
+    /// <summary>The newest published version in the caller's scope that covers exactly the signed set of properties and was made on or before the date.</summary>
+    Task<ForecastVersionRow?> LatestPublishedAsync(long userKey, DateTime now, string modelCode, string scopeSignature, DateOnly asOf, CancellationToken ct);
 }
 
 public sealed class DapperForecastVersionStore(IDbConnectionFactory db) : IForecastVersionStore
@@ -60,6 +63,16 @@ public sealed class DapperForecastVersionStore(IDbConnectionFactory db) : IForec
         return await c.QuerySingleOrDefaultAsync<ForecastVersionRow>(new CommandDefinition($"""
             SELECT {Columns} FROM app.ForecastVersion v WHERE v.PublicId = @versionId AND {Visible}
             """, new { userKey, now, versionId }, cancellationToken: ct));
+    }
+
+    public async Task<ForecastVersionRow?> LatestPublishedAsync(long userKey, DateTime now, string modelCode, string scopeSignature, DateOnly asOf, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.QueryFirstOrDefaultAsync<ForecastVersionRow>(new CommandDefinition($"""
+            SELECT TOP (1) {Columns} FROM app.ForecastVersion v
+            WHERE {Visible} AND v.ModelCode = @modelCode AND v.ScopeSignature = @scopeSignature AND v.StatusCode = N'PUBLISHED' AND v.AsOfDate <= @asOf
+            ORDER BY v.PublishedAtUtc DESC, v.ForecastVersionKey DESC
+            """, new { userKey, now, modelCode, scopeSignature, asOf }, cancellationToken: ct));
     }
 
     public async Task<ForecastVersionRow?> CreateAsync(long userKey, DateTime now, NewForecastVersion n, CancellationToken ct)

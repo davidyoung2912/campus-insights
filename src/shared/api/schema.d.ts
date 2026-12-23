@@ -19290,7 +19290,7 @@ export interface paths {
         put?: never;
         /**
          * Run an analysis method
-         * @description One method over the spec's filters, period and comparison (its rows, columns and lens are not read): COMPARE (members against the median of their peers), BRIDGE (needs a compare; steps by one field with any residual shown), CONTRIBUTION (shares of an additive total, optionally split by a second field), FUNNEL (unique prospects by furthest stage), TREND (periods beside the year before) or PACE (leasing pace against target and the year before). Returns headline figures, charts, a table and notes. Same permissions as a query. Audited with the spec, never the results.
+         * @description One method over the spec's filters, period and comparison (its rows, columns and lens are not read): COMPARE (members against the median of their peers), BRIDGE (needs a compare; steps by one field with any residual shown), CONTRIBUTION (shares of an additive total, optionally split by a second field), FUNNEL (unique prospects by furthest stage), TREND (periods beside the year before), PACE (leasing pace against target and the year before), DISTRIBUTION, RELATIONSHIP, COHORT, WHATIF (the leasing-pace scenario; also needs PORTFOLIO.READ, LEASING.READ and FORECAST.MANAGE; hypothetical, nothing saved) or OUTLOOK (occupancy forecast: a published version over the same properties, else the live baseline). Returns headline figures, charts, a table and notes. Same permissions as a query. Audited with the spec, never the results.
          */
         post: operations["runDataScopeMethod"];
         delete?: never;
@@ -35521,12 +35521,15 @@ export interface components {
         MethodRequest: {
             spec: components["schemas"]["AnalysisSpec"];
             /** @enum {string} */
-            method: "COMPARE" | "BRIDGE" | "CONTRIBUTION" | "FUNNEL" | "TREND" | "PACE" | "DISTRIBUTION" | "RELATIONSHIP" | "COHORT";
+            method: "COMPARE" | "BRIDGE" | "CONTRIBUTION" | "FUNNEL" | "TREND" | "PACE" | "DISTRIBUTION" | "RELATIONSHIP" | "COHORT" | "WHATIF" | "OUTLOOK";
             measure?: string | null;
             field?: string | null;
             by?: string | null;
             peers?: string | null;
             against?: string | null;
+            paceShiftPoints?: number | null;
+            rentChangePercent?: number | null;
+            offlineBeds?: number | null;
         };
         MethodFigure: {
             label: string;
@@ -35544,6 +35547,7 @@ export interface components {
             values: (number | null)[];
             note?: string | null;
             key?: string | null;
+            unit?: string | null;
         };
         DataScopeMethodData: {
             dataset: string;

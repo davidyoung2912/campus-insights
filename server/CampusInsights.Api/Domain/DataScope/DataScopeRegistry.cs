@@ -55,6 +55,11 @@ public sealed record DatasetDef(string Code, string Label, string Description, s
     /// <summary>The part that counts how many records a group holds, for <see cref="MinimumGroup"/>.</summary>
     public string? SizePart { get; init; }
 
+    /// <summary>A second permission the whole dataset needs, where its own pages ask for two.</summary>
+    public string? AlsoRequires { get; init; }
+
+    public bool OpenTo(IReadOnlySet<string> permissions) => permissions.Contains(Permission) && (AlsoRequires is null || permissions.Contains(AlsoRequires));
+
     public DimensionDef? Dimension(string code) => Dimensions.FirstOrDefault(d => d.Code == code);
     public MeasureDef? Measure(string code) => Measures.FirstOrDefault(m => m.Code == code);
 }
@@ -79,7 +84,7 @@ public static class DataScopeLens
 /// <summary>The catalogue of what DataScope can explore. Change the registry version when a definition changes meaning.</summary>
 public static class DataScopeRegistry
 {
-    public const string Version = "1.6";
+    public const string Version = "1.7";
     /// <summary>Matches the "Fewer than 5" wording used elsewhere. A starting value, untuned.</summary>
     public const int MinimumGroupSize = 5;
     public const string Unassigned = "none";
@@ -563,7 +568,115 @@ public static class DataScopeRegistry
         CompareNote = "Earlier prospects have had longer to move on, so their rates tend to be higher.",
     };
 
-    public static readonly IReadOnlyList<DatasetDef> Datasets = [Work, Results, Funnel, Turns, Occupancy, Leases, Receivables, Marketing, Renewals, Service, Feedback];
+    public static readonly DatasetDef Projects = new(
+        "PROJECTS", "Capital projects", "Capital projects in your project access: approved budget, what is spent and what is committed.", PermissionCodes.FinanceRead,
+        "sem.fnDsProjects(@userKey, @utc, @asOf)", Dates(("STARTED", "StartedDate")), "STARTED",
+        [
+            .. PlaceAndTime(),
+            Id("PROJECT", "Project", What, "ProjectId", "ProjectName", ["capital project"]),
+            Coded("PROJECT_TYPE", "Project type", "ProjectTypeCode", ["kind of project"]),
+            Coded("PROJECT_STATUS", "Project status", "ProjectStatusCode", ["project stage"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Projects"] = "COUNT_BIG(*)", ["Budget"] = "SUM(x.ApprovedBudget)", ["Spent"] = "SUM(x.SpentCost)", ["Committed"] = "SUM(x.CommittedCost)", ["Pending"] = "SUM(x.PendingChange)",
+        },
+        [
+            new("PROJECTS", "Capital projects", Count, "NONE", "Projects", null, null, "Projects whose baseline start is in the period", ["projects"]),
+            new("BUDGET", "Approved budget", Currency, "NONE", "Budget", null, null, "Approved budget of those projects", ["approved budget"]),
+            new("SPENT", "Spent to date", Currency, "NONE", "Spent", null, null, "Approved actual cost up to the as-of date", ["spent"]),
+            new("COMMITTED", "Committed cost", Currency, "NONE", "Committed", null, null, "Approved commitments up to the as-of date", ["commitments made"]),
+            new("PENDING_CHANGE", "Changes awaiting approval", Currency, "LOWER", "Pending", null, null, "Pending changes up to the as-of date", ["pending changes"]),
+            new("SPENT_SHARE", "Share of budget spent", Percent, "NONE", "Spent", "Budget", null, "Spent to date / approved budget", ["budget used"]),
+        ],
+        "CurrencyCode")
+    {
+        AlsoRequires = PermissionCodes.OperationsRead,
+        DefaultMonths = 48,
+        Compares = [],
+    };
+
+    public static readonly DatasetDef Milestones = new(
+        "MILESTONES", "Project milestones", "Milestones that have fallen due: how many are done, done on time, and by how many days they moved.", PermissionCodes.FinanceRead,
+        "sem.fnDsMilestones(@userKey, @utc, @asOf)", Dates(("BASELINE", "BaselineDate")), "BASELINE",
+        [
+            .. PlaceAndTime(),
+            Id("PROJECT", "Project", What, "ProjectId", "ProjectName", ["capital project"]),
+            Coded("PROJECT_TYPE", "Project type", "ProjectTypeCode", ["kind of project"]),
+            Coded("MILESTONE", "Milestone", "MilestoneName", ["gate"]),
+            Coded("CRITICAL", "Critical", "CriticalCode", ["critical path"]),
+            Coded("STATE", "Outcome", "StateCode", ["milestone outcome"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Milestones"] = "COUNT_BIG(*)", ["Complete"] = "SUM(x.IsComplete)", ["OnTime"] = "SUM(x.IsOnTime)", ["SlipDays"] = "SUM(x.SlipDays)",
+        },
+        [
+            new("MILESTONES", "Milestones due", Count, "NONE", "Milestones", null, null, "Milestones with a baseline date in the period", ["milestones"]),
+            new("DONE_RATE", "Milestones done", Percent, "HIGHER", "Complete", "Milestones", null, "Done by the as-of date / milestones due", []),
+            new("ON_TIME_RATE", "Done by the baseline date", Percent, "HIGHER", "OnTime", "Complete", null, "Done on or before the baseline date / milestones done", ["milestones on time"]),
+            new("SLIP_DAYS", "Days past baseline", Days, "LOWER", "SlipDays", "Complete", null, "Days from the baseline date to the actual date / milestones done", ["slip"]),
+        ])
+    {
+        AlsoRequires = PermissionCodes.OperationsRead,
+        DefaultMonths = 48,
+        Compares = [],
+    };
+
+    public static readonly DatasetDef Staffing = new(
+        "STAFFING", "Staffing workload", "Hours scheduled, overtime and work items by property and role. Weekly totals, with no individual.", PermissionCodes.OperationsRead,
+        "sem.fnDsStaffing(@userKey, @utc, @asOf)", Dates(("WEEK", "WeekDate")), "WEEK",
+        [.. PlaceAndTime(), Coded("ROLE", "Role", "RoleCode", ["job role"])],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Scheduled"] = "SUM(x.ScheduledHours)", ["Overtime"] = "SUM(x.OvertimeHours)", ["Items"] = "SUM(x.WorkItems)",
+        },
+        [
+            new("SCHEDULED_HOURS", "Scheduled hours", Hours, "NONE", "Scheduled", null, null, "Hours scheduled in the weeks", ["staffing", "capacity"]),
+            new("OVERTIME_HOURS", "Overtime hours", Hours, "LOWER", "Overtime", null, null, "Overtime hours in the weeks", ["overtime"]),
+            new("OVERTIME_RATE", "Overtime share", Percent, "LOWER", "Overtime", "Scheduled", null, "Overtime hours / scheduled hours", ["overtime rate"]),
+            new("WORK_ITEMS", "Work items", Count, "NONE", "Items", null, null, "Work items recorded in the weeks", ["workload"]),
+            new("ITEMS_PER_HOUR", "Work items per scheduled hour", Score, "NONE", "Items", "Scheduled", null, "Work items / scheduled hours", ["workload per hour"]),
+        ]);
+
+    public static readonly DatasetDef Incidents = new(
+        "INCIDENTS", "Safety incidents", "Coded safety incidents by category and severity. Small groups are hidden.", PermissionCodes.RiskRead,
+        "sem.fnDsIncidents(@userKey, @utc, @asOf)", Dates(("INCIDENT", "IncidentDate")), "INCIDENT",
+        [
+            .. PlaceAndTime(),
+            Coded("INCIDENT_CATEGORY", "Incident category", "CategoryCode", ["kind of incident"]),
+            Coded("SEVERITY", "Severity", "SeverityCode", ["how serious"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal) { ["Incidents"] = "COUNT_BIG(*)" },
+        [new("INCIDENTS", "Safety incidents", Count, "LOWER", "Incidents", null, null, "Coded incidents dated in the period", ["incidents"])])
+    {
+        MinimumGroup = MinimumGroupSize,
+        SizePart = "Incidents",
+        Compares = [],
+        Lenses = [],
+    };
+
+    public static readonly DatasetDef Inspections = new(
+        "INSPECTIONS", "Safety inspections", "Inspections that have fallen due: completed, passed and overdue.", PermissionCodes.RiskRead,
+        "sem.fnDsInspections(@userKey, @utc, @asOf)", Dates(("DUE", "DueDate")), "DUE",
+        [
+            .. PlaceAndTime(),
+            Coded("INSPECTION_TYPE", "Inspection type", "InspectionTypeCode", ["kind of inspection"]),
+            Coded("RESULT", "Inspection result", "ResultCode", ["pass or fail"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Due"] = "COUNT_BIG(*)", ["Completed"] = "SUM(x.IsCompleted)", ["Passed"] = "SUM(x.IsPassed)", ["Overdue"] = "SUM(x.IsOverdue)",
+        },
+        [
+            new("DUE", "Inspections due", Count, "NONE", "Due", null, null, "Inspections due in the period", ["inspections"]),
+            new("COMPLETED_RATE", "Inspections completed", Percent, "HIGHER", "Completed", "Due", null, "Completed by the as-of date / inspections due", []),
+            new("PASS_RATE", "Inspection pass rate", Percent, "HIGHER", "Passed", "Completed", null, "Passed / inspections completed", ["pass rate"]),
+            new("OVERDUE_INSPECTIONS", "Overdue inspections", Count, "LOWER", "Overdue", null, null, "Due before the as-of date and not completed", ["missed inspections"]),
+        ]);
+
+    public static readonly IReadOnlyList<DatasetDef> Datasets =
+        [Work, Results, Funnel, Turns, Occupancy, Leases, Receivables, Marketing, Renewals, Service, Feedback, Projects, Milestones, Staffing, Incidents, Inspections];
 
     public static DatasetDef? Dataset(string? code) => Datasets.FirstOrDefault(d => d.Code == code);
 }

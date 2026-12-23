@@ -32,6 +32,10 @@ export interface Analysis {
   peers?: string
   /** The figure across, where two figures are set against each other. */
   against?: string
+  /** A what-if's changes: points of pace, percent of rent, beds out of use. */
+  paceShift?: number
+  rentChange?: number
+  offlineBeds?: number
   /** The date the figures are read at; today when absent. */
   asOf?: string
   view: ViewKind
@@ -129,6 +133,7 @@ export function readAnalysis(params: URLSearchParams, d: Dataset, limits: DataSc
   const basis = params.get('b')
   const date = (key: string) => { const v = params.get(key); return v && DATE.test(v) ? v : undefined }
   const [measure, direction] = (params.get('s') ?? '').split(':')
+  const amount = (key: string) => { const v = Number(params.get(key)); return Number.isFinite(v) && v !== 0 ? v : undefined }
   return tidy(d, {
     dataset: d.code,
     rows,
@@ -147,6 +152,9 @@ export function readAnalysis(params: URLSearchParams, d: Dataset, limits: DataSc
     by: params.get('xb') ?? undefined,
     peers: params.get('xp') ?? undefined,
     against: params.get('xa') ?? undefined,
+    paceShift: amount('ws'),
+    rentChange: amount('wr'),
+    offlineBeds: amount('wo'),
     asOf: date('asof'),
     view: params.get('v') === 'chart' ? 'chart' : 'table',
   })
@@ -173,6 +181,9 @@ export function writeAnalysis(a: Analysis): URLSearchParams {
     if (a.by) p.set('xb', a.by)
     if (a.peers) p.set('xp', a.peers)
     if (a.against) p.set('xa', a.against)
+    if (a.paceShift) p.set('ws', String(a.paceShift))
+    if (a.rentChange) p.set('wr', String(a.rentChange))
+    if (a.offlineBeds) p.set('wo', String(a.offlineBeds))
   }
   if (a.asOf) p.set('asof', a.asOf)
   // Written even when empty, so "no rows" is kept and not read back as the default.

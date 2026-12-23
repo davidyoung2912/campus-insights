@@ -5888,6 +5888,86 @@ JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
 JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
 WHERE s.MonthStartDate<=@AsOfDate;
 GO
+/* DataScope DS12: capital projects, milestones, staffing weeks and safety. Projects are reached only through app.fnAllowedProject; the rest through the
+   person's properties. Nothing here names a person. */
+CREATE OR ALTER FUNCTION sem.fnDsProjects(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       pr.PublicId ProjectId,pr.ProjectName,pr.ProjectTypeCode,pr.ProjectStatusCode,pr.BaselineStartDate StartedDate,pr.ApprovedBudget,cur.CurrencyCode,
+       ISNULL(k.SpentCost,0) SpentCost,ISNULL(k.CommittedCost,0) CommittedCost,ISNULL(k.PendingChange,0) PendingChange
+FROM dw.DimProject pr
+JOIN app.fnAllowedProject(@AppUserKey,@AsOfUtc) a ON a.ProjectKey=pr.ProjectKey
+JOIN ref.Currency cur ON cur.CurrencyId=pr.CurrencyId
+LEFT JOIN dw.DimProperty p ON p.PropertyKey=pr.PropertyKey
+LEFT JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+LEFT JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+LEFT JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+OUTER APPLY(SELECT SUM(CASE WHEN f.CostTypeCode=N'ACTUAL' AND f.CostStatusCode=N'APPROVED' THEN f.CostAmount END) SpentCost,
+                   SUM(CASE WHEN f.CostTypeCode=N'COMMITMENT' AND f.CostStatusCode=N'APPROVED' THEN f.CostAmount END) CommittedCost,
+                   SUM(CASE WHEN f.CostTypeCode=N'PENDING_CHANGE' AND f.CostStatusCode=N'PENDING' THEN f.CostAmount END) PendingChange
+            FROM dw.FactCapitalProjectCost f JOIN dw.DimDate d ON d.DateKey=f.CostDateKey
+            WHERE f.ProjectKey=pr.ProjectKey AND d.DateValue<=@AsOfDate)k
+WHERE pr.BaselineStartDate<=@AsOfDate;
+GO
+CREATE OR ALTER FUNCTION sem.fnDsMilestones(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       pr.PublicId ProjectId,pr.ProjectName,pr.ProjectTypeCode,s.MilestoneName,CASE WHEN s.IsCritical=1 THEN N'CRITICAL' ELSE N'OTHER' END CriticalCode,
+       CASE WHEN s.ActualDate<=@AsOfDate THEN CASE WHEN s.ActualDate<=s.BaselineDate THEN N'ON_TIME' ELSE N'LATE' END ELSE N'NOT_DONE' END StateCode,
+       s.BaselineDate,CASE WHEN s.ActualDate<=@AsOfDate THEN s.ActualDate END ActualDate,
+       CASE WHEN s.ActualDate<=@AsOfDate THEN 1 ELSE 0 END IsComplete,
+       CASE WHEN s.ActualDate<=@AsOfDate AND s.ActualDate<=s.BaselineDate THEN 1 ELSE 0 END IsOnTime,
+       CASE WHEN s.ActualDate<=@AsOfDate THEN DATEDIFF(DAY,s.BaselineDate,s.ActualDate) ELSE 0 END SlipDays
+FROM dw.FactProjectMilestone s
+JOIN app.fnAllowedProject(@AppUserKey,@AsOfUtc) a ON a.ProjectKey=s.ProjectKey
+JOIN dw.DimProject pr ON pr.ProjectKey=s.ProjectKey
+LEFT JOIN dw.DimProperty p ON p.PropertyKey=pr.PropertyKey
+LEFT JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+LEFT JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+LEFT JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+WHERE s.BaselineDate<=@AsOfDate;
+GO
+CREATE OR ALTER FUNCTION sem.fnDsStaffing(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       s.RoleCode,s.WeekStartDate WeekDate,s.ScheduledHours,s.OvertimeHours,s.WorkItems
+FROM dw.FactStaffWeek s
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=s.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+WHERE s.WeekStartDate<=@AsOfDate;
+GO
+CREATE OR ALTER FUNCTION sem.fnDsIncidents(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       s.CategoryCode,s.SeverityCode,s.IncidentDate
+FROM dw.FactSafetyIncident s
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=s.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+WHERE s.IncidentDate<=@AsOfDate;
+GO
+CREATE OR ALTER FUNCTION sem.fnDsInspections(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       s.InspectionCode,s.InspectionTypeCode,
+       CASE WHEN s.CompletedDate<=@AsOfDate THEN ISNULL(s.ResultCode,N'NOT_RECORDED') ELSE N'OUTSTANDING' END ResultCode,
+       s.DueDate,CASE WHEN s.CompletedDate<=@AsOfDate THEN s.CompletedDate END CompletedDate,
+       CASE WHEN s.CompletedDate<=@AsOfDate THEN 1 ELSE 0 END IsCompleted,
+       CASE WHEN s.CompletedDate<=@AsOfDate AND s.ResultCode=N'PASS' THEN 1 ELSE 0 END IsPassed,
+       CASE WHEN s.DueDate<@AsOfDate AND (s.CompletedDate IS NULL OR s.CompletedDate>@AsOfDate) THEN 1 ELSE 0 END IsOverdue
+FROM dw.FactSafetyInspection s
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=s.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+WHERE s.DueDate<=@AsOfDate;
+GO
 /* COMMUNITY PROGRAMMES (industry expansion V4c, E19). Planned and held events with counts and cost. No resident is named. Read-only to the API. */
 IF OBJECT_ID(N'dw.FactProgrammeEvent',N'U') IS NULL CREATE TABLE dw.FactProgrammeEvent(
  ProgrammeEventKey BIGINT IDENTITY PRIMARY KEY, EventCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, TypeCode NVARCHAR(10) NOT NULL, EventDate DATE NOT NULL,

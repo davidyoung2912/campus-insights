@@ -16,7 +16,7 @@ const start = defaultAnalysis(results)
 describe('methods', () => {
   it('offers the funnel and the pace only where they read true', () => {
     expect(methodsFor(results)).toEqual(['COMPARE', 'TREND', 'BRIDGE', 'CONTRIBUTION', 'RELATIONSHIP'])
-    expect(methodsFor({ ...results, code: 'FUNNEL', compares: [] })).toEqual(['COMPARE', 'TREND', 'PACE', 'CONTRIBUTION', 'FUNNEL', 'RELATIONSHIP', 'COHORT'])
+    expect(methodsFor({ ...results, code: 'FUNNEL', compares: [] })).toEqual(['COMPARE', 'TREND', 'PACE', 'CONTRIBUTION', 'FUNNEL', 'RELATIONSHIP', 'COHORT', 'WHATIF'])
   })
   it('starts a bridge against budget by category, and keeps a rate out of contributions', () => {
     expect(methodSettings(results, start, 'BRIDGE')).toMatchObject({ field: 'CATEGORY', compare: 'BUDGET' })
@@ -39,6 +39,15 @@ describe('methods', () => {
     const a = { ...start, method: 'COMPARE' as const, of: 'MARGIN', field: 'PROPERTY', peers: 'TYPE', against: 'EXPENSE', asOf: '2026-09-30' }
     expect(readAnalysis(writeAnalysis(a), results, limits)).toEqual(a)
     expect(readAnalysis(new URLSearchParams('m=EXPENSE&x=FUNNEL'), results, limits).method).toBeUndefined()
+  })
+  it('offers the what-if on leasing and the outlook on occupancy, and keeps the changes in the address', () => {
+    const funnel = { ...results, code: 'FUNNEL', compares: [] }
+    expect(methodsFor(funnel)).toContain('WHATIF')
+    expect(methodsFor({ ...results, code: 'OCCUPANCY' })).toContain('OUTLOOK')
+    expect(methodsFor(results)).not.toContain('WHATIF')
+    const a = { ...defaultAnalysis(funnel), method: 'WHATIF' as const, paceShift: -5, offlineBeds: 25 }
+    expect(readAnalysis(writeAnalysis(a), funnel, limits)).toMatchObject({ method: 'WHATIF', paceShift: -5, offlineBeds: 25 })
+    expect(methodRequest(funnel, a, 'WHATIF')).toMatchObject({ paceShiftPoints: -5, rentChangePercent: 0, offlineBeds: 25 })
   })
   it('steps the time machine over month ends up to today', () => {
     expect(asOfSteps('2026-03-15', 3)).toEqual(['2025-12-31', '2026-01-31', '2026-02-28', '2026-03-15'])

@@ -33,7 +33,7 @@ const linked = datasets.flatMap((d) => d.measures.flatMap((m) => (m.metricCode ?
 
 describe('DataScope entry points', () => {
   it('reads the registry', () => {
-    expect(staff.map((d) => d.code)).toEqual(['WORK', 'RESULTS', 'FUNNEL', 'RENEWALS', 'SERVICE', 'FEEDBACK', 'TURNS', 'OCCUPANCY', 'LEASES', 'RECEIVABLES', 'MARKETING'])
+    expect(staff.map((d) => d.code)).toEqual(['WORK', 'RESULTS', 'FUNNEL', 'RENEWALS', 'SERVICE', 'FEEDBACK', 'TURNS', 'OCCUPANCY', 'LEASES', 'RECEIVABLES', 'MARKETING', 'PROJECTS', 'MILESTONES', 'STAFFING', 'INCIDENTS', 'INSPECTIONS'])
     expect(linked.length).toBeGreaterThanOrEqual(9)
   })
 

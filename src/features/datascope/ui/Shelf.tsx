@@ -8,7 +8,7 @@ import { canPlace, place, removeField, setFilter, shift, toggleMeasure, type Ana
 import type { Dataset } from '../logic/types'
 
 const GROUPS = [['WHERE', 'Where'], ['WHEN', 'When'], ['WHAT', 'What'], ['WHO', 'Who does it']] as const
-const BASIS: Readonly<Record<string, string>> = { OPENED: 'Date opened', COMPLETED: 'Date completed', MONTH: 'Accounting month', INQUIRY: 'First inquiry', EVENT: 'Event date' }
+const BASIS: Readonly<Record<string, string>> = { OPENED: 'Date opened', COMPLETED: 'Date completed', MONTH: 'Accounting month', INQUIRY: 'First inquiry', EVENT: 'Event date', STARTED: 'Start date', READY: 'Date ready', MOVE_OUT: 'Move-out date', SIGNED: 'Date signed', START: 'Lease start', ACTIVITY: 'Activity date', SNAPSHOT: 'Snapshot date', BASELINE: 'Baseline date', WEEK: 'Week', INCIDENT: 'Incident date', DUE: 'Due date' }
 const DRAG = 'text/x-datascope-field'
 
 interface ShelfProps {

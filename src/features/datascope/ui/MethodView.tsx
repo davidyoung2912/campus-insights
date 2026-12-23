@@ -16,13 +16,19 @@ import { Button } from '../../../shared/ui/Button'
 import { Layers } from '../../../shared/ui/icons'
 import { MIN_IN_SET } from '../logic/sets'
 import { SaveSetDialog } from './SaveSetDialog'
-import { fieldsFor, figuresFor, methodRequest, methodSettings, type MethodCode } from '../logic/method'
+import { fieldsFor, figuresFor, methodRequest, methodSettings, WHAT_IF_CHOICES, type MethodCode } from '../logic/method'
 import { COMPARE_LABELS, type Analysis } from '../logic/spec'
 import type { Dataset } from '../logic/types'
 
 interface MethodProps { d: Dataset; a: Analysis; method: MethodCode; change: (next: Analysis) => void }
 
 const written = (value: number | null | undefined, unit: string, signed: boolean) => (signed ? formatVariance(value, undefined, unit) : formatValue(value, unit))
+const signedText = (v: number) => (v > 0 ? `+${v}` : String(v))
+const WHAT_IF_FIELDS = [
+  { key: 'paceShift', label: 'Leasing pace, points' },
+  { key: 'rentChange', label: 'Rent, percent' },
+  { key: 'offlineBeds', label: 'Beds out of use' },
+] as const
 const TYPES: Readonly<Record<string, 'CURRENCY' | 'PERCENT'>> = { CURRENCY: 'CURRENCY', PERCENT: 'PERCENT' }
 
 /** One method's settings and its answer. The server sends the figures, the charts and the table; this only draws them. */
@@ -45,6 +51,11 @@ export default function MethodView({ d, a, method, change }: MethodProps) {
     <div className="ds-result" aria-busy={query.isFetching}>
       <Card>
         <div className="form-flow">
+          {method === 'WHATIF' && WHAT_IF_FIELDS.map(({ key, label }) => (
+            <SelectField key={key} label={label} value={String(a[key] ?? 0)}
+              options={WHAT_IF_CHOICES[key].map((v) => ({ value: String(v), label: key === 'offlineBeds' ? String(v) : signedText(v) }))}
+              onChange={(value) => change({ ...a, [key]: Number(value) || undefined })} />
+          ))}
           {figures.length > 0 && <SelectField label="Figure" value={settings.measure ?? ''} options={options(figures)} onChange={(of) => change({ ...a, of })} />}
           {method === 'RELATIONSHIP' && <SelectField label="Against" value={settings.against ?? ''} options={options(figures.filter((m) => m.code !== settings.measure))} onChange={(against) => change({ ...a, against })} />}
           {fields.length > 0 && <SelectField label={method === 'TREND' ? 'Period by' : method === 'COHORT' ? 'Inquiry' : 'By'} value={settings.field ?? ''} options={options(fields)} onChange={(field) => change({ ...a, field })} />}
@@ -71,7 +82,7 @@ function Answer({ data }: { data: DataScopeMethod }) {
   const columns = [{ key: 'label', label: data.rowHeading, dataType: 'TEXT' as const },
     ...data.columns.map((c, i) => ({ key: `v${i}`, label: c.label, dataType: TYPES[c.unit] ?? ('NUMBER' as const) })),
     ...(data.rows.some((r) => r.note) ? [{ key: 'note', label: 'Note', dataType: 'TEXT' as const }] : [])]
-  const rows = data.rows.map((r) => ({ label: r.label, note: r.note ?? '', ...Object.fromEntries(r.values.map((v, i) => [`v${i}`, v])) }))
+  const rows = data.rows.map((r) => ({ label: r.label, note: r.note ?? '', unit: r.unit ?? '', ...Object.fromEntries(r.values.map((v, i) => [`v${i}`, v])) }))
   return (
     <Card labelledBy="ds-method">
       <h2 id="ds-method">{data.title}</h2>
@@ -85,7 +96,7 @@ function Answer({ data }: { data: DataScopeMethod }) {
         <ManagedTable title="The figures" tableId={`datascope-${data.method}-${data.dataset}`} headingLevel={3} columns={columns} rows={rows}
           renderCell={(col, row) => {
             const column = col.key.startsWith('v') ? data.columns[Number(col.key.slice(1))] : undefined
-            return column ? written(row[col.key] as number | null, column.unit, column.signed) : undefined
+            return column ? written(row[col.key] as number | null, String(row.unit || column.unit), column.signed) : undefined
           }} />
       )}
       {properties.length >= MIN_IN_SET && <div className="work-actions"><Button icon={Layers} variant="secondary" onClick={() => setSaving(true)}>Save a property set</Button></div>}

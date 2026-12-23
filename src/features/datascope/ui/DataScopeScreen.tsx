@@ -17,7 +17,7 @@ import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { PresentationMode } from '../../../shared/widgets/ui/PresentationMode'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { METHOD_LABELS, methodsFor, type MethodCode } from '../logic/method'
+import { METHOD_LABELS, methodsFor, WHAT_IF_PERMISSIONS, type MethodCode } from '../logic/method'
 import { fromSpec } from '../logic/ask'
 import { followUp, watchable } from '../logic/followUp'
 import { describeAnalysis, rememberNames } from '../logic/result'
@@ -157,7 +157,7 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
           <SetPicker a={a} change={change} />
           {d.minimumGroup && <p className="muted">A group of fewer than {d.minimumGroup} is hidden, and others with it so it cannot be worked out from a total.</p>}
           <h2 id="ds-q">{a.method ? `${d.label}: ${METHOD_LABELS[a.method].toLowerCase()}` : describeAnalysis(d, a.rows, a.columns, a.measures)}</h2>
-          <SelectField label="Method" value={a.method ?? ''} emptyLabel="Pivot: rows and columns" options={methodsFor(d).map((m) => ({ value: m, label: METHOD_LABELS[m] }))}
+          <SelectField label="Method" value={a.method ?? ''} emptyLabel="Pivot: rows and columns" options={methodsFor(d).filter((m) => m !== 'WHATIF' || WHAT_IF_PERMISSIONS.every(may)).map((m) => ({ value: m, label: METHOD_LABELS[m] }))}
             onChange={(m) => change({ ...a, method: (m || undefined) as MethodCode | undefined, of: undefined, field: undefined, by: undefined, peers: undefined, against: undefined, lens: undefined })} />
           {a.method && <p className="muted">A method reads the filters and the period. Rows and columns belong to the pivot.</p>}
           {overTime && today && <TimeMachine today={today} value={a.asOf} busy={query.isFetching} onChange={(asOf) => change({ ...a, asOf, from: undefined, to: undefined }, true)} />}

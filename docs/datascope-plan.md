@@ -4,7 +4,7 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS11 (Crew, Connect and the proposed apps' preview pages) is built; the web checks pass. It awaits your schema run and `dotnet` build and tests (the DS11 run list below), which also covers DS6 to DS10. Next is **DS12** (what-if, outlook bands, capacity, projects and safety datasets). DS2 still awaits your review; the reads added in DS2 and DS4 to DS11, and the saved-set, saved-analysis and watch writes, have had no separate security review. DS11 opens data to outside accounts, so it is the first to review.
+**Resume here (23 December 2026):** DS12 (projects, milestones, staffing and safety datasets, what-if and outlook) is built; the web checks pass. It awaits your schema run and `dotnet` build and tests (the DS12 run list below), which also covers DS6 to DS11. Next is **DS13** (themes, large text, narrow phone, screen reader pass, demonstration script, persona intros, About pages). DS2 still awaits your review; the reads added in DS2 and DS4 to DS12, and the saved-set, saved-analysis and watch writes, have had no separate security review. DS11 opens data to outside accounts, so it is the first to review.
 
 **DS10 run list** (also covers DS6 to DS9): `db\reset-db.ps1` (or `db/01-schema.sql`, seeds `126` to `129` if not yet run, then `db/02-verify.sql`); then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. The DS10 .NET code and SQL have not been compiled or run.
 
@@ -130,7 +130,7 @@ Under a method there is no Ties out, X-ray or records. Five more starter questio
 | DS9 | From finding to follow-up: actions and watches | `dotnet`, SQL | Built, awaiting your run |
 | DS10 | Leasing team and Living team | `dotnet`, SQL | Built, awaiting your run |
 | DS11 | Crew, Connect, and preview pages in the proposed apps | `dotnet`, SQL | Built |
-| DS12 | What-if, outlook and capacity | `dotnet`, SQL | Proposed |
+| DS12 | What-if, outlook and capacity | `dotnet`, SQL | Built, awaiting your run |
 | DS13 | Close-out, demonstration script, About pages | None | Proposed |
 
 **DS0 run list:** `db/01-schema.sql`, `db/seed/126-datascope-stories.sql` (if not yet run), `db/seed/127-datascope-access.sql`, `db/02-verify.sql`; then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. A reset with `db/reset-db.ps1` does the SQL steps in order.
@@ -524,6 +524,28 @@ Changes from the plan:
 - **No new seed.** Seeds 125 and 126 already give the demonstration vendor and partner jobs, packages and obligations. The demonstration vendor's jobs are all recent, so a by-month view of them is short.
 
 **DS11 run list** (also covers DS6 to DS10): `db\reset-db.ps1` (or `db/01-schema.sql`, seeds `126` to `129` if not yet run, then `db/02-verify.sql`); then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. The DS11 .NET code and SQL have not been compiled or run.
+
+### DS12 design (started 23 December 2026)
+
+Owner personas: **developer** (capital projects), **property and regional managers** (staffing), **legal and risk** (safety), **leasing manager and analyst** (what-if), **asset manager** (outlook). Insights only; no team or partner dataset changes.
+
+| Item | Decision |
+| --- | --- |
+| Capital projects, milestones | Datasets `PROJECTS` and `MILESTONES`. Need `FINANCE.READ` and `OPERATIONS.READ`, as the development pages do, and reach a project only through `app.fnAllowedProject`. Projects by baseline start; milestones by baseline date, so only those fallen due |
+| Capacity | Dataset `STAFFING` (`OPERATIONS.READ`): scheduled and overtime hours and work items by property, role and week. No individual is in the data. There is no separate capacity method |
+| Safety | `INCIDENTS` and `INSPECTIONS` (`RISK.READ`). Incidents hide groups under the minimum, with no comparison, lens or records |
+| What-if | Method `WHATIF` on the funnel and leases: the existing scenario calculation and its permissions (`PORTFOLIO.READ`, `LEASING.READ`, `FORECAST.MANAGE`). Three inputs, kept in the address. Labelled HYPOTHETICAL; nothing is saved or written back |
+| Outlook | Method `OUTLOOK` on occupancy: the latest published occupancy forecast covering exactly the same properties; where there is none, the live baseline, labelled BASELINE. The seed publishes none |
+| Data | No new seed: seeds 01, 08 and 126 already hold it |
+
+| Part | Build | Status |
+| --- | --- | --- |
+| DS12a | SQL, five datasets, records, checks, tests | Built |
+| DS12b | What-if and outlook methods, screen, docs | Built |
+
+As built: no change from the design above. Also fixed: the "Measured by" list now names every date in words.
+
+**DS12 run list** (also covers DS6 to DS11): `db\reset-db.ps1`; then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. The DS12 .NET code has not been compiled. A first reset on 23 December overlapped the edits and failed in `02-verify.sql` with `sem.fnDsProjects` not found; run it again. None of the DS12 SQL has run yet.
 
 ## 5. The demonstration (about eight minutes)
 

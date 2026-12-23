@@ -55,7 +55,7 @@ public static class WatchRules
     {
         var dataset = DataScopeRegistry.Dataset(watch.Dataset);
         if (dataset?.Measure(watch.Measure) is not { } measure) return null;
-        return measure.Permission is null ? [dataset.Permission] : new[] { dataset.Permission, measure.Permission }.Distinct().ToList();
+        return new[] { dataset.Permission, dataset.AlsoRequires, measure.Permission }.OfType<string>().Distinct().ToList();
     }
 
     /// <summary>"Cost per completed order above 500". It says the limit and never the figure found.</summary>

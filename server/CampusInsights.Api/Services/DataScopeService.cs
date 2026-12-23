@@ -1,4 +1,7 @@
+using System.Globalization;
+using System.Text.Json;
 using CampusInsights.Api.Auth;
+using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Domain.DataScope;
@@ -53,12 +56,12 @@ public interface IDataScopeService
 }
 
 public sealed class DataScopeService(IDataScopeStore store, IFinanceStore finance, ILeasingStore leasing, IFacilitiesStore facilities,
-    ILeasingService leasingCurves, IAccessService access, IAuditLog audit, IClock clock) : IDataScopeService
+    ILeasingService leasingCurves, IScenarioService scenarios, IForecastService forecasts, IForecastVersionStore versions, IAccessService access, IAuditLog audit, IClock clock) : IDataScopeService
 {
     public async Task<IReadOnlyList<DatasetDef>> DatasetsAsync(CancellationToken ct)
     {
         var have = await access.PermissionsAsync(ct);
-        return DataScopeRegistry.Datasets.Where(d => have.Contains(d.Permission))
+        return DataScopeRegistry.Datasets.Where(d => d.OpenTo(have))
             .Select(d => d with { Measures = d.Measures.Where(m => Allowed(m, have)).ToList() }).ToList();
     }
 
@@ -73,7 +76,7 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
 
     private static ValidSpec Permitted(ValidSpec valid, IReadOnlySet<string> have)
     {
-        if (!have.Contains(valid.Dataset.Permission) || !valid.Measures.All(m => Allowed(m, have))) throw ApiException.Forbidden();
+        if (!valid.Dataset.OpenTo(have) || !valid.Measures.All(m => Allowed(m, have))) throw ApiException.Forbidden();
         return valid;
     }
 
@@ -202,6 +205,18 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
             await Audit(null);
             return new(valid, method, null, pace, pace.Rows.Count > 0);
         }
+        if (method == MethodCodes.WhatIf)
+        {
+            var (answer, currency) = await WhatIfAsync(user, valid, request, ct);
+            await Audit(null);
+            return new(valid, method, currency, answer, answer.Rows.Count > 0);
+        }
+        if (method == MethodCodes.Outlook)
+        {
+            var outlook = await OutlookAsync(user, valid, ct);
+            await Audit(null);
+            return new(valid, method, null, outlook, outlook.Rows.Any(r => r.Values[0] is not null));
+        }
         if (method == MethodCodes.Trend)
         {
             var period = dataset.Dimension(request.Field ?? "MONTH");
@@ -301,16 +316,46 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
     {
         if (valid.Dataset.Code != DataScopeRegistry.Funnel.Code && valid.Dataset.Code != DataScopeRegistry.Leases.Code)
             throw ApiException.Invalid("Pace reads leasing data.");
-        if (valid.Filters.Any(f => !PlaceFields.Contains(f.Dimension.Code) || f.Ids.Count != 1 || f.IncludeUnassigned))
-            throw ApiException.Invalid("Pace filters by one region, market, campus or property only. Clear the other filters.");
+        var filter = OnePlace(valid, "Pace");
         const string term = AnalyticsEndpoints.DefaultTermType;
         var year = await leasingCurves.ResolveYearAsync(null, term, valid.AsOfDate, ct) ?? throw ApiException.NotFound();
-        Guid? Only(string field) => valid.Filters.FirstOrDefault(f => f.Dimension.Code == field)?.Ids[0];
-        var result = await leasingCurves.PaceAsync(user.Id, valid.AsOfDate, year, term, new OccupancyFilter(Only("REGION"), Only("MARKET"), Only("CAMPUS"), Only("PROPERTY")), ct);
+        var result = await leasingCurves.PaceAsync(user.Id, valid.AsOfDate, year, term, filter, ct);
         return DataScopeMethods.Pace(result.Points, result.Snapshots ?? [], year.AcademicYearCode, term);
     }
 
     private static readonly string[] PlaceFields = ["REGION", "MARKET", "CAMPUS", "PROPERTY"];
+
+    /// <summary>The forecasting services filter by one region, market, campus or property, and nothing else.</summary>
+    private static OccupancyFilter OnePlace(ValidSpec valid, string what)
+    {
+        if (valid.Filters.Any(f => !PlaceFields.Contains(f.Dimension.Code) || f.Ids.Count != 1 || f.IncludeUnassigned))
+            throw ApiException.Invalid($"{what} filters by one region, market, campus or property only. Clear the other filters.");
+        Guid? Only(string field) => valid.Filters.FirstOrDefault(f => f.Dimension.Code == field)?.Ids[0];
+        return new(Only("REGION"), Only("MARKET"), Only("CAMPUS"), Only("PROPERTY"));
+    }
+
+    private async Task<(MethodOutput, string?)> WhatIfAsync(UserRecord user, ValidSpec valid, MethodRequest request, CancellationToken ct)
+    {
+        if (valid.Dataset.Code != DataScopeRegistry.Funnel.Code && valid.Dataset.Code != DataScopeRegistry.Leases.Code)
+            throw ApiException.Invalid("A what-if reads leasing data.");
+        // The same permissions as the scenario pages.
+        var have = await access.PermissionsAsync(ct);
+        if (!have.Contains(PermissionCodes.PortfolioRead) || !have.Contains(PermissionCodes.LeasingRead) || !have.Contains(PermissionCodes.ForecastManage)) throw ApiException.Forbidden();
+        var input = new ScenarioInput(request.PaceShiftPoints ?? 0, request.RentChangePercent ?? 0, request.OfflineBeds ?? 0);
+        var result = await scenarios.EvaluateAsync(user.Id, valid.AsOfDate, AnalyticsEndpoints.DefaultTermType, OnePlace(valid, "A what-if"), input, ct);
+        return (DataScopeMethods.WhatIf(result), result.CurrencyCode);
+    }
+
+    private async Task<MethodOutput> OutlookAsync(UserRecord user, ValidSpec valid, CancellationToken ct)
+    {
+        if (valid.Dataset.Code != DataScopeRegistry.Occupancy.Code) throw ApiException.Invalid("The outlook reads occupancy.");
+        var live = await forecasts.OccupancyAsync(user.Id, valid.AsOfDate, BaselineParameters.DefaultHorizonMonths, OnePlace(valid, "The outlook"), ct);
+        var scope = ForecastLifecycle.ScopeSignature(live.Properties.Select(p => p.PropertyId));
+        var published = await versions.LatestPublishedAsync(user.Id, clock.UtcNow, "OCCUPANCY", scope, valid.AsOfDate, ct);
+        if (published is not null && JsonSerializer.Deserialize<OccupancyForecastData>(published.ResultJson, ForecastEndpoints.Json) is { } stored)
+            return DataScopeMethods.Outlook(stored, $"PUBLISHED: certified forecast version {published.VersionNumber}, made as of {published.AsOfDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}.", []);
+        return DataScopeMethods.Outlook(ForecastMapper.Map(live), "BASELINE: worked out now; no published forecast covers exactly these properties.", live.Warnings);
+    }
 
     public async Task<TieRun> TieOutAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct)
     {
