@@ -113,7 +113,7 @@ export function TableViewStep({ typed, pageCode, onDone }: { typed: string; page
               {read && (
                 <div aria-live="polite">
                   {read.lines.length > 0 && <ul className="plain-list">{read.lines.map((l) => <li key={l}>{l}</li>)}</ul>}
-                  {read.unmatched.length > 0 && <p className="muted">I could not use: {read.unmatched.join('; ')}.</p>}
+                  {read.unmatched.length > 0 && <p className="muted">I could not use: {read.unmatched.join('; ')}. This table's columns are {handle?.columns.map((c) => c.label).join(', ')}.</p>}
                   {change?.name && !handle?.canKeep && <p className="muted">Keeping a named view needs you to be signed in, so I will only arrange the table.</p>}
                 </div>
               )}

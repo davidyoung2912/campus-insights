@@ -24,6 +24,13 @@ describe('reading a request against the table', () => {
     expect(findColumn('nothing here', cols)).toBeNull()
   })
 
+  it('reads a money word as the only money column, or the one called Total, and never guesses between others', () => {
+    expect(read('sort by cost').change.sorts).toEqual([{ key: 'cost', dir: 'desc' }])
+    const money: ColumnInput[] = [{ key: 'short', label: 'Short', dataType: 'CURRENCY' }, { key: 'total', label: 'Total', dataType: 'CURRENCY' }]
+    expect(interpretTableRequest('sort by cost', money, []).change.sorts).toEqual([{ key: 'total', dir: 'desc' }])
+    expect(interpretTableRequest('sort by cost', [money[0]!, { key: 'owed', label: 'Owed', dataType: 'CURRENCY' }], []).unmatched).toEqual(['sort by cost'])
+  })
+
   it('sorts, with the direction as said or the natural one', () => {
     expect(read('sort by repair cost, highest first').change.sorts).toEqual([{ key: 'cost', dir: 'desc' }])
     expect(read('sort by repair cost low to high').change.sorts).toEqual([{ key: 'cost', dir: 'asc' }])

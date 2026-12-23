@@ -57,8 +57,17 @@ export function parseNumber(s: string): number | null {
 
 const isNumeric = (c: ColumnInput) => filterKind(c) === 'range'
 
+const MONEY_WORD = /\b(cost|amount|money|value|spend)s?\b/
+
+/** The column meant by "cost" or "amount" where none is called that: the only money column, or the one called Total. Several others is a guess, so none. */
+function moneyColumn(clause: string, cols: readonly ColumnInput[]): ColumnInput | null {
+  if (!MONEY_WORD.test(clause)) return null
+  const money = cols.filter((c) => c.dataType === 'CURRENCY')
+  return money.length === 1 ? money[0]! : money.find((c) => c.label.toLowerCase() === 'total') ?? null
+}
+
 function sortFrom(clause: string, cols: readonly ColumnInput[]): Sort | 'none' | null {
-  const col = findColumn(clause, cols)
+  const col = findColumn(clause, cols) ?? moneyColumn(clause, cols)
   if (!col) return null
   if (col.sortable === false) return 'none'
   const desc = DESC.test(clause) || (DESC_LEAD.test(clause) && !ASC.test(clause))

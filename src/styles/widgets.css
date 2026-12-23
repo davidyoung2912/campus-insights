@@ -247,6 +247,8 @@
 /* Work tab: button rows, view chips and the note list. */
 .dialog__actions, .work-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; margin-top: var(--space-4); }
 .work-actions { justify-content: flex-start; margin: var(--space-3) 0; }
+/* Buttons above a table or card inside a card: the block below lifts 6px on hover, so it needs more room than the usual gap. */
+.card > .work-actions:not(:last-child) { margin-bottom: var(--space-5); }
 .work-actions > .work-actions { margin: 0; } /* a nested group (PinButton inside the property page's row) adds no margin of its own, or its siblings stretch to fill it */
 .work-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0 0 var(--space-3); }
 .notes { margin: var(--space-3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
@@ -732,6 +734,8 @@ a.pmap__tile:hover, .pmap__tile.is-hot, .pmap__tile.is-linked { border-color: va
 
 /* Review pages: headline figures in a grid that wraps, and row actions that keep to their words. */
 .review-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-3); margin: 0; }
+/* Both set their own margin, which would otherwise cancel the page's gap between blocks. */
+.page > * + :is(.review-figures, .chart__views) { margin-block-start: var(--space-4); }
 .review-figure { margin: 0; }
 .review-figure dt { color: var(--text-muted); }
 .review-figure dd { margin: 0; }

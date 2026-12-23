@@ -183,6 +183,27 @@
 .mk-nav__tech .mk-nav__list { margin: 0; padding-inline: 0; }
 .mk-nav__tech .mk-nav__link { font-size: var(--fs-caption); }
 .mk-nav__label { color: var(--text-muted); font-size: var(--fs-caption); font-weight: 600; }
+/* The pages about the work: one button in the bar, opening a panel under the row it sits in. */
+.mk-nav__list { position: relative; }
+.mk-work__toggle { border: 0; background: transparent; font: inherit; font-weight: 600; cursor: pointer; }
+.mk-work__toggle--here { background: var(--primary); color: var(--on-primary); }
+.mk-work__toggle--here:hover { background: var(--primary); }
+.mk-work__chevron { flex: none; width: 1.25rem; height: 1.25rem; }
+.mk-work__label { display: none; }
+.mk-work__panel { display: none; position: absolute; top: 100%; left: 0; right: 0; z-index: 20; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-1); list-style: none; margin: 0; padding: var(--space-2); max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-button); box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25); }
+.mk-work__panel--open { display: grid; }
+.mk-work__panel > li { display: flex; }
+.mk-work__link { flex: 1; padding-block: var(--space-2); white-space: normal; }
+.mk-work__text { display: grid; }
+.mk-work__about { font-size: var(--fs-caption); font-weight: 400; opacity: 0.85; }
+@media (max-width: 40rem) {
+  .mk-nav__list > li.mk-work { grid-column: 1 / -1; display: block; }
+  .mk-work__toggle { display: none; }
+  .mk-work__label { display: block; border-top: var(--border-width) solid var(--border); padding-top: var(--space-1); color: var(--text-muted); font-size: var(--fs-caption); font-weight: 600; text-align: center; }
+  .mk-work__panel { display: grid; position: static; grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: none; overflow: visible; padding: 0; border: 0; box-shadow: none; }
+  .mk-work__link { flex-direction: column; padding: var(--space-1); }
+  .mk-work__about { display: none; }
+}
 @media (max-width: 40rem) { .mk-nav__tech { display: block; } .mk-nav__label { display: block; padding-top: var(--space-1); text-align: center; } }
 
 /* Previews: a framed thing to try. */
