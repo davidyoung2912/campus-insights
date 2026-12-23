@@ -12,6 +12,12 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { Ban, CalendarPlus, Check, CircleSlash, Eye, RefreshCw, Save, Send, UserPlus } from '../../../shared/ui/icons'
 import { newId } from '../../../shared/data/newId'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { Picture } from '../../../shared/visual/ui/Picture'
+import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
+import {
+  activityTimelinePicture, contactRowId, contactTilesPicture, contactTimelinePicture, deskTourRowId, escalationRowId, escalationSplitPicture, inboxSplitPicture, leadRowId, measureBarsPicture,
+  measureRowId, nextStepCalendarPicture, ownerTilesPicture, queueTimelinePicture, savedRowId, shareTilesPicture, stageTilesPicture, tourCalendarPicture,
+} from '../domain/leasingDeskPictures'
 import { formatDay } from '../domain/familyTasks'
 import { deskRoute, filterLeads, LEAD_FILTERS, measureText, queueOf, type DESK_SLUGS, type LeadFilter } from '../domain/leasingDesk'
 import { usd } from '../domain/leasingSupport'
@@ -48,7 +54,7 @@ const Badge = ({ tone, children }: { tone: 'good' | 'warn' | 'neutral'; children
 
 function LeadRow({ lead, to, label = 'Open', children }: { lead: DeskLeadSummary; to: keyof typeof DESK_SLUGS; label?: string; children?: ReactNode }) {
   return (
-    <li className="family-task">
+    <li id={leadRowId(lead.id)} className="family-task">
       <div>
         <strong>{lead.givenName}</strong> <Badge tone={lead.contacted ? 'good' : 'warn'}>{lead.contacted ? 'Replied' : 'Not replied'}</Badge>
         <p className="muted">{lead.propertyName}. {lead.sources.join(', ')}, first {day(lead.firstAtUtc)}. {lead.owner ? `Owner: ${lead.mine ? 'you' : lead.owner}.` : 'No owner.'}</p>
@@ -61,6 +67,7 @@ function LeadRow({ lead, to, label = 'Open', children }: { lead: DeskLeadSummary
 }
 
 export function DeskInboxPage() {
+  const ask = useHelpAboutPictures()
   const q = useDeskLeads()
   const [filter, setFilter] = useState<LeadFilter>('all')
   return (
@@ -68,6 +75,7 @@ export function DeskInboxPage() {
       {(d) => (
         <>
           <div className="form-flow"><SelectField label="Show" value={filter} options={options(LEAD_FILTERS)} onChange={(v) => setFilter(v as LeadFilter)} /></div>
+          <Picture id="leasing-desk-inbox" data={inboxSplitPicture(filterLeads(d.leads, filter))} points={[]} onAsk={ask} />
           <ul className="family-tasks">{filterLeads(d.leads, filter).map((l) => <LeadRow key={l.id} lead={l} to="context" />)}</ul>
           {filterLeads(d.leads, filter).length === 0 && <p className="muted">No leads here.</p>}
           <p className="muted">{d.note}</p>
@@ -78,6 +86,7 @@ export function DeskInboxPage() {
 }
 
 export function DeskQueuePage() {
+  const ask = useHelpAboutPictures()
   const q = useDeskLeads()
   return (
     <Load q={q}>
@@ -86,6 +95,7 @@ export function DeskQueuePage() {
         return (
           <>
             {queue.length === 0 && <Banner kind="info" title="Nothing is waiting"><p>No lead needs a person right now.</p></Banner>}
+            <Picture id="leasing-desk-queue" data={queueTimelinePicture(queue)} points={[]} onAsk={ask} />
             <ol className="family-tasks">{queue.map((l) => <LeadRow key={l.id} lead={l} to="timeline"><p><strong>Why: </strong>{l.queueReason}</p></LeadRow>)}</ol>
             <p className="muted">Ordered by rule: no reply past {d.responseHours} hours, a tour in two days, a passed tour, a step due, a quiet application, then new. Oldest first. People who asked for no follow-up are not queued.</p>
           </>
@@ -96,6 +106,7 @@ export function DeskQueuePage() {
 }
 
 export function DeskApplicationPage() {
+  const ask = useHelpAboutPictures()
   const q = useDeskLeads()
   return (
     <Load q={q}>
@@ -104,6 +115,7 @@ export function DeskApplicationPage() {
         return (
           <>
             {applying.length === 0 && <Banner kind="info" title="No applications"><p>No lead at your properties has started an application.</p></Banner>}
+            <Picture id="leasing-desk-stages" data={stageTilesPicture(applying)} points={[]} onAsk={ask} />
             <ul className="family-tasks">{applying.map((l) => <LeadRow key={l.id} lead={l} to="timeline"><p><Badge tone="neutral">{l.applicationStageLabel}</Badge></p></LeadRow>)}</ul>
             <p className="muted">Screening detail, documents and the reasons for a decision stay in the application system.</p>
           </>
@@ -140,9 +152,12 @@ function Chosen({ inbox, children }: { inbox: DeskInbox; children: (card: DeskLe
 }
 
 export function DeskContextPage() {
+  const ask = useHelpAboutPictures()
   return (
     <ForLead>
       {(c) => (
+        <>
+        <Picture id="leasing-desk-context" data={contactTilesPicture(c)} points={[]} onAsk={ask} />
         <Card labelledBy="dc-h">
           <h2 id="dc-h">{c.lead.givenName}, {c.lead.propertyName}</h2>
           <p><Badge tone={c.allowedChannels.length === 0 ? 'warn' : 'good'}>{c.allowedChannels.length === 0 ? 'No follow-up' : 'May be contacted'}</Badge> {c.consentText}</p>
@@ -150,6 +165,7 @@ export function DeskContextPage() {
           <dl>{c.facts.map((f) => <div key={`${f.label}-${f.value}`} className="item-row"><dt>{f.label} <Badge tone={f.verified ? 'good' : 'neutral'}>{f.verified ? 'Recorded' : 'Stated by them'}</Badge></dt><dd>{f.value}</dd></div>)}</dl>
           <p className="muted">{c.note}</p>
         </Card>
+        </>
       )}
     </ForLead>
   )
@@ -158,8 +174,8 @@ export function DeskContextPage() {
 function Timeline({ card }: { card: DeskLeadCard }) {
   return (
     <ul className="family-tasks">
-      {card.timeline.map((t) => (
-        <li key={`${t.atUtc}-${t.kind}-${t.title}`} className="family-task">
+      {card.timeline.map((t, i) => (
+        <li key={`${t.atUtc}-${t.kind}-${t.title}`} id={contactRowId(i)} className="family-task">
           <div><strong>{t.title}</strong><p className="muted">{day(t.atUtc)}. {t.source}.{t.detail ? ` ${t.detail}` : ''}</p></div>
         </li>
       ))}
@@ -197,7 +213,8 @@ function ContactForm({ card }: { card: DeskLeadCard }) {
 }
 
 export function DeskTimelinePage() {
-  return <ForLead>{(c) => <><ContactForm card={c} /><Timeline card={c} /></>}</ForLead>
+  const ask = useHelpAboutPictures()
+  return <ForLead>{(c) => <><ContactForm card={c} /><Picture id="leasing-desk-timeline" data={contactTimelinePicture(c)} points={[]} onAsk={ask} /><Timeline card={c} /></>}</ForLead>
 }
 
 function StepForms({ card }: { card: DeskLeadCard }) {
@@ -250,7 +267,8 @@ function LostForm({ card }: { card: DeskLeadCard }) {
 }
 
 export function DeskNextStepPage() {
-  return <ForLead>{(c) => <><StepForms card={c} /><LostForm key={c.lead.id} card={c} /></>}</ForLead>
+  const ask = useHelpAboutPictures()
+  return <ForLead>{(c) => <><Picture id="leasing-desk-next-step" data={nextStepCalendarPicture(c)} points={[]} onAsk={ask} /><StepForms card={c} /><LostForm key={c.lead.id} card={c} /></>}</ForLead>
 }
 
 function OwnerForm({ inbox }: { inbox: DeskInbox }) {
@@ -284,12 +302,14 @@ function OwnerForm({ inbox }: { inbox: DeskInbox }) {
 }
 
 export function DeskOwnershipPage() {
+  const ask = useHelpAboutPictures()
   const q = useDeskLeads()
   const review = useDeskMatch()
   return (
     <Load q={q}>
       {(d) => (
         <>
+          <Picture id="leasing-desk-owners" data={ownerTilesPicture(d.leads)} points={[]} onAsk={ask} />
           <OwnerForm inbox={d} />
           <Card labelledBy="dm-h">
             <h2 id="dm-h">Possible duplicates</h2>
@@ -315,6 +335,7 @@ export function DeskOwnershipPage() {
 }
 
 function ShareFor({ card }: { card: DeskLeadCard }) {
+  const ask = useHelpAboutPictures()
   const [planCode, setPlan] = useState('')
   const q = useDeskShareCard(card.lead.id, planCode)
   const share = useDeskShare()
@@ -322,6 +343,8 @@ function ShareFor({ card }: { card: DeskLeadCard }) {
   return (
     <Load q={q}>
       {(s) => (
+        <>
+        <Picture id="leasing-desk-share" data={shareTilesPicture(s)} points={[]} onAsk={ask} />
         <Card labelledBy="ds-h">
           <h2 id="ds-h">{s.propertyName}: {s.planName}</h2>
           <div className="form-flow"><SelectField label="Floor plan" value={s.planCode} options={options(s.plans)} onChange={(v) => { setPlan(v); setRequestId(newId()); share.reset() }} /></div>
@@ -337,6 +360,7 @@ function ShareFor({ card }: { card: DeskLeadCard }) {
           {share.isSuccess && <p role="status">Recorded in the lead record. Nothing was sent.</p>}
           <Failed error={share.error} />
         </Card>
+        </>
       )}
     </Load>
   )
@@ -360,7 +384,7 @@ function TourItem({ tour }: { tour: DeskTourRow }) {
   const [moving, setMoving] = useState(false)
   const [slot, setSlot] = useState('')
   return (
-    <li className="family-task">
+    <li id={deskTourRowId(tour.id)} className="family-task">
       <div>
         <strong>{tour.givenName}, {tour.dayLabel} {tour.timeLabel}</strong> <Badge tone="neutral">{tour.statusLabel}</Badge>
         <p className="muted">{tour.propertyName}. Party of {tour.partySize}{tour.hostName ? `, host ${tour.hostName}` : ''}{tour.accessNeed ? `, access need: ${tour.accessNeed.toLowerCase().replaceAll('_', ' ')}` : ''}.</p>
@@ -380,6 +404,7 @@ function TourItem({ tour }: { tour: DeskTourRow }) {
 }
 
 export function DeskToursPage() {
+  const ask = useHelpAboutPictures()
   const q = useDeskTours()
   const book = useDeskBook()
   const [params] = useSearchParams()
@@ -405,6 +430,7 @@ export function DeskToursPage() {
                 <Failed error={book.error} />
               </div>
             </Card>
+            <Picture id="leasing-desk-tours" data={tourCalendarPicture(d)} points={[]} onAsk={ask} />
             {d.tours.length === 0 ? <p className="muted">No tours ahead.</p> : <ul className="family-tasks">{d.tours.map((t) => <TourItem key={t.id} tour={t} />)}</ul>}
             <p className="muted">{d.note}</p>
           </>
@@ -420,7 +446,7 @@ function Escalation({ item }: { item: DeskEscalation }) {
   const [gap, setGap] = useState(false)
   const mayReply = item.contactChoice !== 'NONE'
   return (
-    <li className="family-task">
+    <li id={escalationRowId(item.id)} className="family-task">
       <div>
         <strong>{item.from}: {item.topicLabel}</strong> <Badge tone={item.handled ? 'good' : item.overdue ? 'warn' : 'neutral'}>{item.handled ? 'Handled' : item.overdue ? 'Overdue' : 'Waiting'}</Badge>
         <p className="muted">{item.propertyName}, {day(item.createdAtUtc)}. {item.kind === 'CALLBACK' ? 'Callback request' : 'Question'}. {mayReply ? `Reply by ${item.contactChoice.toLowerCase()}.` : 'Asked for no follow-up.'}</p>
@@ -441,22 +467,25 @@ function Escalation({ item }: { item: DeskEscalation }) {
 }
 
 export function DeskEscalationPage() {
+  const ask = useHelpAboutPictures()
   const q = useDeskEscalations()
   return (
     <Load q={q}>
-      {(d) => <>{d.items.length === 0 ? <Banner kind="info" title="Nothing handed over"><p>No questions or callbacks at your properties.</p></Banner> : <ul className="family-tasks">{d.items.map((i) => <Escalation key={i.id} item={i} />)}</ul>}<p className="muted">{d.note}</p></>}
+      {(d) => <><Picture id="leasing-desk-escalations" data={escalationSplitPicture(d)} points={[]} onAsk={ask} />{d.items.length === 0 ? <Banner kind="info" title="Nothing handed over"><p>No questions or callbacks at your properties.</p></Banner> : <ul className="family-tasks">{d.items.map((i) => <Escalation key={i.id} item={i} />)}</ul>}<p className="muted">{d.note}</p></>}
     </Load>
   )
 }
 
 export function DeskActivityPage() {
+  const ask = useHelpAboutPictures()
   const q = useDeskActivity()
   return (
     <Load q={q}>
       {(d) => (
         <>
           {d.items.length === 0 && <p className="muted">You have saved nothing yet.</p>}
-          <ul className="family-tasks">{d.items.map((i) => <li key={`${i.atUtc}-${i.reference}-${i.what}`} className="family-task"><div><strong>{i.what}</strong><p className="muted">{i.leadName}, {i.propertyName}. {day(i.atUtc)}. Reference {i.reference}.</p></div><div className="family-task__when"><Badge tone="good">{i.state}</Badge></div></li>)}</ul>
+          <Picture id="leasing-desk-activity" data={activityTimelinePicture(d)} points={[]} onAsk={ask} />
+          <ul className="family-tasks">{d.items.map((i, n) => <li key={`${i.atUtc}-${i.reference}-${i.what}`} id={savedRowId(n)} className="family-task"><div><strong>{i.what}</strong><p className="muted">{i.leadName}, {i.propertyName}. {day(i.atUtc)}. Reference {i.reference}.</p></div><div className="family-task__when"><Badge tone="good">{i.state}</Badge></div></li>)}</ul>
           <p className="muted">{d.note}</p>
         </>
       )}
@@ -465,15 +494,17 @@ export function DeskActivityPage() {
 }
 
 export function DeskQualityPage() {
+  const ask = useHelpAboutPictures()
   const q = useDeskQuality()
   return (
     <Load q={q}>
       {(d) => (
         <>
           <p>Leads you own: <strong>{d.owned}</strong>. Not yet replied to: <strong>{d.waitingReply}</strong>. Steps overdue: <strong>{d.overdueSteps}</strong>.</p>
+          <Picture id="leasing-desk-measures" data={measureBarsPicture(d)} points={[]} onAsk={ask} />
           <ul className="family-tasks">
             {d.measures.map((m) => (
-              <li key={m.code} className="family-task"><div><strong>{m.title}</strong><p className="muted">{m.basis}{m.smallSample && m.value !== null ? ' Few cases, so read with care.' : ''}</p></div><div className="family-task__when"><strong>{measureText(m)}</strong></div></li>
+              <li key={m.code} id={measureRowId(m.code)} className="family-task"><div><strong>{m.title}</strong><p className="muted">{m.basis}{m.smallSample && m.value !== null ? ' Few cases, so read with care.' : ''}</p></div><div className="family-task__when"><strong>{measureText(m)}</strong></div></li>
             ))}
           </ul>
           <p className="muted">Last {d.windowDays} days. {d.note}</p>

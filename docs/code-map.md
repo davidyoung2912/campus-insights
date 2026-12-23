@@ -477,3 +477,7 @@ Plan: `visual-pages-plan.md` (VP6 as built). Front end only. Jobs, work-on-site,
 ## Visual pages VP7 (Campus Leasing visitor, applicant and supporter)
 
 Plan: `visual-pages-plan.md` (VP7 as built). Front end only. Visitor and prospect pictures map in `constituent/domain/leasingPictures.ts`, applicant, co-applicant and guarantor ones in `leasingApplicantPictures.ts`, supporter, invitation and landing ones in `leasingSupporterPictures.ts` (row ids exported in each); fixtures in `gates/leasingPictures.test.ts`.
+
+## Visual pages VP8 (Campus Leasing consultant and tour coordinator)
+
+Plan: `visual-pages-plan.md` (VP8 as built). Front end only. Consultant pictures map in `constituent/domain/leasingDeskPictures.ts` and coordinator ones in `leasingTourDayPictures.ts` (row ids exported in each; the roster's stay in `tourPictures.ts`); fixtures in `gates/leasingDeskPictures.test.ts`.

@@ -10,9 +10,14 @@ import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
 import { CalendarPlus, Check, CircleSlash, KeyRound, LogIn, RefreshCw, Save, Send, TriangleAlert, UserPlus } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import type { PictureData } from '../../../shared/visual/logic/model'
 import { Picture } from '../../../shared/visual/ui/Picture'
 import { useHelpAboutPictures } from '../../../shared/visual/ui/useHelpAboutPictures'
 import { capacityPicture, tourLanesPicture, tourPoints, tourRowId } from '../domain/tourPictures'
+import {
+  arrivalRingPicture, closeoutSplitPicture, eligibilityTilesPicture, entryTimelinePicture, exceptionRowId, exceptionSplitPicture, messageTimelinePicture, outcomeSplitPicture, propertyRowId,
+  readinessRingPicture, routeJourneyPicture, stopRowId,
+} from '../domain/leasingTourDayPictures'
 import { formatDay } from '../domain/familyTasks'
 import { PARTY_OPTIONS, tourDayRoute, type TourDayPage } from '../domain/leasingTourDay'
 import { useTourSlots } from '../hooks/useLeasingPublic'
@@ -84,6 +89,12 @@ function HostPicker({ tour, property }: { tour: TourDayTour; property: TourDayPr
       <Failed error={save.error} />
     </div>
   )
+}
+
+/** One picture on a coordinator page, with the helper to ask about it. */
+function DayPicture({ id, data }: { id: string; data: PictureData }) {
+  const ask = useHelpAboutPictures()
+  return <Picture id={id} data={data} points={[]} onAsk={ask} />
 }
 
 function RosterPictures({ day }: { day: TourDay }) {
@@ -176,6 +187,7 @@ export function TourCheckInPage() {
     <Day page="checkIn">
       {(d) => (
         <>
+          <DayPicture id="leasing-tour-arrivals" data={arrivalRingPicture(d.tours)} />
           <Tours tours={d.tours.filter((t) => t.status !== 'CANCELLED')}>
             {(t) => (
               <div>
@@ -199,14 +211,16 @@ function Stops({ kind, empty, page }: { kind: 'STOP' | 'TOPIC'; empty: string; p
           {d.properties.map((p) => {
             const stops = p.stops.filter((s) => s.kind === kind)
             return (
-              <Card key={p.propertyId} labelledBy={`ts-${p.propertyId}`}>
+              <Fragment key={p.propertyId}>
+              {kind === 'STOP' && <DayPicture id={`leasing-tour-route-${p.propertyId}`} data={routeJourneyPicture(p)} />}
+              <Card labelledBy={`ts-${p.propertyId}`}>
                 <h2 id={`ts-${p.propertyId}`}>{p.name}</h2>
                 {stops.length === 0 ? <p className="muted">{empty}</p> : (
                   <>
                     <p className="muted">Version {p.routeVersion}, reviewed {p.reviewedOn ? formatDay(p.reviewedOn) : 'not recorded'}. Meet at {p.meetingPoint}.</p>
                     <ol className="family-tasks">
-                      {stops.map((s) => (
-                        <li key={s.name} className="family-task"><div>
+                      {stops.map((s, i) => (
+                        <li key={s.name} id={kind === 'STOP' ? stopRowId(p.propertyId, i) : undefined} className="family-task"><div>
                           <strong>{s.name}</strong> {s.closed && <Badge tone="warn">Closed</Badge>} {s.needsLiveCheck && <Badge tone="warn">Check before saying</Badge>}
                           <p>{s.points}</p>
                           {s.closed && <p className="muted">{s.closed} {s.alternative}</p>}
@@ -217,6 +231,7 @@ function Stops({ kind, empty, page }: { kind: 'STOP' | 'TOPIC'; empty: string; p
                   </>
                 )}
               </Card>
+              </Fragment>
             )
           })}
         </>
@@ -249,13 +264,15 @@ function CredentialItem({ tour }: { tour: TourDayTour }) {
 }
 
 export function TourCredentialPage() {
-  return <Day page="credential">{(d) => <><p className="muted">{d.credentialNote}</p><Tours tours={d.tours.filter((t) => t.status !== 'CANCELLED' || t.credential)}>{(t) => <CredentialItem tour={t} />}</Tours></>}</Day>
+  return <Day page="credential">{(d) => <><p className="muted">{d.credentialNote}</p><DayPicture id="leasing-tour-checks" data={eligibilityTilesPicture(d.tours.filter((t) => t.status !== 'CANCELLED'))} /><Tours tours={d.tours.filter((t) => t.status !== 'CANCELLED' || t.credential)}>{(t) => <CredentialItem tour={t} />}</Tours></>}</Day>
 }
 
 export function TourEventsPage() {
   return (
     <Day page="events">
       {(d) => (
+        <>
+        <DayPicture id="leasing-tour-events" data={entryTimelinePicture(d.tours)} />
         <Tours tours={d.tours.filter((t) => t.credential)} empty="No credential on this day.">
           {(t) => (
             <div>
@@ -266,6 +283,7 @@ export function TourEventsPage() {
             </div>
           )}
         </Tours>
+        </>
       )}
     </Day>
   )
@@ -299,7 +317,12 @@ function ReadinessForm({ d, property }: { d: TourDay; property: TourDayProperty 
 }
 
 export function TourReadinessPage() {
-  return <Day page="readiness">{(d) => <>{d.properties.map((p) => <ReadinessForm key={p.propertyId} d={d} property={p} />)}</>}</Day>
+  return <Day page="readiness">{(d) => <>{d.properties.map((p) => (
+    <div key={p.propertyId} id={propertyRowId(p.propertyId)}>
+      <DayPicture id={`leasing-tour-ready-${p.propertyId}`} data={readinessRingPicture(p, d.readinessItems)} />
+      <ReadinessForm d={d} property={p} />
+    </div>
+  ))}</>}</Day>
 }
 
 function OutcomeForm({ d, tour }: { d: TourDay; tour: TourDayTour }) {
@@ -334,6 +357,8 @@ export function TourOutcomePage() {
   return (
     <Day page="outcome">
       {(d) => (
+        <>
+        <DayPicture id="leasing-tour-outcomes" data={outcomeSplitPicture(d.tours)} />
         <Tours tours={d.tours.filter((t) => t.status !== 'CANCELLED')}>
           {(t) => (
             <div>
@@ -351,6 +376,7 @@ export function TourOutcomePage() {
             </div>
           )}
         </Tours>
+        </>
       )}
     </Day>
   )
@@ -396,6 +422,7 @@ export function TourNoShowPage() {
     <Day page="noShow">
       {(d) => (
         <>
+          <DayPicture id="leasing-tour-attempts" data={messageTimelinePicture(d.missed, 'Contact attempts')} />
           <Tours tours={d.missed} empty="No missed or cancelled tour is waiting.">
             {(t) => (
               <div>
@@ -418,6 +445,7 @@ export function TourMessagesPage() {
     <Day page="messages">
       {(d) => (
         <>
+          <DayPicture id="leasing-tour-messages" data={messageTimelinePicture(d.tours, 'Messages by day')} />
           <Tours tours={d.tours}>
             {(t) => (
               <div>
@@ -473,10 +501,11 @@ function Exceptions({ d }: { d: TourDay }) {
           <Failed error={raise.error} />
         </div>
       </Card>
+      <DayPicture id="leasing-tour-exceptions" data={exceptionSplitPicture(d.exceptions)} />
       {d.exceptions.length === 0 ? <p className="muted">No exceptions.</p> : (
         <ul className="family-tasks">
           {d.exceptions.map((x) => (
-            <li key={x.id} className="family-task"><div>
+            <li key={x.id} id={exceptionRowId(x.id)} className="family-task"><div>
               <strong>{x.reasonLabel}, {x.givenName}</strong> <Badge tone={x.open ? 'warn' : 'good'}>{x.open ? 'Open' : 'Closed'}</Badge>
               <p className="muted">{x.propertyName}, {formatDay(x.date)}. Owner: {x.mine ? 'you' : x.owner}.</p>
               {x.note && <p>{x.note}</p>}
@@ -514,7 +543,12 @@ function Closeout({ d, property }: { d: TourDay; property: TourDayProperty }) {
 }
 
 export function TourCloseoutPage() {
-  return <Day page="closeout">{(d) => <>{d.properties.map((p) => <Closeout key={p.propertyId} d={d} property={p} />)}</>}</Day>
+  return <Day page="closeout">{(d) => <>{d.properties.map((p) => (
+    <div key={p.propertyId} id={propertyRowId(p.propertyId)}>
+      <DayPicture id={`leasing-tour-close-${p.propertyId}`} data={closeoutSplitPicture(p)} />
+      <Closeout d={d} property={p} />
+    </div>
+  ))}</>}</Day>
 }
 
 /** LE01-09: the prospect's own self-guided check. Nothing here opens a door. */

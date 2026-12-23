@@ -28,7 +28,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | VP5 | Family: supporter and delegate | None | Built (not yet looked at) |
 | VP6 | Crew | None | Built (not yet looked at) |
 | VP7 | Leasing: public, applicant and supporter | None | Built (not yet looked at) |
-| VP8 | Leasing: consultant and tour coordinator | None | Proposed |
+| VP8 | Leasing: consultant and tour coordinator | None | Built (not yet looked at) |
 | VP9 | Leasing: manager and marketing | None | Proposed |
 | VP10 | Connect | None | Proposed |
 | VP11 | Living roommate and staff, and the new team pages | None | Proposed |
@@ -1058,6 +1058,22 @@ Changes from the plan:
 | Tour exception and safety escalation | Split | open and closed |
 | Tour day communications | Timeline | messages per visitor |
 | Tour operations closeout | Split | the day’s outcomes |
+
+#### VP8 as built (23 December 2026)
+
+Every page in the VP8 tables with a picture now has it, mapped in `constituent/domain/{leasingDeskPictures,leasingTourDayPictures}.ts` (the roster's lanes and capacity bars stay in `tourPictures.ts` from VP1). Tests: `src/gates/leasingDeskPictures.test.ts`. No server or seed change.
+
+Changes from the plan:
+
+- Lead ownership and application stage are tiles, one for each lead, not bars: the server sends no count per owner or stage.
+- The follow-up queue is a timeline of first contact, not bars against the response target: no waiting time is sent (VP13). Why each lead is queued is the server's words.
+- Share cards are tiles: a rate and a bed count have no common scale.
+- Coaching and quality is bars of the server's percentages, not rings, as in VP6.
+- Coordinator check-in, outcomes and exceptions use one equal part or ring item for each tour or exception. Closeout uses the server's counts and leaves "Moved" to the list, since it overlaps the others.
+- Readiness is drawn only for a property checked on that day.
+- Picture marks do not repeat row buttons.
+
+**Resume here (after VP8):** VP9 next (Campus Leasing: manager and marketing).
 
 ### VP9 Campus Leasing: manager and marketing
 
