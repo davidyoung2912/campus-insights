@@ -13,7 +13,7 @@ In build order. VP phases cover the constituent and proposed apps and shared gro
 | Phase | Scope | Server work | Status |
 | --- | --- | --- | --- |
 | VP0 | Groundwork: kit, depth engine, interaction, Show me and Ask, stylesheet, page register, gate, gallery | None | Built (not yet looked at) |
-| VP0D | Fuller demonstration data | SQL seed (you run it) | Next. Not started |
+| VP0D | Fuller demonstration data | SQL seed (you run it) | Built, not yet run |
 | VP1 | Showcase in Insights, Living, Family, Crew and Leasing. **Stops for your review** | None | Proposed |
 | VI1 | Insights: executive and property pages | None | Proposed |
 | VI2 | Insights: finance, asset, pricing and collections | None | Proposed |
@@ -294,7 +294,13 @@ Changes from the plan:
 - Presentation captions come with the pages that show headline pictures (VP1 on).
 - The bundle budget check was already failing before this phase (first load 305 kB of 250; `TeamCoordination` 142 kB of 60) and still does; this phase adds under 1 kB to first load, and the kit is its own chunk.
 
-**Resume here (after VP0):** VP0 is built and committed on branch `visual-pages`. Next is VP0D below: `db/seed/125-visual-density.sql`, listed in `db/reset-manifest.json` and `run-all.sql`, with `db/02-verify.sql` and `docs/kpi-fixtures.md` updated, then `npm run db:check`. Nothing of it is in the repository yet. Stop at the end of each phase so the context can be cleared.
+**Resume here (after VP0):** VP0 is built and committed on branch `visual-pages`. Next is VP0D below: `db/seed/125-visual-density.sql`, listed in `db/reset-manifest.json` and `run-all.sql`, with `db/02-verify.sql` and `docs/kpi-fixtures.md` updated, then `npm run db:check`. Stop at the end of each phase so the context can be cleared.
+
+#### VP0D as built (22 December 2026)
+
+`db/seed/125-visual-density.sql`, about three times the targets below at your request, in the manifest and `run-all.sql`; verify counts and `docs/kpi-fixtures.md` updated; `npm run db:check` passes. **Not run against SQL Server**, and the planned SQL review was stopped because you run the scripts. Short of the plan: charges cover only the months the unique keys and collections charts allow; no new document-expiry rows (slots full); no record-page timelines from `dw` facts. Also fixed: `seed/110-v5-field.sql` looked up `E001` (the code is `E-001`), so it inserted nothing.
+
+**Resume here (after VP0D):** once your reset and `02-verify.sql` pass, VP1 (showcase, stops for your review).
 
 ### VP0D Fuller demonstration data (you run the SQL)
 

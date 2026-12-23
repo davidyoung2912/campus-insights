@@ -1,6 +1,6 @@
 /*
 Campus Insights - demonstration field checks (industry expansion V5e) (db/seed/110-v5-field.sql)
-Run after db/01-schema.sql and the other seeds. A few checks of units at E001 recorded by its demonstration property manager, so the Field checks page has something to show.
+Run after db/01-schema.sql and the other seeds. A few checks of units at E-001 recorded by its demonstration property manager, so the Field checks page has something to show.
 Re-running changes nothing that is already there. Everything is fictional.
 */
 SET NOCOUNT ON;
@@ -19,7 +19,7 @@ GO
 BEGIN TRY
  BEGIN TRANSACTION;
  DECLARE @pm BIGINT=(SELECT AppUserKey FROM app.AppUser WHERE ExternalSubject=N'demo.pm.e001');
- DECLARE @property BIGINT=(SELECT PropertyKey FROM dw.DimProperty WHERE PropertyCode=N'E001');
+ DECLARE @property BIGINT=(SELECT PropertyKey FROM dw.DimProperty WHERE PropertyCode=N'E-001');
  IF @pm IS NOT NULL AND @property IS NOT NULL AND NOT EXISTS(SELECT 1 FROM app.FieldCheck WHERE PropertyKey=@property)
  BEGIN
   DECLARE @units TABLE(RowNo INT PRIMARY KEY, UnitKey BIGINT NOT NULL);

@@ -124,6 +124,8 @@
 :r $(DbFolder)/seed/122-v6-value.sql
 :r $(DbFolder)/seed/123-v7-season.sql
 :r $(DbFolder)/seed/124-v7-decisions.sql
+:r $(DbFolder)/seed/125-visual-density.sql
+:r $(DbFolder)/seed/126-datascope-stories.sql
 :r $(DbFolder)/sim-procedures.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql

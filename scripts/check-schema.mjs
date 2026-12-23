@@ -133,6 +133,14 @@ try {
   fail(`db/reset-manifest.json: ${e.message}`)
 }
 
+// Columns added later with ALTER TABLE .. ADD are not in the CREATE TABLE; the seeds may fill them.
+for (const m of stripComments(read('db/01-schema.sql')).matchAll(/ALTER TABLE\s+(\w+\.\w+)\s+ADD\s+(?!CONSTRAINT\b)([^;\n]*)/gi)) {
+  for (const part of splitTop(m[2])) {
+    const col = /^\s*(\w+)\s+(\w+(?:\s*\([^)]*\))?)([\s\S]*)$/.exec(part)
+    if (col && col[1].toUpperCase() !== 'CONSTRAINT') byName.get(m[1])?.columns.set(col[1], { type: col[2].toUpperCase().replace(/\s+/g, ''), nullable: !/NOT NULL/i.test(col[3]), hasDefault: /\bDEFAULT\b/i.test(col[3]), identity: false, inlinePk: false })
+  }
+}
+
 // Seed inserts.
 const seed = SEEDS.map((f) => stripComments(read(f))).join('\n')
 const inserts = [...seed.matchAll(/INSERT\s+INTO\s+(#?\w+(?:\.\w+)?)\s*\(([^)]*)\)/gi)]

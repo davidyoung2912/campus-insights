@@ -212,15 +212,15 @@ FROM app.ResidentProfile WHERE COALESCE(LeaseEndOffsetDays,DATEDIFF(DAY,'2000010
 SELECT N'ResidentStagesCovered' CheckName,COUNT_BIG(DISTINCT LastSeenStageCode) ActualValue,CASE WHEN COUNT_BIG(DISTINCT LastSeenStageCode)=6 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentProfile WHERE IsDemo=1;
 /* Campus Living (CL8): move-in. Every checklist item is a catalogue item; every required item is done for the five residents who finished; every slot belongs to a property with a demonstration resident;
    a resident holds at most one booking (the table enforces it); an inspection of a resident who submitted has all eight areas. */
-SELECT N'LivingDailySeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=5 AND (SELECT COUNT(*) FROM app.Amenity)=4 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentRequest
+SELECT N'LivingDailySeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=62 AND (SELECT COUNT(*) FROM app.Amenity)=4 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentRequest
 UNION ALL
 SELECT N'LivingHouseholdsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=3 AND (SELECT COUNT(*) FROM app.HouseholdMember)=10 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentHousehold
 UNION ALL
-SELECT N'LivingHouseholdSharesSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=3 AND (SELECT COUNT(*) FROM app.HouseholdTask)=3 THEN N'PASS' ELSE N'FAIL' END Result FROM app.HouseholdShare
+SELECT N'LivingHouseholdSharesSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=5 AND (SELECT COUNT(*) FROM app.HouseholdTask)=15 THEN N'PASS' ELSE N'FAIL' END Result FROM app.HouseholdShare
 UNION ALL
-SELECT N'LivingCommunityLifeSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6*(SELECT COUNT(DISTINCT a.PropertyKey) FROM app.ResidentProfile rp JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey)+(SELECT COUNT(*) FROM app.StaffAppointment)
+SELECT N'LivingCommunityLifeSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6*(SELECT COUNT(DISTINCT a.PropertyKey) FROM app.ResidentProfile rp JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey)+(SELECT COUNT(*) FROM app.StaffAppointment)+66
  AND (SELECT COUNT(*) FROM app.Club)=5*(SELECT COUNT(DISTINCT a.PropertyKey) FROM app.ResidentProfile rp JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey)
- AND (SELECT COUNT(*) FROM app.HouseholdBill)=4 AND (SELECT COUNT(*) FROM app.HouseholdPackingClaim)=4 THEN N'PASS' ELSE N'FAIL' END Result FROM app.CommunityEvent
+ AND (SELECT COUNT(*) FROM app.HouseholdBill)=34 AND (SELECT COUNT(*) FROM app.HouseholdPackingClaim)=4 THEN N'PASS' ELSE N'FAIL' END Result FROM app.CommunityEvent WHERE OffsetDays IS NOT NULL
 UNION ALL
 SELECT N'MoveInSlotsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=28 THEN N'PASS' ELSE N'FAIL' END Result FROM app.MoveInSlot;
 SELECT N'LivingResidentGapsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=1 AND NOT EXISTS(SELECT 1 FROM app.ResidentTouchpoint WHERE IssuerText IS NULL AND TemplateCode LIKE N'NOTICE_LAUNDRY%') THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentTouchpoint WHERE ReplacedByTouchpointKey IS NOT NULL;
@@ -266,6 +266,55 @@ WHERE c.column_id IS NULL OR ty.name IN(N'text',N'ntext',N'image',N'xml') OR (ty
 SELECT N'SeasonResetFailed' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result FROM app.SimRun WHERE CheckResult=N'FAIL';
 SELECT N'SeasonRowsLeftBehind' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM dw.FactFinancialTransaction t WHERE t.TransactionCode LIKE N'SIM-[0-9]%-%-%' AND t.Description LIKE N'Simulated:%' AND NOT EXISTS(SELECT 1 FROM app.SimRun r WHERE r.ActiveSlot=1);
+/* DataScope DS0D (seed 126): each planted story. Every Result must read PASS. */
+SELECT N'DsStoryUtilitiesS003' CheckName,x.Ratio ActualValue,CASE WHEN x.Ratio>=1.4 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT CONVERT(decimal(9,3),SUM(CASE WHEN d.DateValue>='20260601' THEN t.Amount END)/NULLIF(SUM(CASE WHEN d.DateValue<'20260101' THEN t.Amount END),0)) Ratio
+     FROM dw.FactFinancialTransaction t JOIN dw.DimAccount a ON a.AccountKey=t.AccountKey AND a.AccountCode=N'5100' JOIN dw.DimProperty p ON p.PropertyKey=t.PropertyKey AND p.PropertyCode=N'S-003'
+     JOIN dw.DimDate d ON d.DateKey=t.AccountingDateKey WHERE d.DateValue BETWEEN '20250601' AND '20251130' OR d.DateValue BETWEEN '20260601' AND '20261130') x;
+/* Slow only on plumbing at C-002 and S-004; unremarkable as a vendor overall. */
+SELECT N'DsStorySlowVendor' CheckName,x.StoryDays ActualValue,CASE WHEN x.StoryDays>=1.5*x.PeerDays AND x.VendorDays<=1.3*x.AllDays THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT AVG(CASE WHEN s.Story=1 AND v.VendorCode=N'VEN-041' THEN s.Days END) StoryDays,AVG(CASE WHEN s.Story=1 AND v.VendorCode<>N'VEN-041' THEN s.Days END) PeerDays,
+            AVG(CASE WHEN v.VendorCode=N'VEN-041' THEN s.Days END) VendorDays,AVG(s.Days) AllDays
+     FROM(SELECT w.VendorKey,1.0*DATEDIFF(DAY,o.DateValue,c.DateValue) Days,CASE WHEN w.CategoryCode=N'PLUMBING' AND p.PropertyCode IN(N'C-002',N'S-004') THEN 1 ELSE 0 END Story
+          FROM dw.FactWorkOrder w JOIN dw.DimProperty p ON p.PropertyKey=w.PropertyKey JOIN dw.DimDate o ON o.DateKey=w.OpenedDateKey JOIN dw.DimDate c ON c.DateKey=w.CompletedDateKey
+          WHERE w.StatusCode=N'COMPLETED' AND w.WorkOrderCode NOT LIKE N'WO-DSA-%') s JOIN dw.DimVendor v ON v.VendorKey=s.VendorKey) x;
+SELECT N'DsStoryListingGarden' CheckName,x.ListingShare ActualValue,CASE WHEN x.ListingShare>=0.15 AND x.ListingWon<0.5*x.OtherWon THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT CONVERT(decimal(9,4),AVG(1.0*s.Listing)) ListingShare,AVG(CASE WHEN s.Listing=1 THEN 1.0*s.Won END) ListingWon,AVG(CASE WHEN s.Listing=0 THEN 1.0*s.Won END) OtherWon
+     FROM(SELECT CASE WHEN ls.LeadSourceCode=N'LISTING' THEN 1 ELSE 0 END Listing,
+            CASE WHEN EXISTS(SELECT 1 FROM dw.FactLeaseAgreement l WHERE l.ProspectKey=fp.ProspectKey) OR EXISTS(SELECT 1 FROM dw.FactApplication a WHERE a.ProspectKey=fp.ProspectKey AND a.ApplicationStatusCode=N'APPROVED') THEN 1 ELSE 0 END Won
+          FROM dw.FactProspect fp JOIN dw.DimProperty p ON p.PropertyKey=fp.PropertyKey AND p.PropertyTypeCode=N'GARDEN' JOIN dw.DimLeadSource ls ON ls.LeadSourceKey=fp.LeadSourceKey) s) x;
+SELECT N'DsStoryLateTurnsFp4' CheckName,x.Fp4Share ActualValue,CASE WHEN x.Fp4Share>=0.42 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT CONVERT(decimal(9,4),AVG(CASE WHEN f.FloorPlanCode=N'FP-4' THEN 1.0 ELSE 0.0 END)) Fp4Share
+     FROM dw.FactUnitTurn t JOIN dw.DimDate r ON r.DateKey=t.ReadyDateKey JOIN dw.DimUnit u ON u.UnitKey=t.UnitKey JOIN dw.DimFloorPlan f ON f.FloorPlanKey=u.FloorPlanKey
+     WHERE r.DateValue>t.RequiredReadyDate AND t.TurnCode NOT LIKE N'TURN-DSA-%') x;
+SELECT N'DsStoryWeakerCohortS002' CheckName,x.Latest ActualValue,CASE WHEN x.Latest<x.Prior AND x.Prior<x.Oldest THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT MAX(CASE WHEN r.RenewalCohortCode=N'RENEWAL-2026-FALL' THEN 1.0*r.AcceptedBeds/NULLIF(r.EligibleBeds,0) END) Latest,
+            MAX(CASE WHEN r.RenewalCohortCode=N'RENEWAL-2025-FALL' THEN 1.0*r.AcceptedBeds/NULLIF(r.EligibleBeds,0) END) Prior,
+            MAX(CASE WHEN r.RenewalCohortCode=N'RENEWAL-2024-FALL' THEN 1.0*r.AcceptedBeds/NULLIF(r.EligibleBeds,0) END) Oldest
+     FROM dw.FactRenewalEvent r JOIN dw.DimProperty p ON p.PropertyKey=r.PropertyKey WHERE p.PropertyCode=N'S-002') x;
+SELECT N'DsVarietyPriority' CheckName,x.Plumbing ActualValue,CASE WHEN x.Plumbing>=3*x.Painting THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT AVG(CASE WHEN CategoryCode=N'PLUMBING' THEN CASE WHEN PriorityCode IN(N'HIGH',N'CRITICAL') THEN 1.0 ELSE 0.0 END END) Plumbing,
+            AVG(CASE WHEN CategoryCode=N'PAINTING' THEN CASE WHEN PriorityCode IN(N'HIGH',N'CRITICAL') THEN 1.0 ELSE 0.0 END END) Painting
+     FROM dw.FactWorkOrder WHERE StatusCode=N'COMPLETED' AND WorkOrderCode NOT LIKE N'WO-DSA-%') x;
+/* DataScope volume (frag-dsa). Read only; every Result must read PASS. Three lease-up properties are left out of the depth tests. */
+SELECT N'DsaReceivableHistory' CheckName,CASE WHEN (SELECT COUNT(*) FROM dw.DimProperty p WHERE p.PropertyCode NOT IN(N'E-004',N'C-004',N'W-003') AND (SELECT COUNT(DISTINCT d.DateValue) FROM dw.FactReceivableSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey WHERE s.PropertyKey=p.PropertyKey)<36)=0 THEN N'PASS' ELSE N'FAIL' END Result;
+SELECT N'DsaSurveyHistory' CheckName,CASE WHEN (SELECT COUNT(*) FROM dw.DimProperty p WHERE p.PropertyCode NOT IN(N'E-004',N'C-004',N'W-003') AND (SELECT COUNT(*) FROM dw.FactResidentSurvey s WHERE s.PropertyKey=p.PropertyKey)<35)=0 THEN N'PASS' ELSE N'FAIL' END Result;
+/* Every property-month of requests from 2024 to October 2026 clears the minimum group size of 5. */
+SELECT N'DsaRequestMonthsBelowFive' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT r.PropertyKey,YEAR(r.OpenedAtUtc) Y,MONTH(r.OpenedAtUtc) M FROM dw.FactServiceRequest r JOIN dw.DimProperty p ON p.PropertyKey=r.PropertyKey
+     WHERE p.PropertyCode NOT IN(N'E-004',N'C-004',N'W-003') AND r.OpenedAtUtc<'20261101' GROUP BY r.PropertyKey,YEAR(r.OpenedAtUtc),MONTH(r.OpenedAtUtc) HAVING COUNT(*)<5) x;
+SELECT N'DsaStaffWeeks' CheckName,CASE WHEN (SELECT COUNT(*) FROM dw.DimProperty p WHERE p.PropertyCode NOT IN(N'E-004',N'C-004',N'W-003') AND (SELECT COUNT(DISTINCT s.WeekStartDate) FROM dw.FactStaffWeek s WHERE s.PropertyKey=p.PropertyKey)<78)=0 THEN N'PASS' ELSE N'FAIL' END Result;
+SELECT N'DsaSafetyHistory' CheckName,CASE WHEN (SELECT COUNT(*) FROM dw.DimProperty p WHERE p.PropertyCode NOT IN(N'E-004',N'C-004',N'W-003') AND (SELECT COUNT(*) FROM dw.FactSafetyInspection s WHERE s.PropertyKey=p.PropertyKey AND s.InspectionCode LIKE N'INSP-DSA-%')<24)=0 AND (SELECT COUNT(*) FROM dw.FactSafetyIncident WHERE IncidentCode LIKE N'INC-DSA-%' AND IncidentDate>='20251201')=0 THEN N'PASS' ELSE N'FAIL' END Result;
+SELECT N'DsaTurnMonths2024' CheckName,CASE WHEN (SELECT COUNT(*) FROM dw.DimProperty p WHERE p.PropertyCode NOT IN(N'E-004',N'C-004',N'W-003') AND (SELECT COUNT(DISTINCT d.MonthNumber) FROM dw.FactUnitTurn t JOIN dw.DimDate d ON d.DateKey=t.MoveOutDateKey WHERE t.PropertyKey=p.PropertyKey AND d.CalendarYear=2024)<11)=0 THEN N'PASS' ELSE N'FAIL' END Result;
+SELECT N'DsaWorkOrdersEarly2024' CheckName,CASE WHEN (SELECT COUNT(*) FROM dw.DimProperty p WHERE p.PropertyCode NOT IN(N'E-004',N'C-004',N'W-003') AND (SELECT COUNT(*) FROM dw.FactWorkOrder w JOIN dw.DimDate d ON d.DateKey=w.OpenedDateKey WHERE w.PropertyKey=p.PropertyKey AND d.DateValue<'20240601')<25)=0 THEN N'PASS' ELSE N'FAIL' END Result;
+SELECT N'DsaCommunityEvents' CheckName,CASE WHEN COUNT(*)>=500 AND COUNT(DISTINCT PropertyKey)=16 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.CommunityEvent WHERE EventDate IS NOT NULL;
+SELECT N'DsaCrewHistory' CheckName,CASE WHEN COUNT(*)>=60 AND COUNT(DISTINCT j.OrganizationKey)=3 AND COUNT(*)=COUNT(r.CrewJobKey) THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.CrewJob j JOIN app.Organization o ON o.OrganizationKey=j.OrganizationKey
+LEFT JOIN (SELECT DISTINCT CrewJobKey FROM app.CrewJobReview WHERE DecisionCode=N'ACCEPTED') r ON r.CrewJobKey=j.CrewJobKey
+WHERE o.OrganizationName IN(N'Cedar Peak Mechanical',N'Northline Painting Co',N'Gridway Electrical');
+SELECT N'DsaProjects' CheckName,CASE WHEN (SELECT COUNT(*) FROM dw.DimProject WHERE ProjectCode LIKE N'PRJ-DSA-%')=10 AND (SELECT COUNT(DISTINCT PropertyKey) FROM dw.DimProject)=16 THEN N'PASS' ELSE N'FAIL' END Result;
+SELECT N'DsaCommitmentYears' CheckName,CASE WHEN (SELECT COUNT(DISTINCT YEAR(DueDate)) FROM dw.FactPartnershipCommitment)>=6 AND (SELECT COUNT(*) FROM dw.FactPartnershipCommitment)>=56 THEN N'PASS' ELSE N'FAIL' END Result;
 GO
 SET NOEXEC OFF;
 GO

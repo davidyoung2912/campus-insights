@@ -9,7 +9,7 @@ Version 1, 22 December 2026. The decisions in section 7 are settled. **Nothing h
 | Phase | Scope | You run | Status |
 | --- | --- | --- | --- |
 | DS0 | Engine: dataset registry, analysis spec, query compiler, first dataset end to end | `dotnet`, SQL | Proposed |
-| DS0D | Extended seed: variety, history and planted stories | SQL | Proposed |
+| DS0D | Extended seed: variety, history and planted stories | SQL | Built ahead of DS0, not yet run |
 | DS1 | Workbench: field shelf, live pivot, views, phone layout | None | Proposed |
 | DS2 | Signature moves: Explain this number, Trail, X-ray, Ties out. **Stops for your review** | `dotnet`, SQL | Proposed |
 | DS3 | Dig in from anywhere, and the starter gallery | `dotnet` | Proposed |
@@ -260,6 +260,10 @@ Three kinds of change, all fictional, deterministic and re-runnable:
 | A renewal cohort weaker than the ones before | Cohort grid |
 
 Each story gets a check in `db/02-verify.sql` and a test that Explain ranks the intended dimension first. It reads `#Prof` stories where they exist rather than inventing conflicting ones.
+
+#### DS0D as built (22 December 2026)
+
+`db/seed/126-datascope-stories.sql`, with its checks at the end of `02-verify.sql`. It plants five stories and adds history for the later datasets (receivable snapshots, surveys, service requests, staff weeks, safety, early-2024 work orders, 2024 turns, events, crew jobs, projects, partner commitments). Differences from the plan: the region with rising occupancy and falling rate is **not planted** (it moves revenue; it needs a rent-year factor in `#Prof` and new fixtures); fields needing schema changes (turn delay reasons and stage dates, repeat-visit link, tour format and outcome) wait for DS4; renewal offer history was already full; Explain ranking tests wait for DS2. **Not run against SQL Server.**
 
 ### 3.11 Datasets and the 27 analyses
 

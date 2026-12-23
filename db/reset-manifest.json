@@ -474,6 +474,14 @@
       "kind": "seed"
     },
     {
+      "file": "seed/125-visual-density.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/126-datascope-stories.sql",
+      "kind": "seed"
+    },
+    {
       "file": "sim-procedures.sql",
       "kind": "seed"
     },

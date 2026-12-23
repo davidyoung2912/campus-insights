@@ -6,12 +6,12 @@
   Runs, in order, with sqlcmd and -b (stops at the first error):
     1. db/00-drop-all.sql             drops every object the schema creates (tables, views, schemas); never the database
     2. db/01-schema.sql               creates the schemas, tables, constraints, indexes and views
-    3. db/seed/01-synthetic-seed.sql  loads the fictional portfolio (one atomic transaction; takes a little while)
+    3. db/seed/*.sql and db/sim-procedures.sql  every seed, 01 (the fictional portfolio) to 126 (the DataScope stories), in manifest order; takes a few minutes
     4. db/02-verify.sql               read-only checks; read the output: every Result column should say PASS
     5. db/mycroft-capture-sim.sql     Mycroft's simulated change capture (triggers on nine source tables), installed after the seed so the seed is not captured
     6. db/mycroft-simulator.sql       Mycroft's simulator procedures (demonstration databases only): the one way the API changes demonstration facts
     7. db/03-roles.sql                the ci_api, ci_etl and ci_migrator roles (skip with -SkipRoles)
-  The steps are listed in db/reset-manifest.json (seeds 01 to 13 included); this script reads it, so it cannot drift from db/run-all.sql or the in-app reset.
+  The steps are listed in db/reset-manifest.json (every seed included); this script reads it, so it cannot drift from db/run-all.sql or the in-app reset.
 
   DESTRUCTIVE: all data in the Campus Insights objects is lost. Use on test databases only. The database must already exist and be empty or
   hold only Campus Insights objects. Windows authentication is used unless -User and -Password are given. Nothing is written to disk and no

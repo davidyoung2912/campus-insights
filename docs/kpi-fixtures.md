@@ -1094,7 +1094,7 @@ Starting values are in `CommunityLifeParameters` (untuned): at most 6 upcoming R
 - **Board**: a new post is PENDING (visible only to its author) until the property team approves it (not built; the demonstration control stands in), then PUBLISHED. Two distinct reports of a PUBLISHED post make it HELD (out of view for everyone but its author). Only the author closes a PUBLISHED post (RESOLVED). Text must be plain: no `@`, no `http` or `www.`, and no run of 7 or more digits (spaces, dashes and brackets do not break a run). The author is never named.
 - **Packing list**: 12 fixed items; one claim per item per household; only the claimer releases it. An unshared roommate shows as "Roommate N".
 - **Bill split** (all in cents): one bill's equal shares = floor(total / members) each, and the remainder cents go one each to the members starting at position (bill index mod members), so the shares always add to the total and differ by at most 1 cent. Net per person = paid − shares; nets sum to 0. Settling pays the largest debt to the largest credit repeatedly (ties to the earlier member). Hand calculation (seed household): Ines paid 60.00 for three people → shares 20.00 each; Ines +40.00, you −20.00, Roommate 3 −20.00; the plan is "You pay Ines 20.00" and "Roommate 3 pays Ines 20.00". A bill of 10.00 for three splits 3.34 / 3.33 / 3.33, and the next bill's extra cent moves to the second member.
-- Seed (`db/seed/36-living-community-life.sql`): per property with a demonstration resident, 6 events, 5 announcements, 5 board posts and 5 clubs; 4 packing claims and 4 bills across the two households. `02-verify.sql` checks events = 6 and clubs = 5 per such property, 4 bills and 4 claims.
+- Seed (`db/seed/36-living-community-life.sql`): per property with a demonstration resident, 6 events, 5 announcements, 5 board posts and 5 clubs; 4 packing claims and 4 bills across the two households. `02-verify.sql` checks clubs = 5 per such property and 4 claims; with seed 125 it expects 73 dated-by-offset events in all and 34 bills (the dated events of seed 126 are left out).
 - Tests: `CommunityLifeRulesTests`, `CommunityLifeApiTests`, `src/features/living/domain/communityLife.test.ts`, `src/gates/livingMoveIn.test.ts` and `livingAbout.test.ts` (live pages), `aboutArchitecture.test.ts` (tables, API area count).
 
 ## 44e. Renewal (Campus Living CL11)
@@ -1133,7 +1133,7 @@ All limits are untuned starting values in `DailyParameters`. Nothing here is a r
 - **Guest pass**: today up to 14 days ahead, 1 or 2 nights, at most 3 active. Active until the last night has passed (visit + nights − 1 ≥ today). A cancelled pass frees its place.
 - **Parcel**: "collect soon" at 7 or more days waiting; a collected parcel never is.
 - **Amenity slots**: from opening, one slot at a time, while a whole slot fits before closing (480 to 660 with 60-minute slots gives 480, 540, 600). Room = capacity − booked; one booking of an amenity per resident per day; 3 upcoming bookings at most; 7 days ahead. A booking not checked in is shown as released 15 minutes after its start.
-- Seed (`db/seed/34-living-daily.sql`): four requests, four parcels (two waiting for Priya, one past the hold), two guest passes, four amenities and five bookings. `02-verify.sql` checks 4 requests and 4 amenities.
+- Seed (`db/seed/34-living-daily.sql`): four requests, four parcels (two waiting for Priya, one past the hold), two guest passes, four amenities and five bookings. `02-verify.sql` checks 62 requests (with seed 125) and 4 amenities.
 - Tests: `DailyRulesTests`, `DailyApiTests`, `src/features/living/domain/daily.test.ts`, `src/gates/livingMoveIn.test.ts` (live pages).
 
 ## 44f. Move-out (Campus Living CL12)
@@ -2217,3 +2217,19 @@ Rules in `Domain/CollaborationHealth.cs`, tests in `CollaborationHealthTests.cs`
 | Days blocked | two approval blockers of 2 and 4 days, one other of 9 | 5 days; approval 3 days |
 | Cycle steps on time | property A 1 of 1, property B 1 of 3 | 50% (ratio of sums, not the mean of 100% and 33%) |
 | Any ratio or mean | nothing in the period | unavailable, not 0 |
+
+## Seeds 125 and 126: what changes in the walk-throughs above
+
+The hand calculations above are for the seeds they name. On a fully seeded database, `125-visual-density.sql` and `126-datascope-stories.sql` add rows on the same accounts, so these page figures differ. Volumes are untuned starting values. None of it has been read back from a database yet.
+
+| Section | With seeds 125 and 126 |
+| --- | --- |
+| 36-living-community-life, 34-living-daily | 73 events by offset, 34 bills, 62 requests, 5 household shares, 15 household tasks |
+| 43 Resident communications | 81 more touchpoints (closed notices and pulses), so issued rises; open, acknowledgement and dispute counts do not move |
+| 53d Family money | The guarantor sees four charges (balance 820.00); the payer's 1,370.00 is unchanged |
+| 53i Authorized payer | Payment history 18 rows and 16 failed; the newest three are unchanged |
+| 54 to 54d Crew, turn batches | 12 added workers (two with ended clearance), more jobs, ten turn batches, 30 on-track turns each at E-001 and E-002 (their late share falls, which can change OPS-003 findings) |
+| 60 Leasing funnel | The per-property C figures hold; the overall figures no longer match for anyone who sees E-001 to E-004 |
+| 63, 64 Connect | 19 approved packages; P3-JUNIPER shows 30 obligations, 28 complete and 21 open records; overdue, due soon and waiting are unchanged |
+| Capital, partnerships, staffing | Approved capital budget up 3.48M with three projects over budget; partner commitment delivery about 85 to 88%; 78 weeks of overtime history |
+| DataScope stories | Work-order priority, category and vendor, lead source at garden properties, prospect status, reply times and turn units are re-dealt within property and month, so SLA, vendor and source breakdowns differ; property and month totals do not |
