@@ -450,6 +450,7 @@ export const PAGE_VISUALS: Readonly<Record<string, Readonly<Record<string, PageV
     'winston': show('VI7', 'bars'),
     'me/winston': none('VI7', 'evidence values arrive as words; charts wait for numbers (VP13)'),
     'analysis': show('VI7', 'existing'),
+    'datascope': show('VI7', 'existing'),
     'me/report-builder': show('VI7', 'existing'),
     'mycroft/simulator': none('VI7', 'controls'),
     'mycroft/configuration': none('VI7', 'forms'),

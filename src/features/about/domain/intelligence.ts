@@ -41,7 +41,7 @@ export const INTELLIGENCE_FIGURES: readonly Figure[] = [
   { value: String(WINSTON_TOOLS.rows.length), label: 'fixed tools', note: 'all read-only, with arguments chosen from lists' },
   { value: '105', label: 'certified measures', note: 'one definition each, one calculation each' },
   { value: '28', label: 'playbooks', note: 'written by people, never by a model' },
-  { value: '138', label: 'pages with built-in help', note: 'Winston knows where you are' },
+  { value: '139', label: 'pages with built-in help', note: 'Winston knows where you are' },
   { value: '1', label: 'place a model is used', note: 'Winston, in Campus Insights; none of the other ten apps calls one' },
   { value: '2', label: 'people for the weighty decisions', note: 'enforced by the server, not by policy' },
   { value: '0', label: 'things it does on its own', note: 'it prepares; a person confirms' },

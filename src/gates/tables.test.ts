@@ -18,6 +18,7 @@ const HAND_BUILT: readonly (readonly [string, number, string])[] = [
   ["src/features/finance/ui/CollectionsForecastCard.tsx", 1, "tier 0: a short month-by-month forecast grid (under 13 rows)"],
   ["src/features/collections/ui/CollectionsScreen.tsx", 1, "tier 0: the roll-rate heat grid, a fixed five-by-five matrix"],
   ["src/features/season/ui/SeasonScreen.tsx", 2, "tier 0: the debrief, for signings or for work, one row per property in the season (16 at most), all server figures"],
+  ["src/features/datascope/ui/Pivot.tsx", 1, "a pivot: a row tree with subtotals and columns that come from the data, sorted by the server, which ManagedTable cannot draw; it sits in TableWrap"],
   ["src/features/access/ui/AccessScreen.tsx", 1, "tier 0: the four access domains, a fixed reference"],
   ["src/features/governance/ui/GovernanceScreen.tsx", 1, "tier 0: the few freshness classes, each with its own hours field"],
   ["src/features/assistant/ui/EvidenceTables.tsx", 1, "tier 0: the labelled evidence rows beside one Winston answer (four fixed columns, a handful of rows)"],

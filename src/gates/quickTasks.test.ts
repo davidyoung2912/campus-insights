@@ -22,6 +22,10 @@ for (const [, one, many, permissions, single] of grantBlock.matchAll(/r\.RoleCod
     grants.set(role, held)
   }
 }
+// Seed 127 writes its grant the other way round (permission, then roles), so it is read on its own.
+for (const [, permission, roles] of read('db/seed/127-datascope-access.sql').matchAll(/p\.PermissionCode=N'(DATASCOPE\.USE)' AND r\.RoleCode IN\(([^)]*)\)/g)) {
+  for (const role of quoted(roles!)) grants.get(role)?.add(permission!)
+}
 const toolPersonas = new Map([...read('server/CampusInsights.Api/Domain/ToolCatalog.cs').matchAll(/T\("([\w-]+)",[^\n]*\n\s*\[[^\]]*\],\s*\n\s*\[([^\]]*)\],/g)].map((m) => [m[1]!, [...m[2]!.matchAll(/"(\w+)"/g)].map((p) => p[1]!)]))
 const defaults = Object.entries(ROLE_TASKS).flatMap(([role, codes]) => codes.map((code) => ({ role, code })))
 

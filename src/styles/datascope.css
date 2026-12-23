@@ -1,0 +1,36 @@
+/* DataScope (docs/datascope-plan.md): the shelf beside the answer from 1024px, a sheet below that. Theme tokens only. */
+.page.ds-page { max-width: 90rem; }
+.ds { display: grid; gap: var(--space-4); align-items: start; }
+.ds__main { display: grid; gap: var(--space-4); min-width: 0; }
+.ds__main h2 { margin-block: 0 var(--space-2); }
+@media (min-width: 1024px) {
+  .ds { grid-template-columns: minmax(15rem, 19rem) minmax(0, 1fr); }
+  .ds__shelf { position: sticky; top: var(--space-4); max-height: calc(100dvh - 2 * var(--space-4)); overflow: auto; padding: var(--space-1); }
+}
+.ds-shelf { display: grid; gap: var(--space-4); }
+.ds-zone { margin: 0; padding: var(--space-3); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); }
+.ds-zone h3, .ds-zone h4 { margin-block: 0 var(--space-2); }
+.ds-zone h4 { margin-block-start: var(--space-3); font-size: var(--fs-caption); color: var(--text-muted); }
+.ds-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.ds-chips li { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ds-menu { display: flex; flex-wrap: wrap; gap: var(--space-2); width: 100%; }
+.ds-members { max-height: 40vh; overflow: auto; }
+
+.ds-scroll { max-height: 70vh; overflow: auto; }
+.ds-scroll .table-wrap { overflow: visible; }
+.ds-pivot .num { white-space: nowrap; }
+.ds-pivot tfoot th, .ds-pivot tfoot td, .ds-pivot .ds-parent th, .ds-pivot .ds-parent td { font-weight: 700; }
+.ds-member { display: inline-flex; align-items: center; gap: var(--space-2); padding-inline-start: calc(var(--depth) * 1.25rem); }
+.ds-sort, .ds-name, .ds-toggle { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2rem; padding: 0; background: transparent; color: inherit; font: inherit; border: 0; cursor: pointer; }
+.ds-name { text-decoration: underline; text-underline-offset: 0.2em; text-align: start; }
+.ds-toggle { justify-content: center; min-width: 2rem; }
+.ds-toggle svg { width: 1.25rem; height: 1.25rem; }
+@media (pointer: coarse) { .ds-sort, .ds-name, .ds-toggle { min-height: var(--target-min); } .ds-toggle { min-width: var(--target-min); } }
+@media (min-width: 600px) {
+  .ds-pivot thead th { position: sticky; top: 0; z-index: 1; }
+  .ds-pivot tbody th, .ds-pivot tfoot th { position: sticky; left: 0; background: var(--bg); }
+  .ds-pivot thead th:first-child { left: 0; z-index: 2; }
+}
+
+@keyframes ds-in { from { opacity: 0.4; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-motion='reduced']) .ds-result { animation: ds-in 0.2s ease-out; } }

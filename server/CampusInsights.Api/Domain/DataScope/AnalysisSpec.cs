@@ -24,6 +24,10 @@ public static class DataScopeLimits
     public const int MaxRows = 500;
     public const int MaxColumns = 24;
     public const int MaxFilterValues = 200;
+    /// <summary>Across all filters: each value is one SQL parameter, and SQL Server takes at most 2100 in a request.</summary>
+    public const int MaxFilterValuesInAll = 1000;
+    /// <summary>No date in a spec is earlier. The data starts later; this keeps date arithmetic and SQL dates in range.</summary>
+    public static readonly DateOnly EarliestDate = new(2000, 1, 1);
     public const int MaxTop = 100;
     public const int MaxPeriodDays = 1830;
     public const int DefaultPeriodMonths = 12;
@@ -78,6 +82,11 @@ public static class SpecValidator
             filters.Add(new(dim, values, ids, unassigned));
         }
 
+        if (filters.Sum(f => f.Values.Count) > DataScopeLimits.MaxFilterValuesInAll) Fail("filters", $"At most {DataScopeLimits.MaxFilterValuesInAll} filter values in all.");
+
+        if (spec.AsOfDate < DataScopeLimits.EarliestDate) Fail("asOfDate", "That date is too early.");
+        if (spec.Period?.From < DataScopeLimits.EarliestDate || spec.Period?.To < DataScopeLimits.EarliestDate) Fail("period.from", "That date is too early.");
+        if (errors.Count > 0) throw Invalid(errors);
         var asOf = spec.AsOfDate is { } a && a < today ? a : today;
         var basis = spec.Period?.Basis ?? dataset.DefaultBasis;
         if (!dataset.DateColumns.ContainsKey(basis)) Fail("period.basis", "Unknown date to measure the period by.");

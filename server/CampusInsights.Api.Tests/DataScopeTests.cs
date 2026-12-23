@@ -41,6 +41,22 @@ public class DataScopeSpecTests
     }
 
     [Fact]
+    public void Dates_too_early_to_work_with_are_refused_not_thrown()
+    {
+        Assert.Equal("asOfDate", FailedField(Spec(asOf: new DateOnly(1, 1, 1))));
+        Assert.Equal("period.from", FailedField(Spec(period: new(null, new(1, 1, 1), null))));
+        Assert.Equal("period.from", FailedField(Spec(period: new(new(1700, 1, 1), new(1701, 1, 1), null))));
+    }
+
+    [Fact]
+    public void Filter_values_are_limited_in_all()
+    {
+        var many = Enumerable.Range(0, DataScopeLimits.MaxFilterValues).Select(i => $"C{i}").ToArray();
+        string[] fields = ["CATEGORY", "PRIORITY", "STATUS", "PROPERTY_TYPE", "YEAR", "QUARTER"];
+        Assert.Equal("filters", FailedField(Spec(filters: fields.Select(f => new SpecFilter(f, many)).ToArray())));
+    }
+
+    [Fact]
     public void Dates_default_to_twelve_months_and_never_pass_today()
     {
         var v = SpecValidator.Validate(Spec(asOf: new(2027, 3, 1), period: new(null, new(2027, 3, 1), null)), Today);

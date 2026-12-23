@@ -4,7 +4,7 @@ Plan for DataScope, the self-service exploration experience in Campus One, as a 
 
 Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0D are built; the build and tests pass (23 December 2026).
 
-**Resume here (23 December 2026):** DS1 (the workbench). The security review of the query path is still to do before DS1 is shown.
+**Resume here (23 December 2026):** DS1 is built; the Winston page entry needs a `dotnet` build and test. Next is DS2. The security review of the query path is done (below); its changes need the same `dotnet` run.
 
 ## Status
 
@@ -12,7 +12,7 @@ Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0
 | --- | --- | --- | --- |
 | DS0 | Engine: dataset registry, analysis spec, query compiler, first dataset end to end | `dotnet`, SQL | Done: builds and tests pass |
 | DS0D | Extended seed: variety, history and planted stories | SQL | Built ahead of DS0, not yet run |
-| DS1 | Workbench: field shelf, live pivot, views, phone layout | None | Proposed |
+| DS1 | Workbench: field shelf, live pivot, views, phone layout | `dotnet` | Built; web checks pass; `dotnet` not yet run |
 | DS2 | Signature moves: Explain this number, Trail, X-ray, Ties out. **Stops for your review** | `dotnet`, SQL | Proposed |
 | DS3 | Dig in from anywhere, and the starter gallery | `dotnet` | Proposed |
 | DS4 | Datasets for the Insights showcase | `dotnet`, SQL | Proposed |
@@ -27,6 +27,19 @@ Version 1, 22 December 2026. The decisions in section 7 are settled. DS0 and DS0
 | DS13 | Close-out, demonstration script, About pages | None | Proposed |
 
 **DS0 run list:** `db/01-schema.sql`, `db/seed/126-datascope-stories.sql` (if not yet run), `db/seed/127-datascope-access.sql`, `db/02-verify.sql`; then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. A reset with `db/reset-db.ps1` does the SQL steps in order.
+
+**Security review of the query path (23 December 2026).** Read by hand: endpoints, permissions and audience lock, spec validator, compiler, store, shaper, `sem.fnDsWork`, `app.fnAllowedProperty`, error handling and the screen. No injection, scope or internal-key exposure found. Fixed:
+
+| Finding | Severity | Fix |
+| --- | --- | --- |
+| Cost and cost by vendor needed only `OPERATIONS.READ`, while vendor spend needs `FINANCE.READ` elsewhere | Medium | The two cost figures need `FINANCE.READ`. Executive, COO, Property Manager, Leasing Manager and Facilities no longer see them (a change to DS0, reversible if wanted) |
+| A very early date gave a server error instead of a 400 | Low | No date before 2000 |
+| Enough filter values could pass SQL Server's parameter limit (server error) | Low | 1,000 values in all |
+| Expanded list parameters of one filter could collide with another filter's name | Low | Parameters named `f0_`, `f1_` |
+
+Left as they are: refused requests are not written to the audit log (as elsewhere in the API); a query is bounded by the 30 second timeout and the general per-user rate limit, with no limit of its own. Not tested against SQL Server or a running API by the reviewer.
+
+**DS1 as built.** `features/datascope/` at `/datascope`: field shelf (a "Change view" sheet below 1024px), chip menus with dragging as an extra, pivot with sticky headings, expand and collapse, sort, filter members, keep or step into a row, table or chart (`ChartWidget`), and the analysis in the address so Back undoes a step. Entry: a Home quick task (first for Analyst), a link on Facilities, the persona intros and a Winston page. Changes from the plan: one `dotnet` run is needed (the Winston page catalogue is server code); no launcher card (the launcher has one card per app) and no tool-drawer entry; no `DockPanel` detail until X-ray (DS2). Run list: `dotnet build server/CampusInsights.sln`, `dotnet test server/CampusInsights.sln`. Not tried in a browser.
 
 **DS0 as built.** `sem.fnDsWork`; registry, spec validator, compiler and shaper in `Domain/DataScope/`; `GET /datascope/datasets` and `POST /datascope/query`; seed 127 (permissions, and `FINANCE.READ` for Analyst). Changes from the plan: compare, lens, view and method settings are not in spec v1 yet (DS1 and DS2 add them); subtotals are by row level, with columns as full combinations plus a total; the persona intros need no change until there is a screen to reach; `DATASCOPE.PUBLISH` goes to COO and Analyst (a starting choice); Data Administrator is not granted, having no dataset to open. The planned security review is still to do.
 

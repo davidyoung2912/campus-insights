@@ -607,7 +607,12 @@ export const toolsFor = (code: string): readonly string[] => [
   'Tools read only what you can already see and change nothing. Pin the ones you use most.',
 ]
 
-export const PERSONA_INTROS: readonly PersonaIntro[] = BASE_INTROS.map((p) => {
+/** The seeded roles that hold both DATASCOPE.USE and OPERATIONS.READ, so have the maintenance work dataset to open. */
+const DATASCOPE_ROLES = ['EXECUTIVE', 'COO', 'ASSET_MANAGER', 'REGIONAL_MANAGER', 'PROPERTY_MANAGER', 'LEASING_MANAGER', 'ANALYST', 'FACILITIES', 'PROCUREMENT', 'DEVELOPMENT']
+const DATASCOPE_FEATURE: PersonaFeature = { group: 'Dig into the data', title: 'DataScope', text: 'Rearrange maintenance work by property, trade, vendor and month, filter it, step into a row and see it as a table or a chart.', where: 'Home quick tasks, or Facilities' }
+
+export const PERSONA_INTROS: readonly PersonaIntro[] = BASE_INTROS.map((base) => {
+  const p = DATASCOPE_ROLES.includes(base.code) ? { ...base, features: [...base.features, DATASCOPE_FEATURE] } : base
   const more = PERSONA_EXPANSION[p.code]
   return more ? { ...p, responsibilities: [...p.responsibilities, ...more.responsibilities], needs: [...p.needs, ...more.needs], features: [...p.features.filter((f) => !more.features.some((m) => m.title === f.title)), ...more.features] } : p
 })

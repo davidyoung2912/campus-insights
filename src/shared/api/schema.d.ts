@@ -18892,7 +18892,7 @@ export interface paths {
         };
         /**
          * Datasets the caller may explore
-         * @description The fields, figures and limits of each dataset the caller's permissions allow (DATASCOPE.USE and the dataset's own).
+         * @description The fields, figures and limits of each dataset the caller's permissions allow (DATASCOPE.USE and the dataset's own). A money figure is listed only with FINANCE.READ.
          */
         get: operations["getDataScopeDatasets"];
         put?: never;
@@ -18914,7 +18914,7 @@ export interface paths {
         put?: never;
         /**
          * Run an analysis
-         * @description Runs an analysis spec of registry codes over one dataset, within the caller's scope. Changes nothing. Unknown codes are refused. Maintenance work also needs OPERATIONS.READ.
+         * @description Runs an analysis spec of registry codes over one dataset, within the caller's scope. Changes nothing. Unknown codes are refused. Maintenance work also needs OPERATIONS.READ, and a money figure FINANCE.READ (403). No date before 2000; at most 1,000 filter values in all.
          */
         post: operations["queryDataScope"];
         delete?: never;

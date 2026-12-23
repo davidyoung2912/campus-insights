@@ -1,0 +1,151 @@
+/**
+ * The analysis as the person is arranging it: registry codes and member keys only, kept in the address so Back undoes a step. Every edit returns a new
+ * value. The server checks the spec again; the limits here only stop the screen offering what the server would refuse.
+ */
+import type { DataScopeAnalysisSpec, DataScopeLimits } from '../../../shared/api/types'
+import type { Dataset } from './types'
+
+export type Zone = 'rows' | 'columns'
+export type ViewKind = 'table' | 'chart'
+export interface Filter { dimension: string; values: string[] }
+export interface Analysis {
+  dataset: string
+  rows: string[]
+  columns: string[]
+  measures: string[]
+  filters: Filter[]
+  basis?: string
+  from?: string
+  to?: string
+  sort?: { measure: string; direction: 'ASC' | 'DESC' }
+  view: ViewKind
+}
+
+/** What the screen opens on: a question with an answer, not an empty grid. */
+export function defaultAnalysis(d: Dataset): Analysis {
+  const has = (code: string) => d.dimensions.some((x) => x.code === code)
+  const preferred = ['ORDERS', 'COST', 'DAYS'].filter((c) => d.measures.some((m) => m.code === c))
+  return {
+    dataset: d.code,
+    rows: has('CATEGORY') ? ['CATEGORY'] : d.dimensions.slice(0, 1).map((x) => x.code),
+    columns: [],
+    measures: preferred.length > 0 ? preferred : d.measures.slice(0, 1).map((m) => m.code),
+    filters: [],
+    view: 'table',
+  }
+}
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** Reads the address against the dataset: unknown codes are dropped, and an address with no analysis gives the default. */
+export function readAnalysis(params: URLSearchParams, d: Dataset, limits: DataScopeLimits): Analysis {
+  if (!params.has('m')) return defaultAnalysis(d)
+  const list = (key: string) => (params.get(key) ?? '').split(',').filter(Boolean)
+  const dims = (codes: string[]) => [...new Set(codes)].filter((c) => d.dimensions.some((x) => x.code === c))
+  const measures = [...new Set(list('m'))].filter((c) => d.measures.some((m) => m.code === c)).slice(0, limits.maxMeasures)
+  const rows = dims(list('r')).slice(0, limits.maxRowDimensions)
+  const filters: Filter[] = []
+  for (const raw of params.getAll('f')) {
+    const [dimension, ...values] = raw.split('~')
+    if (dimension && values.length > 0 && d.dimensions.some((x) => x.code === dimension) && !filters.some((f) => f.dimension === dimension)) filters.push({ dimension, values })
+  }
+  const basis = params.get('b')
+  const date = (key: string) => { const v = params.get(key); return v && DATE.test(v) ? v : undefined }
+  const [measure, direction] = (params.get('s') ?? '').split(':')
+  return {
+    dataset: d.code,
+    rows,
+    columns: dims(list('c')).filter((c) => !rows.includes(c)).slice(0, limits.maxColumnDimensions),
+    measures: measures.length > 0 ? measures : defaultAnalysis(d).measures,
+    filters,
+    basis: basis && d.bases.includes(basis) ? basis : undefined,
+    from: date('from'),
+    to: date('to'),
+    sort: measure && measures.includes(measure) ? { measure, direction: direction === 'ASC' ? 'ASC' : 'DESC' } : undefined,
+    view: params.get('v') === 'chart' ? 'chart' : 'table',
+  }
+}
+
+export function writeAnalysis(a: Analysis): URLSearchParams {
+  const p = new URLSearchParams()
+  p.set('d', a.dataset)
+  p.set('m', a.measures.join(','))
+  if (a.rows.length > 0) p.set('r', a.rows.join(','))
+  if (a.columns.length > 0) p.set('c', a.columns.join(','))
+  for (const f of a.filters) p.append('f', [f.dimension, ...f.values].join('~'))
+  if (a.basis) p.set('b', a.basis)
+  if (a.from) p.set('from', a.from)
+  if (a.to) p.set('to', a.to)
+  if (a.sort) p.set('s', `${a.sort.measure}:${a.sort.direction}`)
+  if (a.view === 'chart') p.set('v', 'chart')
+  // Written even when empty, so "no rows" is kept and not read back as the default.
+  return p
+}
+
+/** The request. The view is how the answer is drawn, so it is not sent. */
+export function toSpec(a: Analysis): DataScopeAnalysisSpec {
+  return {
+    dataset: a.dataset,
+    method: 'PIVOT',
+    rows: a.rows,
+    columns: a.columns,
+    measures: a.measures,
+    filters: a.filters,
+    period: a.basis || a.from || a.to ? { basis: a.basis, from: a.from, to: a.to } : undefined,
+    sort: a.sort,
+  }
+}
+
+const zoneMax = (zone: Zone, limits: DataScopeLimits) => (zone === 'rows' ? limits.maxRowDimensions : limits.maxColumnDimensions)
+
+export const zoneOf = (a: Analysis, code: string): Zone | undefined => (a.rows.includes(code) ? 'rows' : a.columns.includes(code) ? 'columns' : undefined)
+export const canPlace = (a: Analysis, code: string, zone: Zone, limits: DataScopeLimits): boolean => zoneOf(a, code) !== zone && a[zone].length < zoneMax(zone, limits)
+
+export const removeField = (a: Analysis, code: string): Analysis => ({ ...a, rows: a.rows.filter((c) => c !== code), columns: a.columns.filter((c) => c !== code) })
+
+/** Puts a field at the end of rows or columns, taking it out of the other. A full zone changes nothing. */
+export function place(a: Analysis, code: string, zone: Zone, limits: DataScopeLimits): Analysis {
+  if (!canPlace(a, code, zone, limits)) return a
+  const without = removeField(a, code)
+  return { ...without, [zone]: [...without[zone], code] }
+}
+
+/** Moves a field one place earlier (-1) or later (1) within its zone. */
+export function shift(a: Analysis, code: string, by: -1 | 1): Analysis {
+  const zone = zoneOf(a, code)
+  if (!zone) return a
+  const list = [...a[zone]]
+  const i = list.indexOf(code)
+  const j = i + by
+  if (j < 0 || j >= list.length) return a
+  ;[list[i], list[j]] = [list[j]!, list[i]!]
+  return { ...a, [zone]: list }
+}
+
+/** Adds or removes a figure. The last one stays, and a removed figure can no longer be the sort. */
+export function toggleMeasure(a: Analysis, code: string, limits: DataScopeLimits): Analysis {
+  if (!a.measures.includes(code)) return a.measures.length < limits.maxMeasures ? { ...a, measures: [...a.measures, code] } : a
+  if (a.measures.length === 1) return a
+  return { ...a, measures: a.measures.filter((c) => c !== code), sort: a.sort?.measure === code ? undefined : a.sort }
+}
+
+export function setFilter(a: Analysis, dimension: string, values: readonly string[]): Analysis {
+  const others = a.filters.filter((f) => f.dimension !== dimension)
+  if (values.length === 0) return { ...a, filters: others }
+  const next = { dimension, values: [...values] }
+  return { ...a, filters: others.length === a.filters.length ? [...others, next] : a.filters.map((f) => (f.dimension === dimension ? next : f)) }
+}
+
+/** Sorting by a figure: largest first, then smallest first, then back to the server's own order. */
+export function cycleSort(a: Analysis, measure: string): Analysis {
+  if (a.sort?.measure !== measure) return { ...a, sort: { measure, direction: 'DESC' } }
+  return { ...a, sort: a.sort.direction === 'DESC' ? { measure, direction: 'ASC' } : undefined }
+}
+
+/** Narrows to one member of a row field and breaks it down by another field in its place. */
+export function stepInto(a: Analysis, dimension: string, key: string, by: string, limits: DataScopeLimits): Analysis {
+  const filtered = setFilter(a, dimension, [key])
+  if (!filtered.rows.includes(dimension) || by === dimension) return filtered
+  const rows = [...new Set(filtered.rows.map((c) => (c === dimension ? by : c)))].slice(0, limits.maxRowDimensions)
+  return { ...filtered, rows, columns: filtered.columns.filter((c) => c !== by) }
+}

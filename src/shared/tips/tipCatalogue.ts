@@ -586,6 +586,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Scenarios are hypothetical. They are labelled that way and never replace a forecast.',
     'The accuracy report scores published versions against what actually happened.',
   ],
+  '/datascope': [
+    'DataScope rearranges one dataset. Choose a field to add it to the rows or the columns, or to filter by it.',
+    'Choose a row name to keep only that member, or to step into it and break it down another way.',
+    'Choose a figure’s total heading to sort by it: largest first, then smallest, then back again.',
+    'Switch between the table and a chart. The chart offers only views that read honestly for the figures.',
+    'Each change is a step in your browser history, so Back undoes it. Start over returns to the first question.',
+    'The answer covers only the properties your access allows, and says how many that is.',
+  ],
   '/alerts': [
     'The bell at the top opens this page from anywhere. Its number counts unread notifications.',
     'Winston’s briefing lists what needs you, with the rule that raised each item.',

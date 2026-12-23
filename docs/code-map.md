@@ -525,3 +525,7 @@ Each section heading on the choose-app page (`features/launcher`) collapses and 
 ## DataScope (DS0: engine)
 
 Plan `datascope-plan.md`, ADR-020. No screen yet. SQL: `sem.fnDsWork(@userKey,@utc,@asOf)` (scoped, as-of clipped, reads facts not the triage overlay). Server: `Domain/DataScope/` (`DataScopeRegistry`, `AnalysisSpec` with `SpecValidator` and `DataScopeLimits`, `QueryCompiler`, `ResultShaper`), `Data/DataScopeStore.cs`, `Services/DataScopeService.cs`, `Endpoints/DataScopeEndpoints.cs`. Routes: `GET /datascope/datasets`, `POST /datascope/query`. Permissions `DATASCOPE.USE`, `DATASCOPE.PUBLISH` in `db/seed/127-datascope-access.sql`, which also grants Analyst `FINANCE.READ`. Tests: `DataScopeTests.cs`, `DataScopeApiTests.cs`, `FakeDataScopeStore.cs`. A new dataset is a `sem.fnDs*` function and a registry entry.
+
+**Security review (23 December 2026).** Money measures carry `MeasureDef.Permission` (`FINANCE.READ`); give every new money measure one. Dates before 2000 and more than 1,000 filter values in all are a 400. Filter parameters are named `f0_`, `f1_` so list expansion cannot collide.
+
+**DS1 (workbench).** `features/datascope/`: `logic/spec.ts` (the analysis, its address form and every edit), `logic/result.ts` (tree rows, cell text, chart data), `ui/DataScopeScreen.tsx`, `Shelf.tsx`, `Pivot.tsx`, `FilterDialog.tsx` (members come from a one-field query). `shared/api/dataScopeEndpoints.ts`, `styles/datascope.css`. Route `/datascope`. The client computes no figure.

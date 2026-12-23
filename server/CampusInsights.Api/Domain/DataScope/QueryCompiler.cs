@@ -45,7 +45,8 @@ public static class QueryCompiler
         for (var i = 0; i < spec.Filters.Count; i++)
         {
             var f = spec.Filters[i];
-            var name = $"f{i}";
+            // The underscore keeps the names Dapper makes when it expands a list (f1_1, f1_2) apart from another filter's (f11).
+            var name = $"f{i}_";
             if (f.Dimension.Kind == DimensionKind.Id)
             {
                 var clauses = new List<string>();

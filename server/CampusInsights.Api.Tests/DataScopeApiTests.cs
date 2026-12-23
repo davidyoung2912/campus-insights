@@ -60,6 +60,16 @@ public class DataScopeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Money_figures_need_the_finance_permission()
+    {
+        var facilities = await As("demo.facilities");
+        var dataset = Assert.Single((await Json(await facilities.GetAsync("/api/v1/datascope/datasets"))).GetProperty("data").GetProperty("datasets").EnumerateArray());
+        Assert.DoesNotContain(dataset.GetProperty("measures").EnumerateArray(), m => m.GetProperty("unit").GetString() == "CURRENCY");
+        foreach (var measure in new[] { "COST", "COST_PER_ORDER" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await facilities.PostAsJsonAsync(Query, new { dataset = "WORK", rows = new[] { "VENDOR" }, measures = new[] { measure } })).StatusCode);
+    }
+
+    [Fact]
     public async Task An_unknown_code_is_a_400_and_nothing_is_run()
     {
         var before = factory.DataScope.Queries.Count;

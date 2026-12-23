@@ -115,6 +115,7 @@ export const PageCollections = screen(() => import('../features/teamwork/ui/Coll
 export const Following = screen(() => import('../features/teamwork/ui/FollowingScreen'))
 export const Weekly = screen(() => import('../features/teamwork/ui/WeeklyScreen'))
 export const ExportCentre = screen(() => import('../features/studio/ui/ExportCentreScreen'))
+export const DataScope = screen(() => import('../features/datascope/ui/DataScopeScreen'))
 export const ReportBuilder = screen(() => import('../features/studio/ui/ReportBuilderScreen'))
 export const Compare = screen(() => import('../features/studio/ui/CompareScreen'))
 export const Packs = screen(() => import('../features/studio/ui/PacksScreen'))

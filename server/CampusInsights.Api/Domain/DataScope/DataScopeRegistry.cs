@@ -14,9 +14,10 @@ public sealed record DimensionDef(string Code, string Label, string Group, Dimen
 
 /// <summary>
 /// One figure. A count or amount is the sum <see cref="Part"/>; a ratio is that sum over the sum <see cref="Over"/>, computed once in C# at every level.
-/// <see cref="MetricCode"/> names the certified metric it agrees with on the same scope and dates, where there is one.
+/// <see cref="MetricCode"/> names the certified metric it agrees with on the same scope and dates, where there is one. <see cref="Permission"/> is a further
+/// permission the figure needs beside its dataset's: money by vendor is a financial figure here as it is on the procurement pages.
 /// </summary>
-public sealed record MeasureDef(string Code, string Label, string Unit, string Better, string Part, string? Over, string? MetricCode, string Formula, string[] Synonyms)
+public sealed record MeasureDef(string Code, string Label, string Unit, string Better, string Part, string? Over, string? MetricCode, string Formula, string[] Synonyms, string? Permission = null)
 {
     public bool AddsUp => Over is null;
 }
@@ -87,8 +88,8 @@ public static class DataScopeRegistry
             new("COMPLETED", "Completed", Count, "NONE", "Completed", null, null, "Work orders completed on or before the as-of date", ["finished", "closed"]),
             new("OPEN", "Still open", Count, "LOWER", "Open", null, MetricRegistry.OpenWorkOrders, "Not cancelled and not completed on the as-of date", ["open", "backlog"]),
             new("OPEN_AGE", "Age of open orders", Days, "LOWER", "OpenAgeDays", "Open", MetricRegistry.WorkOrderBacklogAge, "Days open in total / open work orders", ["backlog age"]),
-            new("COST", "Completed cost", Currency, "LOWER", "Cost", null, null, "Actual cost of completed work orders", ["cost", "spend"]),
-            new("COST_PER_ORDER", "Cost per completed order", Currency, "LOWER", "Cost", "Completed", null, "Completed cost / completed work orders", ["cost per order", "average cost"]),
+            new("COST", "Completed cost", Currency, "LOWER", "Cost", null, null, "Actual cost of completed work orders", ["cost", "spend"], PermissionCodes.FinanceRead),
+            new("COST_PER_ORDER", "Cost per completed order", Currency, "LOWER", "Cost", "Completed", null, "Completed cost / completed work orders", ["cost per order", "average cost"], PermissionCodes.FinanceRead),
             new("DAYS", "Days to complete", Days, "LOWER", "CompletionDays", "Completed", MetricRegistry.AverageResolutionTime, "Days from opened to completed / completed work orders", ["resolution time", "how long"]),
             new("ON_TARGET", "Completed on target", Percent, "HIGHER", "OnTime", "Completed", MetricRegistry.WorkOrderSlaCompliance, "Completed within the target days for their priority / completed work orders", ["sla", "on time"]),
         ],
