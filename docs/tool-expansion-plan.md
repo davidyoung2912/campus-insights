@@ -8,7 +8,7 @@
 | TA1 | Campus Living, residents | 3 | 38 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TA2 | Campus Living, team and roommates | 3 | 34 | **built**, waiting on `dotnet build` and `dotnet test` |
 | TE2 | Reviews: leasing, residents, market | 4 | 51 | **built**, waiting on `dotnet build` and `dotnet test` |
-| TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | part 1 of 3 built |
+| TE3 | Reviews: money, buildings, people, risk (stop after part 3) | 6 | ~62 | part 2 of 3 built |
 | TA3 | Campus Family | 3 | ~27 | not started |
 | TA4 | Campus Leasing, visitor to lease | 2 | ~23 | not started |
 | TA5 | Campus Leasing, team | 3 | ~31 | not started |
@@ -22,7 +22,7 @@
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE3 part 1 (assurance, payments, add-ons, contracts) is built. Next is part 2: capital, budget and close, property tax, cash. Earlier note: TE2 is built. Once the user's `dotnet build` and `dotnet test` pass, start TE3: the money, buildings, people and risk reviews, stopping after part 3 (confirm each entry's data fields first).
+**Resume here:** TE3 parts 1 and 2 are built. Next is part 3: deals, agreements, openings, stores and warranties. Earlier note: TE2 is built. Once the user's `dotnet build` and `dotnet test` pass, start TE3: the money, buildings, people and risk reviews, stopping after part 3 (confirm each entry's data fields first).
 
 **TE2, what shipped differently:**
 - 51 tools, all run on the server: `Domain/Tools/ReviewToolSpecs.cs`, `Services/Tools/ReviewDeskTools.cs`, `Metrics/ReviewToolCalculators*.cs`, tests `ReviewToolTests.cs`. The entries marked as page tools are server tools returning a table or editable text.

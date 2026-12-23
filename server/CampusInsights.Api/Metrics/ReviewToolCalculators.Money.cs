@@ -8,6 +8,7 @@ namespace CampusInsights.Api.Metrics;
 public static class MoneyToolParameters
 {
     public const int Instalments = 3;
+    public const decimal RateShiftPercent = 1m;
 }
 
 /// <summary>Arithmetic of the money review tools (revenue assurance, payments, add-ons, contracts), over records the scoped readers returned. Nothing is written or sent.</summary>

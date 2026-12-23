@@ -1,5 +1,6 @@
 using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Tests;
@@ -62,5 +63,48 @@ public class MoneyToolTests
         Assert.Equal(20m, Fact(r, "median"));
         Assert.Equal(1000m, Fact(r, "gap"));
         Assert.Null(Fact(ToolCalculators.PurchaseApproval(None), "headroom"));
+    }
+
+    [Fact]
+    public void A_request_with_no_benefit_has_no_payback_and_ranks_last()
+    {
+        var records = new[]
+        {
+            new ReviewRecordRow { Sequence = 1, KindCode = "CAPITAL_REQUEST", Title = "Roof", StatusCode = ReviewStatus.Pending, Amount = 100m, SecondAmount = 0m },
+            new ReviewRecordRow { Sequence = 2, KindCode = "CAPITAL_REQUEST", Title = "Lights", StatusCode = ReviewStatus.Pending, Amount = 100m, SecondAmount = 50m },
+        };
+        var r = ToolCalculators.PaybackRanking(records);
+        Assert.Equal(1m, Fact(r, "none"));
+        Assert.Equal(new decimal?[] { 2m, null }, r.Table!.Rows.Select(x => x.Values[0]).ToArray());
+    }
+
+    [Fact]
+    public void A_cap_holds_the_cost_of_a_rate_rise()
+    {
+        var hedges = new[]
+        {
+            new HedgeRow { LoanCode = "A", PropertyCode = "A", LoanBalance = 1000m, RatePercent = 5m, StrikePercent = 5m, ExpiryDate = AsOf },
+            new HedgeRow { LoanCode = "B", PropertyCode = "B", LoanBalance = 1000m, RatePercent = 5m },
+        };
+        var r = ToolCalculators.RateRise(hedges, Name, None);
+        Assert.Equal(10m, Fact(r, "extra"));
+        Assert.Equal(10m, Fact(r, "uncapped"));
+    }
+
+    [Fact]
+    public void A_budget_trial_with_no_rates_changes_nothing()
+    {
+        var year = new[] { new BaseYearRow { PropertyCode = "A", Revenue = 1000m, Expense = 400m, OccupiedBeds = 9, RentableBeds = 10 } };
+        Assert.Equal(0m, Fact(ToolCalculators.BudgetTrial(year, None), "change"));
+        Assert.Equal(100m, Fact(ToolCalculators.BudgetTrial(year, new Dictionary<string, decimal> { ["rentPercent"] = 10m }), "change"));
+    }
+
+    [Fact]
+    public void A_lost_appeal_counts_as_no_cut()
+    {
+        TaxRow Row(int year, string? result, decimal? reduced) => new() { PropertyCode = "A", TaxYear = year, AssessedValue = 1000m, TaxRate = 0.1m, ResultCode = result, ReducedValue = reduced, AppealDeadline = AsOf.AddDays(5) };
+        var rows = new[] { Row(2023, "WON", 800m), Row(2024, "LOST", null), Row(2025, null, null) };
+        Assert.Equal(0.1m, Fact(ToolCalculators.AppealHistory(rows, AsOf, Name, NoChoice), "cut"));
+        Assert.Equal(5m, Fact(ToolCalculators.FilingCountdown(rows, AsOf, Name), "next"));
     }
 }

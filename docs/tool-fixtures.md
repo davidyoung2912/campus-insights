@@ -75,4 +75,9 @@ Untuned: `ToolCalculators.NoShowMinutes` (15), `AssistantShiftDays` (14), `Short
 | Money waiting, Waiting list against stock | Started 31 January, 50 a month, as of 20 March; 1 free and 3 waiting | 150 since start; 1 can be given |
 | Value per bed, Who approves | 30, 10 and 20 a bed; no amount typed | Median 20, 1,000 above; headroom Unavailable |
 
-Untuned: `MoneyToolParameters.Instalments` (3). The approval limit is `SupplyParameters.PurchaseApprovalLimit` and the autopay target `PaymentReviews.AutopayTarget`.
+| Payback ranking | 100 with no benefit; 100 with 50 a year | 2 years first, no payback last |
+| Rate rise cost | 1,000 capped at today's 5%, 1,000 uncapped, 1 point | 10, all on the uncapped loan |
+| Budget driver trial | 1,000 revenue; no rates, then rent up 10% | 0, then 100 |
+| Past appeal results, Filing countdown | One won 1,000 to 800, one lost; deadline in 5 days | 10% cut; 5 days |
+
+Untuned: `MoneyToolParameters.RateShiftPercent` (1), `MoneyToolParameters.Instalments` (3). The approval limit is `SupplyParameters.PurchaseApprovalLimit` and the autopay target `PaymentReviews.AutopayTarget`.

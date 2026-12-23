@@ -17,10 +17,10 @@ export const TOOL_KIND_WORDS: Readonly<Record<ToolCategory, string>> = {
 export const CATEGORISED: Readonly<Record<Exclude<ToolCategory, 'CALCULATE'>, readonly string[]>> = {
   CHECK: ['open-items', 'who-to-ask', 'row-history', 'changed-since', 'working', 'quote', 'close-check', 'gate-check', 'move-in', 'blast', 'bed-fill', 'penalty-exposure',
     'where-first', 'stay-overlap', 'slowest-check', 'no-show-window', 'topic-usual', 'who-fits', 'repeat-rate',
-    'purchase-approval', 'duplicate-invoice'],
+    'purchase-approval', 'duplicate-invoice', 'contingency-burn', 'draw-room'],
   DRAFT: ['record-brief', 'row-brief', 'chase-list', 'sort-day', 'draft-message', 'question-owner', 'one-pager', 'brief', 'notes', 'variance-note', 'visit', 'vendor-sheet', 'payment-plan',
     'review-queue', 'lost-reasons', 'stay-quote', 'document-request', 'response-skeleton', 'event-cover', 'fee-disclosure', 'gap-months', 'statement-preview', 'work-plan', 'cover-message'],
-  DATES: ['record-clock', 'dates', 'deadlines', 'deposit-clock', 'licence-runway', 'opening-slip', 'offer-ladder', 'spare-slots', 'accommodation-clock', 'followup-week'],
+  DATES: ['record-clock', 'dates', 'deadlines', 'deposit-clock', 'licence-runway', 'opening-slip', 'offer-ladder', 'spare-slots', 'accommodation-clock', 'followup-week', 'filing-countdown', 'loan-ladder'],
 }
 
 export const categoryOf = (code: string): ToolCategory =>

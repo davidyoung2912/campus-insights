@@ -27,6 +27,17 @@ public sealed partial class ToolService
             var all = r with { PropertyId = null };
             return ToolCalculators.ValuePerBed((await reviews.ContractsAsync(all, ct)).Contracts, await reviews.PropertiesAsync(all, ct), await NamesAsync(all, ct), choices);
         }, ct),
+        "payback-ranking" => DeskAsync(userKey, scope, async r => ToolCalculators.PaybackRanking(await reviews.RecordsAsync(r, "capital", ct)), ct),
+        "contingency-burn" => DeskAsync(userKey, scope, async r => ToolCalculators.ContingencyBurn((await reviews.CapitalAsync(r, ct)).Projects, await reviews.RecordsAsync(r, "capital", ct)), ct),
+        "loan-ladder" => DeskAsync(userKey, scope, async r => ToolCalculators.LoanLadder((await reviews.CapitalAsync(r, ct)).Loans, r.AsOf), ct),
+        "budget-trial" => DeskAsync(userKey, scope, async r => ToolCalculators.BudgetTrial((await reviews.CloseAsync(r, ct)).BaseYear, inputs), ct),
+        "variance-per-bed" => DeskAsync(userKey, scope, async r => ToolCalculators.VariancePerBed((await reviews.CloseAsync(r, ct)).Variances, await reviews.PropertiesAsync(r, ct)), ct),
+        "accrual-gap" => DeskAsync(userKey, scope, async r => ToolCalculators.AccrualGap((await reviews.TaxAsync(r, ct)).Assessments, await reviews.RecordsAsync(r, "tax", ct), await reviews.PropertiesAsync(r, ct)), ct),
+        "appeal-history" => DeskAsync(userKey, scope, async r => ToolCalculators.AppealHistory((await reviews.TaxAsync(r, ct)).Assessments, r.AsOf, await NamesAsync(r, ct), choices), ct),
+        "filing-countdown" => DeskAsync(userKey, scope, async r => ToolCalculators.FilingCountdown((await reviews.TaxAsync(r, ct)).Assessments, r.AsOf, await NamesAsync(r, ct)), ct),
+        "transfer-finder" => DeskAsync(userKey, scope, async r => ToolCalculators.TransferFinder(await reviews.CashAsync(r, ct), await NamesAsync(r, ct)), ct),
+        "draw-room" => DeskAsync(userKey, scope, async r => ToolCalculators.DrawRoom((await reviews.CashAsync(r, ct)).Reserves, await NamesAsync(r, ct)), ct),
+        "rate-rise" => DeskAsync(userKey, scope, async r => ToolCalculators.RateRise((await reviews.CashAsync(r, ct)).Hedges, await NamesAsync(r, ct), inputs), ct),
         _ => null,
     };
 }
