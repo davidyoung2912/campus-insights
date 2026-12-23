@@ -1,5 +1,5 @@
 /**
- * "Dig in": from a figure elsewhere in Campus One to the DataScope analysis of the same figure (docs/datascope-plan.md, DS3). Which measure a figure is comes
+ * "Break Down" (the dig-in link): from a figure elsewhere in Campus One to the DataScope analysis of the same figure (docs/datascope-plan.md, DS3). Which measure a figure is comes
  * from the dataset catalogue the server sends, by metric code, so a figure never opens a measure the registry does not tie to it, nor one the person may not see.
  */
 import type { DataScopeDatasetData } from '../api/types'
