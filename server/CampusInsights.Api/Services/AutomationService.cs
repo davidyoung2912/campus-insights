@@ -78,9 +78,9 @@ public sealed class AutomationService(IAutomationStore store, IActionService act
         var action = await actions.CreateActionAsync(user, new ActionCreateRequest(d.ActionTitle, $"{d.SourceText} (drafted by the automation: {d.AutomationTitle})", "MEDIUM",
             clock.Today.AddDays(AutomationRules.DueDays), user.PublicId, d.PropertyId, null, null), ct);
         foreach (var step in AutomationRules.Steps(d.ChecklistText))
-            await collaboration.AddChecklistAsync(user, action.Id, new ChecklistCreateRequest(step), ct);
-        await audit.WriteAsync(user.ExternalSubject, "AUTOMATION_DRAFT_USED", "ACTION", action.Id, AuditOutcome.Success, null, ct);
-        return new AutomationUsedData(action.Id);
+            await collaboration.AddChecklistAsync(user, action.ActionId, new ChecklistCreateRequest(step), ct);
+        await audit.WriteAsync(user.ExternalSubject, "AUTOMATION_DRAFT_USED", "ACTION", action.ActionId, AuditOutcome.Success, null, ct);
+        return new AutomationUsedData(action.ActionId);
     }
 
     public async Task<AutomationList> DismissAsync(UserRecord user, IReadOnlySet<string> permissions, Guid draftId, CancellationToken ct)

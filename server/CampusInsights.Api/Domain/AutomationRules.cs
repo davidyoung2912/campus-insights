@@ -33,7 +33,7 @@ public static class AutomationRules
 
     public static IReadOnlyList<(string Kind, string Code, string Label)> Triggers() =>
         ExceptionTriggers.Select(t => (Exception, t.Code, t.Label))
-            .Concat(EarlyWarningRules.KnockOns.Select(k => (KnockOn, k.Code, k.Title))).ToList();
+            .Concat(EarlyWarningRules.KnockOns.Select(k => (KnockOn, k.Code, k.Label))).ToList();
 
     public static IReadOnlyDictionary<string, string> Problems(string? title, string? kind, string? code, string? actionTitle, IReadOnlyList<string> checklist, string? role)
     {

@@ -76,11 +76,9 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
         {
             var screen = await screens.BuildAsync(user, permissions, spec, ct);
             var (screenColumns, screenRows, screenNotes) = ApplyView(view, screen.Columns, screen.Rows);
-            var season = await SeasonNotesAsync(ct);
             var screenComments = new List<string>
             {
                 FictionalNotice,
-                .. season,
                 $"Screen: {screen.Source}. Table: {screen.Title}.",
                 $"As of: {screen.AsOf:yyyy-MM-dd}. Generated (UTC): {clock.UtcNow:yyyy-MM-dd HH:mm}.",
                 "Scope: " + screen.Scope + ".",
@@ -88,6 +86,7 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
                 $"Data status: {screen.Status}.",
                 "Units: " + string.Join("; ", screenColumns.Select(c => $"{c.Label} = {c.DataType}")) + ". PERCENT values are ratios (0.925 is 92.5%). An empty cell has no value.",
             };
+            screenComments.InsertRange(1, await SeasonNotesAsync(ct));
             screenComments.AddRange(screen.Notes.Select(n => "Note: " + n));
             screenComments.AddRange(screen.Warnings.Select(w => "Note: " + w));
             if (view is not null) screenComments.Add("View: " + (screenNotes.Count == 0 ? "no filter, sort or row limit" : string.Join("; ", screenNotes)) + ". This file holds the exporter's view of the table, not the whole table.");
@@ -107,11 +106,9 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
 
         var (columns, sourceRows, viewNotes) = ApplyView(view, table.Columns, table.Rows);
 
-        var season = await SeasonNotesAsync(ct);
         var comments = new List<string>
         {
             FictionalNotice,
-                .. season,
             $"Dashboard: {spec.Dashboard}. Table: {table.Title}.",
             $"As of: {asOf:yyyy-MM-dd}. Generated (UTC): {clock.UtcNow:yyyy-MM-dd HH:mm}.",
             "Scope: " + (result.Data.Context.PropertyName is { } scopeName ? scopeName : "every property the exporting user may see, narrowed by the filters below") + ".",
@@ -119,6 +116,7 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
             $"Data status: {result.Quality.Status}.",
             "Units: " + string.Join("; ", columns.Select(c => $"{c.Label} = {c.DataType}")) + ". PERCENT values are ratios (0.925 is 92.5%). An empty cell has no value.",
         };
+        comments.InsertRange(1, await SeasonNotesAsync(ct));
         comments.AddRange(result.Quality.Warnings.Select(w => "Note: " + w));
         if (view is not null) comments.Add("View: " + (viewNotes.Count == 0 ? "no filter, sort or row limit" : string.Join("; ", viewNotes)) + ". This file holds the exporter's view of the table, not the whole table.");
 
@@ -140,16 +138,15 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
     {
         var f = spec.Filters;
         var report = await studio.BuildAsync(user, permissions, f.GetValueOrDefault("measures"), f.GetValueOrDefault("groupBy"), f.GetValueOrDefault("compare"), ct);
-        var season = await SeasonNotesAsync(ct);
         var comments = new List<string>
         {
             FictionalNotice,
-                .. season,
             $"As of: {report.AsOfDate:yyyy-MM-dd}. Generated (UTC): {clock.UtcNow:yyyy-MM-dd HH:mm}.",
             "Scope: every property the exporting user may see.",
             report.Basis,
             "Percentages are ratios (0.925 is 92.5%). An empty cell has no value.",
         };
+        comments.InsertRange(1, await SeasonNotesAsync(ct));
         var headers = report.Columns.Select(c => c.Label).Prepend("Name").ToList();
         var rows = report.Rows.Select(r => (IReadOnlyList<object?>)report.Columns.Select(c => (object?)r.Values.GetValueOrDefault(c.Key)).Prepend(r.Name).ToList()).ToList();
         return new BuiltTable("Built report", report.AsOfDate, comments, headers, rows);
