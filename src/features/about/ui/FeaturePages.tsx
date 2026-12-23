@@ -1,16 +1,16 @@
 import { LinkButton } from '../../../shared/ui/Button'
-import { Bell, CalendarDays, ChartColumn, ClipboardCheck, Download, FlaskConical, LayoutGrid, Lightbulb, ListChecks, LogIn, Presentation, TrendingUp, TriangleAlert, Wrench } from '../../../shared/ui/icons'
+import { Bell, CalendarDays, ClipboardCheck, Download, LayoutGrid, ListChecks, LogIn, Presentation, TrendingUp, TriangleAlert, Wrench } from '../../../shared/ui/icons'
 import { Tabs } from './Tabs'
-import { BedsToTargetPreview, TurnBoardPreview } from './Interactive'
+import { TurnBoardPreview } from './Interactive'
 import { CAPABILITIES, type SitePage } from '../domain/content'
 import { FORECAST_POINTS, RULE_GROUPS, YARDSTICK_ORDER } from '../domain/preview'
 import { EVERYDAY } from '../domain/sections'
 import { ApprovalPreview, ForecastPreview, ScorecardPreview, ThresholdPreview } from './Previews'
 import {
-  ACTION_POINTS, EVERYDAY_TOOLS, HANDOFFS, KEEPING_UP, REVIEW_CARDS, ROOM_POINTS, SHARING_LIMITS, SPOTLIGHTS, TAKE_AWAY, TEAM_STORY, TOOL_POINTS, TOOL_SHELVES, TWO_PEOPLE,
+  ACTION_POINTS, HANDOFFS, KEEPING_UP, REVIEW_CARDS, ROOM_POINTS, SHARING_LIMITS, SPOTLIGHTS, TAKE_AWAY, TEAM_STORY, TWO_PEOPLE,
 } from '../domain/latest'
 import type { MascotPose } from '../../../shared/ui/mascotPoses'
-import { Band, CapabilityCard, Checklist, Chips, Hero, PointGrid, SiteIcon, SpotlightRow } from './Blocks'
+import { Band, CapabilityCard, Checklist, Hero, PointGrid, SiteIcon, SpotlightRow } from './Blocks'
 import { HERO_LOGOS } from './heroLogos'
 import { TopicCards } from './ExpansionPages'
 
@@ -94,38 +94,6 @@ export function Product({ page }: { page: SitePage }) {
             </>
           ) },
         ]} />
-      </Band>
-    </>
-  )
-}
-
-export function Tools({ page }: { page: SitePage }) {
-  return (
-    <>
-      <Hero page={page} pose="calculating" logo={HERO_LOGOS.tools}><SignIn /></Hero>
-      <Band id="drawer" title="An instrument for the question in front of you" lead="Open the Tools drawer on any page. What it offers first depends on the page you are on and the role you hold.">
-        <PointGrid points={TOOL_POINTS} />
-      </Band>
-      <Band id="try-one" title="Try one" lead="Drag the sliders and watch the working change.">
-        <BedsToTargetPreview />
-      </Band>
-      <Band id="shelves" tone="warm" title="On the shelves" lead="Six everyday tools for everyone, and fifty-four that calculate on the server for the roles that need them.">
-        <section className="mk-group" aria-labelledby="shelf-everyday">
-          <h3 id="shelf-everyday">Everyday</h3>
-          <Chips items={EVERYDAY_TOOLS} />
-        </section>
-        {TOOL_SHELVES.map((s, i) => (
-          <section key={s.title} className="mk-group" aria-labelledby={`shelf-${i}`}>
-            <h3 id={`shelf-${i}`}>{s.title}</h3>
-            <Chips items={s.more ? [...s.tools, `And ${s.more} more`] : s.tools} />
-          </section>
-        ))}
-      </Band>
-      <Band id="planners-tools" tone="warm" title="When one answer is not enough" lead="Planners draft a whole schedule or choice for you to edit and accept, and automations draft the next step when a warning fires.">
-        <div className="row"><LinkButton icon={Lightbulb} to="/about/planners">See the planners</LinkButton><LinkButton icon={FlaskConical} to="/about/rehearse" variant="secondary">Rehearse and predict</LinkButton></div>
-      </Band>
-      <Band id="charts" title="And fifty-five ways to draw it" lead="Switch views, explore, present and share, wherever a reading is true.">
-        <div className="row"><LinkButton icon={ChartColumn} to="/about/charts">Try the charts</LinkButton></div>
       </Band>
     </>
   )

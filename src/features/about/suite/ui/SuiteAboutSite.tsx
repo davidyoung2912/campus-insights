@@ -13,6 +13,8 @@ const suiteDataScope = sitePagesOf(() => import('./SuiteDataScope'))
 const SuiteDataScope = suiteDataScope('SuiteDataScope')
 const suiteCollaboration = sitePagesOf(() => import('./SuiteCollaboration'))
 const SuiteCollaboration = suiteCollaboration('SuiteCollaboration')
+const suiteTools = sitePagesOf(() => import('./SuiteTools'))
+const SuiteTools = suiteTools('SuiteTools')
 const visionPages = sitePagesOf(() => import('./VisionPages'))
 const VisionPage = visionPages('VisionPage')
 const suiteJourneys = sitePagesOf(() => import('./SuiteJourneys'))
@@ -35,7 +37,7 @@ const SuitePlatform = suitePages('SuitePlatform')
 
 import type { SitePage } from '../../domain/content'
 
-const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = { '': SuiteOverview, work: SuiteWork, together: SuiteJourneys, apps: SuiteApps, platform: SuitePlatform, ecosystem: Ecosystem, next: SuiteNext, architecture: Architecture, intelligence: SuiteIntelligence, datascope: SuiteDataScope, collaboration: SuiteCollaboration, entrata: Entrata, trust: Trust, security: Security, status: Status, 'north-star': VisionPage }
+const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = { '': SuiteOverview, work: SuiteWork, together: SuiteJourneys, apps: SuiteApps, platform: SuitePlatform, ecosystem: Ecosystem, next: SuiteNext, architecture: Architecture, intelligence: SuiteIntelligence, datascope: SuiteDataScope, collaboration: SuiteCollaboration, tools: SuiteTools, entrata: Entrata, trust: Trust, security: Security, status: Status, 'north-star': VisionPage }
 
 /** The Campus One About site, mounted at /one/* outside every app frame so it works signed in or out. It holds no data from the API. */
 export default function SuiteAboutSite() {

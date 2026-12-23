@@ -212,7 +212,7 @@ export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '16', label: 'role workspaces', note: 'each with its own Home' },
   { value: '2,150', label: 'automated .NET tests', note: 'plus 359 web test files' },
   { value: '112,902', label: 'lines of C#', note: 'hand-written SQL, no ORM' },
-  { value: '95,342', label: 'lines of hand-written TypeScript', note: 'plain CSS, no framework' },
+  { value: '99,000', label: 'lines of hand-written TypeScript', note: 'plain CSS, no framework' },
   { value: '55', label: 'chart views', note: 'our own SVG, no charting library' },
   { value: '54', label: 'tools', note: 'calculators that start from the page you are on' },
   { value: '3', label: 'themes', note: 'light, dark and high contrast' },
@@ -485,7 +485,7 @@ export const UX_FIGURES: readonly Fig[] = [
   { value: '120', label: 'screens', note: 'each its own lazy chunk' },
   { value: '47', label: 'feature folders' },
   { value: '537', label: 'React component files' },
-  { value: '699', label: 'TypeScript modules', note: 'most of them pure logic' },
+  { value: '721', label: 'TypeScript modules', note: 'most of them pure logic' },
   { value: '16', label: 'stylesheets', note: 'plain CSS' },
   { value: '3', label: 'themes', note: 'light, dark, high contrast' },
   { value: '5', label: 'colour areas' },
@@ -493,7 +493,7 @@ export const UX_FIGURES: readonly Fig[] = [
   { value: '18', label: 'owl poses' },
   { value: '55', label: 'chart views' },
   { value: '359', label: 'web test files' },
-  { value: '65', label: 'guard tests', note: 'that read the whole source tree' },
+  { value: '66', label: 'guard tests', note: 'that read the whole source tree' },
 ]
 
 export const BREAKPOINTS: DetailTable = {

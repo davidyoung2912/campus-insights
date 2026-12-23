@@ -2,7 +2,7 @@ import { Route, Routes } from 'react-router'
 import { useProduct } from '../../../../shared/product/useProduct'
 import { PRODUCTS, type AppId } from '../../../../shared/product/product'
 import { NotFound } from '../../../../shared/ui/NotFound'
-import { Compass, Gauge, LayoutGrid, House, Layers, Lightbulb, ShieldCheck, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Handshake, HardHat, KeyRound, MapPin, Search, Users, Wallet, Wrench, FileText, MessageSquare, Truck, DoorOpen, Sparkles, Star, Telescope, type LucideIcon } from '../../../../shared/ui/icons'
+import { Compass, Gauge, LayoutGrid, House, Layers, Lightbulb, ShieldCheck, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Handshake, HardHat, KeyRound, MapPin, Search, Users, Wallet, Wrench, FileText, MessageSquare, Truck, DoorOpen, Sparkles, Star, Telescope, PencilRuler, type LucideIcon } from '../../../../shared/ui/icons'
 import { SiteLayout } from '../../ui/SiteLayout'
 import { constituentSite } from '../domain/content'
 import { PRODUCT_PAGES } from '../domain/pages'
@@ -15,6 +15,8 @@ const dataScopeViews = sitePagesOf(() => import('../../ui/DataScopeViews'))
 const AppDataScopePage = dataScopeViews('AppDataScopePage')
 const collaborationViews = sitePagesOf(() => import('../../ui/CollaborationViews'))
 const AppCollaborationPage = collaborationViews('AppCollaborationPage')
+const toolViews = sitePagesOf(() => import('../../ui/ToolViews'))
+const AppToolsPage = toolViews('AppToolsPage')
 const constituentPages = sitePagesOf(() => import('./ConstituentPages'))
 const Architecture = constituentPages('Architecture')
 const Overview = constituentPages('Overview')
@@ -32,7 +34,7 @@ const visionPages = sitePagesOf(() => import('../../suite/ui/VisionPages'))
 const VisionAppPage = visionPages('VisionAppPage')
 
 const ICONS: Readonly<Record<string, LucideIcon>> = {
-  '': House, 'north-star': Star, intelligence: Sparkles, datascope: Telescope, collaboration: Handshake, 'campus-one': LayoutGrid, architecture: Layers, trust: BadgeCheck, security: ShieldCheck, status: Gauge, next: Lightbulb, try: Compass,
+  '': House, 'north-star': Star, intelligence: Sparkles, datascope: Telescope, collaboration: Handshake, tools: PencilRuler, 'campus-one': LayoutGrid, architecture: Layers, trust: BadgeCheck, security: ShieldCheck, status: Gauge, next: Lightbulb, try: Compass,
   relationships: Users, tasks: ClipboardCheck, money: Wallet, movein: KeyRound,
   queue: Truck, field: Wrench, unit: ClipboardCheck, group: Users, team: Gauge, review: HardHat, scorecards: Gauge,
   browse: Search, tours: MapPin, ask: MessageSquare, apply: FileText,
@@ -55,6 +57,7 @@ export default function ConstituentAboutSite() {
       <Route path="intelligence" element={wrap('intelligence', <AppIntelligencePage id={id} page={page('intelligence')} />)} />
       {id !== 'family' && <Route path="datascope" element={wrap('datascope', <AppDataScopePage id={id} page={page('datascope')} />)} />}
       <Route path="collaboration" element={wrap('collaboration', <AppCollaborationPage id={id} page={page('collaboration')} />)} />
+      <Route path="tools" element={wrap('tools', <AppToolsPage id={id} page={page('tools')} />)} />
       <Route path="campus-one" element={wrap('campus-one', <SuiteRolePage id={id} page={page('campus-one')} />)} />
       {PRODUCT_PAGES[id].map((p) => <Route key={p.path} path={p.path} element={wrap(p.path, <ProductPage id={id} page={page(p.path)} />)} />)}
       <Route path="next" element={wrap('next', <NextPlanPage id={id} page={page('next')} statusPath={`${PRODUCTS[id].aboutPath}/status`} />)} />

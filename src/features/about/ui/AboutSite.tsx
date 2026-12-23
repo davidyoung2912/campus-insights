@@ -29,7 +29,8 @@ const Entrata = entrataPages('Entrata')
 const featurePages = sitePagesOf(() => import('./FeaturePages'))
 const Product = featurePages('Product')
 const Teamwork = featurePages('Teamwork')
-const Tools = featurePages('Tools')
+const toolViews = sitePagesOf(() => import('./ToolViews'))
+const AppToolsPage = toolViews('AppToolsPage')
 const valuePages = sitePagesOf(() => import('./ValuePages'))
 const Story = valuePages('Story')
 const Value = valuePages('Value')
@@ -49,7 +50,7 @@ const ChartGallery = lazy(() => import('./ChartGallery'))
 const Charts = ({ page }: { page: SitePage }) => <Suspense fallback={<p className="mk-wrap mk-band" role="status">Loading charts</p>}><ChartGallery page={page} /></Suspense>
 
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
-  ...Object.fromEntries(TOPICS.map((t) => [t.path, TopicPage])), walkthroughs: Walkthroughs, '': Overview, 'campus-one': ({ page }) => <SuiteRolePage id="insights" page={page} />, story: Story, product: Product, value: Value, tools: Tools, mycroft: Mycroft, charts: Charts, together: Teamwork, next: NextHub, roles: Roles, architecture: Architecture, intelligence: Intelligence, datascope: ({ page }) => <AppDataScopePage id="insights" page={page} />, collaboration: ({ page }) => <AppCollaborationPage id="insights" page={page} />, entrata: Entrata, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo, 'north-star': ({ page }) => <VisionAppPage id="insights" page={page} />,
+  ...Object.fromEntries(TOPICS.map((t) => [t.path, TopicPage])), walkthroughs: Walkthroughs, '': Overview, 'campus-one': ({ page }) => <SuiteRolePage id="insights" page={page} />, story: Story, product: Product, value: Value, tools: ({ page }) => <AppToolsPage id="insights" page={page} />, mycroft: Mycroft, charts: Charts, together: Teamwork, next: NextHub, roles: Roles, architecture: Architecture, intelligence: Intelligence, datascope: ({ page }) => <AppDataScopePage id="insights" page={page} />, collaboration: ({ page }) => <AppCollaborationPage id="insights" page={page} />, entrata: Entrata, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo, 'north-star': ({ page }) => <VisionAppPage id="insights" page={page} />,
 }
 
 /**

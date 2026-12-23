@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router'
 import { NotFound } from '../../../../shared/ui/NotFound'
-import { Accessibility, Send, LayoutGrid, Lightbulb, BadgeCheck, BookOpen, CalendarDays, Layers, Compass, Gauge, House, Info, MessageSquare, ShieldCheck, Users, Wrench, Sparkles, Star, Handshake, Telescope, type LucideIcon } from '../../../../shared/ui/icons'
+import { Accessibility, Send, LayoutGrid, Lightbulb, BadgeCheck, BookOpen, CalendarDays, Layers, Compass, Gauge, House, Info, MessageSquare, ShieldCheck, Users, Wrench, Sparkles, Star, Handshake, Telescope, PencilRuler, type LucideIcon } from '../../../../shared/ui/icons'
 import { SiteLayout } from '../../ui/SiteLayout'
 import { LIVING_SITE, LIVING_SITE_PAGES, livingPageFor } from '../domain/content'
 import { sitePagesOf } from '../../ui/sitePagesOf'
@@ -11,6 +11,8 @@ const dataScopeViews = sitePagesOf(() => import('../../ui/DataScopeViews'))
 const AppDataScopePage = dataScopeViews('AppDataScopePage')
 const collaborationViews = sitePagesOf(() => import('../../ui/CollaborationViews'))
 const AppCollaborationPage = collaborationViews('AppCollaborationPage')
+const toolViews = sitePagesOf(() => import('../../ui/ToolViews'))
+const AppToolsPage = toolViews('AppToolsPage')
 const suiteRolePage = sitePagesOf(() => import('../../suite/ui/SuiteRolePage'))
 const SuiteRolePage = suiteRolePage('SuiteRolePage')
 const visionPages = sitePagesOf(() => import('../../suite/ui/VisionPages'))
@@ -35,11 +37,11 @@ const Try = livingPages('Try')
 import type { SitePage } from '../../domain/content'
 
 const ICONS: Readonly<Record<string, LucideIcon>> = {
-  '': House, 'north-star': Star, intelligence: Sparkles, datascope: Telescope, collaboration: Handshake, 'campus-one': LayoutGrid, journey: CalendarDays, ask: Send, access: Accessibility, fix: Wrench, loop: MessageSquare, community: Users, renew: BookOpen, guarantors: Info, try: Compass, next: Lightbulb, privacy: ShieldCheck, status: Gauge, architecture: Layers, trust: BadgeCheck,
+  '': House, 'north-star': Star, intelligence: Sparkles, datascope: Telescope, collaboration: Handshake, tools: PencilRuler, 'campus-one': LayoutGrid, journey: CalendarDays, ask: Send, access: Accessibility, fix: Wrench, loop: MessageSquare, community: Users, renew: BookOpen, guarantors: Info, try: Compass, next: Lightbulb, privacy: ShieldCheck, status: Gauge, architecture: Layers, trust: BadgeCheck,
 }
 
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
-  '': Overview, intelligence: ({ page }) => <AppIntelligencePage id="living" page={page} />, datascope: ({ page }) => <AppDataScopePage id="living" page={page} />, collaboration: ({ page }) => <AppCollaborationPage id="living" page={page} />, 'campus-one': ({ page }) => <SuiteRolePage id="living" page={page} />, journey: Journey, ask: Ask, access: Access, fix: Fix, loop: Loop, community: Community, renew: Renew, guarantors: Guarantors, next: Next, try: Try, privacy: Privacy, status: Status, 'north-star': ({ page }) => <VisionAppPage id="living" page={page} />, architecture: Architecture, trust: Trust,
+  '': Overview, intelligence: ({ page }) => <AppIntelligencePage id="living" page={page} />, datascope: ({ page }) => <AppDataScopePage id="living" page={page} />, collaboration: ({ page }) => <AppCollaborationPage id="living" page={page} />, tools: ({ page }) => <AppToolsPage id="living" page={page} />, 'campus-one': ({ page }) => <SuiteRolePage id="living" page={page} />, journey: Journey, ask: Ask, access: Access, fix: Fix, loop: Loop, community: Community, renew: Renew, guarantors: Guarantors, next: Next, try: Try, privacy: Privacy, status: Status, 'north-star': ({ page }) => <VisionAppPage id="living" page={page} />, architecture: Architecture, trust: Trust,
 }
 
 /** The Campus Living About site, mounted at /living/about/* outside the Living frame so it works signed in or out. It holds no data from the API. */

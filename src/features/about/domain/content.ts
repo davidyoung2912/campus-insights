@@ -6,6 +6,7 @@
 
 import { visionAppPage } from '../suite/domain/vision'
 import { dataScopeAppPage, SCOPE_PLANS } from './datascope'
+import { toolsAppPage, TOOL_PLANS } from './tools'
 import { DEMO_ACCOUNT_GROUPS, type DemoAccountGroup } from '../../../shared/auth/demoAccounts'
 
 export type IconName =
@@ -29,6 +30,7 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'intelligence', label: 'Intelligence', title: 'Intelligence that works for you', summary: 'Software intelligence that notices, explains and prepares, so people spend their time deciding. Every step is checked, explained and yours to approve.' },
   dataScopeAppPage('Campus Insights', SCOPE_PLANS.insights),
   { path: 'collaboration', label: 'Collaboration', title: 'Working together is part of the product', summary: 'Owners, conversations, cases, cycles and decisions on the records the team already runs on.' },
+  toolsAppPage('Campus Insights', TOOL_PLANS.insights),
   { path: 'campus-one', label: 'Campus One', title: 'Campus Insights in Campus One', summary: 'The control room: where everything the other apps do becomes something a team can see, decide and act on.' },
   { path: 'story', label: 'Story', title: 'One problem, followed to the end', summary: 'A property falls behind. Watch it get noticed, understood, fixed and checked.' },
   { path: 'product', label: 'Products', title: 'See it, then do something about it', summary: 'Leasing, pricing, collections, finance, operations and risk: the figures, the work and the decisions in one place.' },
@@ -41,7 +43,6 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'worth', label: 'Time & Worth', title: 'Where time goes, and what it was worth', summary: 'Days by step and team, and what each finding came to: measured, estimated or not known.', group: 'work' },
   { path: 'rehearse', label: 'Rehearse & Predict', title: 'Rehearse, decide, predict and automate', summary: 'A season that answers your choices, figures on decisions, predictions with a record and automations that only draft.', group: 'work' },
   { path: 'walkthroughs', label: 'Walkthroughs', title: 'Follow one problem through the work', summary: 'Six stories across the new pages, with who to sign in as at each step.', group: 'work' },
-  { path: 'tools', label: 'Tools', title: 'The right instrument, already filled in', summary: 'Seventy-four tools that work from the page you are on.' },
   { path: 'mycroft', label: 'Mycroft', title: 'Mycroft never stops watching', summary: 'The always-on intelligence behind Winston: it watches the data, decides by rule, keeps the evidence and tells the right people.' },
   { path: 'charts', label: 'Charts', title: 'Every chart, live', summary: 'Fifty-five honest views that point things out, are watched by Mycroft and explained by Winston.' },
   { path: 'assistant', label: 'Winston', title: 'Winston is on every page', summary: 'He explains, guides and prepares the next step. Answers use only what you can see, and nothing changes until you confirm.' },

@@ -14,15 +14,15 @@
 | TA5 | Campus Leasing, team | 3 | ~31 | **built** (31 tools) |
 | TE4 | Insights: home, performance, property, finance, asset, development | 3 | ~30 | **built** (25 tools) |
 | TE5 | Insights: operations, commercial, residents, partners, legal, data | 3 | ~25 | **built** (25 tools) |
-| TE6 | Insights: engines, DataScope, records, findings | 2 | ~15 | **built** (14 tools), waiting on `dotnet build` and `dotnet test` |
-| TE7 | Work (stop after part 3) | 6 | ~55 | **built** (54 tools), waiting on `dotnet build` and `dotnet test` |
-| TE8 | Me, governance, Mycroft, Winston admin | 3 | ~32 | all 3 parts **built** (30 tools), waiting on `dotnet build` and `dotnet test` |
+| TE6 | Insights: engines, DataScope, records, findings | 2 | ~15 | **built** (14 tools), builds and runs |
+| TE7 | Work (stop after part 3) | 6 | ~55 | **built** (54 tools), builds and runs |
+| TE8 | Me, governance, Mycroft, Winston admin | 3 | ~32 | all 3 parts **built** (30 tools), builds and runs |
 | TA6 | Campus Crew | 3 | ~34 | not started |
 | TA7 | Campus Connect | 2 | ~20 | not started |
 | TA8 | Proposed apps and preview personas | 3 | ~50 | not started |
 | TZ | Close-out: pins, introductions, tips, About, docs, accessibility | 2 | 0 | not started |
 
-**Resume here:** TE8 is built. It waits on `dotnet build` and `dotnet test` in `server/`; no script changed. After that, take the next phase in the status table.
+**Resume here:** TE8 is built, committed and pushed, and the user confirmed on 2026-12-23 that everything builds and runs (`dotnet test` not reported). Next: TA6, Campus Crew.
 
 **TE8 part 3, what shipped differently:**
 - 9 tools (`Metrics/MeToolCalculators.Mycroft.cs`), all for the data administrator. **Threshold what-if** reads the findings already recorded (30 newest of one monitor) and says it is not a backtest.

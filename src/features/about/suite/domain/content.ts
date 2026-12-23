@@ -1,5 +1,6 @@
 import { CHOOSE_ORDER, PRODUCTS, SUITE_PATH, type ProductId } from '../../../../shared/product/product'
 import { visionPage } from './vision'
+import { TOOL_TOTAL } from '../../domain/tools/counts.gen'
 import { SUITE_LEDE, SUITE_NAME, SUITE_TAGLINE } from './brand'
 import type { SitePage } from '../../domain/content'
 import { SITE_PAGES, SYNTHETIC_NOTE } from '../../domain/content'
@@ -30,11 +31,15 @@ const DATASCOPE: SitePage = { path: 'datascope', label: 'DataScope', title: 'Dat
 /** Collaboration sits beside Intelligence: a core feature of Campus One (suite/domain/collaboration.ts). */
 const COLLABORATION: SitePage = { path: 'collaboration', label: 'Collaboration', title: 'Collaboration is a core feature of Campus One', summary: 'One record, one owner and one conversation, from the resident to the regional manager, with each audience kept to its own side.' }
 
+/** Tools sits beside Collaboration (suite/domain/tools.ts). */
+const TOOLS: SitePage = { path: 'tools', label: 'Tools', title: TOOL_TOTAL + ' tools, one tap from the page', summary: 'The tool drawer across Campus One: work it out, check it, draft it and get through the list, without leaving the page.' }
+
 export const SUITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: 'One platform. Multiple experiences. Every stakeholder.', summary: 'Campus One is one platform for student housing: eleven apps, six working and five proposed, so each person gets an app of their own and every app tells the same truth.' },
   INTELLIGENCE,
   DATASCOPE,
   COLLABORATION,
+  TOOLS,
   { path: 'work', label: 'Reviews', title: 'From reading the numbers to running the work', summary: 'Reviews that act, an opportunity board, planners, a season to rehearse in, predictions that show their record and automations that only draft.' },
   { path: 'together', label: 'Events', title: 'One event, many apps', summary: 'Follow an arrival, a fee, a treatment, a building opening and more as each crosses from one app to the next.' },
   { path: 'apps', label: 'The Apps', title: 'An app for each person in the story', summary: 'Eleven apps, six working and five proposed: who each is for, what it does today and what comes next.' },

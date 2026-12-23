@@ -31,7 +31,7 @@ describe('the Campus One About site', () => {
   })
   it('has Overview, Intelligence, DataScope, Collaboration, two middle pages, The Apps, One Platform, Ecosystem, What’s Next and the North Star, then the other Campus Insights technical pages unchanged', () => {
     const own = SUITE_PAGES.filter((p) => !p.group)
-    expect(own.map((p) => p.label)).toEqual(['Overview', 'Intelligence', 'DataScope', 'Collaboration', 'Reviews', 'Events', 'The Apps', 'One Platform', 'Ecosystem', "What's Next", 'North Star'])
+    expect(own.map((p) => p.label)).toEqual(['Overview', 'Intelligence', 'DataScope', 'Collaboration', 'Tools', 'Reviews', 'Events', 'The Apps', 'One Platform', 'Ecosystem', "What's Next", 'North Star'])
     const tech = SUITE_PAGES.filter((p) => p.group === 'technical')
     expect(tech.map((p) => p.path)).toEqual(SITE_PAGES.filter((p) => p.group === 'technical').map((p) => p.path))
     for (const p of [...own, ...tech]) expect(p.href).toBeUndefined() // drawn inside the Campus One frame at /one/<path>, so /about is untouched
@@ -42,7 +42,7 @@ describe('the Campus One About site', () => {
     expect(Object.keys(SUITE_ROLES).sort()).toEqual([...PRODUCT_IDS].sort())
     const sets = [SITE_PAGES, LIVING_SITE_PAGES, ...APP_IDS.map((id) => constituentPages(id))]
     // Campus Family has no DataScope page, so its Campus One page comes one earlier.
-    for (const pages of sets) { const at = pages.some((p) => p.path === 'datascope') ? 4 : 3; expect(pages[at]?.path).toBe(SUITE_ROLE_PATH); expect(pages[at]?.label).toBe('Campus One') }
+    for (const pages of sets) { const at = pages.some((p) => p.path === 'datascope') ? 5 : 4; expect(pages[at]?.path).toBe(SUITE_ROLE_PATH); expect(pages[at]?.label).toBe('Campus One') }
     for (const r of Object.values(SUITE_ROLES)) { expect(r.gives.length).toBeGreaterThanOrEqual(3); expect(r.with.length).toBeGreaterThanOrEqual(2); expect(JSON.stringify(r)).not.toMatch(/\bAI\b|language model/) }
   })
   it('tells the expansion truthfully: every review listed under an area, and journeys that say what they do not do', () => {
