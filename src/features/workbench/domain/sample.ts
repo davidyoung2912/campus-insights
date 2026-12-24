@@ -13,17 +13,18 @@ export interface DrawerInfo {
   scope: string
   /** One line on the picker tile, so it says something before it is opened. */
   teaser: string
-  tone: 'sky' | 'danger' | 'teal' | 'gold' | 'plum' | 'success' | 'pink'
+  /** Colours the tile and the drawer's frame. Only the header colours the themes have: red and green are left to mean risk and done. */
+  tone: 'sky' | 'teal' | 'gold' | 'plum' | 'pink'
 }
 
 export const DRAWERS: readonly DrawerInfo[] = [
   { id: 'work', name: 'Work', question: 'What must I do?', scope: 'Your work · all properties', teaser: '3 due today', tone: 'sky' },
-  { id: 'signals', name: 'Signals', question: 'What changed?', scope: 'Union Yard · year to date', teaser: '2 new findings', tone: 'danger' },
+  { id: 'signals', name: 'Signals', question: 'What changed?', scope: 'Union Yard · year to date', teaser: '2 new findings', tone: 'pink' },
   { id: 'context', name: 'Context', question: 'What am I looking at?', scope: 'Union Yard · today', teaser: 'Union Yard at a glance', tone: 'teal' },
   { id: 'brief', name: 'Brief', question: 'What do I say about it?', scope: 'Union Yard · for the portfolio review', teaser: 'Ready for the 2:00 review', tone: 'gold' },
   { id: 'case', name: 'Case', question: 'Where have we got to?', scope: 'Union Yard · NOI variance', teaser: 'Step 3 of 5', tone: 'plum' },
   { id: 'collaborate', name: 'Collaborate', question: 'Who else is in it?', scope: 'Union Yard · NOI variance', teaser: '1 mention for you', tone: 'pink' },
-  { id: 'explore', name: 'Explore', question: 'What else is in the data?', scope: 'Union Yard · expenses, year to date', teaser: '3 saved views', tone: 'success' },
+  { id: 'explore', name: 'Explore', question: 'What else is in the data?', scope: 'Union Yard · expenses, year to date', teaser: '3 saved views', tone: 'sky' },
 ]
 
 export const PLACE = 'Union Yard'

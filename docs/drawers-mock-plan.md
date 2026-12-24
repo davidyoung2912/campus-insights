@@ -5,6 +5,8 @@
 | D1 | "Workbench" tab, drawer picker, shared mock shell, Work and Signals | built, not yet checked in a browser |
 | D2 | Context, Brief, Case | built, not yet checked in a browser |
 | D3 | Collaborate, Explore, polish (themes, phone, high contrast) | built, not yet checked in a browser |
+| D4 | Picker grouped as My Work, Understand, Share; Watch drawer | proposed |
+| D5 | Compare and Trust drawers | proposed |
 
 From `CampusOne_Contextual_Drawers_Proposal.md`. These are **static mocks to show intent**: nothing loads, saves or sends.
 
@@ -62,6 +64,31 @@ Collaborate and Explore mocks (`CollaborateMock.tsx`, `ExploreMock.tsx`), so eve
 Themes, phone width and high contrast were checked only by reading the CSS against the tokens; how they look is still to be judged in a browser. The mocks are complete; nothing further is planned.
 
 After D3, on request: the switcher is pinned to the top of the drawer, with one line under it saying what the figures relate to (the `scope` in `sample.ts`). That line replaces the drawer's question, which now shows only on its picker tile.
+
+Each drawer also takes its tile's colour on its frame (header, selected chip, context pin, section headings): blue for Work and Explore, pink for Signals and Collaborate, teal for Context, gold for Brief, plum for Case. Cards are not tinted, so red, amber and green keep their meaning.
+
+## D4 and D5: grouped picker and three more drawers
+
+All mock data, about Union Yard, at the same finish as the first seven. Winston and Tools stay on the top row with no heading; the divider under them stays.
+
+| Group | Drawers, in order |
+|---|---|
+| My Work | Work, Case, Watch |
+| Understand | Signals, Context, Explore, Compare, Trust |
+| Share | Brief, Collaborate |
+
+The switcher chips follow the same order. New frame colours: Watch plum, Compare blue, Trust teal.
+
+| Drawer | Question | What it shows |
+|---|---|---|
+| Watch | What am I keeping an eye on? | Followed figures, each with the limit set, where it stands now with a trend against the limit, what has tripped, and a mock "Watch something else". |
+| Compare | Is this unusual? | Union Yard against similar properties and its own last year: NOI gap, utilities per bed, occupancy, as bars and a small table, saying what makes the peers similar. |
+| Trust | Can I rely on this? | When each figure was last updated, what is missing (the corrected water invoice), how it is defined and what is not recorded. |
+
+- **D4:** group headings in the picker, chip order, the Watch mock. Resume here.
+- **D5:** Compare and Trust, figures checked against the story already told (−4.8% NOI, 95.8% occupancy, $194K over).
+
+Requests is left out: it overlaps Waiting on others in Work.
 
 ## Risks
 

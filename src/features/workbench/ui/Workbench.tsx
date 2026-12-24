@@ -37,7 +37,7 @@ export default function Workbench({ drawer, onPick, onTools, onWinston, onClose 
   return (
     // Keyed, so each drawer starts at its top with the keyboard focus inside it.
     <Frame key={drawer ?? 'picker'} title={info?.name ?? 'Workbench'} icon={info ? ICONS[info.id] : LayoutGrid} compact onClose={onClose}>
-      <div className="stack wb">
+      <div className={info ? `stack wb wb--${info.tone}` : 'stack wb'}>
         {info && (
           // Pinned while the drawer scrolls: the switcher, and what the drawer's figures relate to.
           <div className="wb-top">
@@ -55,11 +55,20 @@ export default function Workbench({ drawer, onPick, onTools, onWinston, onClose 
           MOCKS[info.id]
         ) : (
           <ul className="wb-grid">
+            {onWinston && (
+              <li>
+                <button type="button" className="wb-tile wb-tile--teal" onClick={onWinston}>
+                  <Compass aria-hidden="true" className="btn__icon" /><strong>Winston</strong><span>Help me understand</span><em>Ask about this page</em>
+                </button>
+              </li>
+            )}
             <li>
               <button type="button" className="wb-tile wb-tile--sky" onClick={onTools}>
                 <PencilRuler aria-hidden="true" className="btn__icon" /><strong>Tools</strong><span>What can I do here?</span><em>For this page</em>
               </button>
             </li>
+            {/* Winston and Tools are the working features; what follows the rule are the drawers. */}
+            <li className="wb-grid__rule" aria-hidden="true" />
             {DRAWERS.map((d) => {
               const Icon = ICONS[d.id]
               return (
@@ -70,13 +79,6 @@ export default function Workbench({ drawer, onPick, onTools, onWinston, onClose 
                 </li>
               )
             })}
-            {onWinston && (
-              <li>
-                <button type="button" className="wb-tile wb-tile--teal" onClick={onWinston}>
-                  <Compass aria-hidden="true" className="btn__icon" /><strong>Winston</strong><span>Help me understand</span><em>Ask about this page</em>
-                </button>
-              </li>
-            )}
           </ul>
         )}
       </div>

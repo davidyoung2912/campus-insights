@@ -13,28 +13,40 @@ span.wb-meta:not(:only-child) { line-height: 1.35; }
 .dialog__body:has(> .wb > .wb-top) { padding-top: 0; scroll-padding-top: 6.5rem; }
 .wb-top { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: var(--space-1); margin-inline: calc(-1 * var(--gutter)); padding: var(--space-3) var(--gutter) var(--space-2); background: var(--bg); border-bottom: 1px solid var(--border); }
 .wb-scope { display: flex; align-items: center; gap: var(--space-2); padding-block: var(--space-2) var(--space-1); font-size: var(--fs-body); font-weight: 700; }
-.wb-scope svg { width: 1em; height: 1em; flex: none; color: var(--primary); }
+.wb-scope svg { width: 1em; height: 1em; flex: none; color: var(--wb-accent, var(--primary)); }
 .wb-switch { display: flex; flex: none; gap: var(--space-2); overflow-x: auto; padding: var(--space-2) 2px var(--space-4); margin-block: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); scrollbar-width: thin; }
 .wb-switch + .wb-scope { margin-top: var(--space-1); }
 .wb-switch .chip { flex: none; white-space: nowrap; }
 
 .wb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-3); }
 .wb-grid li { display: grid; }
-.wb-tile { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-3); text-align: left; font: inherit; color: var(--text); background: var(--tone-tint); border: 1px solid var(--border); border-top: 4px solid var(--tone); border-radius: 12px; cursor: pointer; transition: transform var(--t-fast) var(--ease), box-shadow var(--t-mid) var(--ease); }
+.wb-grid .wb-grid__rule { grid-column: 1 / -1; border-top: 1px solid var(--border-strong); }
+.wb-tile { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-3) var(--space-2); text-align: left; font: inherit; color: var(--text); background: var(--tone-tint); border: 1px solid var(--border); border-top: 4px solid var(--tone); border-radius: 12px; cursor: pointer; transition: transform var(--t-fast) var(--ease), box-shadow var(--t-mid) var(--ease); }
 .wb-tile:hover { transform: translateY(-2px); box-shadow: var(--elev-2); }
-.wb-tile svg { width: 1.5rem; height: 1.5rem; color: var(--tone); }
-.wb-tile span { font-size: var(--fs-caption); color: var(--text-muted); line-height: 1.3; }
-.wb-tile em { margin-top: auto; padding-top: var(--space-2); font-style: normal; font-size: var(--fs-caption); font-weight: 700; }
+.wb-tile svg { width: 1.25rem; height: 1.25rem; color: var(--tone); }
+.wb-tile :is(span, em) { grid-column: 1 / -1; }
+.wb-tile span { align-self: start; font-size: var(--fs-caption); color: var(--text-muted); line-height: 1.3; }
+.wb-tile em { align-self: end; padding-top: var(--space-2); font-style: normal; font-size: var(--fs-caption); font-weight: 700; }
 .wb-tile--sky { --tone: var(--primary); --tone-tint: var(--sky-tint); }
-.wb-tile--danger { --tone: var(--danger); --tone-tint: var(--danger-tint); }
 .wb-tile--teal { --tone: var(--teal); --tone-tint: var(--teal-tint); }
 .wb-tile--gold { --tone: var(--gold-text); --tone-tint: var(--gold-tint); }
 .wb-tile--plum { --tone: var(--plum); --tone-tint: var(--plum-tint); }
-.wb-tile--success { --tone: var(--success); --tone-tint: var(--success-tint); }
 .wb-tile--pink { --tone: var(--pink); --tone-tint: var(--pink-tint); }
 
+/* An open drawer takes its tile's colour on the frame only: header, selected chip, context pin and section headings. Cards keep theirs, where the colour says risk, waiting or done. */
+.wb--sky { --wb-accent: var(--primary); }
+.wb--teal { --wb-accent: var(--teal); }
+.wb--gold { --wb-accent: var(--gold-text); }
+.wb--plum { --wb-accent: var(--plum); }
+.wb--pink { --wb-accent: var(--pink); }
+:is(.dock, .dialog):has(.wb--teal) { --header-start: var(--header-teal-start); --header-end: var(--header-teal-end); }
+:is(.dock, .dialog):has(.wb--gold) { --header-start: var(--header-gold-start); --header-end: var(--header-gold-end); }
+:is(.dock, .dialog):has(.wb--plum) { --header-start: var(--header-plum-start); --header-end: var(--header-plum-end); }
+:is(.dock, .dialog):has(.wb--pink) { --header-start: var(--header-pink-start); --header-end: var(--header-pink-end); }
+.wb-switch .chip[aria-pressed='true'] { background: var(--wb-accent); border-color: var(--wb-accent); }
+
 .wb-section { display: flex; flex-direction: column; gap: var(--space-2); }
-.wb-section__title { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-caption); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.wb-section__title { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-caption); letter-spacing: 0.06em; text-transform: uppercase; color: var(--wb-accent, var(--text-muted)); }
 .wb-count { padding: 0 var(--space-2); border-radius: 999px; background: var(--surface-warm); color: var(--text); letter-spacing: 0; }
 
 .wb-card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: 12px; background: var(--bg); box-shadow: var(--elev-1); }
