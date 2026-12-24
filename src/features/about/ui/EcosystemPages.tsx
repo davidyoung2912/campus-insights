@@ -24,7 +24,7 @@ export function Ecosystem({ page }: { page: SitePage }) {
                 return (
                   <li key={a.id} className="mk-tile">
                     <h3>{p.name}</h3>
-                    <p><strong>{p.tagline.toLowerCase().replace(/^./, (c) => c.toUpperCase())}.</strong> {p.slogan}</p>
+                    <p><strong>{p.tagline.toLowerCase().replace(/^./, (c) => c.toUpperCase())}.</strong><br />{p.slogan}</p>
                     <p>For {a.who.toLowerCase()}.</p>
                     <p><strong>{a.status}.</strong> {a.today}</p>
                     <p>{a.first}</p>
