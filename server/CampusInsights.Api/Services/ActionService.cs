@@ -33,6 +33,8 @@ public interface IActionService : IWorkReader, IWorkItemReader
     Task<ActionComment> AddCommentAsync(UserRecord user, Guid actionId, ActionCommentRequest request, CancellationToken ct);
     Task<IReadOnlyList<ActionAssignee>> ListAssigneesAsync(UserRecord user, Guid propertyId, CancellationToken ct);
 
+    Task<ActionCounts> CountActionsAsync(UserRecord user, Guid? regionId, Guid? propertyId, CancellationToken ct);
+
     Task<PagedData<Notification>> ListNotificationsAsync(UserRecord user, bool unreadOnly, string? cursor, int? pageSize, CancellationToken ct);
     Task<Notification> MarkNotificationReadAsync(UserRecord user, Guid notificationId, CancellationToken ct);
 }
@@ -130,6 +132,9 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
         var today = Today();
         return new PagedData<ActionItem>(rows.Select(r => ToItem(r, today)).ToList(), PageOf(size, skip, total));
     }
+
+    public Task<ActionCounts> CountActionsAsync(UserRecord user, Guid? regionId, Guid? propertyId, CancellationToken ct)
+        => store.ActionCountsAsync(user.Id, clock.UtcNow, Today(), regionId, propertyId, ct);
 
     public async Task<ActionItem> GetActionAsync(UserRecord user, Guid actionId, CancellationToken ct)
     {

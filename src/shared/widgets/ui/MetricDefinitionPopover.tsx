@@ -1,4 +1,5 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { pageMetrics } from '../../tools/pageMetrics'
 import { CircleHelp } from '../../ui/icons'
 import { formatAge } from '../logic/format'
 import { trustForCertification } from '../logic/trust'
@@ -8,6 +9,8 @@ import type { MetricValue } from '../../api/types'
 export function MetricDefinitionPopover({ metric, now }: { metric: MetricValue; now: number }) {
   const [open, setOpen] = useState(false)
   const id = useId()
+  // The rail card lists the definitions of the figures on screen.
+  useEffect(() => pageMetrics.report(id, { code: metric.code, label: metric.label }), [id, metric.code, metric.label])
   const trust = trustForCertification(metric.certificationStatus)
   const hasParts = typeof metric.numerator === 'number' && typeof metric.denominator === 'number'
   // The two sums are counts or amounts, not values in the ratio's own unit (920 beds is not 92,000%).

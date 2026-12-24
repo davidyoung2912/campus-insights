@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatDate } from '../../shared/widgets/logic/format'
-import { EMPTY_RAIL, MAX_RAIL_PINS, RAIL_ROWS, RECENT_KEPT, parseRailMemory, railRows, railScopeLine, railStorageKey, toggleRailPin, withRailVisit, type RailMemory } from './railCard'
+import { EMPTY_RAIL, MAX_RAIL_PINS, RAIL_ROWS, RECENT_KEPT, parseRailMemory, railRows, railStorageKey, toggleRailPin, withRailVisit, type RailMemory, railActionsLine } from './railCard'
 
 const page = (key: string) => ({ key, title: key.toUpperCase(), path: `/${key}` })
 const visit = (...keys: string[]): RailMemory => keys.reduce((m, k) => withRailVisit(m, page(k)), EMPTY_RAIL)
@@ -46,11 +45,10 @@ describe('rail card memory', () => {
   })
 })
 
-describe('rail card scope line', () => {
-  it('joins the as-of date and the scope, or shows the one that is known', () => {
-    expect(railScopeLine('2026-12-23', 'Northeast')).toBe(`As of ${formatDate('2026-12-23')} · Northeast`)
-    expect(railScopeLine(undefined, 'Northeast')).toBe('Northeast')
-    expect(railScopeLine('2026-12-23', undefined)).toBe(`As of ${formatDate('2026-12-23')}`)
-    expect(railScopeLine(undefined, undefined)).toBeNull()
+describe('railActionsLine', () => {
+  it('words the counts, leaving out overdue when there is none', () => {
+    expect(railActionsLine(0, 0)).toBe('No open actions')
+    expect(railActionsLine(1, 0)).toBe('1 open action')
+    expect(railActionsLine(12, 3)).toBe('12 open actions, 3 overdue')
   })
 })

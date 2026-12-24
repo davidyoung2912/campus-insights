@@ -1,3 +1,4 @@
+using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Domain;
 using Dapper;
 
@@ -106,6 +107,7 @@ public interface IActionStore
     Task<bool> SetExceptionStatusAsync(long userKey, DateTime now, Guid exceptionId, string expectedStatus, string newStatus, DateTime? resolvedAtUtc, CancellationToken ct);
 
     Task<(IReadOnlyList<ActionRow> Items, int Total)> ActionsAsync(long userKey, DateTime now, ActionFilter filter, Guid? exceptionId, int skip, int take, CancellationToken ct);
+    Task<ActionCounts> ActionCountsAsync(long userKey, DateTime now, DateOnly today, Guid? regionId, Guid? propertyId, CancellationToken ct);
     Task<ActionRow?> ActionAsync(long userKey, DateTime now, Guid actionId, CancellationToken ct);
     Task<(WriteResult Result, Guid? ActionId)> CreateActionAsync(long userKey, DateTime now, NewAction a, CancellationToken ct);
     Task<WriteResult> UpdateActionAsync(long userKey, DateTime now, Guid actionId, ActionChange change, CancellationToken ct);
@@ -233,6 +235,20 @@ public sealed class DapperActionStore(IDbConnectionFactory db, ICommHub hub) : I
             """, args, cancellationToken: ct))).ToList();
         var total = await c.ExecuteScalarAsync<int>(new CommandDefinition($"SELECT COUNT(*) {ActionFrom} {where}", args, cancellationToken: ct));
         return (items, total);
+    }
+
+    public async Task<ActionCounts> ActionCountsAsync(long userKey, DateTime now, DateOnly today, Guid? regionId, Guid? propertyId, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.QuerySingleAsync<ActionCounts>(new CommandDefinition("""
+            SELECT COUNT(*) AS [Open], COUNT(CASE WHEN a.DueDate < @today THEN 1 END) AS Overdue
+            FROM app.ActionItem a
+            JOIN dw.DimProperty p ON p.PropertyKey = a.PropertyKey
+            JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = p.PropertyKey
+            JOIN dw.DimRegion r ON r.RegionKey = p.RegionKey
+            WHERE a.StatusCode NOT IN (N'COMPLETED', N'CANCELLED')
+              AND (@regionId IS NULL OR r.PublicId = @regionId) AND (@propertyId IS NULL OR p.PublicId = @propertyId)
+            """, new { userKey, now, today, regionId, propertyId }, cancellationToken: ct));
     }
 
     public async Task<ActionRow?> ActionAsync(long userKey, DateTime now, Guid actionId, CancellationToken ct)

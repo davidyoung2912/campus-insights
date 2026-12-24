@@ -1,14 +1,9 @@
-import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { queryKeys } from '../api/queryKeys'
-import { getSince } from '../api/teamworkEndpoints'
 import type { SinceItem } from '../api/types'
-import { deviceStore } from '../data/deviceStorage'
 import { Card } from '../ui/Card'
 import { Mascot } from '../ui/Mascot'
-import { useWorkspace } from '../workspace/useWorkspace'
-import { lastVisitKey, nextVisit, sinceGroups } from './sinceModel'
+import { sinceGroups } from './sinceModel'
+import { useSince } from './useSince'
 
 const Items = ({ items }: { items: readonly SinceItem[] }) => (
   <ul className="plain">
@@ -23,15 +18,9 @@ const Items = ({ items }: { items: readonly SinceItem[] }) => (
 
 /** What changed since you were last here, and wins: completed actions whose measure really did improve. Nothing to say shows nothing. */
 export function SinceCard() {
-  const { owner, user } = useWorkspace()
-  const allowed = user?.permissions.includes('PORTFOLIO.READ') ?? false
-  const key = lastVisitKey(owner.userId)
-  const [visit] = useState(() => nextVisit(deviceStore()?.getItem(key) ?? null, new Date().toISOString()))
-  useEffect(() => { deviceStore()?.setItem(key, JSON.stringify(visit)) }, [key, visit])
-  const query = useQuery({ queryKey: queryKeys.team(owner, 'since', { since: visit.since ?? '' }), queryFn: ({ signal }) => getSince(visit.since, signal), enabled: allowed })
-  const data = query.data?.data
+  const { data, since } = useSince()
   if (!data) return null
-  const groups = visit.since ? sinceGroups(data) : []
+  const groups = since ? sinceGroups(data) : []
   return (
     <>
       {data.wins.length > 0 && (

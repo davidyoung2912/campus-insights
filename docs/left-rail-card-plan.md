@@ -9,11 +9,21 @@ An app-level card at the bottom of the desktop and large-tablet left rail. Small
 | L1 | Pinned and recent pages | no | small | built, not yet checked in a browser |
 | L2 | As-of date and current scope | no | small | built, not yet checked in a browser |
 | L3 | Related pages | no | small | built, not yet checked in a browser |
-| L4 | My open items | expected no (confirm first) | medium | planned |
-| L5 | Definitions for the page's metrics | expected no (confirm first) | medium | planned |
-| L6 | Since your last visit | likely | large | deferred |
+| L4 | My open items | .NET build and tests | medium | built; .NET not yet run, not checked in a browser |
+| L5 | Definitions for the page's metrics | no | medium | built, not yet checked in a browser |
+| L6 | Since your last visit | no | small | built, not yet checked in a browser |
 
-Resume at: **L4**.
+All phases are built. What is left: the L4 .NET build and tests, and a look in a browser.
+
+L4 as built: no existing endpoint gave scoped open and overdue counts, so choice B was taken: `GET /actions/summary` (optional region and property). It counts every open action in the scope, not only the signed-in person's. It links to Work's "All in my scope" view, which narrows by property but not by region and lists at most 100 rows, so the list can differ from the count.
+
+L5 as built: no page map. The card lists the metrics of the figures on screen that have a "?" button, six before "Show all". Pages without such figures show no list.
+
+L6 design and as built: no backend work was needed. The card shows counts from the existing `/me/since` (now yours, new exceptions, decided) and links to Home, which already lists them. Wins stay on Home only.
+
+After L6, at the user's request: the card is styled after a dialog ("At a Glance" title bar, plain scrolling body, anchored to the foot of the rail), L2's "As of" line is removed, and the groups lose their headings in favour of a thick blue line.
+
+All apps, at the user's request: Family, Crew, Leasing, Connect and Campus Living now have the card with pinned and recent pages (Living also says how many things need you). The other lines stay in Campus Insights, whose data and permissions they depend on. The "Campus Insights shell only" scope in the summary no longer holds.
 
 L1 as built: as planned. The page catalogue is loaded for every signed-in person, so titles come from it. The card shows from 1024px wide and 600px tall.
 
@@ -54,7 +64,7 @@ Each phase ends with `npm run test`, `npm run lint`, `npx tsc -b` and `npm run b
 - **L3:** related-page map and test.
 - **L4:** confirm an existing endpoint gives scoped counts. If none does, stop and report before any backend work.
 - **L5:** confirm definitions are already served. Same stop rule.
-- **L6:** separate design.
+- **L6:** a line of counts from the existing since-your-last-visit summary.
 
 ## Risks
 

@@ -1,3 +1,4 @@
+using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Services;
@@ -62,6 +63,12 @@ public class ActionServiceTests
         {
             var all = Actions.Values.Where(a => a.PropertyId == InScope && (exceptionId is null || a.ExceptionId == exceptionId)).ToList();
             return Task.FromResult<(IReadOnlyList<ActionRow>, int)>((all, all.Count));
+        }
+
+        public Task<ActionCounts> ActionCountsAsync(long userKey, DateTime now, DateOnly today, Guid? regionId, Guid? propertyId, CancellationToken ct)
+        {
+            var open = Actions.Values.Where(a => a.PropertyId == InScope && (propertyId is null || a.PropertyId == propertyId) && !Lifecycle.ActionClosed(a.StatusCode)).ToList();
+            return Task.FromResult(new ActionCounts(open.Count, open.Count(a => Lifecycle.IsOverdue(a.StatusCode, a.DueDate, today))));
         }
 
         public Task<ActionRow?> ActionAsync(long userKey, DateTime now, Guid id, CancellationToken ct)
@@ -291,6 +298,21 @@ public class ActionServiceTests
         var svc = Service();
         Assert.Single(await svc.ListAssigneesAsync(User, InScope, Ct));
         Assert.Equal(404, (await Fails(() => svc.ListAssigneesAsync(User, Guid.NewGuid(), Ct))).Status);
+    }
+
+    [Fact]
+    public async Task Counts_cover_open_actions_and_use_the_as_of_date_for_overdue()
+    {
+        void Add(string status, DateOnly due)
+        {
+            var id = Guid.NewGuid();
+            _store.Actions[id] = new ActionRow { ActionId = id, PropertyId = InScope, Title = "A", PriorityCode = "LOW", StatusCode = status, DueDate = due, CreatedByUserId = Guid.NewGuid() };
+        }
+        Add("OPEN", new DateOnly(2026, 12, 1));
+        Add("OPEN", new DateOnly(2026, 12, 6));
+        Add("COMPLETED", new DateOnly(2026, 12, 1));
+        Assert.Equal(new ActionCounts(2, 1), await Service().CountActionsAsync(User, null, null, Ct));
+        Assert.Equal(new ActionCounts(0, 0), await Service().CountActionsAsync(User, null, OutOfScope, Ct));
     }
 
     [Fact]

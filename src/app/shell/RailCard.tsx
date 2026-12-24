@@ -1,65 +1,62 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router'
+import { getActionSummary } from '../../shared/api/endpoints'
+import { queryKeys } from '../../shared/api/queryKeys'
+import { sinceLine } from '../../shared/since/sinceModel'
+import { useSince } from '../../shared/since/useSince'
 import type { WinstonPageData } from '../../shared/api/types'
-import { scopeLabel } from '../../shared/context/contextModel'
-import { deviceStore } from '../../shared/data/deviceStorage'
-import { useDemoDate } from '../../shared/demo/useDemoDate'
-import { Button } from '../../shared/ui/Button'
-import { ArrowRight, History, Pin, PinOff } from '../../shared/ui/icons'
+import { ArrowRight, Bell, ListChecks } from '../../shared/ui/icons'
 import { useWorkspace } from '../../shared/workspace/useWorkspace'
-import { MAX_RAIL_PINS, isRailPinned, parseRailMemory, railRows, railScopeLine, railStorageKey, toggleRailPin, withRailVisit, type RailMemory } from '../routes/railCard'
+import { railActionsLine, railStorageKey } from '../../shared/rail/railCard'
+import { RailFrame } from '../../shared/rail/RailFrame'
+import { RailPages } from '../../shared/rail/RailPages'
+import { useRailPages } from '../../shared/rail/useRailPages'
 import { relatedRows } from '../routes/relatedPages'
+import { RailDefinitions } from './RailDefinitions'
 
-const load = (key: string): RailMemory => parseRailMemory(deviceStore()?.getItem(key) ?? null)
-
-/** The card under the left rail (wide screens only, by CSS): the as-of date and scope, then pin the current page and jump back to pinned and recent ones, kept on this device, and go on to related pages. */
-export function RailCard({ page, pages }: { page: WinstonPageData | undefined; pages: readonly WinstonPageData[] }) {
-  const { owner, usesContext, filters, selection } = useWorkspace()
-  const today = useDemoDate().data?.data.today
-  const line = railScopeLine(today, usesContext && filters && selection ? scopeLabel(selection, filters) : undefined)
+/** The card under the left rail (wide screens only, by CSS): the open actions for the selected scope and what is new since the last visit, the definitions of the figures on screen, pin the current page and jump back to pinned and recent ones, kept on this device, and go on to related pages. */
+export function RailCard({ page, pages, showActions }: { page: WinstonPageData | undefined; pages: readonly WinstonPageData[]; showActions: boolean }) {
+  const { owner, usesContext, selection } = useWorkspace()
   const { pathname } = useLocation()
-  const storageKey = railStorageKey(owner.userId ?? '', owner.persona ?? '')
+  const scope = { regionId: selection?.regionId, propertyId: selection?.propertyId }
+  // Under the work key, so any change to an action refreshes the count.
+  const counts = useQuery({
+    queryKey: queryKeys.work(owner, 'action-summary', { regionId: scope.regionId ?? '', propertyId: scope.propertyId ?? '' }),
+    queryFn: ({ signal }) => getActionSummary(scope, signal),
+    enabled: showActions && usesContext && selection !== null,
+  }).data?.data
   const entry = page ? { key: page.key, title: page.title, path: pathname } : null
-  const [state, setState] = useState(() => ({ storageKey, memory: load(storageKey) }))
-  const saved = state.storageKey === storageKey ? state.memory : load(storageKey)
-  const memory = entry ? withRailVisit(saved, entry) : saved
-  if (memory !== state.memory || storageKey !== state.storageKey) setState({ storageKey, memory })
-  useEffect(() => {
-    try { deviceStore()?.setItem(state.storageKey, JSON.stringify(state.memory)) } catch { /* a blocked store only means nothing is remembered */ }
-  }, [state])
+  const recent = useRailPages(railStorageKey(owner.userId ?? '', owner.persona ?? ''), entry, new Set(pages.map((p) => p.key)))
 
-  const rows = railRows(memory, page?.key ?? null, new Set(pages.map((p) => p.key)))
-  const related = relatedRows(page?.key ?? null, pages, new Set(rows.map((r) => r.key)))
-  const hasPages = !!entry || rows.length > 0
-  if (!hasPages && !line) return null
-  const pinned = !!entry && isRailPinned(memory, entry.key)
-  const full = !pinned && memory.pins.length >= MAX_RAIL_PINS
+  const since = useSince()
+  // Home has the full list, so the line is left off there.
+  const sinceWords = since.since && since.data && pathname !== '/' ? sinceLine(since.data) : null
+
+  const related = relatedRows(page?.key ?? null, pages, new Set(recent.rows.map((r) => r.key)))
+  if (recent.empty && !sinceWords && !(showActions && counts)) return null
   return (
-    <section className="rail-card" aria-label={hasPages ? 'Pinned and recent' : 'Current view'}>
-      {line && <p className="rail-card__scope">{line}</p>}
-      {hasPages && <h2 className="rail-card__title">Pinned and recent</h2>}
-      {rows.length > 0 && (
-        <ul className="rail-card__list">
-          {rows.map((r) => {
-            const Icon = r.pinned ? Pin : History
-            return (
-              <li key={r.key}>
-                <Link className="rail-card__link" to={r.path} aria-current={r.path === pathname ? 'page' : undefined}>
-                  <Icon aria-hidden="true" />
-                  <span>{r.title}</span>
-                  <span className="visually-hidden">{r.pinned ? ', pinned' : ', recent'}</span>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
+    <RailFrame>
+      {((showActions && counts) || sinceWords) && (
+        <div className="rail-card__group">
+          {showActions && counts && (
+            <Link className="rail-card__link" to="/work?tab=actions&view=property">
+              <ListChecks aria-hidden="true" />
+              <span>{railActionsLine(counts.open, counts.overdue)}</span>
+            </Link>
+          )}
+          {sinceWords && (
+            <Link className="rail-card__link" to="/">
+              <Bell aria-hidden="true" />
+              <span>Since your last visit: {sinceWords}</span>
+            </Link>
+          )}
+        </div>
       )}
-      {entry && <Button icon={pinned ? PinOff : Pin} variant="secondary" disabled={full} onClick={() => setState({ storageKey, memory: toggleRailPin(memory, entry) })}>{pinned ? 'Unpin this page' : 'Pin this page'}</Button>}
-      {full && <p className="rail-card__note">Unpin a page to pin another.</p>}
+      <RailPages pages={recent} />
+      {usesContext && <RailDefinitions />}
       {related.length > 0 && (
-        <>
-          <h2 className="rail-card__title">Related</h2>
-          <ul className="rail-card__list">
+        <div className="rail-card__group">
+          <ul className="rail-card__list" aria-label="Related">
             {related.map((r) => (
               <li key={r.key}>
                 <Link className="rail-card__link" to={r.path}>
@@ -69,8 +66,8 @@ export function RailCard({ page, pages }: { page: WinstonPageData | undefined; p
               </li>
             ))}
           </ul>
-        </>
+        </div>
       )}
-    </section>
+    </RailFrame>
   )
 }

@@ -168,7 +168,7 @@ export function Shell() {
             </NavLink>
           )
         })}
-        {user && <RailCard page={winstonPage} pages={winstonPages.data?.data.pages ?? []} />}
+        {user && <RailCard page={winstonPage} pages={winstonPages.data?.data.pages ?? []} showActions={tabs.some((t) => t.key === 'work')} />}
       </nav>
       <main id="main" ref={main} tabIndex={-1} className="shell__main">
         <div className="shell__notes">

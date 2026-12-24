@@ -12,13 +12,14 @@ import { LiveClock } from '../../../shared/ui/LiveClock'
 import { Logo } from '../../../shared/ui/Logo'
 import { OfflineNote } from '../../../shared/ui/OfflineNote'
 import { UpdateBanner } from '../../../shared/ui/UpdateBanner'
-import { appBase, tabForPath, tabRoute, tabsFor } from '../domain/apps'
+import { appBase, pageForPath, tabForPath, tabRoute, tabsFor, pagesFor } from '../domain/apps'
 import { constituentHelp } from '../domain/helpTopics'
 import { SearchAndHelp } from '../../../shared/helper/SearchAndHelp'
 import { useConstituent } from '../hooks/constituentContext'
 import { choosePersona, previewKey } from '../../../shared/constituent/personaChoice'
 import { authProvider } from '../../../shared/auth/instance'
 import { constituentTabIcon } from './constituentIcons'
+import { AppRailCard } from '../../../shared/rail/AppRailCard'
 
 /**
  * The frame of one of the four new apps, copied from the Campus Living frame: skip link, top bar (the mark, Me, Sign out), the tabs the relationship reaches (a bottom
@@ -35,6 +36,7 @@ export function ConstituentShell() {
   const tools = useToolsSlot()
   const tabs = tabsFor(app, profile)
   const tab = tabForPath(app, pathname)
+  const page = pageForPath(app, profile, pathname)
   const help = constituentHelp(app, profile, pathname, product.name)
   const leave = async () => {
     if (signedIn) { await authProvider.signOut(); queryClient.clear() }
@@ -70,6 +72,11 @@ export function ConstituentShell() {
             </div>
           )
         })}
+        <AppRailCard
+          scope={`${app.id}:${profile.code}`}
+          entry={page ? { ...page, path: pathname } : null}
+          allowed={new Set(tabs.flatMap((t) => pagesFor(profile, t).map((p) => `${t.key}/${p.key}`)))}
+        />
       </nav>
       <main id="main" ref={main} tabIndex={-1} className="shell__main">
         <div className="shell__notes">

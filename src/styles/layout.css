@@ -90,13 +90,24 @@
 /* The card under the left rail: only where there is a rail and height to spare. */
 .rail-card { display: none; }
 @media (min-width: 1024px) and (min-height: 600px) {
-  .rail-card { display: flex; flex-direction: column; gap: var(--space-2); margin-top: auto; min-height: 0; overflow-y: auto; padding-top: var(--space-3); border-top: var(--border-width) solid var(--border); }
-  .rail-card__title { margin: 0; font-size: var(--fs-caption); }
-  .rail-card__list { list-style: none; margin: 0; padding: 0; }
-  .rail-card__link { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); color: var(--text); font-size: var(--fs-caption); text-decoration: none; }
+  /* Held at the foot of the rail with a thin margin of rail showing round it, so it grows upwards; the title stays and the body scrolls. */
+  .rail-card { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 8rem; margin: auto calc(var(--space-2) - var(--space-3)) calc(var(--space-2) - var(--space-5)); overflow: hidden; background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); box-shadow: var(--elev-2); }
+  .rail-card__head { display: flex; flex: none; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); color: var(--on-header); background: linear-gradient(135deg, var(--header-start), var(--header-end)); }
+  .rail-card__head h2 { margin: 0; color: inherit; font-size: var(--fs-body); }
+  .rail-card__head svg { flex: none; width: 1.25rem; height: 1.25rem; }
+  /* Campus Living is navy and warm gold, and its navy reads like the Insights blue, so its card takes the gold. */
+  :root[data-product='living'] .rail-card__head { background: linear-gradient(135deg, var(--header-gold-start), var(--header-gold-end)); }
+  :root[data-product='living'] .rail-card__group + .rail-card__group { border-top-color: var(--gold); }
+  .rail-card__body { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: var(--space-1) var(--space-3) var(--space-2); }
+  .rail-card__group { display: flex; flex: none; flex-direction: column; padding-block: var(--space-1); }
+  .rail-card__group + .rail-card__group { border-top: 4px solid var(--primary); }
+  .rail-card__group .btn { align-self: center; width: fit-content; min-width: 0; min-height: 2rem; margin-top: var(--space-1); padding-block: 0; font-size: var(--fs-caption); }
+  .rail-card__list { list-style: none; margin: 0; padding: 0; line-height: 1.25; }
+  .rail-card__link { display: flex; align-items: center; gap: var(--space-2); min-height: 1.75rem; color: var(--text); font-size: var(--fs-caption); text-decoration: none; }
   .rail-card__link:hover span, .rail-card__link[aria-current='page'] span { text-decoration: underline; }
   .rail-card__link svg { flex: none; width: 1rem; height: 1rem; }
-  .rail-card__scope, .rail-card__note { margin: 0; font-size: var(--fs-caption); }
+  .rail-card__link--button { width: 100%; padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+  .rail-card__note { margin: 0; font-size: var(--fs-caption); }
 }
 
 .shell__main { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); outline: none; }

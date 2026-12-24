@@ -10,6 +10,16 @@ export const sinceGroups = (d: SinceData): SinceGroup[] =>
     { key: 'decided', title: 'Decided', items: d.decided },
   ].filter((g) => g.items.length > 0)
 
+/** The same groups as one short line of counts, or null when there is nothing new. */
+export function sinceLine(d: SinceData): string | null {
+  const parts = [
+    d.nowYours.length > 0 ? `${d.nowYours.length} now yours` : null,
+    d.moved.length > 0 ? `${d.moved.length} new exception${d.moved.length === 1 ? '' : 's'}` : null,
+    d.decided.length > 0 ? `${d.decided.length} decided` : null,
+  ].filter(Boolean)
+  return parts.length > 0 ? parts.join(', ') : null
+}
+
 /** Where the last visit is remembered. One time per person on this device. */
 export const lastVisitKey = (userId: string): string => `last-visit:${userId}`
 

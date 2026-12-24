@@ -53,6 +53,10 @@ public static class ActionEndpoints
             => Results.Ok(Envelope.Of(http, clock, await svc.ListActionsAsync(await current.LoadAsync(ct), new ActionFilter(propertyId, status, severity, assignedToMe == true), cursor, pageSize, ct), DataStatuses.Illustrative)))
             .RequirePermission(read).WithName("listActions").WithTags(tag);
 
+        v1.MapGet("/actions/summary", async (Guid? regionId, Guid? propertyId, HttpContext http, ICurrentUser current, IActionService svc, IClock clock, CancellationToken ct)
+            => Results.Ok(Envelope.Of(http, clock, await svc.CountActionsAsync(await current.LoadAsync(ct), regionId, propertyId, ct), DataStatuses.Illustrative)))
+            .RequirePermission(read).WithName("getActionSummary").WithTags(tag);
+
         v1.MapGet("/actions/calendar", async (HttpContext http, ICurrentUser current, IActionService svc, IClock clock, CancellationToken ct) =>
         {
             var mine = await svc.ListActionsAsync(await current.LoadAsync(ct), new ActionFilter(null, null, null, true), null, ActionService.MaxPageSize, ct);

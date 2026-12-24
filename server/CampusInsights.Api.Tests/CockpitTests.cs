@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CampusInsights.Api.Auth;
+using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Services;
@@ -28,6 +29,9 @@ public sealed class CockpitActionStore : IActionStore
 
     public Task<(IReadOnlyList<ActionRow> Items, int Total)> ActionsAsync(long userKey, DateTime now, ActionFilter f, Guid? exceptionId, int skip, int take, CancellationToken ct)
         => Task.FromResult<(IReadOnlyList<ActionRow>, int)>(([], 0));
+
+    public Task<ActionCounts> ActionCountsAsync(long userKey, DateTime now, DateOnly today, Guid? regionId, Guid? propertyId, CancellationToken ct)
+        => Task.FromResult(new ActionCounts(0, 0));
 
     public Task<ExceptionRow?> ExceptionAsync(long userKey, DateTime now, Guid exceptionId, CancellationToken ct) => throw new NotSupportedException();
     public Task<Guid?> CreateExceptionAsync(long userKey, DateTime now, NewException e, CancellationToken ct) => throw new NotSupportedException();

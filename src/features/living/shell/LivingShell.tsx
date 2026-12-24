@@ -17,14 +17,14 @@ import { OfflineNote } from '../../../shared/ui/OfflineNote'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { UpdateBanner } from '../../../shared/ui/UpdateBanner'
 import { activeTab, areaAttribute, areaOf, FALLBACK_LIVING_TABS, findPage, HOME_ROUTE } from '../domain/livingNav'
-import { bellLabel, countBadge } from '../domain/touchpointView'
+import { bellLabel, countBadge, waitingLine } from '../domain/touchpointView'
 import { useTouchpointSummary } from '../hooks/useTouchpoints'
 import { useLiving } from '../hooks/livingContext'
 import { livingHelp } from '../domain/livingHelpTopics'
 import { SearchAndHelp } from '../../../shared/helper/SearchAndHelp'
 import { LivingRecordSearch } from '../ui/LivingRecordSearch'
 import { livingTabIcon } from './livingIcons'
-
+import { AppRailCard } from '../../../shared/rail/AppRailCard'
 const living = PRODUCTS.living
 
 /**
@@ -43,7 +43,8 @@ export function LivingShell() {
   const badge = countBadge(summary?.unseen ?? 0)
   const tabs = me?.tabs ?? FALLBACK_LIVING_TABS
   const tab = activeTab(pathname, tabs)
-  const pageKey = findPage(pathname, tabs)?.page.key
+  const found = findPage(pathname, tabs)?.page
+  const pageKey = found?.key
   const help = livingHelp({ tabs: [...tabs] }, pathname, pageKey)
   const navigate = useNavigate()
   const signOut = async () => { await authProvider.signOut(); queryClient.clear(); void navigate('/living/sign-in') }
@@ -87,6 +88,12 @@ export function LivingShell() {
             </div>
           )
         })}
+        <AppRailCard
+          scope="living"
+          entry={found ? { key: found.key, title: found.key === tab?.pages[0]?.key ? tab.label : found.label, path: pathname } : null}
+          allowed={new Set(tabs.flatMap((t) => t.pages.map((p) => p.key)))}
+          waiting={summary && summary.needsYou > 0 ? { text: waitingLine(summary.needsYou), to: '/living/updates' } : undefined}
+        />
       </nav>
       <main id="main" ref={main} tabIndex={-1} className="shell__main">
         <div className="shell__notes">

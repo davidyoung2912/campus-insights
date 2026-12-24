@@ -16,6 +16,9 @@ public sealed record ActionItem(Guid ActionId, string ActionCode, Guid? Exceptio
     Guid CreatedByUserId, string Title, string? Description, string PriorityCode, string StatusCode, DateOnly? DueDate, DateTime CreatedAtUtc, DateTime? CompletedAtUtc, bool IsOverdue,
     string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, decimal? ActualOutcomeAmount = null, string? OutcomeNote = null, Guid? ReportId = null, string? AnalysisAddress = null);
 
+/// <summary>Open actions in scope (not completed or cancelled) and how many of them are past their due date on the as-of date.</summary>
+public sealed record ActionCounts(int Open, int Overdue);
+
 public sealed record ActionComment(Guid CommentId, Guid ActionId, string? AuthorName, string CommentText, DateTime CreatedAtUtc);
 
 public sealed record Notification(Guid NotificationId, string TypeCode, string Title, string Summary, string? TargetRoute, Guid? RelatedEntityId, bool IsRead, DateTime CreatedAtUtc,

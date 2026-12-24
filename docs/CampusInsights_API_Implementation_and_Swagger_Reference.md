@@ -807,6 +807,7 @@ Phase 9 implements summary, profit-and-loss, variance-bridge, account-detail and
 |GET|/api/v1/actions/{actionId}|getAction|PORTFOLIO.READ|—|ActionEnvelope|
 |PATCH|/api/v1/actions/{actionId}|updateAction|ACTIONS.WRITE|ActionUpdateRequest|ActionEnvelope|
 |GET|/api/v1/actions/{actionId}/comments|listActionComments|PORTFOLIO.READ||ActionCommentListEnvelope|
+|GET|/api/v1/actions/summary?regionId=&propertyId=|getActionSummary|PORTFOLIO.READ|—|ActionCountsEnvelope|
 |GET|/api/v1/actions/assignees?propertyId=|listActionAssignees|PORTFOLIO.READ||ActionAssigneeListEnvelope|
 |POST|/api/v1/actions/{actionId}/comments|addActionComment|ACTIONS.WRITE|ActionCommentRequest|ActionCommentEnvelope|
 

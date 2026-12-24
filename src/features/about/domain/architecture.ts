@@ -206,7 +206,7 @@ export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '11', label: 'apps', note: 'six working and five proposed, on one platform' },
   { value: '12', label: 'access domains', note: 'so each audience can reach only its own endpoints' },
   { value: '1,042', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
-  { value: '1,100', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
+  { value: '1,101', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
   { value: '120', label: 'screens', note: 'each loaded only when opened' },
   { value: '47', label: 'feature areas', note: 'one folder each in the web app' },
   { value: '16', label: 'role workspaces', note: 'each with its own Home' },
@@ -375,12 +375,12 @@ export const LIFECYCLE: readonly Tile[] = [
 /* ============================== API ============================== */
 
 export const API_FIGURES: readonly Fig[] = [
-  { value: '1,100', label: 'operations', note: 'in one OpenAPI 3.1 file' },
-  { value: '486', label: 'reads (GET)' },
+  { value: '1,101', label: 'operations', note: 'in one OpenAPI 3.1 file' },
+  { value: '487', label: 'reads (GET)' },
   { value: '482', label: 'creates and actions (POST)' },
   { value: '132', label: 'changes and removals', note: 'PUT, PATCH, DELETE' },
   { value: '122', label: 'endpoint files', note: 'one per area' },
-  { value: '1,791', label: 'contract schemas' },
+  { value: '1,793', label: 'contract schemas' },
   { value: '1007', label: 'C# files' },
   { value: '2,150', label: 'automated tests' },
   { value: '12', label: 'access domains', note: 'one per audience' },
@@ -394,7 +394,7 @@ export const API_AREAS: readonly ApiArea[] = [
   { name: 'Measures', text: 'Leasing, occupancy, finance, renewals, receivables, marketing, facilities, expenses, vendors and the KPI page. Every figure arrives with its definition, as-of date, freshness and quality.', permission: 'The measure’s own read permission, plus scope', prefixes: ['analytics', 'kpis', 'metric-definitions', 'recommendations'], count: 45 },
   { name: 'Dashboards', text: 'One composed page per role: executive, regional, property, leasing, finance, facilities, marketing, development, partnerships, investor, legal, procurement, asset, platform and more.', permission: 'The dashboard’s own read permission', prefixes: ['dashboards'], count: 61 },
   { name: 'Worklists and reviews', text: 'Pricing, resident collections, unit turns, maintenance, resident communications, the review pages and the calculating tools.', permission: 'Per area', prefixes: ['reviews', 'tools', 'pricing', 'collections', 'turns', 'maintenance', 'resident-comms'], count: 35 },
-  { name: 'Work', text: 'Exceptions, actions, comments, approvals, follows, decisions, follow-through, outcome checks, who answers for what and work passed to another team, cases, blockers and questions on figures, incidents and resident notices, what is coming in the next 90 days, knock-on alerts and heads-ups, operating cycles and write-once commentary, place pages, announcements, planners that propose a schedule or choice, where work waits by step and team, what came of each finding, the day board and what staff publish to vendors, universities and owners.', permission: 'Scope applied in SQL', prefixes: ['publications', 'owner', 'decision-requests', 'places', 'announcements', 'day', 'actions', 'exceptions', 'approvals', 'notifications', 'follows', 'decisions', 'responsibilities', 'duty-handoffs', 'threads', 'cases', 'blockers', 'figure-questions', 'early-warning', 'heads-ups', 'cycles', 'cycle-templates', 'commentary', 'incidents', 'resident-notices', 'field-checks', 'handovers', 'knowledge', 'case-templates', 'roll-outs', 'planners', 'process-time', 'value-record', 'season', 'predictions', 'automations'], count: 207 },
+  { name: 'Work', text: 'Exceptions, actions, comments, approvals, follows, decisions, follow-through, outcome checks, who answers for what and work passed to another team, cases, blockers and questions on figures, incidents and resident notices, what is coming in the next 90 days, knock-on alerts and heads-ups, operating cycles and write-once commentary, place pages, announcements, planners that propose a schedule or choice, where work waits by step and team, what came of each finding, the day board and what staff publish to vendors, universities and owners.', permission: 'Scope applied in SQL', prefixes: ['publications', 'owner', 'decision-requests', 'places', 'announcements', 'day', 'actions', 'exceptions', 'approvals', 'notifications', 'follows', 'decisions', 'responsibilities', 'duty-handoffs', 'threads', 'cases', 'blockers', 'figure-questions', 'early-warning', 'heads-ups', 'cycles', 'cycle-templates', 'commentary', 'incidents', 'resident-notices', 'field-checks', 'handovers', 'knowledge', 'case-templates', 'roll-outs', 'planners', 'process-time', 'value-record', 'season', 'predictions', 'automations'], count: 208 },
   { name: 'Teamwork and sharing', text: 'Saved views and shares, page collections, meeting packs, notes and replies, frozen snapshots.', permission: 'Owner and approved recipients only', prefixes: ['shares', 'page-collections', 'meeting-packs', 'annotations', 'snapshots', 'saved-views'], count: 36 },
   { name: 'Reports and exports', text: 'Report definitions, approval, recipients, table exports, background export jobs and downloads.', permission: 'REPORTS.EXPORT plus the page’s own permission', prefixes: ['reports', 'report-recipients', 'exports', 'jobs'], count: 26 },
   { name: 'Forecasts and planning', text: 'Baseline forecasts, versions with a review and publish lifecycle, scenarios, accuracy, and the dates calendar.', permission: 'FORECAST.MANAGE, FORECAST.PUBLISH', prefixes: ['forecasts', 'calendar'], count: 15 },
@@ -744,7 +744,7 @@ export const API_PARTS: readonly ArchPart[] = [
     { kind: 'flow', title: 'The path of one request', lead: 'In order, from the wire to the database.', nodes: PIPELINE },
   ] },
   { id: 'areas', label: 'Areas', icon: 'layout', blocks: [
-    { kind: 'text', title: 'Nineteen areas', lead: 'Every one of the 1,100 operations belongs to one of these. The counts are checked against the contract.' },
+    { kind: 'text', title: 'Nineteen areas', lead: 'Every one of the 1,101 operations belongs to one of these. The counts are checked against the contract.' },
     { kind: 'table', table: { caption: 'API areas', head: ['Area', 'Operations', 'What it is for', 'Who may call it'], rows: API_AREAS.map((a) => [a.name, String(a.count), a.text, a.permission]) } },
     note('Write operations are deliberately few and always specific: a named transition on a record, not a generic update. Winston’s proposals go through the same endpoints as a person’s own clicks.'),
   ] },

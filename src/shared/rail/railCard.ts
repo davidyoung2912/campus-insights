@@ -1,6 +1,4 @@
-/** Pure rules for the card under the left rail: the date and scope on screen, and the pages a person pinned and visited lately (docs/left-rail-card-plan.md, L1 and L2). */
-import { formatDate } from '../../shared/widgets/logic/format'
-
+/** Pure rules for the card under the left rail: the open actions in words, and the pages a person pinned and visited lately (docs/left-rail-card-plan.md, L1, L4 and L5). */
 export interface RailEntry { key: string; title: string; path: string }
 export interface RailMemory { pins: readonly RailEntry[]; recent: readonly RailEntry[] }
 export interface RailRow extends RailEntry { pinned: boolean }
@@ -11,13 +9,17 @@ export const RAIL_ROWS = 5
 /** Kept beyond what is shown, so pinned and current pages can be left out and the list stays full. */
 export const RECENT_KEPT = 8
 
+/** Definitions listed before "Show all". */
+export const RAIL_DEFINITIONS = 6
+
 export const EMPTY_RAIL: RailMemory = { pins: [], recent: [] }
 
 export const railStorageKey = (userId: string, persona: string): string => `rail-card:${userId}:${persona}`
 
-/** The card's first line, from whichever of the as-of date and the scope in words is known. */
-export function railScopeLine(today: string | undefined, scope: string | undefined): string | null {
-  return [today ? `As of ${formatDate(today)}` : undefined, scope].filter(Boolean).join(' · ') || null
+/** The open-actions line in words, from the server's counts. */
+export function railActionsLine(open: number, overdue: number): string {
+  if (open === 0) return 'No open actions'
+  return `${open} open action${open === 1 ? '' : 's'}${overdue > 0 ? `, ${overdue} overdue` : ''}`
 }
 
 const isEntry = (v: unknown): v is RailEntry => {

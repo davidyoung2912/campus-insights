@@ -289,6 +289,16 @@ export function tabForPath(app: AppDef, pathname: string): TabDef | undefined {
   return findTab(app, rest === '' ? 'home' : rest)
 }
 
+/** The page at an address among those the profile may open, for the rail card: keyed by tab and page, a tab's landing page under the tab's name. */
+export function pageForPath(app: AppDef, profile: ProfileDef, pathname: string): { key: string; title: string } | null {
+  const path = pathname.replace(/\/+$/, '')
+  for (const tab of tabsFor(app, profile)) {
+    const found = pagesFor(profile, tab).find((p) => tabRoute(app, tab, p.key) === path)
+    if (found) return { key: `${tab.key}/${found.key}`, title: found.key === tab.pages[0]?.key ? tab.label : found.label }
+  }
+  return null
+}
+
 /** The tabs a profile sees in its navigation: the app's order, only those the profile reaches (Home and Me always). */
 export const tabsFor = (app: AppDef, profile: ProfileDef): readonly TabDef[] =>
   app.tabs.filter((t) => canReachTab(profile, t.key)).map((t) => (t.key === 'home' ? homeTab(app, profile) : t))

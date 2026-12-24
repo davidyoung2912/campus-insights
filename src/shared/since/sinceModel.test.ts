@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { nextVisit, sinceGroups } from './sinceModel'
+import { nextVisit, sinceGroups, sinceLine } from './sinceModel'
 
 describe('since your last visit', () => {
   it('leaves out empty groups and keeps wins separate', () => {
     const groups = sinceGroups({ sinceUtc: '2026-12-01T00:00:00Z', nowYours: [], moved: [{ title: 'Pace fell' }], decided: [], wins: [{ title: 'Won' }] })
     expect(groups.map((g) => g.key)).toEqual(['moved'])
+  })
+})
+
+describe('the short line', () => {
+  it('counts each group and says nothing when there is nothing', () => {
+    const none = { sinceUtc: '2026-12-01T00:00:00Z', nowYours: [], moved: [], decided: [], wins: [] }
+    expect(sinceLine(none)).toBeNull()
+    expect(sinceLine({ ...none, nowYours: [{ title: 'a' }, { title: 'b' }], moved: [{ title: 'c' }] })).toBe('2 now yours, 1 new exception')
   })
 })
 
