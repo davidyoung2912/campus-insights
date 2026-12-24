@@ -27,7 +27,7 @@ export function RailDefinitions() {
       {!all && metrics.length > RAIL_DEFINITIONS && <Button icon={ChevronDown} variant="secondary" onClick={() => setAll(true)}>Show all {metrics.length}</Button>}
       {asked && (
         <Dialog title={asked.label} subtext="What this figure means." icon={CircleHelp} onClose={() => setAsked(null)}>
-          <MetricDefinitionText code={asked.code} />
+          <MetricDefinitionText code={asked.code} heading={false} />
         </Dialog>
       )}
     </div>

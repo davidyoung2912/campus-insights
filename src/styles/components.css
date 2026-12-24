@@ -222,6 +222,11 @@ textarea { max-width: min(100%, 32rem); }
 /* The tool's name and the way back share one row, and the gaps above a tool are kept small. */
 .tool-drawer, .tool-drawer > section { gap: var(--space-2); }
 .dialog__body:has(> .tool-drawer) { padding-top: var(--space-3); }
+.metric-def > :is(h4, p) { margin: 0; }
+.metric-def > p + p { margin-top: var(--space-2); }
+.metric-def > .metric-def__formula { margin-top: 1lh; }
+.metric-def > h4 + p { margin-top: var(--space-1); }
+.dialog__body:has(> .metric-def) { padding-block: var(--space-3); }
 /* The list: no space of its own around headings and messages; the gaps above do the separating. */
 .tool-drawer > :is(p, .field) { margin: 0; }
 .tool-group { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }

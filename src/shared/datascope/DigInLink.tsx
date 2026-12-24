@@ -8,7 +8,7 @@ export function DigInLink({ metricCode, place, about, className }: { metricCode:
   const to = useDigIn()(metricCode, place)
   if (!to) return null
   return (
-    <Link className={className} to={to}>
+    <Link className={className ? `chip chip--dig ${className}` : 'chip chip--dig'} to={to}>
       <Telescope aria-hidden="true" focusable="false" className="btn__icon" />Break Down<span className="visually-hidden"> {about}</span>
     </Link>
   )

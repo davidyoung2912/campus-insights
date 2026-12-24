@@ -37,6 +37,8 @@
 .kpi__title a { color: inherit; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
 .kpi__title a:hover { color: var(--link); text-decoration-color: currentColor; }
 .yard { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: var(--space-1) 0 0; font-size: var(--fs-caption); line-height: 1.35; }
+/* A line of badges under the standing (the KPI page's data status) keeps clear of it. */
+.yard + p { margin-top: var(--space-2); }
 .scorecard { container-type: inline-size; padding: var(--space-4); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); box-shadow: var(--elev-1); }
 .scorecard__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
 .scorecard__head > * { margin: 0; }
@@ -358,6 +360,9 @@ span.arrange-list__label { cursor: default; }
 .chart__drill-act { display: grid; place-items: center; flex: none; width: var(--target-min); min-height: var(--target-min); padding: 0; border: 0; border-radius: var(--radius-card); background: transparent; color: var(--text-muted); cursor: pointer; }
 .chart__drill-act:hover { background: var(--sky-tint); color: var(--text); }
 .chart__drill-act svg { width: 1.1rem; height: 1.1rem; }
+/* The Break Down one keeps the yellow and glow of its button form (.chip--dig); it has no words for want of room in the row. */
+.chart__drill-act--dig { background: #fff3b0; color: #1f1a00; border: 2px solid #f2c200; border-radius: var(--radius-pill); }
+.chart__drill-act--dig:hover { background: #ffe066; color: #1f1a00; box-shadow: 0 0 0 1px #f2c200, 0 0 12px 2px rgba(242, 194, 0, 0.55); }
 .waterfall { margin: 0 0 var(--space-3); padding: 0; list-style: none; }
 .waterfall__row { display: grid; grid-template-columns: clamp(6.5rem, 30%, 15rem) minmax(0, 1fr) 4.5rem; align-items: center; gap: var(--space-2); padding: 2px var(--space-1); border-radius: 6px; }
 .waterfall__row:hover { background: var(--sky-tint); }
@@ -547,7 +552,6 @@ li.is-spot, .heat__cell.is-spot { outline: 2px solid var(--primary); outline-off
 .chart-menu__list button, .chart-menu__list a { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--target-min); padding: 0 var(--space-3); background: transparent; color: var(--text); border: 0; border-radius: 6px; font: inherit; text-align: left; cursor: pointer; }
 .chart-menu__list button:hover, .chart-menu__list a:hover { background: var(--surface-warm); }
 .chart-menu__list a { text-decoration: none; }
-.chart__dig, .kpi__dig { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--target-min); font-weight: 600; font-size: var(--fs-caption); }
 .chart__dig svg, .kpi__dig svg { width: 1rem; height: 1rem; flex: none; }
 .chart-menu__list svg { width: 1.1rem; height: 1.1rem; flex: none; }
 .chart__tip { margin: 0 0 var(--space-2); font-size: var(--fs-caption); }

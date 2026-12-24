@@ -124,6 +124,32 @@
   .rail-card__link svg { flex: none; width: 1rem; height: 1rem; }
   .rail-card__link--button { width: 100%; padding: 0; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
   .rail-card__note { margin: 0; font-size: var(--fs-caption); }
+  /* The card picker and the mock cards (docs/workspace-cards-plan.md). */
+  .rail-card__head h2 { flex: 1; min-width: 0; }
+  .rail-card__switch { display: flex; flex: none; align-items: center; justify-content: center; gap: var(--space-2); min-height: 2rem; padding: 0 var(--space-3); border: 0; border-top: var(--border-width) solid var(--border); background: var(--sky-tint); color: var(--text); font: inherit; font-size: var(--fs-caption); font-weight: 700; cursor: pointer; }
+  .rail-card__switch svg { width: 1rem; height: 1rem; }
+  .rail-card__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--space-2) var(--space-3); align-items: start; }
+  .rail-card__cards h3 { margin: 0 0 var(--space-1); padding-bottom: var(--space-1); border-bottom: 2px solid var(--primary); font-size: var(--fs-caption); text-transform: uppercase; letter-spacing: 0.05em; }
+  .rail-card__cards .rail-card__list { line-height: 1.2; }
+  .rail-card__cards .rail-card__link { gap: var(--space-2); padding: var(--space-1) var(--space-2); border-radius: var(--radius-card); }
+  .rail-card__cards .rail-card__link[aria-pressed='true'] { background: var(--sky-tint); }
+  .rail-card__tag { padding: 0 var(--space-1); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); font-weight: 700; }
+  .rail-card__filter { display: flex; gap: var(--space-1); padding-block: var(--space-1); }
+  .rail-card__filter .chip { min-height: 1.75rem; padding: 0 var(--space-2); font-size: var(--fs-caption); }
+  .rail-card__facts { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--space-2); margin: 0; padding-block: var(--space-1); font-size: var(--fs-caption); }
+  .rail-card__facts dd { margin: 0; font-weight: 700; text-align: right; }
+  .rail-card__feed { display: flex; align-items: center; gap: var(--space-2); padding-block: var(--space-1); font-size: var(--fs-caption); }
+  .rail-card__feed svg { flex: none; width: 1rem; height: 1rem; }
+  .rail-card__feed span { flex: 1; min-width: 0; }
+  .rail-card__change { display: flex; align-items: flex-start; gap: var(--space-1); padding-block: var(--space-1); }
+  .rail-card__change + .rail-card__change { border-top: var(--border-width) solid var(--border); }
+  .rail-card__change .rail-card__link { flex: 1; min-width: 0; align-items: flex-start; }
+  .rail-card__change--finding { padding-left: var(--space-1); border-left: 3px solid var(--primary); }
+  .rail-card__done { display: flex; flex: none; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
+  .rail-card__done svg { width: 1rem; height: 1rem; }
+  .rail-card__link--button:disabled { opacity: 0.6; cursor: default; }
+  .rail-card__item { flex: 1; min-width: 0; font-size: var(--fs-caption); }
+  .rail-card__input { box-sizing: border-box; width: 100%; padding: var(--space-1); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-caption); resize: vertical; }
 }
 
 .shell__main { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); outline: none; }

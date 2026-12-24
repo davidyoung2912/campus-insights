@@ -2,20 +2,26 @@
 
 | Phase | Scope | Status |
 |---|---|---|
-| C1 | Card picker on the rail card, At a Glance kept as it is, **Recently Changed** mock | not started |
-| C2 | Active Scope and Data Freshness mocks | not started |
-| C3 | Comparison Tray, Quick Notes and Save & Sync mocks | not started |
-| C4 | Workflow Progress, Live Activity and People Here mocks | not started |
+| C1 | Card picker on the rail card, At a Glance kept as it is, **Recently Changed** mock | built, not yet checked in a browser |
+| C2 | Active Scope and Data Freshness mocks | built, not yet checked in a browser |
+| C3 | Comparison Tray, Quick Notes and Save & Sync mocks | built, not yet checked in a browser |
+| C4 | Workflow Progress, Live Activity and People Here mocks | built, not yet checked in a browser |
 | C5 | Phone access, About page, theme and accessibility pass | not started |
 
-Resume at: **C1**.
+Resume at: **C5**.
+
+Changed after C4: the picker is a dialog opened by a **Switch card** button at the card's foot, not a drop-down on the title bar, and lists the cards in four groups.
+
+Added after C4: **My Focus** (the next three things to do, with due times; opens Work).
+
+Changed in C4: Workflow Progress shows step 3 of 5, not the 4 of 6 proposed, so that it agrees with the Case drawer it opens.
 
 From `CampusOne_Workspace_Cards_and_Persistent_Widgets_Proposal.md`. As with the Workbench drawers (`drawers-mock-plan.md`), the new cards are
 **static mocks to show intent**: nothing is read from or sent to the server.
 
 ## Summary
 
-The card under the left rail becomes a card host. Its title bar names the card on show and drops down a list of the others.
+The card under the left rail becomes a card host. Its title bar names the card on show, and **Switch card** at its foot offers the others.
 **At a Glance** (pinned and recent pages, open actions, definitions) stays the default and is the only card with real data.
 Every mock card carries a small "Sample" tag, and tells the drawers' story about Union Yard (W-002).
 
@@ -36,8 +42,8 @@ The rule from the proposal: **the card summarizes or starts; the drawer or page 
 ### Card host
 
 - One card at a time: the rail is 14rem wide, so stacked cards would squeeze out the tabs.
-- Picker on the title bar: At a Glance first, then the mocks. The choice is kept per device through `deviceStorage`.
-- A collapse button leaves only the title bar (the proposal's compact and hidden states, in one control).
+- Picker behind **Switch card**: At a Glance first, then the mocks. The choice is kept per device through `deviceStorage`.
+- No collapse button: built in C1, then removed because it did little for the user.
 - With a mock card chosen, the card always shows, even when At a Glance would be empty.
 - Code: `features/railcards/` (`domain/sample.ts`, `domain/lastCard.ts` with a test, `ui/`). Mock content is lazily loaded.
   `RailFrame` gains an optional header control, so the other apps do not change.
@@ -54,18 +60,18 @@ The rule from the proposal: **the card summarizes or starts; the drawer or page 
 | Comparison Tray | Three properties with remove buttons. | Add this page's sample property, remove, clear. | Compare |
 | Quick Notes | One private note, "Saved · just now". | Type (held in memory, gone on reload); convert to task and share show a pretend confirmation. | Work, Collaborate |
 | Save & Sync | All saved, last sync, per-item rows. | Simulate offline: 2 pending, then synced. | |
-| Workflow Progress | Variance review, 4 of 6 steps, blocker, next step. | | Case |
+| Workflow Progress | Variance review, 3 of 5 steps, blocker, next step. | | Case |
 | Live Activity | Three events arriving one by one (no animation when Reduce motion is on). | Pause. | Signals |
 | People Here | Two colleagues viewing or editing. | | Collaborate |
 
 Left out: Quick Capture (field apps), Recently Viewed and Shortcuts (At a Glance already does this), My Focus and Selection Summary
-(overlap Workflow Progress and the tray), Connection Status (overlaps Data Freshness).
+(overlap Workflow Progress and the tray; My Focus was added later at the user's request), Connection Status (overlaps Data Freshness).
 
 ## Phases
 
 Each phase is one commit, checked with `npm run test`, `npm run lint`, `npx tsc -b` and `npm run build`. No database or .NET work.
 
-- **C1**: host, picker, collapse, stored choice and Recently Changed. This alone is demonstrable.
+- **C1**: host, picker, stored choice and Recently Changed. This alone is demonstrable.
 - **C2**: Active Scope and Data Freshness.
 - **C3**: Comparison Tray, Quick Notes, Save & Sync.
 - **C4**: Workflow Progress, Live Activity, People Here.

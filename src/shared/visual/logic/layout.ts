@@ -114,3 +114,14 @@ export function flowLevels(items: readonly { id: string; to?: readonly string[] 
 
 export const round = (v: number): number => Math.round(v * 100) / 100
 export const percent = (fraction: number): string => `${round(fraction * 100)}%`
+
+/** Words broken into lines of at most `max` characters, for SVG text, which does not wrap. A longer single word keeps its own line. */
+export function wrapWords(text: string, max: number): string[] {
+  const lines: string[] = []
+  for (const word of text.split(' ')) {
+    const last = lines.length - 1
+    if (last >= 0 && lines[last].length + 1 + word.length <= max) lines[last] += ` ${word}`
+    else lines.push(word)
+  }
+  return lines
+}

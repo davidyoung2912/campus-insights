@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arcPath, barScale, flowLevels, groupBy, packLanes, placeNames, railExtent, ringFraction, splitShares, HIDDEN_SHARE, MIN_SHARE } from './layout'
+import { arcPath, barScale, flowLevels, groupBy, packLanes, placeNames, railExtent, ringFraction, splitShares, HIDDEN_SHARE, MIN_SHARE, wrapWords } from './layout'
 
 const total = (a: number[]) => a.reduce((x, y) => x + y, 0)
 
@@ -53,5 +53,13 @@ describe('layout', () => {
   })
   it('draws a full turn as an arc that still closes', () => {
     expect(arcPath(50, 50, 40, 0, 360)).toContain('A 40 40 0 1 1')
+  })
+})
+
+describe('wrapWords', () => {
+  it('breaks between words and leaves a long word whole', () => {
+    expect(wrapWords('✕ Concessions and rent credits', 20)).toEqual(['✕ Concessions and', 'rent credits'])
+    expect(wrapWords('✕ Revenue', 20)).toEqual(['✕ Revenue'])
+    expect(wrapWords('Supercalifragilistic cost', 10)).toEqual(['Supercalifragilistic', 'cost'])
   })
 })

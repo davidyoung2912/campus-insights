@@ -217,7 +217,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
                   <li key={d.route} className="chart__drill-item">
                     <Link to={d.route} className="chart__drill-link">{d.label}</Link>
                     {f && <button type="button" className="chart__drill-act" onClick={f} title="Filter this page"><FunnelIcon aria-hidden="true" focusable="false" /><span className="visually-hidden">Filter page to {d.label}</span></button>}
-                    {there && <Link to={there} className="chart__drill-act" title="Break Down"><Telescope aria-hidden="true" focusable="false" /><span className="visually-hidden">Break Down {d.label}</span></Link>}
+                    {there && <Link to={there} className="chart__drill-act chart__drill-act--dig" title="Break Down"><Telescope aria-hidden="true" focusable="false" /><span className="visually-hidden">Break Down {d.label}</span></Link>}
                   </li>
                 )
               })}</ul>
@@ -398,7 +398,7 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
           <ul>{readout.rows.map((r) => <li key={r.seriesId}><span>{r.name}</span> <strong>{r.value}</strong>{r.target && <span className="muted"> target {r.target}</span>}{r.delta && <span className="chart__delta"> {r.delta} from {readout.compareTitle}</span>}</li>)}</ul>
           {readout.asOf && <span className="muted">As of {readout.asOf}</span>}
           {pinned !== null && <span className="muted"> Kept. Tap the same point to clear.</span>}
-          {pinned !== null && digMonth?.(String(cats[pinned])) && <Link className="chart__dig" to={digMonth(String(cats[pinned]))!}><Telescope aria-hidden="true" focusable="false" className="btn__icon" />Break Down {labels[pinned]}</Link>}
+          {pinned !== null && digMonth?.(String(cats[pinned])) && <Link className="chip chip--dig chart__dig" to={digMonth(String(cats[pinned]))!}><Telescope aria-hidden="true" focusable="false" className="btn__icon" />Break Down {labels[pinned]}</Link>}
         </>
       ) : hint}
     </div>

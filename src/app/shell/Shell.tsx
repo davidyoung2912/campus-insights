@@ -102,6 +102,8 @@ export function Shell() {
   // Leaving Winston forgets the question a page button handed it, so coming back does not ask it again.
   const toggleTools = () => { setAsked(null); setPanel(toolsOpen ? null : { kind: 'tools', at: location.key }) }
   const toggleBench = () => { setAsked(null); setPanel(benchOpen ? null : { kind: 'bench', at: location.key }) }
+  // A rail card's link opens the Workbench on the drawer that completes it.
+  const openDrawer = (drawer: BenchDrawer) => { pickDrawer(drawer); setAsked(null); setPanel({ kind: 'bench', at: location.key }) }
   const shortcut = useLatest(toggleTools)
   // A quick task on a page opens the drawer on its tool. A drawer already open is drawn afresh, so it reads the choice.
   const [toolAsked, setToolAsked] = useState(0)
@@ -179,7 +181,7 @@ export function Shell() {
             </NavLink>
           )
         })}
-        {user && <RailCard page={winstonPage} pages={winstonPages.data?.data.pages ?? []} showActions={tabs.some((t) => t.key === 'work')} />}
+        {user && <RailCard page={winstonPage} pages={winstonPages.data?.data.pages ?? []} showActions={tabs.some((t) => t.key === 'work')} onOpenDrawer={openDrawer} />}
       </nav>
       <main id="main" ref={main} tabIndex={-1} className="shell__main">
         <div className="shell__notes">
