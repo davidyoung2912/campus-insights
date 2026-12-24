@@ -202,7 +202,7 @@ export const ERDS: readonly Erd[] = [
 /* ============================== Overview ============================== */
 
 export const OVERVIEW_FIGURES: readonly Fig[] = [
-  { value: '576', label: 'SQL tables', note: 'in eight schemas, plus a semantic layer of views and functions' },
+  { value: '576', label: 'SQL tables', note: 'in nine schemas, plus a semantic layer of views and functions' },
   { value: '11', label: 'apps', note: 'six working and five proposed, on one platform' },
   { value: '12', label: 'access domains', note: 'so each audience can reach only its own endpoints' },
   { value: '1,043', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
@@ -744,7 +744,7 @@ export const API_PARTS: readonly ArchPart[] = [
     { kind: 'flow', title: 'The path of one request', lead: 'In order, from the wire to the database.', nodes: PIPELINE },
   ] },
   { id: 'areas', label: 'Areas', icon: 'layout', blocks: [
-    { kind: 'text', title: 'Nineteen areas', lead: 'Every one of the 1,101 operations belongs to one of these. The counts are checked against the contract.' },
+    { kind: 'text', title: 'Nineteen areas', lead: 'Every one of the 1,103 operations belongs to one of these. The counts are checked against the contract.' },
     { kind: 'table', table: { caption: 'API areas', head: ['Area', 'Operations', 'What it is for', 'Who may call it'], rows: API_AREAS.map((a) => [a.name, String(a.count), a.text, a.permission]) } },
     note('Write operations are deliberately few and always specific: a named transition on a record, not a generic update. Winston’s proposals go through the same endpoints as a person’s own clicks.'),
   ] },

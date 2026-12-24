@@ -1,3 +1,4 @@
+import { OVERVIEW_FIGURES } from '../features/about/domain/architecture'
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { OCCUPANCY_RULE, RULE_GROUPS, SCORECARD_SAMPLE } from '../features/about/domain/preview'
@@ -61,6 +62,6 @@ describe('About site claims match the code', () => {
     expect(proof('kinds of warning rule')).toBe(rules.length)
     expect(proof('steps Winston can prepare')).toBe(steps.length)
     expect(proof('chart views')).toBe(Object.keys(KIND_LABEL).length)
-    expect(read('src/features/about/ui/ArchDiagrams.tsx')).toContain(`sub="${Object.keys(KIND_LABEL).length} views, our own SVG"`)
+    expect(OVERVIEW_FIGURES.find((f) => f.label === 'chart views')!.value).toBe(String(Object.keys(KIND_LABEL).length))
   })
 })

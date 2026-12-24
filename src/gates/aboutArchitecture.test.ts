@@ -122,6 +122,8 @@ describe('the Architecture page matches the code', () => {
     expect(API_AREAS.reduce((s, a) => s + a.count, 0)).toBe(ops.length)
     expect(fig('API operations')).toBe(ops.length)
     expect(figIn(API_FIGURES, 'operations')).toBe(ops.length)
+    const lead = API_PARTS.flatMap((p) => p.blocks).find((b) => b.kind === 'text' && b.title === 'Nineteen areas')
+    expect(lead?.kind === 'text' && lead.lead).toContain(ops.length.toLocaleString('en-US') + ' operations')
     const get = ops.filter((o) => o.method === 'get').length
     const post = ops.filter((o) => o.method === 'post').length
     expect(figIn(API_FIGURES, 'reads (GET)')).toBe(get)

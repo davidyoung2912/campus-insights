@@ -1,4 +1,5 @@
-import { TABLES_BY_SCHEMA, type ErdColumn, type ErdEntity, type Erd } from '../domain/architecture'
+import { WINSTON_TOOLS } from '../domain/engines'
+import { API_FIGURES, OVERVIEW_FIGURES, TABLES_BY_SCHEMA, type ErdColumn, type ErdEntity, type Erd } from '../domain/architecture'
 
 /** Where the straight line from the middle of a box towards a point leaves the box. */
 function edge(e: { x: number; y: number; w: number; h: number }, tx: number, ty: number): { x: number; y: number } {
@@ -97,6 +98,9 @@ function Arrow({ x, y1, y2, label }: { x: number; y1: number; y2: number; label:
   )
 }
 
+/** A figure the page already states (and `gates/aboutArchitecture.test.ts` checks), so the picture cannot fall behind it. */
+const stated = (figs: readonly { value: string; label: string }[], label: string): string => figs.find((f) => f.label === label)!.value
+
 /** The whole system on one page, top to bottom. */
 export function LayerDiagram() {
   return (
@@ -112,24 +116,24 @@ export function LayerDiagram() {
         <Box x={660} y={34} w={240} title="Desktop" sub="left rail, docked panels" tone="a" />
         <Arrow x={480} y1={92} y2={128} label="HTTPS, JSON, a short-lived token in memory" />
         <Band y={128} h={118} label="Web app: React, TypeScript, plain CSS (a progressive web app)" />
-        <Box x={24} y={156} w={220} title="App frame and router" sub="70+ lazy screens" tone="b" />
-        <Box x={256} y={156} w={220} title="Widgets and charts" sub="55 views, our own SVG" tone="b" />
+        <Box x={24} y={156} w={220} title="App frame and router" sub={stated(OVERVIEW_FIGURES, 'screens') + ' lazy screens'} tone="b" />
+        <Box x={256} y={156} w={220} title="Widgets and charts" sub={stated(OVERVIEW_FIGURES, 'chart views') + ' views, our own SVG'} tone="b" />
         <Box x={488} y={156} w={220} title="Typed API client" sub="generated from the contract" tone="b" />
         <Box x={720} y={156} w={220} title="Pure logic modules" sub="tested with no browser" tone="b" />
-        <Arrow x={480} y1={246} y2={284} label="/api/v1: 500+ operations, one contract" />
+        <Arrow x={480} y1={246} y2={284} label={'/api/v1: ' + stated(API_FIGURES, 'operations') + ' operations, one contract'} />
         <Band y={284} h={150} label="REST API: C# on ASP.NET Core (.NET 9)" />
-        <Box x={24} y={312} w={176} title="Endpoints" sub="53 files, by area" tone="c" />
+        <Box x={24} y={312} w={176} title="Endpoints" sub={stated(API_FIGURES, 'endpoint files') + ' files, by area'} tone="c" />
         <Box x={212} y={312} w={176} title="Services" sub="who is asking, what they may see" tone="c" />
         <Box x={400} y={312} w={176} title="Calculators" sub="ratio of sums, in one place" tone="c" />
         <Box x={588} y={312} w={176} title="Stores" sub="Dapper, hand-written SQL" tone="c" />
-        <Box x={776} y={312} w={164} title="Winston" sub="9 fixed read-only tools" tone="c" />
+        <Box x={776} y={312} w={164} title="Winston" sub={WINSTON_TOOLS.rows.length + ' fixed read-only tools'} tone="c" />
         <Box x={24} y={372} w={364} h={46} title="Sign-in, tokens, permissions and scope" tone="c" />
         <Box x={400} y={372} w={364} h={46} title="Mycroft workers: capture, plan, evaluate, notify" sub="hosted in the API, durable state in SQL" tone="d" />
         <Box x={776} y={372} w={164} h={46} title="Claude" sub="optional, explains only" tone="e" dashed />
         <Arrow x={480} y1={434} y2={474} label="parameterised SQL, scope joined inside the query" />
         <Band y={474} h={118} label="SQL Server 2022: one database, CampusInsights" />
-        {['ref', 'stg', 'dw', 'sem', 'app', 'ops', 'audit', 'mycroft'].map((s, i) => (
-          <Box key={s} x={24 + i * 115} y={504} w={105} h={70} title={s} sub={s === 'sem' ? 'views + functions' : (TABLES_BY_SCHEMA[s]?.length ?? 0) + ' tables'} tone={s === 'dw' || s === 'sem' ? 'b' : 'a'} />
+        {['ref', 'stg', 'dw', 'sem', 'app', 'ops', 'audit', 'mycroft', 'comm'].map((s, i) => (
+          <Box key={s} x={24 + i * 103} y={504} w={94} h={70} title={s} sub={s === 'sem' ? 'views + functions' : (TABLES_BY_SCHEMA[s]?.length ?? 0) + ' tables'} tone={s === 'dw' || s === 'sem' ? 'b' : 'a'} />
         ))}
       </svg>
     </figure>
