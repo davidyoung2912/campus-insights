@@ -99,6 +99,13 @@ span.wb-meta:not(:only-child) { line-height: 1.35; }
 .wb-bar { height: 0.5rem; border-radius: 999px; background: var(--surface-warm); overflow: hidden; }
 .wb-bar span { display: block; height: 100%; background: var(--danger); }
 
+/* Compare: the property's own bar stands out, the ones beside it are quiet. Red is left to mean risk. */
+.wb-bars.wb-bars--compare li { grid-template-columns: 6.5rem 1fr 3.5rem; }
+.wb-bars--compare .wb-bar span { background: var(--border-strong); }
+.wb-bars--compare .wb-bar--own span { background: var(--wb-accent); }
+.wb-terms { display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--fs-caption); }
+.wb-terms dt { font-weight: 800; }
+
 .wb-figures { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-2); }
 .wb-kpi { gap: 0; }
 .wb-kpi dt { font-size: var(--fs-caption); line-height: 1.2; }

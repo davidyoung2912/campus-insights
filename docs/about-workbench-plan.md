@@ -42,7 +42,7 @@ As planned: `domain/workbench.ts`, `ui/WorkbenchViews.tsx`, `/about/workbench` a
 
 Decision 1 taken as recommended, and decision 2 (the address is `workbench`). All ten apps have the Workbench page: Tools as built, every drawer **Proposed** with its own note, no Winston button on the overview, and `/…/about/tools` redirects. The drawer words are the shared ones, so a few read as property work in apps where that fits less well (Context, "The property behind the page"). The separate per-app Tools page was removed.
 
-Resume at: drawer phase D5. When it adds Compare and Trust, their labels change for Campus Insights only.
+Drawer phase D5 has since added Compare and Trust, so both are now **Partly built** in Campus Insights and stay Proposed elsewhere. Nothing is left to resume.
 
 ## Risks
 

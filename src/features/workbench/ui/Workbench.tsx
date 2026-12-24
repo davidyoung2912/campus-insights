@@ -7,16 +7,18 @@ import { DRAWERS, GROUPS, GROUP_TONES, type BenchDrawer } from '../domain/sample
 import { BriefMock } from './BriefMock'
 import { CaseMock } from './CaseMock'
 import { CollaborateMock } from './CollaborateMock'
+import { CompareMock } from './CompareMock'
 import { ContextMock } from './ContextMock'
 import { ExploreMock } from './ExploreMock'
 import { ICONS } from './icons'
 import { SignalsMock } from './SignalsMock'
 import { Switcher } from './Switcher'
+import { TrustMock } from './TrustMock'
 import { WatchMock } from './WatchMock'
 import { WorkMock } from './WorkMock'
 import '../../../styles/workbench.css'
 
-const MOCKS: Record<BenchDrawer, ReactNode> = { work: <WorkMock />, signals: <SignalsMock />, context: <ContextMock />, brief: <BriefMock />, case: <CaseMock />, collaborate: <CollaborateMock />, explore: <ExploreMock />, watch: <WatchMock /> }
+const MOCKS: Record<BenchDrawer, ReactNode> = { work: <WorkMock />, signals: <SignalsMock />, context: <ContextMock />, brief: <BriefMock />, case: <CaseMock />, collaborate: <CollaborateMock />, explore: <ExploreMock />, watch: <WatchMock />, compare: <CompareMock />, trust: <TrustMock /> }
 
 interface Props {
   /** The open mock, or null for the picker. */

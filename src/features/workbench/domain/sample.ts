@@ -2,7 +2,7 @@
  * The Workbench drawers are static mocks (docs/drawers-mock-plan.md): every figure, person and event here is invented, and every drawer tells one story, about Union Yard (W-002),
  * which is full but under budget on net operating income. Nothing is read from or sent to the server.
  */
-export type BenchDrawer = 'work' | 'case' | 'watch' | 'signals' | 'context' | 'explore' | 'brief' | 'collaborate'
+export type BenchDrawer = 'work' | 'case' | 'watch' | 'signals' | 'context' | 'explore' | 'compare' | 'trust' | 'brief' | 'collaborate'
 
 /** The picker's headings, in order. */
 export const GROUPS = ['My Work', 'Understand', 'Share'] as const
@@ -29,6 +29,8 @@ export const DRAWERS: readonly DrawerInfo[] = [
   { id: 'signals', name: 'Signals', group: 'Understand', question: 'What changed?', scope: 'Union Yard · year to date', teaser: '2 new findings' },
   { id: 'context', name: 'Context', group: 'Understand', question: 'What am I looking at?', scope: 'Union Yard · today', teaser: 'Union Yard at a glance' },
   { id: 'explore', name: 'Explore', group: 'Understand', question: 'What else is in the data?', scope: 'Union Yard · expenses to date', teaser: '3 saved views' },
+  { id: 'compare', name: 'Compare', group: 'Understand', question: 'Is this unusual?', scope: 'Union Yard · similar properties', teaser: 'NOI gap stands out' },
+  { id: 'trust', name: 'Trust', group: 'Understand', question: 'Can I rely on this?', scope: 'Union Yard · figures used here', teaser: '1 invoice missing' },
   { id: 'brief', name: 'Brief', group: 'Share', question: 'What do I say about it?', scope: 'Union Yard · portfolio review', teaser: 'Ready for the 2:00 review' },
   { id: 'collaborate', name: 'Collaborate', group: 'Share', question: 'Who else is in it?', scope: 'Union Yard · NOI variance', teaser: '1 mention for you' },
 ]
@@ -183,4 +185,40 @@ export const WATCH = {
     { name: 'Corrected water invoice', note: 'Tell me when it posts · asked of Marcus Lee' },
     { name: 'December utility invoices', note: 'Tell me when they post · expected in January' },
   ],
+}
+
+/** Union Yard beside similar properties and its own last year. Utilities per bed is the Explore actual ($1,020K) over its 850 beds. */
+export const COMPARE = {
+  peers: 'Four similar properties: urban, mixed-use, 600 to 1,000 beds, same academic calendar.',
+  measures: [
+    { name: 'NOI against plan', note: 'The gap, year to date', rows: [{ label: 'Union Yard', value: 4.8, shown: '−4.8%' }, { label: 'Similar, middle', value: 1.1, shown: '−1.1%' }, { label: 'Last year', value: 0.7, shown: '−0.7%' }] },
+    { name: 'Utilities per bed', note: 'Year to date', rows: [{ label: 'Union Yard', value: 1200, shown: '$1,200' }, { label: 'Similar, middle', value: 1085, shown: '$1,085' }, { label: 'Last year', value: 1070, shown: '$1,070' }] },
+    { name: 'Occupancy', note: 'Today', rows: [{ label: 'Union Yard', value: 95.8, shown: '95.8%' }, { label: 'Similar, middle', value: 94.9, shown: '94.9%' }, { label: 'Last year', value: 95.1, shown: '95.1%' }] },
+  ],
+  ranks: [
+    { measure: 'NOI gap', rank: '5th', lowest: '−2.0%', highest: '+0.6%' },
+    { measure: 'Utilities per bed', rank: '4th', lowest: '$990', highest: '$1,230' },
+    { measure: 'Occupancy', rank: '2nd', lowest: '93.2%', highest: '96.4%' },
+  ],
+}
+
+export const TRUST = {
+  verdict: 'Good enough to raise, not to close',
+  why: 'November is not locked yet and one corrected invoice is still to come, so the utilities figure may move.',
+  fresh: [
+    { figure: 'Occupancy', when: 'Today, 6:00 AM', provisional: false },
+    { figure: 'Work orders', when: 'Today, 5:45 AM', provisional: false },
+    { figure: 'Utility invoices', when: 'Posted Tuesday', provisional: true },
+    { figure: 'NOI against plan', when: 'November, close locks tomorrow', provisional: true },
+  ],
+  missing: [
+    { name: 'Corrected water invoice', note: 'Asked of Marcus Lee, 2 days ago' },
+    { name: 'December utility invoices', note: 'Expected in January' },
+  ],
+  definitions: [
+    { term: 'NOI', meaning: 'Operating revenue less operating expenses.' },
+    { term: 'Against plan', meaning: 'Actual less budget, as a share of budget.' },
+    { term: 'Occupancy', meaning: 'Occupied beds out of rentable beds.' },
+  ],
+  unrecorded: 'Utility usage. Only cost is recorded, so usage cannot be separated from price.',
 }

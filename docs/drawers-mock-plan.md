@@ -6,7 +6,7 @@
 | D2 | Context, Brief, Case | built, not yet checked in a browser |
 | D3 | Collaborate, Explore, polish (themes, phone, high contrast) | built, not yet checked in a browser |
 | D4 | Picker grouped as My Work, Understand, Share; Watch drawer; Switch button | built, not yet checked in a browser |
-| D5 | Compare and Trust drawers | proposed |
+| D5 | Compare and Trust drawers | built, not yet checked in a browser |
 
 From `CampusOne_Contextual_Drawers_Proposal.md`. These are **static mocks to show intent**: nothing loads, saves or sends.
 
@@ -86,7 +86,7 @@ The switcher chips follow the same order.
 | Trust | Can I rely on this? | When each figure was last updated, what is missing (the corrected water invoice), how it is defined and what is not recorded. |
 
 - **D4 (shipped):** group headings in the picker, the Watch mock (`WatchMock.tsx`). Added on request: the row of chips is replaced by a small **Switch** button under the context line (`Switcher.tsx`), which drops down the drawers under the same headings.
-- **D5 (resume here):** Compare and Trust (add to `DRAWERS`, `ICONS`, `MOCKS` and `lastDrawer.ts`), figures checked against the story already told (−4.8% NOI, 95.8% occupancy, $194K over).
+- **D5 (shipped):** Compare (`CompareMock.tsx`) and Trust (`TrustMock.tsx`). Compare sets Union Yard beside four similar properties and its own last year (bars, then rank and range); Trust gives a verdict, when each figure was updated, what is missing, definitions and what is not recorded. Utilities per bed is the Explore actual over 850 beds; the peer and last-year figures are invented. No change from the plan. All ten drawers are mocked; nothing further is planned.
 
 Requests is left out: it overlaps Waiting on others in Work.
 
