@@ -65,6 +65,7 @@ export const INSIGHTS_SCOPE: ScopePlan = {
       way('Save and share', 'Built', 'Save the arrangement for yourself, for anyone with the link, or as a starter for everyone.', ['It stores the view, never a figure or an as-of date', 'The reader is refused unless they could run it', 'Publishing a starter is its own permission']),
       way('Stories and presentation', 'Built', 'Turn chosen Trail steps into a story with captions and present it full screen.', ['One to twelve steps', 'Each step runs again as the presenter', 'Also present the current analysis on its own']),
       way('Export and meetings', 'Built', 'Download CSV, Excel or PDF, or add a saved analysis to a meeting agenda.', ['Scope and hidden groups are applied again on export', 'The agenda holds a link, not a copy', 'Methods are not exported']),
+      way('Scheduled reports', 'Built', 'Have a saved analysis made weekly, monthly or quarterly, ready to download in the app.', ['CSV, Excel or PDF, for people allowed to export', 'Each run and download reads it under the recipient’s own access', 'Nothing is emailed; stories and methods cannot be scheduled']),
       way('Discuss and share', 'Built', 'Talk about a saved analysis in its thread, or share a card to the simulated Slack.', ['The card carries a reference and Open, with no figures', 'Everyone still reads under their own access', 'Slack is simulated; nothing leaves the app']),
     ]),
     theme('act', 'Act on it', 'From a finding to follow-up.', [

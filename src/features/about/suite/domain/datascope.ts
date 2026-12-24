@@ -82,7 +82,7 @@ export const SUITE_SCOPE_SAFEGUARDS: readonly string[] = [
 export const SUITE_SCOPE_NEXT = next([
   ['The five proposed apps', 'Proposed', 'Preview pages only today.'],
   ['Explain, X-ray and methods for teams and partners', 'Proposed', 'Built for Campus Insights only.'],
-  ['Winston writing up a result', 'Proposed', 'Winston can help read a question today.'],
+  ['Summaries for methods, stories and teams', 'Proposed', 'Winston summary covers a Campus Insights pivot today.'],
   ['Joins across datasets', 'Proposed', 'The Trail carries filters between them for now.'],
 ])
 
