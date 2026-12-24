@@ -5,7 +5,7 @@ import type { BenchDrawer } from './sample'
 const KEY = 'ci.workbench.drawer'
 
 // Listed here, not read from sample.ts, so the app frame does not pull the mocks' content into the first load. The type keeps it complete.
-const IDS: Record<BenchDrawer, true> = { work: true, signals: true, context: true, brief: true, case: true, collaborate: true, explore: true, watch: true, compare: true, trust: true }
+const IDS: Record<BenchDrawer, true> = { work: true, signals: true, context: true, brief: true, case: true, collaborate: true, explore: true, watch: true, outcomes: true, whatif: true, compare: true, trust: true }
 
 export function readLastDrawer(store: DeviceStore | null = deviceStore()): BenchDrawer | null {
   try {

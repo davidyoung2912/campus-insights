@@ -11,14 +11,16 @@ import { CompareMock } from './CompareMock'
 import { ContextMock } from './ContextMock'
 import { ExploreMock } from './ExploreMock'
 import { ICONS } from './icons'
+import { OutcomesMock } from './OutcomesMock'
 import { SignalsMock } from './SignalsMock'
 import { Switcher } from './Switcher'
 import { TrustMock } from './TrustMock'
 import { WatchMock } from './WatchMock'
+import { WhatIfMock } from './WhatIfMock'
 import { WorkMock } from './WorkMock'
 import '../../../styles/workbench.css'
 
-const MOCKS: Record<BenchDrawer, ReactNode> = { work: <WorkMock />, signals: <SignalsMock />, context: <ContextMock />, brief: <BriefMock />, case: <CaseMock />, collaborate: <CollaborateMock />, explore: <ExploreMock />, watch: <WatchMock />, compare: <CompareMock />, trust: <TrustMock /> }
+const MOCKS: Record<BenchDrawer, ReactNode> = { work: <WorkMock />, signals: <SignalsMock />, context: <ContextMock />, brief: <BriefMock />, case: <CaseMock />, collaborate: <CollaborateMock />, explore: <ExploreMock />, watch: <WatchMock />, outcomes: <OutcomesMock />, whatif: <WhatIfMock />, compare: <CompareMock />, trust: <TrustMock /> }
 
 interface Props {
   /** The open mock, or null for the picker. */

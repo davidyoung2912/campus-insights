@@ -7,6 +7,7 @@
 | D3 | Collaborate, Explore, polish (themes, phone, high contrast) | built, not yet checked in a browser |
 | D4 | Picker grouped as My Work, Understand, Share; Watch drawer; Switch button | built, not yet checked in a browser |
 | D5 | Compare and Trust drawers | built, not yet checked in a browser |
+| D6 | Outcomes and What If drawers, About pages | built, not yet checked in a browser |
 
 From `CampusOne_Contextual_Drawers_Proposal.md`. These are **static mocks to show intent**: nothing loads, saves or sends.
 
@@ -89,6 +90,17 @@ The switcher chips follow the same order.
 - **D5 (shipped):** Compare (`CompareMock.tsx`) and Trust (`TrustMock.tsx`). Compare sets Union Yard beside four similar properties and its own last year (bars, then rank and range); Trust gives a verdict, when each figure was updated, what is missing, definitions and what is not recorded. Utilities per bed is the Explore actual over 850 beds; the peer and last-year figures are invented. No change from the plan. All ten drawers are mocked; nothing further is planned.
 
 Requests is left out: it overlaps Waiting on others in Work.
+
+## D6: Outcomes and What If
+
+Two drawers for what comes after: whether an action did anything, and what would change the gap. Still mock data about Union Yard.
+
+| Drawer | Group | Question | What it shows |
+|---|---|---|---|
+| Outcomes (after Watch) | My Work | Did it work? | Three earlier actions, each figure before and now, as moved, not moved or too early, with a note that movement does not show cause. |
+| What If (after Trust) | Understand | What would change it? | The $212K full-year gap under three changes, the assumptions, and that these are not a forecast. |
+
+The What If scenarios are not the Forecast screen's; if the drawer ever becomes real it should use those. All twelve drawers are mocked. The About Workbench pages describe both (Partly built in Campus Insights, Proposed elsewhere).
 
 ## Risks
 

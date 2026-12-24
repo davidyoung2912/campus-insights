@@ -1,7 +1,7 @@
 import { Link, useSearchParams, Navigate } from 'react-router'
 import { PRODUCTS, type ProductId } from '../../../shared/product/product'
 import { LinkButton } from '../../../shared/ui/Button'
-import { ArrowLeftRight, BadgeCheck, BookOpen, ClipboardCheck, Compass, Eye, History, Inbox, LayoutGrid, MessageSquare, PencilRuler, Radar, Telescope, type LucideIcon } from '../../../shared/ui/icons'
+import { ArrowLeftRight, BadgeCheck, BookOpen, ClipboardCheck, Compass, Eye, FlaskConical, History, Inbox, LayoutGrid, MessageSquare, PencilRuler, Radar, Target, Telescope, type LucideIcon } from '../../../shared/ui/icons'
 import type { SitePage } from '../domain/content'
 import { ABOUT_DRAWERS, DRAWER_NOTE, WORKBENCH_LEAD, appDrawerNote, appDrawers, appWorkbenchLead, type AboutDrawer } from '../domain/workbench'
 import { SuiteToolsSections } from '../suite/ui/SuiteTools'
@@ -11,7 +11,7 @@ import { BuildBadge, BuildKey } from './NextPages'
 import { Tabs } from './Tabs'
 import { AppToolsSections } from './ToolViews'
 
-const ICONS: Readonly<Record<string, LucideIcon>> = { work: Inbox, case: History, watch: Eye, signals: Radar, context: BookOpen, explore: Telescope, compare: ArrowLeftRight, trust: BadgeCheck, brief: ClipboardCheck, collaborate: MessageSquare }
+const ICONS: Readonly<Record<string, LucideIcon>> = { work: Inbox, case: History, watch: Eye, outcomes: Target, whatif: FlaskConical, signals: Radar, context: BookOpen, explore: Telescope, compare: ArrowLeftRight, trust: BadgeCheck, brief: ClipboardCheck, collaborate: MessageSquare }
 const GROUPS = ['My Work', 'Understand', 'Share'] as const
 
 function Overview({ lead, drawers, winston }: { lead: string; drawers: readonly AboutDrawer[]; winston: boolean }) {

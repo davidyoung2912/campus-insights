@@ -2,7 +2,7 @@
  * The Workbench drawers are static mocks (docs/drawers-mock-plan.md): every figure, person and event here is invented, and every drawer tells one story, about Union Yard (W-002),
  * which is full but under budget on net operating income. Nothing is read from or sent to the server.
  */
-export type BenchDrawer = 'work' | 'case' | 'watch' | 'signals' | 'context' | 'explore' | 'compare' | 'trust' | 'brief' | 'collaborate'
+export type BenchDrawer = 'work' | 'case' | 'watch' | 'outcomes' | 'signals' | 'context' | 'explore' | 'compare' | 'trust' | 'whatif' | 'brief' | 'collaborate'
 
 /** The picker's headings, in order. */
 export const GROUPS = ['My Work', 'Understand', 'Share'] as const
@@ -26,11 +26,13 @@ export const DRAWERS: readonly DrawerInfo[] = [
   { id: 'work', name: 'Work', group: 'My Work', question: 'What must I do?', scope: 'Your work · all properties', teaser: '3 due today' },
   { id: 'case', name: 'Case', group: 'My Work', question: 'Where have we got to?', scope: 'Union Yard · NOI variance', teaser: 'Step 3 of 5' },
   { id: 'watch', name: 'Watch', group: 'My Work', question: 'What am I keeping an eye on?', scope: 'Your watch list · Union Yard', teaser: '1 limit passed' },
+  { id: 'outcomes', name: 'Outcomes', group: 'My Work', question: 'Did it work?', scope: 'Union Yard · actions since August', teaser: '1 has not moved' },
   { id: 'signals', name: 'Signals', group: 'Understand', question: 'What changed?', scope: 'Union Yard · year to date', teaser: '2 new findings' },
   { id: 'context', name: 'Context', group: 'Understand', question: 'What am I looking at?', scope: 'Union Yard · today', teaser: 'Union Yard at a glance' },
   { id: 'explore', name: 'Explore', group: 'Understand', question: 'What else is in the data?', scope: 'Union Yard · expenses to date', teaser: '3 saved views' },
   { id: 'compare', name: 'Compare', group: 'Understand', question: 'Is this unusual?', scope: 'Union Yard · similar properties', teaser: 'NOI gap stands out' },
   { id: 'trust', name: 'Trust', group: 'Understand', question: 'Can I rely on this?', scope: 'Union Yard · figures used here', teaser: '1 invoice missing' },
+  { id: 'whatif', name: 'What If', group: 'Understand', question: 'What would change it?', scope: 'Union Yard · full-year run rate', teaser: '3 scenarios to weigh' },
   { id: 'brief', name: 'Brief', group: 'Share', question: 'What do I say about it?', scope: 'Union Yard · portfolio review', teaser: 'Ready for the 2:00 review' },
   { id: 'collaborate', name: 'Collaborate', group: 'Share', question: 'Who else is in it?', scope: 'Union Yard · NOI variance', teaser: '1 mention for you' },
 ]
@@ -221,4 +223,31 @@ export const TRUST = {
     { term: 'Occupancy', meaning: 'Occupied beds out of rentable beds.' },
   ],
   unrecorded: 'Utility usage. Only cost is recorded, so usage cannot be separated from price.',
+}
+
+export type OutcomeState = 'moved' | 'flat' | 'early'
+
+/** Earlier actions at Union Yard and what their figure did afterwards. A figure that moved is not shown to have moved because of the action. */
+export const OUTCOMES: readonly { action: string; who: string; when: string; state: OutcomeState; measure: string; before: string; since: string; note: string }[] = [
+  { action: 'Renewal outreach brought forward', who: 'Marcus Lee', when: 'Done in November', state: 'moved', measure: 'Renewal replies', before: '112', since: '150', note: '38 more than the same week last year.' },
+  { action: 'Repeat HVAC repairs reviewed', who: 'Priya Raman', when: 'Done in October', state: 'flat', measure: 'Repairs against budget', before: '+8.8%', since: '+9.1%', note: 'Two months on, the figure has not come down.' },
+  { action: 'Corridor lighting retrofit', who: 'Priya Raman', when: 'Under way since August', state: 'early', measure: 'Utilities against budget', before: '+3.8%', since: '+12.4%', note: 'Not finished, so the figure says little about it yet.' },
+]
+
+/**
+ * The year-end gap at the current rate ($212K, as in Signals) split in the shares of the Explore accounts: utilities $124K, repairs $57K, contract services $31K.
+ * The occupancy figure is a stated assumption. Whole thousands of dollars.
+ */
+export const WHAT_IF = {
+  base: 212,
+  scenarios: [
+    { name: 'Utilities halfway back', change: 'Half the utilities overspend stops', gap: 150 },
+    { name: 'Utilities on budget', change: 'All of the utilities overspend stops', gap: 88 },
+    { name: 'One point more occupancy', change: '95.8% to 96.8%, costs unchanged', gap: 117 },
+  ],
+  assumptions: [
+    'The current rate holds for a full year.',
+    'Each change takes effect at once and nothing else moves.',
+    'One point of occupancy is worth about $95K a year.',
+  ],
 }
