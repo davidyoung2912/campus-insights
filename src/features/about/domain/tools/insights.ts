@@ -21,7 +21,7 @@ const WORK = on('The Work tab')
 const ME = on('The Me pages, governance and Mycroft')
 
 export const INSIGHTS_TOOLS: ToolPlan = {
-  headline: `${N} tools, one tap from every page`,
+  headline: 'From the number to the next step, without leaving the page',
   lead: `Campus Insights does not stop at showing the number. A Tools drawer sits beside every page with up to ${N} different instruments across ${S} shelves: calculators, what-ifs, checks, drafts and deadline clocks, started from the property and record you are already looking at.`,
   why: [
     'A dashboard says occupancy is behind. The next question is how many beds, at what weekly rate, and what a concession would cost. The drawer answers it beside the page that raised it.',

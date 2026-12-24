@@ -7,7 +7,7 @@ const [residents, roommates, team, everyday] = TOOL_CATALOGUES.living.map((s) =>
 const ALL = TOOL_COUNTS.living
 
 export const LIVING_TOOLS: ToolPlan = {
-  headline: `${ALL} tools beside every page of your home life`,
+  headline: 'Handy tools beside every page of your home life',
   lead: `Campus Living puts a drawer of ${ALL} different tools one tap from wherever you are: ${residents} for residents, ${roommates} for roommates, ${team} for the community team and ${everyday} everyday ones. What falls due, when to leave, what a charge is made of, what is waiting at the desk: ask the drawer instead of hunting through pages. You see the tools for your own account, and they only read what that account may already see.`,
   why: [
     'A resident’s questions are small, frequent and urgent: what do I owe, can I bring a guest, when do I leave, has my repair moved. Each one deserves a one-tap answer, not a tour of five pages.',

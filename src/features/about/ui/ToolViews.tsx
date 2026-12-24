@@ -91,8 +91,8 @@ export function AppToolsPage({ id, page }: { id: ProductId; page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="calculating" logo={HERO_LOGOS.tools}>
-        <p className="mk-hero__lead">{TOOL_COUNTS[id]} tools beside the page, without leaving it.</p>
-        <p className="mk-hero__link"><Link to="/one/tools">See all {TOOL_TOTAL} across the whole suite</Link></p>
+        <p className="mk-hero__lead">The right tools, right when you need them.</p>
+        <p className="mk-hero__link"><Link to="/one/tools">See tools across the whole suite</Link></p>
       </Hero>
       <Tabs page label="Tools sections" tabs={[
         { label: 'Overview', icon: PencilRuler, content: <Overview id={id} app={app} plan={plan} /> },

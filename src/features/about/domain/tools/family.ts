@@ -8,7 +8,7 @@ const everyday = TOOL_CATALOGUES.family[1]!.tools.length
 const dir = (id: DirectionKey, title: string, lead: string, ways: readonly Way[]) => ({ ...theme(id, title, lead, ways), id })
 
 export const FAMILY_TOOLS: ToolPlan = {
-  headline: `${TOOL_COUNTS.family} tools for the family, one tap from any page`,
+  headline: 'Tools for the family, one tap from any page',
   lead: `Families do not want to study a system. They want to know what is due, what an amount covers, when to set off and who to ask. Campus Family puts ${own} purpose-built tools and ${everyday} everyday ones in a drawer beside every page, each limited to what your relationship with the student allows.`,
   why: [
     'A guarantor wants the next deadline in working days, not a list to count through by hand.',

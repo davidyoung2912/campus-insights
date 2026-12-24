@@ -1,6 +1,5 @@
 import { CHOOSE_ORDER, PRODUCTS, SUITE_PATH, type ProductId } from '../../../../shared/product/product'
 import { visionPage } from './vision'
-import { TOOL_TOTAL } from '../../domain/tools/counts.gen'
 import { SUITE_LEDE, SUITE_NAME, SUITE_TAGLINE } from './brand'
 import type { SitePage } from '../../domain/content'
 import { SITE_PAGES, SYNTHETIC_NOTE } from '../../domain/content'
@@ -32,7 +31,7 @@ const DATASCOPE: SitePage = { path: 'datascope', label: 'DataScope', title: 'Dat
 const COLLABORATION: SitePage = { path: 'collaboration', label: 'Collaboration', title: 'Collaboration is a core feature of Campus One', summary: 'One record, one owner and one conversation, from the resident to the regional manager, with each audience kept to its own side.' }
 
 /** Tools sits beside Collaboration (suite/domain/tools.ts). */
-const TOOLS: SitePage = { path: 'tools', label: 'Tools', title: TOOL_TOTAL + ' tools, one tap from the page', summary: 'The tool drawer across Campus One: work it out, check it, draft it and get through the list, without leaving the page.' }
+const TOOLS: SitePage = { path: 'tools', label: 'Tools', title: 'Tools: the next step, right beside the page', summary: 'The tool drawer across Campus One: work it out, check it, draft it and get through the list, without leaving the page.' }
 
 export const SUITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: 'One platform. Multiple experiences. Every stakeholder.', summary: 'Campus One is one platform for student housing: eleven apps, six working and five proposed, so each person gets an app of their own and every app tells the same truth.' },

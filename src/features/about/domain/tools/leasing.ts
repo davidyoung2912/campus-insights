@@ -10,7 +10,7 @@ const everyday = TOOL_CATALOGUES.leasing[3]!.tools.length
 const dir = (id: DirectionKey, title: string, lead: string, ways: readonly Way[]) => ({ ...theme(id, title, lead, ways), id })
 
 export const LEASING_TOOLS: ToolPlan = {
-  headline: `${TOOL_COUNTS.leasing} tools, from first look to signed lease and the team behind it`,
+  headline: 'Tools from first look to signed lease, and for the team behind it',
   lead: `Choosing a home is sums, dates and open questions. Running a leasing office is the same, at volume. Campus Leasing puts a drawer beside its pages with ${visitor} tools a visitor can use without signing in, ${applying} for applicants and their families, ${team} for the leasing team and ${everyday} everyday ones.`,
   why: [
     'A prospect comparing rents needs every mandatory fee counted, not just the headline figure.',

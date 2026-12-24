@@ -53,7 +53,7 @@ function AcrossApps() {
 export function SuiteTools({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="calculating" logo={HERO_LOGOS.tools}><p className="mk-hero__lead">{TOOL_TOTAL} tools beside the page, without leaving it.</p></Hero>
+      <Hero page={page} pose="calculating" logo={HERO_LOGOS.tools}><p className="mk-hero__lead">The right tools, right when you need them.</p></Hero>
       <Tabs page label="Tools sections" tabs={[
         { label: 'Overview', icon: PencilRuler, content: <Overview /> },
         { label: 'What You Can Do', icon: BookOpen, content: <><Band id="st-drawer" title="How the drawer works" lead="One drawer, the same in every app."><Cards items={SUITE_TOOLS_DRAWER} /></Band><Band id="st-key" tone="warm" title="Four kinds of help" lead="Each card says how far it has got."><BuildKey /></Band>{SUITE_TOOLS_THEMES.map((t, i) => <ThemeBand key={t.id} t={t} tone={i % 2 ? 'warm' : undefined} />)}</> },
