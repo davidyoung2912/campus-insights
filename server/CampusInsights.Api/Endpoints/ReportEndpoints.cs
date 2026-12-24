@@ -101,7 +101,7 @@ public static class ReportEndpoints
             return Results.Ok(Envelope.Of(http, clock, new PagedData<ReportData>(rows.Take(take).Select(x => ReportMapper.Map(x)).ToList(), new PageInfo(take, rows.Count > take)), DataStatuses.Illustrative));
         }).RequirePermission(PermissionCodes.PortfolioRead).WithName("listReports").WithTags(viewTag);
 
-        v1.MapPost("/reports", async (ReportCreateRequest body, HttpContext http, ICurrentUser current, IAccessService access, IReportStore store, IAuditLog audit, IClock clock, CancellationToken ct) =>
+        v1.MapPost("/reports", async (ReportCreateRequest body, HttpContext http, ICurrentUser current, IAccessService access, IReportStore store, IScheduledAnalysisService analyses, IAuditLog audit, IClock clock, CancellationToken ct) =>
         {
             var errors = new Dictionary<string, string[]>();
             if (SavedViewRules.ValidateName(body.ReportName) is { } n) errors["reportName"] = [n];
@@ -118,6 +118,8 @@ public static class ReportEndpoints
             // An outside audience is a separate grant: portfolio access never covers it.
             if (ReportApproval.AuthorPermission(audience) is { } needed && !held.Contains(needed)) throw ApiException.Forbidden("You do not hold the access needed to write a report for that audience.");
             var user = await current.LoadAsync(ct);
+            // A DataScope report is only kept over an analysis its author can run now.
+            if (spec.Dashboard == ExportCatalog.DataScope) await analyses.ResolveAsync(user, held, spec, ct);
             var row = await store.CreateReportAsync(user.Id, body.ReportName!.Trim(), body.ModuleCode!, spec.ToJson(), audience, ct);
             await audit.WriteAsync(user.ExternalSubject, "REPORT_CREATED", "REPORT", row.ReportId, AuditOutcome.Success, new { dashboard = spec.Dashboard, widget = spec.Widget, audience }, ct);
             return Results.Created($"/api/v1/reports/{row.ReportId:D}", Envelope.Of(http, clock, ReportMapper.Map(row), DataStatuses.Illustrative));
@@ -130,7 +132,7 @@ public static class ReportEndpoints
             return Results.Ok(Envelope.Of(http, clock, ReportMapper.Map(row), DataStatuses.Illustrative));
         }).RequirePermission(PermissionCodes.PortfolioRead).WithName("getReport").WithTags(viewTag);
 
-        v1.MapPatch("/reports/{reportId:guid}", async (Guid reportId, ReportUpdateRequest body, HttpContext http, ICurrentUser current, IAccessService access, IReportStore store, IAuditLog audit,
+        v1.MapPatch("/reports/{reportId:guid}", async (Guid reportId, ReportUpdateRequest body, HttpContext http, ICurrentUser current, IAccessService access, IReportStore store, IScheduledAnalysisService analyses, IAuditLog audit,
             IClock clock, CancellationToken ct) =>
         {
             var errors = new Dictionary<string, string[]>();
@@ -151,6 +153,7 @@ public static class ReportEndpoints
             var audience = body.AudienceCode ?? report.AudienceCode;
             if (ReportApproval.AuthorPermission(audience) is { } needed && !held.Contains(needed)) throw ApiException.Forbidden("You do not hold the access needed to write a report for that audience.");
 
+            if (spec?.Dashboard == ExportCatalog.DataScope) await analyses.ResolveAsync(user, held, spec, ct);
             var updated = await store.UpdateReportAsync(user.Id, reportId, body.ReportName?.Trim(), spec?.ToJson(), body.AudienceCode, ct) ?? throw ApiException.Conflict("The report changed while you were editing it. Reload and try again.");
             await audit.WriteAsync(user.ExternalSubject, "REPORT_UPDATED", "REPORT", reportId, AuditOutcome.Success,
                 new { renamed = body.ReportName is not null, redefined = spec is not null, audience = body.AudienceCode is null ? null : audience }, ct);
@@ -227,13 +230,17 @@ public static class ReportEndpoints
             if (!ScheduleRules.Frequencies.Contains(frequency)) errors["frequencyCode"] = ["Use DAILY, WEEKLY, MONTHLY or QUARTERLY."];
             if (!ScheduleRules.Deliveries.Contains(delivery)) errors["deliveryModeCode"] = ["Only IN_APP delivery is available; sending outside the app is not built."];
             var zone = ScheduleRules.Zone(body.TimeZoneCode);
+            var format = body.Format?.ToUpperInvariant();
+            if (format is not null && !ExportFormats.All.Contains(format)) errors["format"] = ["Use CSV, XLSX or PDF."];
             if (zone is null) errors["timeZoneCode"] = ["Use a time zone id such as America/Denver."];
             if (errors.Count > 0) throw ApiException.Invalid("The schedule is not valid.", errors);
             var user = await current.LoadAsync(ct);
             var report = await store.GetReportAsync(user.Id, reportId, ct) ?? throw ApiException.NotFound();
             if (!ReportApproval.MayExport(report.AudienceCode, report.ApprovalStatusCode)) throw ApiException.Conflict("This report must be approved before it can be scheduled.");
             var enabled = body.IsEnabled ?? true;
-            var row = await store.SaveScheduleAsync(user.Id, reportId, frequency, body.TimeZoneCode!, delivery, enabled, enabled ? ScheduleRules.FirstRun(zone!, clock.UtcNow) : null, ct) ?? throw ApiException.NotFound();
+            // A change that says nothing about the format keeps the one the schedule has.
+            format ??= (await store.GetScheduleAsync(user.Id, reportId, ct))?.ExportType ?? ExportFormats.Csv;
+            var row = await store.SaveScheduleAsync(user.Id, reportId, frequency, body.TimeZoneCode!, delivery, enabled, enabled ? ScheduleRules.FirstRun(zone!, clock.UtcNow) : null, format, ct) ?? throw ApiException.NotFound();
             await audit.WriteAsync(user.ExternalSubject, "REPORT_SCHEDULED", "REPORT", reportId, AuditOutcome.Success, new { frequency, enabled }, ct);
             return Results.Ok(Envelope.Of(http, clock, ReportMapper.Map(row), DataStatuses.Illustrative));
         }).RequirePermission(PermissionCodes.ReportsExport).WithName("saveReportSchedule").WithTags(viewTag);

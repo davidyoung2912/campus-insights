@@ -93,7 +93,7 @@ function MyReports() {
   return (
     <Card labelledBy="reports-h">
       <h3 id="reports-h">My reports</h3>
-      <p className="muted">Save a report from the Download bar on Finance, Facilities or Marketing, or from a screen table below.</p>
+      <p className="muted">Save a report from the Download bar on Finance, Facilities or Marketing, or from a screen table below. A saved DataScope analysis is scheduled from where you open it.</p>
       <NewTableReport />
       {reports.isError && <Banner kind="danger" title="Reports could not be loaded" />}
       {reports.isSuccess && items.length === 0 && <p>No reports yet.</p>}
@@ -129,7 +129,7 @@ function ReportRow({ report }: { report: ReportDefinition }) {
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState(report.reportName)
   const rename = useReportMutation((n: string) => renameReport(report.reportId, n))
-  const schedule = useReportMutation((enabled: boolean) => saveSchedule(report.reportId, { frequencyCode: frequency, timeZoneCode: Intl.DateTimeFormat().resolvedOptions().timeZone, isEnabled: enabled }))
+  const schedule = useReportMutation((enabled: boolean) => saveSchedule(report.reportId, { frequencyCode: frequency, timeZoneCode: Intl.DateTimeFormat().resolvedOptions().timeZone, isEnabled: enabled, format }))
   const current = useSchedule(report.reportId)
   const blocker = exportBlocker(report)
   const sched = current.data?.data
@@ -160,7 +160,7 @@ function ReportRow({ report }: { report: ReportDefinition }) {
         )}
       </div>
       {blocker && <p className="muted">{blocker}</p>}
-      {sched?.isEnabled && sched.nextRunAtUtc && <p className="muted">Runs {FREQUENCIES.find((f) => f.value === sched.frequencyCode)?.label.toLowerCase()}; next {new Date(sched.nextRunAtUtc).toLocaleString()}. A notice appears when it is ready.</p>}
+      {sched?.isEnabled && sched.nextRunAtUtc && <p className="muted">Runs {FREQUENCIES.find((f) => f.value === sched.frequencyCode)?.label.toLowerCase()}; next {new Date(sched.nextRunAtUtc).toLocaleString()}, as {sched.format}. A notice appears when it is ready.</p>}
       {(run.isError || submit.isError || schedule.isError || rename.isError) && <Banner kind="danger" title={problem(run.error ?? submit.error ?? schedule.error ?? rename.error)} />}
       {run.isSuccess && <p role="status" className="muted">Export queued. It appears under Recent exports.</p>}
       <ReportSharing report={report} />

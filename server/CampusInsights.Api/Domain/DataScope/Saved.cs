@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace CampusInsights.Api.Domain.DataScope;
@@ -48,6 +49,51 @@ public static partial class SavedRules
     /// <summary>The dataset and figures an address names, or null where it is not an address of an analysis.</summary>
     public static (DatasetDef Dataset, IReadOnlyList<MeasureDef> Measures)? Read(string? address)
     {
+        if (Pairs(address) is not { } pairs) return null;
+        var code = pairs.FirstOrDefault(p => p.Key == "d").Value;
+        var dataset = DataScopeRegistry.Datasets.FirstOrDefault(d => d.Code == code);
+        if (dataset is null) return null;
+        var measures = new List<MeasureDef>();
+        foreach (var m in (pairs.FirstOrDefault(p => p.Key == "m").Value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (dataset.Measure(m) is not { } found) return null;
+            measures.Add(found);
+        }
+        return measures.Count == 0 ? null : (dataset, measures);
+    }
+
+    /// <summary>
+    /// The pivot an address asks for, read as the screen reads it (`readAnalysis`), for a file made without the screen. Null where the address is not one, or
+    /// shows a method, which has no file. The spec is still checked by the validator before anything is read.
+    /// </summary>
+    public static AnalysisSpec? ToSpec(string? address)
+    {
+        if (Read(address) is null) return null;
+        var pairs = Pairs(address)!;
+        if (pairs.Any(p => p.Key == "x")) return null;
+        string? One(string key) => pairs.FirstOrDefault(p => p.Key == key).Value;
+        string[] List(string key) => (One(key) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+        DateOnly? Date(string key) => DateOnly.TryParseExact(One(key), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d : null;
+        decimal? Number(string text) => decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) ? n : null;
+
+        var filters = new List<SpecFilter>();
+        foreach (var (_, raw) in pairs.Where(p => p.Key == "f"))
+        {
+            var parts = raw.Split('~');
+            // A leading ! is a filter that leaves its members out.
+            var exclude = parts[0].StartsWith('!');
+            if (parts.Length > 1) filters.Add(new(exclude ? parts[0][1..] : parts[0], parts[1..], exclude));
+        }
+        var keep = pairs.Where(p => p.Key == "k").Select(p => p.Value.Split('~'))
+            .Select(k => new SpecKeep(k[0], k.Length > 1 ? Number(k[1]) : null, k.Length > 2 ? Number(k[2]) : null)).ToArray();
+        var (from, to, basis) = (Date("from"), Date("to"), One("b"));
+        var sort = One("s")?.Split(':');
+        return new(One("d"), null, List("r"), List("c"), List("m"), [.. filters], from is null && to is null && basis is null ? null : new(from, to, basis),
+            sort is { Length: 2 } ? new(sort[0], sort[1]) : null, null, null, One("cmp"), One("lens"), keep);
+    }
+
+    private static List<(string Key, string Value)>? Pairs(string? address)
+    {
         if (string.IsNullOrEmpty(address) || address.Length > SavedLimits.MaxAddress) return null;
         var pairs = new List<(string Key, string Value)>();
         foreach (var part in address.Split('&'))
@@ -60,15 +106,6 @@ public static partial class SavedRules
             if (!Keys.Contains(key) || !Value().IsMatch(value)) return null;
             pairs.Add((key, value));
         }
-        var code = pairs.FirstOrDefault(p => p.Key == "d").Value;
-        var dataset = DataScopeRegistry.Datasets.FirstOrDefault(d => d.Code == code);
-        if (dataset is null) return null;
-        var measures = new List<MeasureDef>();
-        foreach (var m in (pairs.FirstOrDefault(p => p.Key == "m").Value ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (dataset.Measure(m) is not { } found) return null;
-            measures.Add(found);
-        }
-        return measures.Count == 0 ? null : (dataset, measures);
+        return pairs;
     }
 }

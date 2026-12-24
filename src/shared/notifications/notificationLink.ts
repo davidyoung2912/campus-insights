@@ -33,6 +33,7 @@ const LINKS: Readonly<Record<string, (id: string | undefined) => NotificationLin
   ACCESS_DELEGATION: page('/me/access#sect-access-review', 'Open access review'),
   REPORT_SHARED: page('/me/reports#sect-reports-reports', 'Open reports'),
   EXPORT_READY: page('/me/reports#sect-reports-reports', 'Open reports'),
+  EXPORT_FAILED: page('/me/reports#sect-reports-reports', 'Open reports'),
   NOTE_REPLY: page('/me/team', 'Open the team page'),
   NOTE_MENTION: page('/me/team', 'Open the team page'),
   FOLLOW_PROPERTY: page('/me/following', 'Open what you follow'),

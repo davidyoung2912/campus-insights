@@ -193,7 +193,7 @@ public class FormatAndScheduleApiTests(ApiFactory factory) : IClassFixture<ApiFa
         var store = factory.Reports;
         var runner = new ExportJobRunner(factory.Services.GetRequiredService<IServiceScopeFactory>(), factory.Services.GetRequiredService<IClock>(), NullLogger<ExportJobRunner>.Instance);
         Assert.Equal(0, await runner.QueueDueSchedulesAsync(CancellationToken.None));
-        await store.SaveScheduleAsync(105L, reportId, "DAILY", "America/Denver", "IN_APP", true, DateTime.UtcNow.AddMinutes(-1), CancellationToken.None); // 105 is demo.marketing in the fixtures
+        await store.SaveScheduleAsync(105L, reportId, "DAILY", "America/Denver", "IN_APP", true, DateTime.UtcNow.AddMinutes(-1), "CSV", CancellationToken.None); // 105 is demo.marketing in the fixtures
         Assert.Equal(1, await runner.QueueDueSchedulesAsync(CancellationToken.None));
         Assert.Equal(0, await runner.QueueDueSchedulesAsync(CancellationToken.None)); // it moved on: the same due time does not fire twice
         var jobs = (await Json(await c.GetAsync($"/api/v1/jobs?reportId={reportId}"))).GetProperty("data").GetProperty("items");

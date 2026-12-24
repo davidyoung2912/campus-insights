@@ -34,7 +34,7 @@ export const hasActiveJob = (jobs: readonly ExportJob[]): boolean => jobs.some((
 export const jobFileName = (job: ExportJob): string => `campus-insights-export.${job.exportType === 'XLSX' ? 'xlsx' : job.exportType === 'PDF' ? 'pdf' : 'csv'}`
 
 const FAILURE_WORDS: Readonly<Record<string, string>> = {
-  FORBIDDEN: 'You no longer have access to this report.', NOT_FOUND: 'Its scope no longer matches anything you can see.', OWNER_INACTIVE: 'The owner is not active.',
-  INVALID: 'The report definition is not valid.', REFUSED: 'The export was refused.', ERROR: 'The export failed. Try again.',
+  FORBIDDEN: 'You no longer have access to this report.', NOT_FOUND: 'Its scope no longer matches anything you can see, or what it reports on has gone.', OWNER_INACTIVE: 'The owner is not active.',
+  INVALID: 'The report definition is not valid.', PERIOD_FIXED: 'The analysis now has chosen dates. Schedule it again to confirm repeating them.', REFUSED: 'The export was refused.', ERROR: 'The export failed. Try again.',
 }
 export const failureWord = (code: string | undefined): string => (code ? FAILURE_WORDS[code] ?? 'The export failed.' : '')

@@ -10,10 +10,10 @@ public sealed record JobRow(Guid JobId, Guid? ReportId, string ExportTypeCode, s
     DateTime? ExpiresAtUtc, string? FailureCode);
 
 /// <summary>A report's schedule. One per report; addressed through the report's public id.</summary>
-public sealed record ScheduleRow(Guid ReportId, string FrequencyCode, string TimeZoneCode, string DeliveryModeCode, bool IsEnabled, DateTime? NextRunAtUtc, DateTime? LastRunAtUtc);
+public sealed record ScheduleRow(Guid ReportId, string FrequencyCode, string TimeZoneCode, string DeliveryModeCode, bool IsEnabled, DateTime? NextRunAtUtc, DateTime? LastRunAtUtc, string ExportType = "CSV");
 
 /// <summary>A schedule that is due, with its owner's internal key (server side only).</summary>
-public sealed record DueSchedule(long ScheduleKey, long UserKey, Guid ReportId, string FrequencyCode, string TimeZoneCode, DateTime NextRunAtUtc);
+public sealed record DueSchedule(long ScheduleKey, long UserKey, Guid ReportId, string FrequencyCode, string TimeZoneCode, DateTime NextRunAtUtc, string ExportType = "CSV");
 
 /// <summary>A report waiting for a decision, with its author's internal key (server side only, never serialised) so the approver can be checked against the author.</summary>
 public sealed record ReportForDecision(ReportRow Report, long AuthorKey);
@@ -59,7 +59,7 @@ public interface IReportStore : IReportReader
     /// <summary>Records a decision on a report that is still PENDING_APPROVAL; false when it has moved on.</summary>
     Task<bool> DecideAsync(Guid reportId, string status, CancellationToken ct);
     /// <summary>Creates or replaces the schedule of the caller's own report; null when the report is not theirs.</summary>
-    Task<ScheduleRow?> SaveScheduleAsync(long userKey, Guid reportId, string frequency, string timeZone, string delivery, bool enabled, DateTime? nextRunAtUtc, CancellationToken ct);
+    Task<ScheduleRow?> SaveScheduleAsync(long userKey, Guid reportId, string frequency, string timeZone, string delivery, bool enabled, DateTime? nextRunAtUtc, string exportType, CancellationToken ct);
     Task<IReadOnlyList<DueSchedule>> ListDueSchedulesAsync(DateTime now, int max, CancellationToken ct);
     /// <summary>Moves a due schedule on, only if it is still due at <paramref name="expected"/> (so two runners cannot both fire it).</summary>
     Task<bool> AdvanceScheduleAsync(long scheduleKey, DateTime expected, DateTime next, DateTime now, CancellationToken ct);
@@ -224,9 +224,9 @@ public sealed class DapperReportStore(IDbConnectionFactory db, ICommHub hub, Cam
             """, new { userKey, reportId, take }, cancellationToken: ct))).ToList();
     }
 
-    private const string ScheduleColumns = "r.PublicId AS ReportId, s.FrequencyCode, s.TimeZoneCode, s.DeliveryModeCode, s.IsEnabled, s.NextRunAtUtc, s.LastRunAtUtc";
+    private const string ScheduleColumns = "r.PublicId AS ReportId, s.FrequencyCode, s.TimeZoneCode, s.DeliveryModeCode, s.IsEnabled, s.NextRunAtUtc, s.LastRunAtUtc, s.ExportTypeCode AS ExportType";
 
-    public async Task<ScheduleRow?> SaveScheduleAsync(long userKey, Guid reportId, string frequency, string timeZone, string delivery, bool enabled, DateTime? nextRunAtUtc, CancellationToken ct)
+    public async Task<ScheduleRow?> SaveScheduleAsync(long userKey, Guid reportId, string frequency, string timeZone, string delivery, bool enabled, DateTime? nextRunAtUtc, string exportType, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
         var key = await c.QuerySingleOrDefaultAsync<long?>(new CommandDefinition("SELECT ReportDefinitionKey FROM app.ReportDefinition WHERE PublicId = @reportId AND AppUserKey = @userKey", new { reportId, userKey }, cancellationToken: ct));
@@ -234,10 +234,10 @@ public sealed class DapperReportStore(IDbConnectionFactory db, ICommHub hub, Cam
         var code = "SCH-" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
         await c.ExecuteAsync(new CommandDefinition("""
             MERGE app.ReportSchedule AS t USING (SELECT @key AS ReportDefinitionKey) AS src ON t.ReportDefinitionKey = src.ReportDefinitionKey
-            WHEN MATCHED THEN UPDATE SET FrequencyCode = @frequency, TimeZoneCode = @timeZone, DeliveryModeCode = @delivery, IsEnabled = @enabled, NextRunAtUtc = @nextRunAtUtc
-            WHEN NOT MATCHED THEN INSERT (ReportDefinitionKey, CreatedByUserKey, ScheduleCode, FrequencyCode, TimeZoneCode, NextRunAtUtc, IsEnabled, DeliveryModeCode)
-                VALUES (@key, @userKey, @code, @frequency, @timeZone, @nextRunAtUtc, @enabled, @delivery);
-            """, new { key, userKey, code, frequency, timeZone, delivery, enabled, nextRunAtUtc }, cancellationToken: ct));
+            WHEN MATCHED THEN UPDATE SET FrequencyCode = @frequency, TimeZoneCode = @timeZone, DeliveryModeCode = @delivery, IsEnabled = @enabled, NextRunAtUtc = @nextRunAtUtc, ExportTypeCode = @exportType
+            WHEN NOT MATCHED THEN INSERT (ReportDefinitionKey, CreatedByUserKey, ScheduleCode, FrequencyCode, TimeZoneCode, NextRunAtUtc, IsEnabled, DeliveryModeCode, ExportTypeCode)
+                VALUES (@key, @userKey, @code, @frequency, @timeZone, @nextRunAtUtc, @enabled, @delivery, @exportType);
+            """, new { key, userKey, code, frequency, timeZone, delivery, enabled, nextRunAtUtc, exportType }, cancellationToken: ct));
         return await GetScheduleAsync(userKey, reportId, ct);
     }
 
@@ -253,7 +253,7 @@ public sealed class DapperReportStore(IDbConnectionFactory db, ICommHub hub, Cam
     {
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<DueSchedule>(new CommandDefinition("""
-            SELECT TOP (@max) s.ReportScheduleKey AS ScheduleKey, r.AppUserKey AS UserKey, r.PublicId AS ReportId, s.FrequencyCode, s.TimeZoneCode, s.NextRunAtUtc
+            SELECT TOP (@max) s.ReportScheduleKey AS ScheduleKey, r.AppUserKey AS UserKey, r.PublicId AS ReportId, s.FrequencyCode, s.TimeZoneCode, s.NextRunAtUtc, s.ExportTypeCode AS ExportType
             FROM app.ReportSchedule s JOIN app.ReportDefinition r ON r.ReportDefinitionKey = s.ReportDefinitionKey
             WHERE s.IsEnabled = 1 AND s.NextRunAtUtc IS NOT NULL AND s.NextRunAtUtc <= @now ORDER BY s.NextRunAtUtc
             """, new { now, max }, cancellationToken: ct))).ToList();

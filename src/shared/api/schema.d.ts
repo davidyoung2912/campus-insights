@@ -3357,7 +3357,7 @@ export interface paths {
         put?: never;
         /**
          * Create report definition
-         * @description Create report definition
+         * @description Create a report definition. A definition of {"dashboard":"datascope","widget":"analysis","filters":{"analysisId"}} reports a saved DataScope table, read as it stands on each run. An analysis with a chosen end date also needs fixedPeriod CONFIRMED (409 otherwise).
          */
         post: operations["createReport"];
         delete?: never;
@@ -30332,6 +30332,8 @@ export interface components {
             nextRunAtUtc?: string;
             /** Format: date-time */
             lastRunAtUtc?: string;
+            /** @description The file each run makes (CSV, XLSX or PDF). */
+            format: string;
         };
         ReportScheduleEnvelope: {
             data: components["schemas"]["ScheduleData"];
@@ -30345,6 +30347,11 @@ export interface components {
             meta: components["schemas"]["ResponseMeta"];
         };
         ReportScheduleRequest: {
+            /**
+             * @description Left out, the schedule keeps the format it has (CSV when new).
+             * @enum {string}
+             */
+            format?: "CSV" | "XLSX" | "PDF";
             /** @enum {string} */
             frequencyCode: "DAILY" | "WEEKLY" | "MONTHLY" | "QUARTERLY";
             timeZoneCode: string;

@@ -573,6 +573,8 @@ Plan `datascope-plan.md`, ADR-020. No screen yet. SQL: `sem.fnDsWork(@userKey,@u
 
 Elsewhere: `WorkScreen` and `AnswersScreen` now clear the router state that opens a form once read, so Back does not open it again. Work's other pages are one grouped button (`features/work/ui/WorkPages.tsx`; add a new Work page there), action views are a "Show" dropdown, and `PhoneMenu` takes `always` and `primary`. `shared/property/RelatedPages` folds three or more links behind "Related pages".
 
+**Pivot gaps P6 (`datascope-pivot-gaps-plan.md`).** Scheduled saved analyses are ordinary reports: pseudo-dashboard `datascope` (`ExportCatalog`), `Services/ScheduledAnalysisService.cs`, `SavedRules.ToSpec` (a new address key that changes the figures must be read there as well as in `readAnalysis`), `DataScopeExportService.RenderAsync`, `app.ReportSchedule.ExportTypeCode`, `EXPORT_FAILED` notice from `ExportJobRunner`. Web: `features/reports/ui/ScheduleDialog.tsx` and `logic/analysisSchedule.ts`, reached through `shared/datascope/scheduleAnalysis.ts`. Tests: `DataScopeScheduleTests.cs`.
+
 ## DataScope About pages
 
 Plan `about-datascope-plan.md`. A DataScope page right after Intelligence on every About site except Campus Family (`about/domain/datascope/`, `suite/domain/datascope.ts`), design ideas for DataScope and Collaboration in each What's Next tab (`about/domain/future/`), and `shared/datascope/DataScopePromo.tsx` on the launcher, overviews and welcomes. Gate `gates/aboutDataScope.test.ts`: dataset names match the registry, proposed apps claim nothing built.

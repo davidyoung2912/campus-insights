@@ -99,12 +99,12 @@ public sealed class InMemoryReportStore : IReportStore
     public Task<IReadOnlyList<JobRow>> ListJobsAsync(long userKey, Guid? reportId, int take, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<JobRow>>(_jobs.Where(j => j.Owner == userKey && (reportId is null || j.ReportId == reportId)).Select(j => j.Row).Reverse().Take(take).ToList());
 
-    public Task<ScheduleRow?> SaveScheduleAsync(long userKey, Guid reportId, string frequency, string timeZone, string delivery, bool enabled, DateTime? nextRunAtUtc, CancellationToken ct)
+    public Task<ScheduleRow?> SaveScheduleAsync(long userKey, Guid reportId, string frequency, string timeZone, string delivery, bool enabled, DateTime? nextRunAtUtc, string exportType, CancellationToken ct)
     {
         if (!_reports.Any(r => r.Owner == userKey && r.Row.ReportId == reportId)) return Task.FromResult<ScheduleRow?>(null);
         var i = _schedules.FindIndex(s => s.Row.ReportId == reportId);
         var key = i >= 0 ? _schedules[i].Key : _schedules.Count + 1;
-        var row = new ScheduleRow(reportId, frequency, timeZone, delivery, enabled, nextRunAtUtc, i >= 0 ? _schedules[i].Row.LastRunAtUtc : null);
+        var row = new ScheduleRow(reportId, frequency, timeZone, delivery, enabled, nextRunAtUtc, i >= 0 ? _schedules[i].Row.LastRunAtUtc : null, exportType);
         if (i >= 0) _schedules[i] = (userKey, row, key); else _schedules.Add((userKey, row, key));
         return Task.FromResult<ScheduleRow?>(row);
     }
@@ -113,7 +113,7 @@ public sealed class InMemoryReportStore : IReportStore
         Task.FromResult(_schedules.Where(s => s.Owner == userKey && s.Row.ReportId == reportId).Select(s => s.Row).FirstOrDefault());
 
     public Task<IReadOnlyList<DueSchedule>> ListDueSchedulesAsync(DateTime now, int max, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<DueSchedule>>(_schedules.Where(s => s.Row.IsEnabled && s.Row.NextRunAtUtc <= now).Take(max).Select(s => new DueSchedule(s.Key, s.Owner, s.Row.ReportId, s.Row.FrequencyCode, s.Row.TimeZoneCode, s.Row.NextRunAtUtc!.Value)).ToList());
+        Task.FromResult<IReadOnlyList<DueSchedule>>(_schedules.Where(s => s.Row.IsEnabled && s.Row.NextRunAtUtc <= now).Take(max).Select(s => new DueSchedule(s.Key, s.Owner, s.Row.ReportId, s.Row.FrequencyCode, s.Row.TimeZoneCode, s.Row.NextRunAtUtc!.Value, s.Row.ExportType)).ToList());
 
     public Task<bool> AdvanceScheduleAsync(long scheduleKey, DateTime expected, DateTime next, DateTime now, CancellationToken ct)
     {

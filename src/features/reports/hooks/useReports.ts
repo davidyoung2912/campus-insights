@@ -32,9 +32,10 @@ export const useJobs = () => {
 }
 
 /** A report's schedule; a 404 means none yet, which is not an error to show. */
-export const useSchedule = (reportId: string) => {
+export const useSchedule = (reportId: string, enabled = true) => {
   const { owner } = useWorkspace()
   return useQuery({
+    enabled,
     queryKey: queryKeys.reports(owner, 'schedule', { reportId }),
     queryFn: ({ signal }) => getSchedule(reportId, signal).catch((e: unknown) => { if (isApiError(e) && e.code === 'notFound') return null; throw e }),
   })

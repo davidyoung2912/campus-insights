@@ -9,9 +9,9 @@ Source: `Campus_One_DataScope_Self_Service_Pivot_Reporting.md`. Builds on `datas
 | P1 | Demonstrable: screen-only gaps | None | Built 23 December 2026; web checks pass |
 | P2 | Trust: freshness, export context, exclude filters | `dotnet` | Built 23 December 2026; web checks pass, builds and runs |
 | P3 | Reports: description, notes, team sharing, measure catalogue | `dotnet`, SQL | Built 23 December 2026; web checks pass, builds and runs |
-| P4 | Data and depth: new figures, column subtotals, numeric filters | `dotnet`, SQL | Built 23 December 2026; web checks pass. **Resume here:** run the P4 list below |
+| P4 | Data and depth: new figures, column subtotals, numeric filters | `dotnet`, SQL | Built 23 December 2026; web checks pass, builds and runs |
 | P5 | Connected: Mycroft link, Winston summary | `dotnet`, maybe SQL | Defined, next month |
-| P6 | Scheduled reports: run a saved analysis on a schedule and deliver the file in the app | `dotnet`, SQL | Defined, not started |
+| P6 | Scheduled reports: run a saved analysis on a schedule and deliver the file in the app | `dotnet`, SQL | Built 23 December 2026; web checks pass. **Resume here:** run the P6 list below |
 
 ## Summary
 
@@ -78,7 +78,7 @@ As designed, with these choices.
 - Subtotal columns are left out when the columns are cut to 24, and are not drawn in charts.
 - Up to 3 figure filters (untuned), on the first row field, against the figure for the whole period. Not offered with a lens, or on datasets that hide small groups. Methods, record drill-through, explain and watches ignore them.
 
-**P4 run list:** `db/01-schema.sql`, then `db/02-verify.sql` (new checks `DsRateCardThisYear`, `DsCancellationsSeeded`); no seed change. Then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. The P4 .NET code and SQL have not been compiled or run.
+**P4 run list:** `db/01-schema.sql`, then `db/02-verify.sql` (new checks `DsRateCardThisYear`, `DsCancellationsSeeded`); no seed change. Then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. Run on 23 December 2026: it builds and runs.
 
 ## Testing P4 by hand
 
@@ -117,9 +117,9 @@ For a saved analysis to move forward with time, leave From and To unset before s
 
 Watch is a poor fit for the cancellation figures: most of the latest whole month is still inside the 30-day window, so the rate there rests on few leases or has no value.
 
-Scheduled DataScope reports are P6 below. They are not in P4 or P5.
+Scheduled DataScope reports came with P6 below: open a saved analysis and press **Schedule**.
 
-## P6: scheduled DataScope reports (defined, not started)
+## P6: scheduled DataScope reports (built 23 December 2026)
 
 Run a saved analysis on a schedule under its owner's access and deliver the file in the app. Sending stays simulated: nothing leaves the product.
 
@@ -149,6 +149,33 @@ Run a saved analysis on a schedule under its owner's access and deliver the file
 1. Own schedule only first, or approved recipients too? Proposed: own only in P6a, recipients in P6b.
 2. Stories and method views: proposed left out, as export covers the pivot only.
 3. Should a scheduled file be available for team-shared analyses the person did not write? Proposed: yes, under their own access.
+
+### What shipped in P6
+
+Both parts together, with the proposed answers to the three questions: a person's own schedule, with recipients through the existing approval; no stories or method views; team-shared and link-shared analyses can be scheduled by anyone who can open them, under their own access.
+
+- A report definition is `{"dashboard":"datascope","widget":"analysis","filters":{"analysisId"}}`. It is an ordinary report: same scheduler, jobs, downloads, recipients and delivery record. No new endpoint.
+- `Services/ScheduledAnalysisService.cs` reads the analysis for the person the file is for, on save, on every run and on every download. `SavedRules.ToSpec` turns the kept address into the query.
+- Chosen end date: `fixedPeriod: CONFIRMED` in the definition, ticked in the dialog. An analysis changed to chosen dates later makes no file until scheduled again.
+- The schedule now keeps a format (`app.ReportSchedule.ExportTypeCode`), for every report; before this every scheduled run made CSV.
+- The file says the analysis name and when it was last changed, not a version number. A download runs the analysis again, so it shows it as it is then (as other exports do).
+- A run that makes no file sends the report's owner an `EXPORT_FAILED` notice.
+- The dialog is `features/reports/ui/ScheduleDialog.tsx`, supplied to DataScope by the app layer.
+
+**P6 run list:** `db/01-schema.sql` (adds one column; no seed or verify change). Then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. The P6 .NET code and SQL have not been compiled or run.
+
+### Testing P6 by hand
+
+Not yet walked through in a browser. Sign in as `demo.analyst`.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 1 | In DataScope, arrange a table, **Save**, then **Schedule** | Weekly and CSV offered. After **Schedule**, a next run time |
+| 2 | Under Reports and views | A report with the analysis's name; **Run export** gives a file naming the analysis |
+| 3 | Back in the dialog | Last run shows Ready, with **Download** |
+| 4 | Save one with a From and To date, then **Schedule** | The button waits until the same-period box is ticked |
+| 5 | Remove a scheduled analysis, then **Run export** on its report | Failed, and a notice says why |
+| 6 | Open a story, or an analysis showing a method | No **Schedule** button |
 
 ## Risks
 

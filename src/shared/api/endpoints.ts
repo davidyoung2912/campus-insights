@@ -110,7 +110,8 @@ export const createReportExport = (id: string, format: ExportFormat) => http.pos
 export const listJobs = (signal?: AbortSignal) => http.get<Envelope<Page<ExportJob>>>('/jobs', { query: { pageSize: 20 }, signal })
 export const downloadJob = (id: string) => http.getBlob(`/jobs/${id}/download`)
 export const getSchedule = (id: string, signal?: AbortSignal) => http.get<Envelope<ReportSchedule>>(`/reports/${id}/schedule`, { signal })
-export const saveSchedule = (id: string, body: { frequencyCode: string; timeZoneCode: string; isEnabled: boolean }) =>
+export const updateReportDefinition = (id: string, definition: Record<string, unknown>) => http.patch<Envelope<ReportDefinition>>(`/reports/${id}`, { definition })
+export const saveSchedule = (id: string, body: { frequencyCode: string; timeZoneCode: string; isEnabled: boolean; format?: ExportFormat }) =>
   http.put<Envelope<ReportSchedule>>(`/reports/${id}/schedule`, { ...body, deliveryModeCode: 'IN_APP' })
 
 /** The governed assistant (Phase 14). One question, one answer: nothing is kept on the server but a usage count. */

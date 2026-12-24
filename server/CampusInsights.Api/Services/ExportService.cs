@@ -35,7 +35,8 @@ public interface IExportService
 
 public sealed class ExportService(ILeasingService leasing, IDashboardService dashboards, IFinanceService finance, IFinanceDashboardService financeDashboards, IFacilitiesService facilities,
     IMarketingService marketing, IFacilitiesDashboardService facilitiesDashboards, IDevelopmentDashboardService developmentDashboards, IPartnershipDashboardService partnershipDashboards, IPartnershipService partnerships, IInvestorDashboardService investorDashboards,
-    ILegalDashboardService legalDashboards, IProcurementDashboardService procurementDashboards, IExpenseService expenses, IStudioService studio, IScreenTables screens, IClock clock, ISeasonStore seasons) : IExportService
+    ILegalDashboardService legalDashboards, IProcurementDashboardService procurementDashboards, IExpenseService expenses, IStudioService studio, IScreenTables screens, IClock clock, ISeasonStore seasons,
+    IScheduledAnalysisService analyses, IDataScopeExportService pivots) : IExportService
 {
     public const string SeasonMark = "Made during a simulated season: figures include the effects of choices made in it.";
     private async Task<string[]> SeasonNotesAsync(CancellationToken ct) =>
@@ -45,6 +46,13 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
     public async Task<ExportFile> RenderAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, string format, CancellationToken ct, TableViewSpec? view = null)
     {
         if (!ExportFormats.All.Contains(format)) throw ApiException.Invalid("That export format is not available.");
+        if (spec.Dashboard == ExportCatalog.DataScope)
+        {
+            if (view is not null) throw ApiException.Invalid("A view cannot be applied to a saved analysis.");
+            if (!ExportCatalog.Required(spec.Dashboard).All(permissions.Contains)) throw ApiException.Forbidden();
+            var saved = await analyses.ResolveAsync(user, permissions, spec, ct);
+            return await pivots.RenderAsync(user, permissions, saved.Spec, format, saved.Notes, ct);
+        }
         var built = await TableAsync(user, permissions, spec, ct, view);
         var (title, asOf, comments, headers, rows) = built;
         var name = $"campus-insights-{spec.Dashboard}-{spec.Widget}-{asOf:yyyyMMdd}.{ExportFormats.Extension(format)}";
@@ -63,7 +71,7 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
 
     public async Task<BuiltTable> TableAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, CancellationToken ct, TableViewSpec? view = null)
     {
-        if (!ExportCatalog.Dashboards.ContainsKey(spec.Dashboard)) throw ApiException.Invalid("That dashboard cannot be exported.");
+        if (!ExportCatalog.Dashboards.ContainsKey(spec.Dashboard) || spec.Dashboard == ExportCatalog.DataScope) throw ApiException.Invalid("That dashboard cannot be exported.");
         if (!ExportCatalog.Required(spec.Dashboard).All(permissions.Contains)) throw ApiException.Forbidden();
 
         if (spec.Dashboard == ExportCatalog.Builder)

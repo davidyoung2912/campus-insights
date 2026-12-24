@@ -51,13 +51,22 @@ public sealed class ExportJobRunner(IServiceScopeFactory scopes, IClock clock, I
             if (!await store.AdvanceScheduleAsync(due.ScheduleKey, due.NextRunAtUtc, ScheduleRules.Next(due.FrequencyCode, zone, due.NextRunAtUtc, now), now, ct)) continue;
             var report = await store.GetForDecisionAsync(due.ReportId, ct);
             if (report is null) continue;
-            await store.CreateJobAsync(due.UserKey, due.ReportId, ExportFormats.Csv, report.Report.DefinitionJson, ct);
+            await store.CreateJobAsync(due.UserKey, due.ReportId, due.ExportType, report.Report.DefinitionJson, ct);
             queued++;
             // Each approved recipient gets a job of their own and a delivery record: the run is under the recipient's access, never the owner's.
-            queued += await scope.ServiceProvider.GetRequiredService<IReportCollabStore>().QueueDeliveriesAsync(due.ReportId, report.Report.DefinitionJson, ExportFormats.Csv, now, ct);
+            queued += await scope.ServiceProvider.GetRequiredService<IReportCollabStore>().QueueDeliveriesAsync(due.ReportId, report.Report.DefinitionJson, due.ExportType, now, ct);
         }
         return queued;
     }
+
+    private static string WhyNotProduced(string failure) => failure switch
+    {
+        "NOT_FOUND" => "the saved analysis was removed or is no longer shared with that person.",
+        "FORBIDDEN" => "that person no longer has the access it needs.",
+        "PERIOD_FIXED" => "the analysis now has chosen dates. Schedule it again to confirm repeating them.",
+        "INVALID" => "the saved analysis can no longer be run as a table.",
+        _ => "the run failed.",
+    };
 
     private async Task RunJobAsync(QueuedJob job, CancellationToken ct)
     {
@@ -68,6 +77,8 @@ public sealed class ExportJobRunner(IServiceScopeFactory scopes, IClock clock, I
         string? failure = null;
         string? fileName = null;
         string actor = "system";
+        ReportForDecision? report = null;
+        var dataScope = false;
         try
         {
             var user = await sp.GetRequiredService<IUserStore>().FindByIdAsync(job.UserKey, ct);
@@ -80,15 +91,16 @@ public sealed class ExportJobRunner(IServiceScopeFactory scopes, IClock clock, I
                 if (spec is null) failure = "INVALID";
                 else
                 {
+                    dataScope = spec.Dashboard == ExportCatalog.DataScope;
                     var permissions = (await sp.GetRequiredService<IIdentityStore>().PermissionsAsync(user.Id, clock.UtcNow, ct)).ToHashSet(StringComparer.Ordinal);
-                    var report = job.ReportId is { } rid ? await store.GetForDecisionAsync(rid, ct) : null;
+                    report = job.ReportId is { } rid ? await store.GetForDecisionAsync(rid, ct) : null;
                     if (report is not null && (!ReportApproval.MayExport(report.Report.AudienceCode, report.Report.ApprovalStatusCode)
                         || (ReportApproval.AuthorPermission(report.Report.AudienceCode) is { } needed && !permissions.Contains(needed)))) throw ApiException.Forbidden();
                     fileName = (await sp.GetRequiredService<IExportService>().RenderAsync(user, permissions, spec, job.ExportType, ct)).FileName;
                 }
             }
         }
-        catch (ApiException e) { failure = e.Code switch { ErrorCodes.Forbidden => "FORBIDDEN", ErrorCodes.NotFound => "NOT_FOUND", ErrorCodes.Invalid => "INVALID", _ => "REFUSED" }; }
+        catch (ApiException e) { failure = e.Code switch { ErrorCodes.Forbidden => "FORBIDDEN", ErrorCodes.NotFound => "NOT_FOUND", ErrorCodes.Invalid => "INVALID", ScheduledAnalysisService.FixedPeriodCode => "PERIOD_FIXED", _ => "REFUSED" }; }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             log.LogError(e, "Export job {JobId} failed", job.JobId);
@@ -99,6 +111,10 @@ public sealed class ExportJobRunner(IServiceScopeFactory scopes, IClock clock, I
         await store.CompleteJobAsync(job.JobKey, failure is null ? "SUCCEEDED" : "FAILED", failure is null ? fileName : null, failure, now, failure is null ? now + ReportMapper.JobLifetime : null, ct);
         if (failure is null)
             await store.NotifyAsync(job.UserKey, "EXPORT_READY", "Your report is ready", "A report you exported, or one scheduled for you, is ready to download.", "/me/reports", job.JobId, ct);
+        // A saved analysis can stop being runnable long after it was scheduled, so the schedule's owner is told why (P6). A recipient's run tells the owner too.
+        else if (dataScope && report is not null)
+            await store.NotifyAsync(report.AuthorKey, "EXPORT_FAILED", "A scheduled report was not produced",
+                $"{report.Report.ReportName}{(report.AuthorKey == job.UserKey ? "" : " (for a recipient)")}: {WhyNotProduced(failure)}", "/me/reports", job.ReportId!.Value, ct);
         await audit.WriteAsync(actor, failure is null ? "EXPORT_COMPLETED" : "EXPORT_FAILED", "EXPORT_JOB", job.JobId, failure is null ? AuditOutcome.Success : AuditOutcome.Failure,
             failure is null ? null : new { failure }, ct);
     }

@@ -6011,7 +6011,7 @@ paths:
       operationId: createReport
       tags:
       - Saved Views & Reports
-      description: Create report definition
+      description: "Create a report definition. A definition of {\"dashboard\":\"datascope\",\"widget\":\"analysis\",\"filters\":{\"analysisId\"}} reports a saved DataScope table, read as it stands on each run. An analysis with a chosen end date also needs fixedPeriod CONFIRMED (409 otherwise)."
       responses:
         '200':
           description: Successful response.
@@ -53925,12 +53925,16 @@ components:
         lastRunAtUtc:
           type: string
           format: date-time
+        format:
+          type: string
+          description: The file each run makes (CSV, XLSX or PDF).
       required:
       - reportId
       - frequencyCode
       - timeZoneCode
       - deliveryModeCode
       - isEnabled
+      - format
       additionalProperties: false
     ReportScheduleEnvelope:
       type: object
@@ -53968,6 +53972,13 @@ components:
     ReportScheduleRequest:
       type: object
       properties:
+        format:
+          type: string
+          enum:
+          - CSV
+          - XLSX
+          - PDF
+          description: Left out, the schedule keeps the format it has (CSV when new).
         frequencyCode:
           type: string
           enum:

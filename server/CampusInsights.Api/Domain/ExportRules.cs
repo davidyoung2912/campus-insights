@@ -8,7 +8,7 @@ namespace CampusInsights.Api.Domain;
 /// <summary>The filters a saved view, a report or an export may carry, each checked and normalised. Public ids and plain codes only, never an internal key.</summary>
 public static partial class FilterRules
 {
-    private static readonly string[] GuidKeys = ["regionId", "marketId", "campusId", "propertyId", "academicYearId", "agreementId"];
+    private static readonly string[] GuidKeys = ["regionId", "marketId", "campusId", "propertyId", "academicYearId", "agreementId", "analysisId"];
     private static readonly string[] DateKeys = ["fromDate", "toDate", "asOfDate"];
 
     [GeneratedRegex("^[A-Z_]{2,20}$")] private static partial Regex Code();
@@ -16,7 +16,7 @@ public static partial class FilterRules
     /// <summary>The report builder's choices: a comma-separated list of measure codes, a grouping and a comparison.</summary>
     [GeneratedRegex("^[A-Z_]{2,40}(,[A-Z_]{2,40}){0,11}$")] private static partial Regex CodeList();
 
-    public static readonly IReadOnlySet<string> Allowed = new HashSet<string>([.. GuidKeys, .. DateKeys, "termType", "comparison", "measures", "groupBy", "compare"], StringComparer.Ordinal);
+    public static readonly IReadOnlySet<string> Allowed = new HashSet<string>([.. GuidKeys, .. DateKeys, "termType", "comparison", "measures", "groupBy", "compare", "fixedPeriod"], StringComparer.Ordinal);
 
     /// <summary>The normalised filters (sorted by key), or the first problem. A value must be a string, a plain value of the right shape; anything else is refused.</summary>
     public static (IReadOnlyDictionary<string, string>? Filters, string? Problem) Normalize(IEnumerable<KeyValuePair<string, JsonElement>> raw)
@@ -35,6 +35,7 @@ public static partial class FilterRules
             if (key == "comparison" && !Code().IsMatch(value)) return (null, "The filter 'comparison' must be 2 to 20 capital letters or underscores.");
             if (key == "measures" && !CodeList().IsMatch(value)) return (null, "The filter 'measures' must be a list of measure codes.");
             if (key is "groupBy" or "compare" && !Code().IsMatch(value)) return (null, $"The filter '{key}' must be 2 to 20 capital letters or underscores.");
+            if (key == "fixedPeriod" && value != ExportCatalog.Confirmed) return (null, "The filter 'fixedPeriod' must be CONFIRMED.");
             result[key] = value;
         }
         return (result, null);
@@ -63,6 +64,9 @@ public static partial class ExportCatalog
 {
     public const string Builder = "builder";
 
+    /// <summary>A saved DataScope analysis as a report (pivot gaps P6): the definition names the analysis, never its arrangement, so each run reads it as it stands.</summary>
+    public const string DataScope = "datascope", AnalysisWidget = "analysis", AnalysisKey = "analysisId", FixedPeriodKey = "fixedPeriod", Confirmed = "CONFIRMED";
+
     public static readonly IReadOnlyDictionary<string, string[]> Dashboards = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
         ["leasing"] = [PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead],
@@ -81,6 +85,8 @@ public static partial class ExportCatalog
         [ScreenTableCatalog.Ops] = [PermissionCodes.AdminData],
         // The report builder (R8). Each measure also needs its own permission, checked when the table is built.
         [Builder] = [PermissionCodes.PortfolioRead],
+        // A saved analysis (P6). Its dataset and each figure are checked when the file is made.
+        [DataScope] = [PermissionCodes.DataScopeUse],
     };
 
     [GeneratedRegex("^[a-z0-9-]{1,60}$")] private static partial Regex WidgetKey();
@@ -134,6 +140,8 @@ public sealed record ExportSpec(string Dashboard, string Widget, IReadOnlyDictio
             filters = normal!;
         }
         if (overrides is { Count: > 0 }) filters = filters.Concat(overrides).GroupBy(kv => kv.Key).ToDictionary(g => g.Key, g => g.Last().Value);
+        if (d.GetString() == ExportCatalog.DataScope && (w.GetString() != ExportCatalog.AnalysisWidget || !filters.ContainsKey(ExportCatalog.AnalysisKey)))
+            return (null, "A DataScope report names a saved analysis.");
         return (new ExportSpec(d.GetString()!, w.GetString()!, filters), null);
     }
 }

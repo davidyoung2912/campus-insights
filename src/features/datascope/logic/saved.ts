@@ -32,6 +32,12 @@ export function keptAddress(address: string): string {
 export const canUpdate = (saved: Pick<DataScopeSaved, 'mine' | 'kind' | 'address'>, address: string): boolean =>
   saved.mine && saved.kind === 'ANALYSIS' && keptAddress(address) !== keptAddress(saved.address ?? '')
 
+/** Why this cannot be scheduled, or nothing: only a saved table has a file. */
+export function scheduleBlocker(saved: Pick<DataScopeSaved, 'kind' | 'address'>): string {
+  if (saved.kind !== 'ANALYSIS') return 'A story has no file to schedule.'
+  return new URLSearchParams(saved.address ?? '').has('x') ? 'A method view has no file to schedule.' : ''
+}
+
 type Kept = Pick<DataScopeSaved, 'name' | 'visibility' | 'kind' | 'address' | 'steps' | 'description' | 'intendedUse' | 'notes' | 'teamRoleCode'>
 
 /** Everything kept about a saved item, to send back with only what is being changed. A change replaces the whole item, so nothing may be left out. */

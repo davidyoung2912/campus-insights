@@ -202,7 +202,7 @@ public static class WinstonProposalRules
                 break;
             case ProposalKinds.ExportTable:
             case ProposalKinds.CreateReportDraft:
-                if (p.Dashboard is null || !ExportCatalog.Dashboards.ContainsKey(p.Dashboard) || !ExportCatalog.IsWidgetKey(p.WidgetKey)) return (null, "Choose a table from this page.");
+                if (p.Dashboard is null || p.Dashboard == ExportCatalog.DataScope || !ExportCatalog.Dashboards.ContainsKey(p.Dashboard) || !ExportCatalog.IsWidgetKey(p.WidgetKey)) return (null, "Choose a table from this page.");
                 if (!ExportCatalog.Required(p.Dashboard).All(permissions.Contains)) return (null, "Your role cannot export from that page.");
                 if (kind.Code == ProposalKinds.ExportTable)
                 {

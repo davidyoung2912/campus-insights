@@ -89,6 +89,7 @@ public static class CommCatalog
         E("SHARED_PAGE", "You were sent a page", "PAGE", Attention.Info, Redaction.InAppOnly),
         E("REPORT_SHARED", "A scheduled report will be sent to you", "REPORT", Attention.Info, Redaction.InAppOnly),
         E("EXPORT_READY", "Your report is ready", "REPORT", Attention.Info, Redaction.InAppOnly),
+        E("EXPORT_FAILED", "A scheduled report was not produced", "REPORT", Attention.Info, Redaction.InAppOnly),
         E("TARGET_DECISION", "A target was decided", "TARGET", Attention.Info, Redaction.InAppOnly),
         E("REVIEW_HANDOFF", "Work handed over from a review", "REVIEW_RECORD", Attention.ByDate),
         E("REVIEW_HANDOFF_PRIVATE", "Private work handed over from a review", "REVIEW_RECORD", Attention.ByDate, Redaction.InAppOnly),

@@ -506,6 +506,7 @@ services.AddScoped<IAnalysisSetService, AnalysisSetService>();
 services.AddScoped<IAnalysisStore, DapperAnalysisStore>();
 services.AddScoped<IAnalysisService, AnalysisService>();
 services.AddScoped<IDataScopeExportService, DataScopeExportService>();
+services.AddScoped<IScheduledAnalysisService, ScheduledAnalysisService>();
 services.AddScoped<IWorkspaceService, WorkspaceService>();
 
 services.AddExceptionHandler<ApiExceptionHandler>();
