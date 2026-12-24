@@ -10,17 +10,24 @@
 span.wb-meta:not(:only-child) { line-height: 1.35; }
 
 /* A sideways scroller also clips top and bottom, so it is padded for a chip's hover lift and shadow; the margins give the space back. */
-.dialog__body:has(> .wb > .wb-top) { padding-top: 0; scroll-padding-top: 6.5rem; }
-.wb-top { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: var(--space-1); margin-inline: calc(-1 * var(--gutter)); padding: var(--space-3) var(--gutter) var(--space-2); background: var(--bg); border-bottom: 1px solid var(--border); }
-.wb-scope { display: flex; align-items: center; gap: var(--space-2); padding-block: var(--space-2) var(--space-1); font-size: var(--fs-body); font-weight: 700; }
+.dialog__body:has(> .wb > .wb-top) { padding-top: 0; scroll-padding-top: 6rem; }
+.wb-top { position: sticky; top: 0; z-index: 2; display: flex; flex-direction: column; gap: var(--space-1); margin-inline: calc(-1 * var(--gutter)); padding: var(--space-2) var(--gutter); background: var(--bg); border-bottom: 1px solid var(--border); }
+.wb-scope { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-body); font-weight: 700; }
 .wb-scope svg { width: 1em; height: 1em; flex: none; color: var(--wb-accent, var(--primary)); }
-.wb-switch { display: flex; flex: none; gap: var(--space-2); overflow-x: auto; padding: var(--space-2) 2px var(--space-4); margin-block: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); scrollbar-width: thin; }
-.wb-switch + .wb-scope { margin-top: var(--space-1); }
-.wb-switch .chip { flex: none; white-space: nowrap; }
+/* The context has its own line, so it never wraps around the button. Keep each scope in sample.ts short enough for the narrow panel. */
+.wb-bar-row { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.wb-scope { white-space: nowrap; }
+/* The size of the tip card's Got It! button. */
+.chip.wb-switch { min-height: 2rem; padding: 0 var(--space-3); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+@media (pointer: coarse) { .chip.wb-switch { min-height: 2.25rem; } }
+.wb-switch__chevron { width: 1em; height: 1em; }
+/* The list scrolls itself on a short screen, so the pinned top never outgrows the drawer. */
+.wb-menu { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); max-height: 60vh; overflow-y: auto; padding: var(--space-2) 2px var(--space-2); }
+.wb-menu__items { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 .wb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-3); }
 .wb-grid li { display: grid; }
-.wb-grid .wb-grid__rule { grid-column: 1 / -1; border-top: 1px solid var(--border-strong); }
+.wb-section--first { padding-top: var(--space-4); border-top: 1px solid var(--border-strong); }
 .wb-tile { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; align-items: center; gap: var(--space-1) var(--space-2); padding: var(--space-3) var(--space-2); text-align: left; font: inherit; color: var(--text); background: var(--tone-tint); border: 1px solid var(--border); border-top: 4px solid var(--tone); border-radius: 12px; cursor: pointer; transition: transform var(--t-fast) var(--ease), box-shadow var(--t-mid) var(--ease); }
 .wb-tile:hover { transform: translateY(-2px); box-shadow: var(--elev-2); }
 .wb-tile svg { width: 1.25rem; height: 1.25rem; color: var(--tone); }
@@ -30,20 +37,14 @@ span.wb-meta:not(:only-child) { line-height: 1.35; }
 .wb-tile--sky { --tone: var(--primary); --tone-tint: var(--sky-tint); }
 .wb-tile--teal { --tone: var(--teal); --tone-tint: var(--teal-tint); }
 .wb-tile--gold { --tone: var(--gold-text); --tone-tint: var(--gold-tint); }
-.wb-tile--plum { --tone: var(--plum); --tone-tint: var(--plum-tint); }
-.wb-tile--pink { --tone: var(--pink); --tone-tint: var(--pink-tint); }
 
 /* An open drawer takes its tile's colour on the frame only: header, selected chip, context pin and section headings. Cards keep theirs, where the colour says risk, waiting or done. */
 .wb--sky { --wb-accent: var(--primary); }
 .wb--teal { --wb-accent: var(--teal); }
 .wb--gold { --wb-accent: var(--gold-text); }
-.wb--plum { --wb-accent: var(--plum); }
-.wb--pink { --wb-accent: var(--pink); }
-:is(.dock, .dialog):has(.wb--teal) { --header-start: var(--header-teal-start); --header-end: var(--header-teal-end); }
-:is(.dock, .dialog):has(.wb--gold) { --header-start: var(--header-gold-start); --header-end: var(--header-gold-end); }
-:is(.dock, .dialog):has(.wb--plum) { --header-start: var(--header-plum-start); --header-end: var(--header-plum-end); }
-:is(.dock, .dialog):has(.wb--pink) { --header-start: var(--header-pink-start); --header-end: var(--header-pink-end); }
-.wb-switch .chip[aria-pressed='true'] { background: var(--wb-accent); border-color: var(--wb-accent); }
+:is(.dock, .dialog):has(.wb.wb--teal) { --header-start: var(--header-teal-start); --header-end: var(--header-teal-end); }
+:is(.dock, .dialog):has(.wb.wb--gold) { --header-start: var(--header-gold-start); --header-end: var(--header-gold-end); }
+.wb-menu .chip[aria-pressed='true'] { background: var(--wb-accent); border-color: var(--wb-accent); }
 
 .wb-section { display: flex; flex-direction: column; gap: var(--space-2); }
 .wb-section__title { display: flex; align-items: center; gap: var(--space-2); font-size: var(--fs-caption); letter-spacing: 0.06em; text-transform: uppercase; color: var(--wb-accent, var(--text-muted)); }
@@ -52,6 +53,7 @@ span.wb-meta:not(:only-child) { line-height: 1.35; }
 .wb-card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: 12px; background: var(--bg); box-shadow: var(--elev-1); }
 .wb-card--lead { border-left: 4px solid var(--primary); }
 .wb-card--risk { border-left: 4px solid var(--danger); }
+.wb-card--warn { border-left: 4px solid var(--warning); }
 .wb-card--good { border-left: 4px solid var(--success); }
 .wb-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .wb-why { display: flex; gap: var(--space-2); padding: var(--space-2); border-radius: 8px; background: var(--sky-tint); font-size: var(--fs-caption); }
@@ -60,6 +62,7 @@ span.wb-meta:not(:only-child) { line-height: 1.35; }
 
 .wb-pill { display: inline-flex; align-items: center; gap: var(--space-1); align-self: flex-start; padding: 0.1rem var(--space-2); border-radius: 999px; background: var(--surface-warm); font-size: var(--fs-caption); font-weight: 700; white-space: nowrap; }
 .wb-pill--danger { background: var(--danger-tint); color: var(--danger); }
+.wb-pill--success { background: var(--success-tint); color: var(--success); }
 .wb-pill--warning { background: var(--warning-tint); color: var(--warning); }
 
 .wb-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); }
@@ -143,6 +146,14 @@ span.wb-meta:not(:only-child) { line-height: 1.35; }
 .wb-asks { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .wb-row > svg { width: 1.25rem; height: 1.25rem; color: var(--primary); }
 
+.wb-stats.wb-stats--three { grid-template-columns: repeat(3, 1fr); }
+.wb-figure--plain strong { font-size: var(--fs-title); color: var(--text); }
+.wb-against { display: block; width: 100%; height: 2.25rem; }
+.wb-against line { stroke: var(--border-strong); stroke-width: 1.5; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.wb-against polyline { fill: none; stroke: var(--success); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.wb-against--passed polyline { stroke: var(--danger); }
+.wb-against--close polyline { stroke: var(--warning); }
+
 :root[data-motion='reduced'] .wb-tile { transition: none; transform: none; }
 @media (prefers-reduced-motion: reduce) { .wb-tile { transition: none; } .wb-tile:hover { transform: none; } }
-@media (forced-colors: active) { .wb-bar span, .wb-steps .wb-steps__done, .wb-steps .wb-steps__current { background: CanvasText; } .wb-trend__line, .wb-spark polyline, .wb-kpi--risk .wb-spark polyline { stroke: CanvasText; } }
+@media (forced-colors: active) { .wb-bar span, .wb-steps .wb-steps__done, .wb-steps .wb-steps__current { background: CanvasText; } .wb-trend__line, .wb-spark polyline, .wb-kpi--risk .wb-spark polyline, .wb-against polyline { stroke: CanvasText; } }

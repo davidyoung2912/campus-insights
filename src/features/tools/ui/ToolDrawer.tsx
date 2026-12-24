@@ -47,9 +47,8 @@ export default function ToolDrawer({ pages, memory, onClose }: { pages: readonly
 
   return (
     <ToolHostContext value={{ owner, filters, run: runTool, Next: Handoffs }}>
-    <Frame title="Tools" icon={PencilRuler} compact onClose={onClose}>
+    <Frame title="Tools" subtext={`For ${context.line}`} icon={PencilRuler} compact onClose={onClose}>
       <div className="stack tool-drawer">
-        <p className="tool-for">For: <strong>{context.line}</strong></p>
         {open ? (
           <section className="stack" aria-labelledby="tool-open-h">
             <ToolTop tool={open} headingRef={heading} pinned={pins.pinned.includes(open.code)} pinDisabled={!pins.ready || pins.change.isPending} pinFailed={pins.change.isError}

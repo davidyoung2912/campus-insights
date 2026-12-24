@@ -5,7 +5,7 @@
 | D1 | "Workbench" tab, drawer picker, shared mock shell, Work and Signals | built, not yet checked in a browser |
 | D2 | Context, Brief, Case | built, not yet checked in a browser |
 | D3 | Collaborate, Explore, polish (themes, phone, high contrast) | built, not yet checked in a browser |
-| D4 | Picker grouped as My Work, Understand, Share; Watch drawer | proposed |
+| D4 | Picker grouped as My Work, Understand, Share; Watch drawer; Switch button | built, not yet checked in a browser |
 | D5 | Compare and Trust drawers | proposed |
 
 From `CampusOne_Contextual_Drawers_Proposal.md`. These are **static mocks to show intent**: nothing loads, saves or sends.
@@ -46,7 +46,7 @@ The picker is a two-column grid of tiles, each with an icon, a name and one line
 - `rightPanel.ts` gains a `bench` kind with the chosen drawer; it stays docked across pages as Tools does.
 - The same content shows on every page. (The "Preview · sample data" chip was removed after D2, on request.)
 - Mock buttons look real and do nothing. The composer is read-only.
-- No API, SQL or permissions. The only saved state is the code of the last open drawer, kept on the device (`domain/lastDrawer.ts`), so Workbench reopens on it; choosing All clears it. Charts are small hand-written SVG.
+- No API, SQL or permissions. The only saved state is the code of the last open drawer, kept on the device (`domain/lastDrawer.ts`), so Workbench reopens on it. The Switch list has no way back to the picker (removed on request), so the picker shows only until a first drawer is picked on a device. Charts are small hand-written SVG.
 - Phone: the edge tab is hidden below 1024px, so add an icon-only Workbench button to the top bar. Alt+T still opens Tools.
 
 ## Shipped in D1
@@ -65,7 +65,7 @@ Themes, phone width and high contrast were checked only by reading the CSS again
 
 After D3, on request: the switcher is pinned to the top of the drawer, with one line under it saying what the figures relate to (the `scope` in `sample.ts`). That line replaces the drawer's question, which now shows only on its picker tile.
 
-Each drawer also takes its tile's colour on its frame (header, selected chip, context pin, section headings): blue for Work and Explore, pink for Signals and Collaborate, teal for Context, gold for Brief, plum for Case. Cards are not tinted, so red, amber and green keep their meaning.
+Each group has one colour, for its tiles, heading and drawers' frames (header, selected chip, context pin, section headings): blue for My Work, teal for Understand, gold for Share. Cards are not tinted, so red, amber and green keep their meaning.
 
 ## D4 and D5: grouped picker and three more drawers
 
@@ -77,7 +77,7 @@ All mock data, about Union Yard, at the same finish as the first seven. Winston 
 | Understand | Signals, Context, Explore, Compare, Trust |
 | Share | Brief, Collaborate |
 
-The switcher chips follow the same order. New frame colours: Watch plum, Compare blue, Trust teal.
+The switcher chips follow the same order.
 
 | Drawer | Question | What it shows |
 |---|---|---|
@@ -85,8 +85,8 @@ The switcher chips follow the same order. New frame colours: Watch plum, Compare
 | Compare | Is this unusual? | Union Yard against similar properties and its own last year: NOI gap, utilities per bed, occupancy, as bars and a small table, saying what makes the peers similar. |
 | Trust | Can I rely on this? | When each figure was last updated, what is missing (the corrected water invoice), how it is defined and what is not recorded. |
 
-- **D4:** group headings in the picker, chip order, the Watch mock. Resume here.
-- **D5:** Compare and Trust, figures checked against the story already told (−4.8% NOI, 95.8% occupancy, $194K over).
+- **D4 (shipped):** group headings in the picker, the Watch mock (`WatchMock.tsx`). Added on request: the row of chips is replaced by a small **Switch** button under the context line (`Switcher.tsx`), which drops down the drawers under the same headings.
+- **D5 (resume here):** Compare and Trust (add to `DRAWERS`, `ICONS`, `MOCKS` and `lastDrawer.ts`), figures checked against the story already told (−4.8% NOI, 95.8% occupancy, $194K over).
 
 Requests is left out: it overlaps Waiting on others in Work.
 

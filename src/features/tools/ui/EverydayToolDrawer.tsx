@@ -61,7 +61,7 @@ export default function EverydayToolDrawer({ memory, onClose }: ToolsDrawerProps
 
   return (
     <ToolHostContext value={{ owner, run: (code, body, signal) => runAppTool(route!, code, body, signal), Next: NEXT_STEPS[session?.user.accessDomain ?? ''] ?? (!session && app === 'leasing' ? LeasingNext : CopyResult) }}>
-      <Frame title="Tools" icon={PencilRuler} compact onClose={onClose}>
+      <Frame title="Tools" subtext={`For ${title}`} icon={PencilRuler} compact onClose={onClose}>
         <div className="stack tool-drawer">
           {open && View ? (
             <section className="stack" aria-labelledby="tool-open-h">

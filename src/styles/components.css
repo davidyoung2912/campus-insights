@@ -219,7 +219,6 @@ textarea { max-width: min(100%, 32rem); }
 :root:has(.dock) .shell { padding-right: var(--dock-width); }
 
 /* Tool drawer */
-.tool-for { margin: 0; color: var(--text-muted); font-size: var(--fs-caption); line-height: 1.35; }
 /* The tool's name and the way back share one row, and the gaps above a tool are kept small. */
 .tool-drawer, .tool-drawer > section { gap: var(--space-2); }
 .dialog__body:has(> .tool-drawer) { padding-top: var(--space-3); }

@@ -2,29 +2,35 @@
  * The Workbench drawers are static mocks (docs/drawers-mock-plan.md): every figure, person and event here is invented, and every drawer tells one story, about Union Yard (W-002),
  * which is full but under budget on net operating income. Nothing is read from or sent to the server.
  */
-export type BenchDrawer = 'work' | 'signals' | 'context' | 'brief' | 'case' | 'collaborate' | 'explore'
+export type BenchDrawer = 'work' | 'case' | 'watch' | 'signals' | 'context' | 'explore' | 'brief' | 'collaborate'
+
+/** The picker's headings, in order. */
+export const GROUPS = ['My Work', 'Understand', 'Share'] as const
+
+/** One colour per group, for its tiles, heading and drawers' frames. Red and green are left to mean risk and done. */
+export const GROUP_TONES: Record<(typeof GROUPS)[number], 'sky' | 'teal' | 'gold'> = { 'My Work': 'sky', Understand: 'teal', Share: 'gold' }
 
 export interface DrawerInfo {
   id: BenchDrawer
   name: string
+  group: (typeof GROUPS)[number]
   /** The question the drawer answers, on its picker tile. */
   question: string
   /** What the figures and entries in the drawer relate to, pinned at its top. */
   scope: string
   /** One line on the picker tile, so it says something before it is opened. */
   teaser: string
-  /** Colours the tile and the drawer's frame. Only the header colours the themes have: red and green are left to mean risk and done. */
-  tone: 'sky' | 'teal' | 'gold' | 'plum' | 'pink'
 }
 
 export const DRAWERS: readonly DrawerInfo[] = [
-  { id: 'work', name: 'Work', question: 'What must I do?', scope: 'Your work · all properties', teaser: '3 due today', tone: 'sky' },
-  { id: 'signals', name: 'Signals', question: 'What changed?', scope: 'Union Yard · year to date', teaser: '2 new findings', tone: 'pink' },
-  { id: 'context', name: 'Context', question: 'What am I looking at?', scope: 'Union Yard · today', teaser: 'Union Yard at a glance', tone: 'teal' },
-  { id: 'brief', name: 'Brief', question: 'What do I say about it?', scope: 'Union Yard · for the portfolio review', teaser: 'Ready for the 2:00 review', tone: 'gold' },
-  { id: 'case', name: 'Case', question: 'Where have we got to?', scope: 'Union Yard · NOI variance', teaser: 'Step 3 of 5', tone: 'plum' },
-  { id: 'collaborate', name: 'Collaborate', question: 'Who else is in it?', scope: 'Union Yard · NOI variance', teaser: '1 mention for you', tone: 'pink' },
-  { id: 'explore', name: 'Explore', question: 'What else is in the data?', scope: 'Union Yard · expenses, year to date', teaser: '3 saved views', tone: 'sky' },
+  { id: 'work', name: 'Work', group: 'My Work', question: 'What must I do?', scope: 'Your work · all properties', teaser: '3 due today' },
+  { id: 'case', name: 'Case', group: 'My Work', question: 'Where have we got to?', scope: 'Union Yard · NOI variance', teaser: 'Step 3 of 5' },
+  { id: 'watch', name: 'Watch', group: 'My Work', question: 'What am I keeping an eye on?', scope: 'Your watch list · Union Yard', teaser: '1 limit passed' },
+  { id: 'signals', name: 'Signals', group: 'Understand', question: 'What changed?', scope: 'Union Yard · year to date', teaser: '2 new findings' },
+  { id: 'context', name: 'Context', group: 'Understand', question: 'What am I looking at?', scope: 'Union Yard · today', teaser: 'Union Yard at a glance' },
+  { id: 'explore', name: 'Explore', group: 'Understand', question: 'What else is in the data?', scope: 'Union Yard · expenses to date', teaser: '3 saved views' },
+  { id: 'brief', name: 'Brief', group: 'Share', question: 'What do I say about it?', scope: 'Union Yard · portfolio review', teaser: 'Ready for the 2:00 review' },
+  { id: 'collaborate', name: 'Collaborate', group: 'Share', question: 'Who else is in it?', scope: 'Union Yard · NOI variance', teaser: '1 mention for you' },
 ]
 
 export const PLACE = 'Union Yard'
@@ -160,5 +166,21 @@ export const EXPLORE = {
     { name: 'Utilities by building', note: 'Saved by you · Tuesday' },
     { name: 'West region expense per bed', note: 'Shared by Dana Ortiz' },
     { name: 'Repairs by category', note: 'Shared by Priya Raman' },
+  ],
+}
+
+export type WatchState = 'passed' | 'close' | 'within'
+
+/** Figures the person chose to follow. Each trend is the last six months, oldest first, drawn against the limit they set. */
+export const WATCH = {
+  items: [
+    { name: 'Utilities against budget', limit: 'Tell me past 5% over', at: 5, now: '+12.4%', state: 'passed', note: 'Past the limit since September', trend: [2.1, 3.8, 5.6, 7.9, 10.2, 12.4] },
+    { name: 'Open work orders', limit: 'Tell me past 50', at: 50, now: '47', state: 'close', note: '3 under, and up 3 weeks in a row', trend: [31, 33, 32, 36, 41, 47] },
+    { name: 'Occupancy', limit: 'Tell me under 95%', at: 95, now: '95.8%', state: 'within', note: 'Holding above the limit', trend: [95.1, 95.4, 95.2, 95.6, 95.7, 95.8] },
+    { name: 'Collected this term', limit: 'Tell me under 97%', at: 97, now: '98.1%', state: 'within', note: 'Holding above the limit', trend: [97.6, 97.8, 98, 97.9, 98, 98.1] },
+  ] satisfies readonly { name: string; limit: string; at: number; now: string; state: WatchState; note: string; trend: number[] }[],
+  waiting: [
+    { name: 'Corrected water invoice', note: 'Tell me when it posts · asked of Marcus Lee' },
+    { name: 'December utility invoices', note: 'Tell me when they post · expected in January' },
   ],
 }
