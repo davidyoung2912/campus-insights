@@ -161,6 +161,20 @@ public class WinstonBriefingTests
     }
 
     [Fact]
+    public async Task A_source_that_fails_after_the_caller_has_gone_stops_the_briefing()
+    {
+        var access = Stub<IAccessService>.Of((_, _) => Task.FromResult<IReadOnlySet<string>>(new HashSet<string> { PermissionCodes.ReportsApprove, PermissionCodes.AdminData }));
+        // SqlClient's "Operation cancelled by user" is a SqlException, which cannot be constructed here; any exception other than OperationCanceledException stands for it.
+        var reports = Stub<IReportStore>.Of((method, _) => throw new InvalidOperationException("Operation cancelled by user."));
+        T Never<T>() where T : class => Stub<T>.Of((method, _) => throw new NotSupportedException(method));
+        var service = new WinstonBriefingService(Never<IActionService>(), access, reports, Never<IDataOpsService>(), Never<IAccessAdminService>(), Never<ILeasingService>(), Never<IFinanceService>(),
+            Never<IHomeScorecardService>(), Never<IPartnershipService>(), Never<ILegalService>(), Never<IDevelopmentService>(), Never<IDevelopmentGateStore>(), Never<IFacilitiesService>(), Never<IInvestorService>(),
+            Never<IClock>(), NullLogger<WinstonBriefingService>.Instance);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.BriefAsync(new UserRecord { Id = 1 }, "LEGAL_RISK", Today, new CancellationToken(canceled: true)));
+    }
+
+    [Fact]
     public async Task Without_portfolio_read_no_exception_or_action_is_read_and_the_other_sources_still_report()
     {
         var read = new List<string>();

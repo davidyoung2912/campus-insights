@@ -44,7 +44,7 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
         var signals = await PersonaSignalsAsync(await SignalsAsync(user, permissions, today, ct), user, roleCode, permissions, today, ct);
         // Mycroft findings addressed to this person (M5), read through the finding service so audience, scope and the evidence permission are applied as on the finding screen.
         if (mycroft is not null && permissions.Contains(PermissionCodes.MycroftRead))
-            await SourceAsync("mycroft", async () =>
+            await SourceAsync("mycroft", ct, async () =>
             {
                 var open = await mycroft.MineAsync(user, permissions, "open", null, MycroftFindingService.DefaultLimit, ct);
                 signals = signals with
@@ -56,15 +56,18 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
         IReadOnlyList<BriefingItem> items = WinstonBriefingRules.Build(critical, high, mine, today, canCreate, signals);
         // W5: what this person already confirmed today or keeps dismissing. A failed read leaves the briefing as it was.
         if (outcomes is not null)
-            await SourceAsync("outcomes", async () => items = WinstonOutcomeRules.Apply(items, await outcomes.RecentAsync(user.Id, today, ct), today));
+            await SourceAsync("outcomes", ct, async () => items = WinstonOutcomeRules.Apply(items, await outcomes.RecentAsync(user.Id, today, ct), today));
         return new WinstonBriefingData(today, items.Select(i => new BriefingItemData(i.Code, i.Severity, i.Text, i.Rule, i.Route, i.Proposal, i.ExceptionId, i.PropertyId, i.Subject)).ToList());
     }
 
-    /// <summary>One optional source. A failure is logged and leaves that item out; it never takes the exceptions and actions down with it.</summary>
-    private async Task SourceAsync(string name, Func<Task> read)
+    /// <summary>
+    /// One optional source. A failure is logged and leaves that item out; it never takes the exceptions and actions down with it. When the caller has gone away the exception is let
+    /// through, so no further source is read: SqlClient can report a cancelled command as a SqlException ("Operation cancelled by user"), which is not a failed source.
+    /// </summary>
+    private async Task SourceAsync(string name, CancellationToken ct, Func<Task> read)
     {
         try { await read(); }
-        catch (Exception e) when (e is not OperationCanceledException) { log.LogWarning(e, "Winston briefing source {Source} failed", name); }
+        catch (Exception e) when (e is not OperationCanceledException && !ct.IsCancellationRequested) { log.LogWarning(e, "Winston briefing source {Source} failed", name); }
     }
 
     /// <summary>The counts and figures behind the pace, NOI, approval, data and grant items. Each source is read only when the person holds the permission its own screen needs, and the read goes through the same service or store that screen uses.</summary>
@@ -73,10 +76,10 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
         int? reportCount = null, delegations = null, datasets = null, expiring = null, review = null;
         string? worst = null;
         if (permissions.Contains(PermissionCodes.ReportsApprove))
-            await SourceAsync("approvals", async () => reportCount = await reports.CountPendingForApproverAsync(user.Id, ct));
+            await SourceAsync("approvals", ct, async () => reportCount = await reports.CountPendingForApproverAsync(user.Id, ct));
         if (permissions.Contains(PermissionCodes.AdminData))
         {
-            await SourceAsync("data", async () =>
+            await SourceAsync("data", ct, async () =>
             {
                 var health = await dataOps.HealthAsync(ct);
                 var needing = health.Datasets.Where(d => d.StatusCode != DataOps.Current).ToList();
@@ -86,7 +89,7 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
         }
         if (permissions.Contains(PermissionCodes.AdminAccess))
         {
-            await SourceAsync("access", async () =>
+            await SourceAsync("access", ct, async () =>
             {
                 var list = await accessAdmin.ListAsync(user, true, ct);
                 delegations = list.Items.Count(d => d.StatusCode == AccessRules.Requested && d.CanDecide);
@@ -100,7 +103,7 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
         string? currency = null, through = null;
         if (permissions.Contains(PermissionCodes.PortfolioRead) && permissions.Contains(PermissionCodes.LeasingRead))
         {
-            await SourceAsync("pace", async () =>
+            await SourceAsync("pace", ct, async () =>
             {
                 if (await leasing.ResolveYearAsync(null, "FALL", today, ct) is not { } year) return;
                 var summary = await leasing.SummaryAsync(user.Id, today, year, "FALL", new OccupancyFilter(), ct);
@@ -110,7 +113,7 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
         }
         if (permissions.Contains(PermissionCodes.FinanceRead))
         {
-            await SourceAsync("noi", async () =>
+            await SourceAsync("noi", ct, async () =>
             {
                 var period = finance.ResolvePeriod(today, null, null);
                 var result = await finance.FinanceAsync(user.Id, today, period, new OccupancyFilter(), ct);
@@ -126,40 +129,40 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
         var s = signals;
         var home = WorkspaceCatalog.For(roleCode);
         if (WorkspaceCatalog.CanOpenHome(home, permissions))
-            await SourceAsync("scorecard", async () => s = s with { Behind = WinstonBriefingRules.Behind(await scorecards.CardsAsync(user.Id, home.HomeDashboard!, today, ct)) });
+            await SourceAsync("scorecard", ct, async () => s = s with { Behind = WinstonBriefingRules.Behind(await scorecards.CardsAsync(user.Id, home.HomeDashboard!, today, ct)) });
         if (permissions.Contains(PermissionCodes.PartnerRead))
-            await SourceAsync("partnerships", async () =>
+            await SourceAsync("partnerships", ct, async () =>
             {
                 var (from, to) = partnerships.ResolvePeriod(today, null, null);
                 var totals = (await partnerships.PartnershipsAsync(user.Id, today, from, to, new OccupancyFilter(), ct)).Totals;
                 s = s with { PartnerOverdue = totals.OverdueCount, PartnerDueSoon = totals.DueSoonCount };
             });
         if (permissions.Contains(PermissionCodes.LegalRead))
-            await SourceAsync("legal", async () =>
+            await SourceAsync("legal", ct, async () =>
             {
                 var totals = (await legal.LegalAsync(user.Id, today, ct)).Totals;
                 s = s with { LegalOverdue = totals.OverdueCount, LegalDueSoon = totals.DueSoonCount };
             });
         if (permissions.Contains(PermissionCodes.FinanceRead) && permissions.Contains(PermissionCodes.OperationsRead))
         {
-            await SourceAsync("milestones", async () => s = s with { MilestonesOverdue = (await development.DevelopmentAsync(user.Id, today, new OccupancyFilter(), ct)).Totals.OverdueMilestones });
+            await SourceAsync("milestones", ct, async () => s = s with { MilestonesOverdue = (await development.DevelopmentAsync(user.Id, today, new OccupancyFilter(), ct)).Totals.OverdueMilestones });
             if (permissions.Contains(PermissionCodes.ReportsApprove))
-                await SourceAsync("gates", async () => s = s with { GatesAwaitingDecision = await gates.CountAwaitingAsync(user.Id, clock.UtcNow, ct) });
+                await SourceAsync("gates", ct, async () => s = s with { GatesAwaitingDecision = await gates.CountAwaitingAsync(user.Id, clock.UtcNow, ct) });
         }
         if (roleCode is not null && WorkOrderRoles.Contains(roleCode) && permissions.Contains(PermissionCodes.OperationsRead))
-            await SourceAsync("work orders", async () =>
+            await SourceAsync("work orders", ct, async () =>
             {
                 var (from, to) = facilities.ResolvePeriod(today, null, null);
                 s = s with { WorkOrdersOverdue = (await facilities.FacilitiesAsync(user.Id, today, from, to, new OccupancyFilter(), ct)).OverdueOpen };
             });
         if (reviews is not null && roleCode is not null && BoardRoles.Contains(roleCode) && permissions.Contains(PermissionCodes.PortfolioRead))
-            await SourceAsync("opportunity board", async () =>
+            await SourceAsync("opportunity board", ct, async () =>
             {
                 var board = await reviews.GetAsync(user, OpportunityReviews.Code, null, ct);
                 s = s with { BoardAtRisk = board.Lists.FirstOrDefault(l => l.Key == "atrisk")?.TotalRows };
             });
         if (fieldChecks is not null && roleCode is not null && WorkOrderRoles.Contains(roleCode) && permissions.Contains(PermissionCodes.OperationsRead))
-            await SourceAsync("field checks", async () =>
+            await SourceAsync("field checks", ct, async () =>
             {
                 var rows = await fieldChecks.RecentAsync(user.Id, clock.UtcNow, today, null, FieldCheckService.MaxRecent, ct);
                 var items = rows.Items.ToLookup(i => i.CheckId);
@@ -170,7 +173,7 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
                 };
             });
         if (permissions.Contains(PermissionCodes.InvestorRead))
-            await SourceAsync("vehicles", async () => s = s with { VehiclesWithoutSnapshot = (await investor.InvestorAsync(user.Id, today, ct)).Vehicles.Count(v => !v.Vehicle.HasPosition) });
+            await SourceAsync("vehicles", ct, async () => s = s with { VehiclesWithoutSnapshot = (await investor.InvestorAsync(user.Id, today, ct)).Vehicles.Count(v => !v.Vehicle.HasPosition) });
         return s;
     }
 }
