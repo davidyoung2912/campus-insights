@@ -120,6 +120,18 @@ public class DataScopeAskApiTests(ApiFactory factory) : IClassFixture<ApiFactory
     private static async Task<JsonElement> Json(HttpResponseMessage r) => (await JsonDocument.ParseAsync(await r.Content.ReadAsStreamAsync())).RootElement.Clone();
 
     [Fact]
+    public async Task A_result_is_summarised_without_a_key_and_only_for_data_the_person_may_read()
+    {
+        var spec = new { dataset = "WORK", rows = new[] { "CATEGORY" }, measures = new[] { "ORDERS" } };
+        var summary = (await Json(await (await As("demo.analyst")).PostAsJsonAsync("/api/v1/datascope/summary", spec))).GetProperty("data");
+        Assert.Equal("RULES", summary.GetProperty("mode").GetString());
+        Assert.NotEqual(0, summary.GetProperty("sentences").GetArrayLength());
+
+        var theirs = await (await As("demo.marketing")).PostAsJsonAsync("/api/v1/datascope/summary", spec);
+        Assert.False(theirs.IsSuccessStatusCode);
+    }
+
+    [Fact]
     public async Task A_question_is_read_without_a_key_and_stays_within_permissions()
     {
         var draft = (await Json(await (await As("demo.analyst")).PostAsJsonAsync("/api/v1/datascope/draft", new { question = "work orders by trade" }))).GetProperty("data");

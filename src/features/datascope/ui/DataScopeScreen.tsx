@@ -30,6 +30,7 @@ import type { Dataset } from '../logic/types'
 import { ActionDialog } from './ActionDialog'
 import { AskBar } from './AskBar'
 import { WhereToLook } from './WhereToLook'
+import { WinstonSummary } from './WinstonSummary'
 import { FilterDialog } from './FilterDialog'
 import { ExplainPanel } from './ExplainPanel'
 import { FreshnessLine } from './FreshnessLine'
@@ -228,6 +229,7 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
             </Card>
           </div>
         )}
+        {result && !query.isError && !query.isPlaceholderData && <WinstonSummary spec={spec} />}
         {result && !query.isError && <WhereToLook spec={spec} open={applySpec} />}
         {result && records?.key === key && result.measures[records.picked.measure] && <RecordsCard spec={spec} measure={result.measures[records.picked.measure]!} picked={records.picked} onClose={() => { setRecords(null); backToAnswer() }} />}
         {besideAddress && <Beside step={besideAddress} datasets={datasets} limits={limits} names={names} change={change} go={(to) => { setBesideStep(null); setParams(to) }} onClose={() => { setBesideStep(null); backToAnswer() }} />}

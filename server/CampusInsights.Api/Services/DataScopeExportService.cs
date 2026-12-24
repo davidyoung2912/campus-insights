@@ -43,7 +43,7 @@ public sealed class DataScopeExportService(IDataScopeService data, IAccessServic
             $"Dataset: {valid.Dataset.Label}. From {valid.From:yyyy-MM-dd} to {valid.To:yyyy-MM-dd}.",
             $"As of: {valid.AsOfDate:yyyy-MM-dd}. Generated (UTC): {clock.UtcNow:yyyy-MM-dd HH:mm}.",
             "Scope: every property the exporting user may see, narrowed by the analysis's filters.",
-            "Filters: " + (valid.Filters.Count == 0 ? "none" : string.Join("; ", await FilterNamesAsync(user, permissions, spec, valid, ct))) + ".",
+            "Filters: " + (valid.Filters.Count == 0 ? "none" : string.Join("; ", await FilterNamesAsync(data, user, permissions, spec, valid, ct))) + ".",
             "Freshness: " + (await data.FreshnessAsync(valid, ct)).Note,
             "Percentages are ratios (0.925 is 92.5%). An empty cell has no value or is hidden.",
         };
@@ -71,7 +71,7 @@ public sealed class DataScopeExportService(IDataScopeService data, IAccessServic
     /// Each filter as "Field: names", or "Field: all but names". A member's name is read from the data under the other filters, so it is one the exporter
     /// may see; a value with nothing in the period has no name to give and is counted instead.
     /// </summary>
-    private async Task<IReadOnlyList<string>> FilterNamesAsync(UserRecord user, IReadOnlySet<string> permissions, AnalysisSpec spec, ValidSpec valid, CancellationToken ct)
+    internal static async Task<IReadOnlyList<string>> FilterNamesAsync(IDataScopeService data, UserRecord user, IReadOnlySet<string> permissions, AnalysisSpec spec, ValidSpec valid, CancellationToken ct)
     {
         var lines = new List<string>();
         foreach (var filter in valid.Filters)

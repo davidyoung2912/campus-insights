@@ -573,6 +573,8 @@ Plan `datascope-plan.md`, ADR-020. No screen yet. SQL: `sem.fnDsWork(@userKey,@u
 
 Elsewhere: `WorkScreen` and `AnswersScreen` now clear the router state that opens a form once read, so Back does not open it again. Work's other pages are one grouped button (`features/work/ui/WorkPages.tsx`; add a new Work page there), action views are a "Show" dropdown, and `PhoneMenu` takes `always` and `primary`. `shared/property/RelatedPages` folds three or more links behind "Related pages".
 
+**Pivot gaps P5, Winston half (`datascope-pivot-gaps-plan.md`).** `Domain/DataScope/Summary.cs` (`ResultSummary`: facts, fixed sentences, the check on wording), `Services/Ai/ResultSummariser.cs` (no tools, `AI-UC-08`), `DataScopeAskService.SummariseAsync`, `POST /datascope/summary`, `ui/WinstonSummary.tsx`; tests `DataScopeSummaryTests`. No Mycroft link.
+
 **Pivot gaps P6 (`datascope-pivot-gaps-plan.md`).** Scheduled saved analyses are ordinary reports: pseudo-dashboard `datascope` (`ExportCatalog`), `Services/ScheduledAnalysisService.cs`, `SavedRules.ToSpec` (a new address key that changes the figures must be read there as well as in `readAnalysis`), `DataScopeExportService.RenderAsync`, `app.ReportSchedule.ExportTypeCode`, `EXPORT_FAILED` notice from `ExportJobRunner`. Web: `features/reports/ui/ScheduleDialog.tsx` and `logic/analysisSchedule.ts`, reached through `shared/datascope/scheduleAnalysis.ts`. Tests: `DataScopeScheduleTests.cs`.
 
 ## DataScope About pages

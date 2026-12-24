@@ -1,6 +1,6 @@
 /** Typed calls for DataScope (docs/datascope-plan.md). The query is a POST because the spec is a document; it changes nothing. */
 import { http } from '../auth/instance'
-import type { DataScopeAnalysisSpec, DataScopeCatalog, DataScopeDrillRequest, DataScopeExplain, DataScopeExplainRequest, DataScopeMethod, DataScopeMethodRequest, DataScopeRecords, DataScopeResult, DataScopeTie, Envelope, DataScopeSetRequest, DataScopeSets, DataScopeAskRequest, DataScopeDraft, DataScopeLook, DataScopeSaved, DataScopeSavedList, DataScopeSaveRequest, DataScopeExportRequest, DataScopeVersionList } from './types'
+import type { DataScopeAnalysisSpec, DataScopeCatalog, DataScopeDrillRequest, DataScopeExplain, DataScopeExplainRequest, DataScopeMethod, DataScopeMethodRequest, DataScopeRecords, DataScopeResult, DataScopeTie, Envelope, DataScopeSetRequest, DataScopeSets, DataScopeAskRequest, DataScopeDraft, DataScopeLook, DataScopeSummary, DataScopeSaved, DataScopeSavedList, DataScopeSaveRequest, DataScopeExportRequest, DataScopeVersionList } from './types'
 
 export const getDataScopeDatasets = (signal?: AbortSignal) => http.get<Envelope<DataScopeCatalog>>('/datascope/datasets', { signal })
 export const queryDataScope = (spec: DataScopeAnalysisSpec, signal?: AbortSignal) => http.post<Envelope<DataScopeResult>>('/datascope/query', spec, { signal })
@@ -11,6 +11,7 @@ const teamRoot = (app: TeamDataScopeApp) => (app === 'crew' || app === 'connect'
 export const getTeamDataScopeDatasets = (app: TeamDataScopeApp, signal?: AbortSignal) => http.get<Envelope<DataScopeCatalog>>(`${teamRoot(app)}/datasets`, { signal })
 export const queryTeamDataScope = (app: TeamDataScopeApp, spec: DataScopeAnalysisSpec, signal?: AbortSignal) => http.post<Envelope<DataScopeResult>>(`${teamRoot(app)}/query`, spec, { signal })
 export const draftDataScope = (request: DataScopeAskRequest) => http.post<Envelope<DataScopeDraft>>('/datascope/draft', request)
+export const summariseDataScope = (spec: DataScopeAnalysisSpec) => http.post<Envelope<DataScopeSummary>>('/datascope/summary', spec)
 export const lookDataScope = (spec: DataScopeAnalysisSpec, signal?: AbortSignal) => http.post<Envelope<DataScopeLook>>('/datascope/look', spec, { signal })
 export const explainDataScope = (request: DataScopeExplainRequest, signal?: AbortSignal) => http.post<Envelope<DataScopeExplain>>('/datascope/explain', request, { signal })
 export const runDataScopeMethod = (request: DataScopeMethodRequest, signal?: AbortSignal) => http.post<Envelope<DataScopeMethod>>('/datascope/method', request, { signal })

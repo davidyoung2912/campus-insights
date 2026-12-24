@@ -40,6 +40,7 @@ export const INSIGHTS_SCOPE: ScopePlan = {
       way('Break Down beside a figure', 'Built', 'On KPI cards, charts and rankings, Break Down opens the analysis of that same figure with the place and month carried over.', ['Only offered where a figure is tied to a governed measure', 'Only for people who may see it', 'No copying of filters by hand']),
       way('Ready questions', 'Built', 'A gallery of questions, each opening as a finished analysis rather than a blank grid.', ['Explains, bridges, cohorts and spreads included', 'A question you cannot run is not offered', 'People with publish rights can add their own as starters']),
       way('Ask in words', 'Built', 'Type a question and see how it was read, as chips you can change.', ['Fixed rules read it; with Winston switched on it can draft the reading', 'Words it did not understand are listed, and a shared word is offered back as choices', 'Back undoes it like any step']),
+      way('Winston summary', 'Built', 'Ask for the result in a few sentences: the totals, the highest and lowest, the largest difference.', ['Worked out again from the data you may see', 'Fixed rules write it; with Winston switched on, wording with a new number or a cause is not shown', 'Filters and data freshness are stated with it']),
       way('Where to look', 'Built', 'Under each result, a few pointers: the property furthest from the middle, the largest part of a change, the longest run.', ['Stated as facts about the figures, not causes', 'Needs enough records and peers before it speaks', 'The thresholds are untuned starting values']),
     ]),
     theme('shape', 'Shape it', 'The same data, any way round.', [
@@ -127,7 +128,6 @@ export const INSIGHTS_SCOPE: ScopePlan = {
     'Everything shown is fictional and synthetic, and every limit and threshold is a starting value.',
   ],
   next: next([
-    ['Winston summarising a result', 'Proposed', 'Winston can draft the question today, but does not yet write up the answer.'],
     ['Joining two datasets in one query', 'Proposed', 'Cross-dataset questions move along the Trail instead.'],
     ['Maps', 'Proposed', 'The demonstration data has no coordinates.'],
     ['Themes from free text', 'Proposed', 'Not built, and it needs a decision about reading what people wrote.'],

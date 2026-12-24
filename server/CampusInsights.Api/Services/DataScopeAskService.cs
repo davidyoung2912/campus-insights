@@ -16,18 +16,29 @@ public static class AskModes
     public const string Model = "MODEL";
 }
 
+public static class SummaryModes
+{
+    public const string Rules = "RULES";
+    public const string Model = "MODEL";
+}
+
+public sealed record SummaryRun(ValidSpec Spec, IReadOnlyList<string> Sentences, IReadOnlyList<string> Filters, string Freshness, string Mode, string? Notice, bool HasData);
+
 public interface IDataScopeAskService
 {
     /// <summary>Reads a question into a spec. It runs no analysis; the screen then asks for one as it would for any other.</summary>
     Task<AskRun> DraftAsync(UserRecord user, AskRequest request, CancellationToken ct);
     /// <summary>Up to three things worth a look in an analysis: a peer gap, a change and a run.</summary>
     Task<IReadOnlyList<LookCard>> LookAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct);
+    /// <summary>A pivot said in words, from a result run again for the caller. Nothing the screen holds is taken as a figure.</summary>
+    Task<SummaryRun> SummariseAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct);
 }
 
-public sealed class DataScopeAskService(IDataScopeService data, IDataScopeStore store, IAnalysisDrafter drafter, IAccessService access, IAiUsageStore usage,
+public sealed class DataScopeAskService(IDataScopeService data, IDataScopeStore store, IAnalysisDrafter drafter, IResultSummariser summariser, IAccessService access, IAiUsageStore usage,
     IRuntimeSettings live, IAuditLog audit, IClock clock, ILogger<DataScopeAskService> log) : IDataScopeAskService
 {
     private const string UseCase = "AI-UC-07";
+    private const string SummaryUseCase = "AI-UC-08";
 
     public async Task<AskRun> DraftAsync(UserRecord user, AskRequest request, CancellationToken ct)
     {
@@ -121,6 +132,40 @@ public sealed class DataScopeAskService(IDataScopeService data, IDataScopeStore 
         }
         await audit.WriteAsync(user.ExternalSubject, "DATASCOPE_LOOK", "DATASCOPE_DATASET", null, AuditOutcome.Success, new { spec = plain }, ct);
         return cards;
+    }
+
+    public async Task<SummaryRun> SummariseAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct)
+    {
+        if (spec.Method is not null) throw ApiException.Invalid("Only a table of rows and columns can be summarised.");
+        var (valid, result) = await data.ReadAsync(user, spec, ct);
+        var freshness = (await data.FreshnessAsync(valid, ct)).Note;
+        var filters = await DataScopeExportService.FilterNamesAsync(data, user, await access.PermissionsAsync(ct), spec, valid, ct);
+        await audit.WriteAsync(user.ExternalSubject, "DATASCOPE_SUMMARY", "DATASCOPE_DATASET", null, AuditOutcome.Success, new { spec }, ct);
+        if (!result.HasData) return new(valid, ["There is no data for this selection, so there is nothing to summarise."], filters, freshness, SummaryModes.Rules, null, false);
+
+        var (worded, notice) = await WordAsync(user, ResultSummary.Facts(valid, result, filters, freshness), ct);
+        return new(valid, worded ?? ResultSummary.Sentences(valid, result), filters, freshness, worded is null ? SummaryModes.Rules : SummaryModes.Model, notice, true);
+    }
+
+    /// <summary>Winston's wording, or null with a notice where one is due. Wording that fails the check is never shown.</summary>
+    private async Task<(IReadOnlyList<string>?, string?)> WordAsync(UserRecord user, IReadOnlyList<string> facts, CancellationToken ct)
+    {
+        if (!summariser.IsConfigured || !(await access.PermissionsAsync(ct)).Contains(PermissionCodes.AiUse) || !(await live.WinstonAsync(ct)).Enabled) return (null, null);
+        if (AiBudget.Problem(await usage.TotalsAsync(user.Id, clock.UtcNow, ct)) is not null)
+            return (null, "Winston is at his limit for now, so this is the fixed summary.");
+        try
+        {
+            var output = await summariser.SummariseAsync(facts, ct);
+            var sentences = ResultSummary.Accepts(output.Text, facts);
+            await usage.RecordAsync(new AiUsageEntry(user.Id, SummaryUseCase, AskModes.Model, output.InputTokens, output.OutputTokens, 0, sentences is null ? "FALLBACK" : "ANSWERED"), ct);
+            return (sentences, sentences is null ? "Winston’s wording did not pass the check against the figures, so this is the fixed summary." : null);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.LogWarning(ex, "Summarising a result failed; using the fixed sentences");
+            await usage.RecordAsync(new AiUsageEntry(user.Id, SummaryUseCase, AskModes.Model, 0, 0, 0, "FALLBACK"), ct);
+            return (null, "Winston is unavailable, so this is the fixed summary.");
+        }
     }
 
     /// <summary>The card's member, broken down by the first thing that is not a place or a time.</summary>

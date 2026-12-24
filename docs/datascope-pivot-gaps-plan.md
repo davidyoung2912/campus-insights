@@ -10,7 +10,7 @@ Source: `Campus_One_DataScope_Self_Service_Pivot_Reporting.md`. Builds on `datas
 | P2 | Trust: freshness, export context, exclude filters | `dotnet` | Built 23 December 2026; web checks pass, builds and runs |
 | P3 | Reports: description, notes, team sharing, measure catalogue | `dotnet`, SQL | Built 23 December 2026; web checks pass, builds and runs |
 | P4 | Data and depth: new figures, column subtotals, numeric filters | `dotnet`, SQL | Built 23 December 2026; web checks pass, builds and runs |
-| P5 | Connected: Mycroft link, Winston summary | `dotnet`, maybe SQL | Defined, next month |
+| P5 | Connected: Mycroft link, Winston summary | `dotnet` | Winston summary built 23 December 2026; web checks pass, builds and runs. Mycroft link not built |
 | P6 | Scheduled reports: run a saved analysis on a schedule and deliver the file in the app | `dotnet`, SQL | Built 23 December 2026; web checks pass. **Resume here:** run the P6 list below |
 
 ## Summary
@@ -118,6 +118,20 @@ For a saved analysis to move forward with time, leave From and To unset before s
 Watch is a poor fit for the cancellation figures: most of the latest whole month is still inside the 30-day window, so the rate there rests on few leases or has no value.
 
 Scheduled DataScope reports came with P6 below: open a saved analysis and press **Schedule**.
+
+## P5: Winston summary (built 23 December 2026)
+
+Only the Winston half of P5 was built. **Open DataScope from a Mycroft signal** is not built.
+
+- "Winston summary" card under a pivot: **Summarise this result**. `POST /datascope/summary` takes the spec, runs it again under the caller's access and returns sentences, filter names, freshness and the period. Nothing is stored; the call is audited.
+- `Domain/DataScope/Summary.cs` writes fixed sentences (totals for up to 3 figures, highest and lowest of the first row field, largest difference where compared). This is the answer without a key.
+- With a key, `AI.USE`, Winston switched on and budget, `Services/Ai/ResultSummariser.cs` words the same facts in one call with no tools (use case `AI-UC-08`, counted in `ops.AiUsage`). Wording with a number not in the facts, or claiming a cause or outcome, is replaced by the fixed sentences. The check cannot tell a right number set beside the wrong name, so the card says to check the table.
+- Limits (3 figures, 15 rows, 900 characters) are untuned.
+- Pivot only: methods, stories and the team apps have no summary.
+
+**P5 run list:** no SQL. `dotnet build server/CampusInsights.sln`, then `dotnet test server/CampusInsights.sln`. Run on 23 December 2026: it builds and runs.
+
+**To try:** as `demo.analyst`, open DataScope, set Rows to a field, press **Summarise this result**. Compare the sentences with the table. Change a filter: the old words go.
 
 ## P6: scheduled DataScope reports (built 23 December 2026)
 

@@ -33153,6 +33153,39 @@ paths:
         '429': *id009
         '500': *id001
         '503': *id002
+  /api/v1/datascope/summary:
+    post:
+      summary: Summarise a result
+      operationId: summariseDataScope
+      tags:
+      - DataScope
+      description: 'A pivot said in words. The result is run again for the caller. Fixed sentences give the totals, the highest and lowest of the first field and its largest difference; with a model key, AI.USE, Winston switched on and budget, Winston words them with no tools, and wording with a number not in the result or claiming a cause or outcome is replaced by the fixed sentences. A method is refused. Same permissions as a query. Audited.'
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - DATASCOPE.USE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisSpec'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataScopeSummaryEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
   /api/v1/datascope/tieout:
     post:
       summary: Check a total against its page
@@ -65120,6 +65153,8 @@ components:
     LookCard: {"type":"object","properties":{"kind":{"type":"string"},"measure":{"type":"string"},"measureLabel":{"type":"string"},"unit":{"type":"string"},"key":{"type":"string"},"label":{"type":"string"},"value":{"type":"number"},"other":{"type":"number"},"direction":{"type":"string","nullable":true},"months":{"type":"integer","nullable":true},"fromMonth":{"type":"string","nullable":true},"toMonth":{"type":"string","nullable":true},"spec":{"$ref":"#/components/schemas/AnalysisSpec"}},"required":["kind","measure","measureLabel","unit","key","label","value","other","spec"]}
     DataScopeLookData: {"type":"object","properties":{"cards":{"type":"array","items":{"$ref":"#/components/schemas/LookCard"}}},"required":["cards"]}
     DataScopeLookEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DataScopeLookData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    DataScopeSummaryData: {"type":"object","properties":{"sentences":{"type":"array","items":{"type":"string"}},"filters":{"type":"array","items":{"type":"string"}},"freshness":{"type":"string"},"fromDate":{"type":"string","format":"date"},"toDate":{"type":"string","format":"date"},"asOfDate":{"type":"string","format":"date"},"mode":{"type":"string","enum":["RULES","MODEL"]},"notice":{"type":"string","nullable":true}},"required":["sentences","filters","freshness","fromDate","toDate","asOfDate","mode"]}
+    DataScopeSummaryEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DataScopeSummaryData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     AnalysisSpec: {"type":"object","properties":{"dataset":{"type":"string"},"method":{"type":"string","nullable":true},"rows":{"type":"array","items":{"type":"string"},"nullable":true},"columns":{"type":"array","items":{"type":"string"},"nullable":true},"measures":{"type":"array","items":{"type":"string"}},"filters":{"type":"array","items":{"$ref":"#/components/schemas/SpecFilter"},"nullable":true},"period":{"$ref":"#/components/schemas/SpecPeriod","nullable":true},"sort":{"$ref":"#/components/schemas/SpecSort","nullable":true},"top":{"type":"integer","nullable":true},"asOfDate":{"type":"string","format":"date","nullable":true},"compare":{"type":"string","nullable":true},"lens":{"type":"string","nullable":true},"keep":{"type":"array","nullable":true,"items":{"$ref":"#/components/schemas/SpecKeep"}}},"required":["dataset","measures"]}
     SpecKeep: {"type":"object","description":"Keep the first row field's members whose figure is within these limits; the rest are added together as Other. Percentages are ratios.","properties":{"measure":{"type":"string"},"min":{"type":"number","nullable":true},"max":{"type":"number","nullable":true}},"required":["measure"]}
     Member: {"type":"object","properties":{"key":{"type":"string"},"label":{"type":"string"}},"required":["key","label"]}

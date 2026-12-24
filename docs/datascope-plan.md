@@ -58,7 +58,7 @@ No change to `03-roles.sql`: `ci_api` already reads and writes the `app` schema.
 | Grammar | `Domain/DataScope/Ask.cs`: registry labels and synonyms, member names in the caller's scope, periods, comparisons, top and bottom N. Unknown words are listed. A question naming no figure refines the current analysis; a word two figures or datasets share is offered back as choices |
 | Model | `draft_analysis` in its own call (`Services/Ai/AnalysisDrafter.cs`), not added to Winston's chat tools. Needs a key, `AI.USE`, Winston switched on and budget; an unusable draft falls back to the grammar. Recorded in `ops.AiUsage` as `AI-UC-07`, without the question text |
 | Where to look | `POST /datascope/look`, under each result: the property furthest from the middle, the largest part of the change on the year before, the longest run. Properties only; minimum 5 records behind a rate, 3 peers, 3 moves (untuned) |
-| Not built | Winston summarising a result (3.3, item 4); a DataScope home for the cards |
+| Not built | Winston summarising a result (3.3, item 4; built later, `datascope-pivot-gaps-plan.md` P5); a DataScope home for the cards |
 
 **DS7 run list** (after DS6's SQL): `dotnet build server/CampusInsights.sln`, `dotnet test server/CampusInsights.sln`. Not tried against SQL Server, a running API, a model key or a browser, and the .NET code has not been compiled.
 

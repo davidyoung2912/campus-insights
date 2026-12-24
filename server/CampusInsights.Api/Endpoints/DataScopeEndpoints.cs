@@ -78,6 +78,15 @@ public static class DataScopeEndpoints
             return Results.Ok(Envelope.Of(http, clock, new DataScopeLookData(cards), cards.Count > 0 ? DataStatuses.Illustrative : DataStatuses.Unavailable));
         }).RequirePermission(PermissionCodes.DataScopeUse).WithName("lookDataScope").WithTags(tag);
 
+        v1.MapPost("/datascope/summary", async (AnalysisSpec body, HttpContext http, ICurrentUser current, IDataScopeAskService svc, IClock clock, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var run = await svc.SummariseAsync(user, body, ct);
+            var s = run.Spec;
+            var data = new DataScopeSummaryData(run.Sentences, run.Filters, run.Freshness, s.From, s.To, s.AsOfDate, run.Mode, run.Notice);
+            return Results.Ok(Envelope.Of(http, clock, data, run.HasData ? DataStatuses.Illustrative : DataStatuses.Unavailable, AsOf(s)));
+        }).RequirePermission(PermissionCodes.DataScopeUse).WithName("summariseDataScope").WithTags(tag);
+
         v1.MapPost("/datascope/explain", async (ExplainRequest body, HttpContext http, ICurrentUser current, IDataScopeService svc, IClock clock, CancellationToken ct) =>
         {
             var user = await current.LoadAsync(ct);

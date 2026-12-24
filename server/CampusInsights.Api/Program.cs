@@ -500,6 +500,7 @@ services.AddScoped<IDataScopeStore, DapperDataScopeStore>();
 services.AddScoped<IDataScopeService, DataScopeService>();
 services.AddScoped<IPartnerDataScopeService, PartnerDataScopeService>();
 services.AddSingleton<IAnalysisDrafter, ClaudeAnalysisDrafter>();
+services.AddSingleton<IResultSummariser, ClaudeResultSummariser>();
 services.AddScoped<IDataScopeAskService, DataScopeAskService>();
 services.AddScoped<IAnalysisSetStore, DapperAnalysisSetStore>();
 services.AddScoped<IAnalysisSetService, AnalysisSetService>();

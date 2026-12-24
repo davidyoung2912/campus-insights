@@ -24,6 +24,8 @@ public sealed record DataScopeExplainData(string Dataset, string RegistryVersion
 public sealed record DataScopeDraftData(AnalysisSpec? Spec, IReadOnlyList<AskChip> Understood, IReadOnlyList<string> NotUnderstood, IReadOnlyList<AskChoice> Choices,
     string Mode, string? Message, string? Notice);
 public sealed record DataScopeLookData(IReadOnlyList<LookCard> Cards);
+/// <summary>A pivot said in words. <c>Mode</c> is RULES for the fixed sentences or MODEL for Winston's checked wording.</summary>
+public sealed record DataScopeSummaryData(IReadOnlyList<string> Sentences, IReadOnlyList<string> Filters, string Freshness, DateOnly FromDate, DateOnly ToDate, DateOnly AsOfDate, string Mode, string? Notice);
 public sealed record DataScopeTieData(string Status, string? Source, string? Reason, IReadOnlyList<TieItem> Items, string? CurrencyCode);
 
 /// <summary>One method's answer: headline figures, charts, a table and notes.</summary>

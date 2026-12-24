@@ -206,7 +206,7 @@ export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '11', label: 'apps', note: 'six working and five proposed, on one platform' },
   { value: '12', label: 'access domains', note: 'so each audience can reach only its own endpoints' },
   { value: '1,043', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
-  { value: '1,102', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
+  { value: '1,103', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
   { value: '120', label: 'screens', note: 'each loaded only when opened' },
   { value: '49', label: 'feature areas', note: 'one folder each in the web app' },
   { value: '16', label: 'role workspaces', note: 'each with its own Home' },
@@ -375,9 +375,9 @@ export const LIFECYCLE: readonly Tile[] = [
 /* ============================== API ============================== */
 
 export const API_FIGURES: readonly Fig[] = [
-  { value: '1,102', label: 'operations', note: 'in one OpenAPI 3.1 file' },
+  { value: '1,103', label: 'operations', note: 'in one OpenAPI 3.1 file' },
   { value: '488', label: 'reads (GET)' },
-  { value: '482', label: 'creates and actions (POST)' },
+  { value: '483', label: 'creates and actions (POST)' },
   { value: '132', label: 'changes and removals', note: 'PUT, PATCH, DELETE' },
   { value: '122', label: 'endpoint files', note: 'one per area' },
   { value: '1,793', label: 'contract schemas' },
@@ -390,7 +390,7 @@ export const API_FIGURES: readonly Fig[] = [
 export interface ApiArea { name: string; text: string; permission: string; prefixes: readonly string[]; count: number }
 
 export const API_AREAS: readonly ApiArea[] = [
-  { name: 'DataScope', text: 'Self-service exploration: the datasets a person may open and the analysis they ask for, built from registry codes and limited to their own properties.', permission: 'DATASCOPE.USE and the dataset’s own permission', prefixes: ['datascope'], count: 18 },
+  { name: 'DataScope', text: 'Self-service exploration: the datasets a person may open and the analysis they ask for, built from registry codes and limited to their own properties.', permission: 'DATASCOPE.USE and the dataset’s own permission', prefixes: ['datascope'], count: 19 },
   { name: 'Measures', text: 'Leasing, occupancy, finance, renewals, receivables, marketing, facilities, expenses, vendors and the KPI page. Every figure arrives with its definition, as-of date, freshness and quality.', permission: 'The measure’s own read permission, plus scope', prefixes: ['analytics', 'kpis', 'metric-definitions', 'recommendations'], count: 45 },
   { name: 'Dashboards', text: 'One composed page per role: executive, regional, property, leasing, finance, facilities, marketing, development, partnerships, investor, legal, procurement, asset, platform and more.', permission: 'The dashboard’s own read permission', prefixes: ['dashboards'], count: 61 },
   { name: 'Worklists and reviews', text: 'Pricing, resident collections, unit turns, maintenance, resident communications, the review pages and the calculating tools.', permission: 'Per area', prefixes: ['reviews', 'tools', 'pricing', 'collections', 'turns', 'maintenance', 'resident-comms'], count: 35 },
