@@ -7,7 +7,9 @@ describe('the right-hand slot', () => {
     expect(visiblePanel({ kind: 'tools', at: 'a' }, 'a', false)).toBe('tools')
     expect(visiblePanel(null, 'a', true)).toBeNull()
   })
-  it('keeps only docked tools open across pages', () => {
+  it('keeps only docked tools and the workbench open across pages', () => {
+    expect(visiblePanel({ kind: 'bench', at: 'a' }, 'b', true)).toBe('bench')
+    expect(visiblePanel({ kind: 'bench', at: 'a' }, 'b', false)).toBeNull()
     expect(visiblePanel({ kind: 'tools', at: 'a' }, 'b', true)).toBe('tools')
     expect(visiblePanel({ kind: 'tools', at: 'a' }, 'b', false)).toBeNull()
     expect(visiblePanel({ kind: 'winston', at: 'a' }, 'b', true)).toBeNull()

@@ -7,7 +7,7 @@ Status: written in Phase 6a (E18-S03). All data in Campus Insights is fictional 
 | Class | Examples | Where it may live in the browser | Lifetime |
 | --- | --- | --- | --- |
 | **Public shell** | Built scripts, styles, fonts, icons, the entry page, the web manifest | Service-worker precache (versioned) | Until the next release replaces it |
-| **Device settings** | Theme, contrast, motion, text size, last persona, which sign-in groups were left open, which choose-app sections are closed, tools pinned in the other apps’ drawers (codes only, per app) | `localStorage`, only through `shared/data/deviceStorage.ts` | Until the person clears it |
+| **Device settings** | Theme, contrast, motion, text size, last persona, which sign-in groups were left open, which choose-app sections are closed, tools pinned in the other apps’ drawers (codes only, per app), the last open Workbench drawer (its code only) | `localStorage`, only through `shared/data/deviceStorage.ts` | Until the person clears it |
 | **Session** | Access token | Memory only. The refresh token is an httpOnly cookie the script cannot read | Tab lifetime / token expiry |
 | **Business data** | KPIs, dashboards, property and lease figures, scope and workspace payloads, anything from `/api/v1` | In memory only (the query cache). Never in the service worker, `localStorage`, `sessionStorage`, IndexedDB or the Cache API | Cleared on sign-out and on reload |
 | **Diagnostics** | Error class, route name, build version | In memory, no business values, no internal keys | Tab lifetime |

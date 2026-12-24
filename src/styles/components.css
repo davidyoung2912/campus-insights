@@ -197,6 +197,7 @@ textarea { max-width: min(100%, 32rem); }
 .dock {
   position: fixed; top: 0; right: 0; bottom: 0; z-index: 150; width: var(--dock-width); display: flex; flex-direction: column; outline: none;
   background: var(--bg); color: var(--text); border-left: var(--border-width) solid var(--border); box-shadow: var(--shadow-sheet);
+  padding-top: env(safe-area-inset-top); /* clear of the status bar when installed, as the top bar is */
 }
 .dock > .dialog__head { flex: none; }
 :root { --dock-width: 20rem; }

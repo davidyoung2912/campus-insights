@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState, useMemo } from 'react'
+import { Suspense, lazy, startTransition, useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { authProvider } from '../../shared/auth/instance'
@@ -13,13 +13,15 @@ import { useWide } from '../../shared/hooks/useWide'
 import { createToolMemory } from '../../shared/tools/toolMemory'
 import { OpenToolContext, RightSlotContext } from '../../shared/tools/openToolContext'
 import { isToolsShortcut, visiblePanel, type RightPanel } from '../routes/rightPanel'
+import type { BenchDrawer } from '../../features/workbench/domain/sample'
+import { keepLastDrawer, readLastDrawer } from '../../features/workbench/domain/lastDrawer'
 import { useRouteFocus } from '../../shared/hooks/useRouteFocus'
 import { useCardTilt } from '../../shared/hooks/useCardTilt'
 import { Banner } from '../../shared/ui/Banner'
 import { Button } from '../../shared/ui/Button'
 import { ContextBar } from '../../shared/ui/ContextBar'
 import { HelpSheet } from '../../shared/ui/HelpSheet'
-import { X, Bell, CircleHelp, CircleUser, Compass, LogOut, PencilRuler, Search, RotateCcw } from '../../shared/ui/icons'
+import { X, Bell, CircleHelp, CircleUser, Compass, LayoutGrid, LogOut, PencilRuler, Search, RotateCcw } from '../../shared/ui/icons'
 import { useUnreadCount } from '../../shared/notifications/useNotifications'
 import { unreadBadge } from '../../shared/notifications/notificationLink'
 import { LiveClock } from '../../shared/ui/LiveClock'
@@ -40,6 +42,7 @@ import { useRecordTrail } from '../../shared/winston/useRecordTrail'
 
 const WinstonSheet = lazy(() => import('../../features/assistant/ui/WinstonSheet'))
 const ToolDrawer = lazy(() => import('../../features/tools/ui/ToolDrawer'))
+const Workbench = lazy(() => import('../../features/workbench/ui/Workbench'))
 
 /**
  * The app frame: skip link, sticky top bar, context bar, notes, the page (which takes focus on each route change), and the tabs.
@@ -66,9 +69,15 @@ export function Shell() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [])
-  // One right-hand slot for Tools and Winston (see rightPanel.ts for what follows the person from page to page).
-  const [panel, setPanel] = useState<RightPanel | null>(null)
+  // One right-hand slot for Tools, Winston and the Workbench (see rightPanel.ts for what follows the person from page to page).
+  const [panel, setPanelNow] = useState<RightPanel | null>(null)
+  // A transition, so the panel on screen stays until the next one has downloaded; otherwise the slot empties for a moment and the page resizes twice.
+  const setPanel = useCallback((next: RightPanel | null) => startTransition(() => setPanelNow(next)), [])
   const shown = visiblePanel(panel, location.key, useWide())
+  // The Workbench's open mock drawer (null is its picker), kept on the device so it reopens where it was left.
+  const [benchDrawer, setBenchDrawer] = useState<BenchDrawer | null>(() => readLastDrawer())
+  const pickDrawer = (drawer: BenchDrawer | null) => { setBenchDrawer(drawer); keepLastDrawer(drawer) }
+  const benchOpen = shown === 'bench'
   // What the tools remember lives only as long as this persona's session.
   const [toolMemory, setToolMemory] = useState(() => createToolMemory(activePersona))
   if (toolMemory.owner !== activePersona) setToolMemory(createToolMemory(activePersona))
@@ -81,17 +90,18 @@ export function Shell() {
   // An "Ask Winston" button on the page opens the sheet (or reuses the docked one) with its question.
   const [asked, setAsked] = useState<(AskRequest & { n: number; at: string }) | null>(null)
   const pageKey = location.key
-  const askWinston = useMemo(() => (canAsk && showWinston ? (r: AskRequest) => { setAsked((last) => ({ ...r, n: (last?.n ?? 0) + 1, at: pageKey })); setPanel({ kind: 'winston', at: pageKey }) } : null), [canAsk, showWinston, pageKey])
+  const askWinston = useMemo(() => (canAsk && showWinston ? (r: AskRequest) => { setAsked((last) => ({ ...r, n: (last?.n ?? 0) + 1, at: pageKey })); setPanel({ kind: 'winston', at: pageKey }) } : null), [canAsk, showWinston, pageKey, setPanel])
   // A page's "Back to Winston" (shared/winston/openWinston) reopens the sheet on the page the person is now on.
   useEffect(() => {
     if (!showWinston) return
     const open = () => setPanel({ kind: 'winston', at: location.key })
     window.addEventListener(OPEN_WINSTON_EVENT, open)
     return () => window.removeEventListener(OPEN_WINSTON_EVENT, open)
-  }, [showWinston, location.key])
+  }, [showWinston, location.key, setPanel])
   const toolsOpen = shown === 'tools'
   // Leaving Winston forgets the question a page button handed it, so coming back does not ask it again.
   const toggleTools = () => { setAsked(null); setPanel(toolsOpen ? null : { kind: 'tools', at: location.key }) }
+  const toggleBench = () => { setAsked(null); setPanel(benchOpen ? null : { kind: 'bench', at: location.key }) }
   const shortcut = useLatest(toggleTools)
   // A quick task on a page opens the drawer on its tool. A drawer already open is drawn afresh, so it reads the choice.
   const [toolAsked, setToolAsked] = useState(0)
@@ -100,14 +110,14 @@ export function Shell() {
     setToolAsked((n) => n + 1)
     setAsked(null)
     setPanel({ kind: 'tools', at: pageKey })
-  }, [toolMemory, pageKey])
+  }, [toolMemory, pageKey, setPanel])
   // A page with a side panel of its own (a review's row) shares the slot: it steps aside for these, and clears them when a row is opened.
   const taken = shown !== null
   const rightSlot = useMemo(() => ({
     taken,
     release: () => { setAsked(null); setPanel(null) },
     openTools: () => { toolMemory.set('open', null); setToolAsked((n) => n + 1); setAsked(null); setPanel({ kind: 'tools' as const, at: pageKey }) },
-  }), [taken, toolMemory, pageKey])
+  }), [taken, toolMemory, pageKey, setPanel])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input, textarea, select'))
@@ -145,6 +155,7 @@ export function Shell() {
             )}
             {showWinston && <button type="button" className="topbar__btn topbar__btn--text topbar__btn--compact" aria-label="Winston" aria-haspopup="dialog" onClick={() => { setAsked(null); setPanel({ kind: 'winston', at: location.key }) }}><Compass aria-hidden="true" /> <span>Winston</span></button>}
             <button type="button" className="topbar__btn topbar__btn--text topbar__btn--tools" aria-label="Tools" aria-expanded={toolsOpen} aria-keyshortcuts="Alt+T" onClick={toggleTools}><PencilRuler aria-hidden="true" /> <span>Tools</span></button>
+            <button type="button" className="topbar__btn topbar__btn--text topbar__btn--compact" aria-label="Workbench" aria-expanded={benchOpen} onClick={toggleBench}><LayoutGrid aria-hidden="true" /> <span>Workbench</span></button>
             <Link className="topbar__btn" to="/alerts" aria-label={unread > 0 ? `Alerts: ${unread} unread` : 'Alerts'}>
               <Bell aria-hidden="true" />
               {unreadBadge(unread) && <span className="topbar__count" aria-hidden="true">{unreadBadge(unread)}</span>}
@@ -191,14 +202,19 @@ export function Shell() {
         <Outlet />
       </main>
       {/* The pull tab on the right edge, from 1024px (hidden below, and while the slot is in use). The top-bar button does the same. */}
-      <button type="button" className="tool-tab" aria-expanded={toolsOpen} onClick={toggleTools}><PencilRuler aria-hidden="true" /> <span>Tools</span></button>
+      <button type="button" className="tool-tab" aria-expanded={benchOpen} onClick={toggleBench}><LayoutGrid aria-hidden="true" /> <span>Workbench</span></button>
       <MycroftLive />
       <LiveUpdates />
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
       {commands && <CommandBar onClose={() => setCommands(false)} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}
-      {toolsOpen && <Suspense fallback={null}><ToolDrawer key={`${activePersona ?? ''}:${toolAsked}`} pages={winstonPages.data?.data.pages ?? []} memory={toolMemory} onClose={() => setPanel(null)} /></Suspense>}
-      {shown === 'winston' && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={canAsk} jobs={winstonPages.data?.data.jobs ?? []} destinations={winstonPages.data?.data.destinations ?? []} request={asked?.at === location.key ? asked : null} onClose={() => { setAsked(null); setPanel(null) }} /></Suspense>}
+      {/* One boundary for the three, mounted all the time: that is what lets a transition keep the old panel on screen. */}
+      <Suspense fallback={null}>
+        {toolsOpen && <ToolDrawer key={`${activePersona ?? ''}:${toolAsked}`} pages={winstonPages.data?.data.pages ?? []} memory={toolMemory} onClose={() => setPanel(null)} />}
+        {benchOpen && <Workbench drawer={benchDrawer} onPick={pickDrawer} onTools={toggleTools}
+          onWinston={showWinston ? () => { setAsked(null); setPanel({ kind: 'winston', at: location.key }) } : undefined} onClose={() => setPanel(null)} />}
+        {shown === 'winston' && winstonPage && <WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={canAsk} jobs={winstonPages.data?.data.jobs ?? []} destinations={winstonPages.data?.data.destinations ?? []} request={asked?.at === location.key ? asked : null} onClose={() => { setAsked(null); setPanel(null) }} />}
+      </Suspense>
     </div>
     </RightSlotContext>
     </OpenToolContext>

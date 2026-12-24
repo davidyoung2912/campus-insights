@@ -208,9 +208,9 @@ export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '1,042', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
   { value: '1,101', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
   { value: '120', label: 'screens', note: 'each loaded only when opened' },
-  { value: '47', label: 'feature areas', note: 'one folder each in the web app' },
+  { value: '48', label: 'feature areas', note: 'one folder each in the web app' },
   { value: '16', label: 'role workspaces', note: 'each with its own Home' },
-  { value: '2,150', label: 'automated .NET tests', note: 'plus 359 web test files' },
+  { value: '2,150', label: 'automated .NET tests', note: 'plus 368 web test files' },
   { value: '112,902', label: 'lines of C#', note: 'hand-written SQL, no ORM' },
   { value: '99,000', label: 'lines of hand-written TypeScript', note: 'plain CSS, no framework' },
   { value: '55', label: 'chart views', note: 'our own SVG, no charting library' },
@@ -483,16 +483,16 @@ export const API_QUALITY: readonly string[] = [
 export const UX_FIGURES: readonly Fig[] = [
   { value: '11', label: 'apps', note: 'each with its own address, install and colour' },
   { value: '120', label: 'screens', note: 'each its own lazy chunk' },
-  { value: '47', label: 'feature folders' },
-  { value: '537', label: 'React component files' },
+  { value: '48', label: 'feature folders' },
+  { value: '552', label: 'React component files' },
   { value: '721', label: 'TypeScript modules', note: 'most of them pure logic' },
-  { value: '16', label: 'stylesheets', note: 'plain CSS' },
+  { value: '17', label: 'stylesheets', note: 'plain CSS' },
   { value: '3', label: 'themes', note: 'light, dark, high contrast' },
   { value: '5', label: 'colour areas' },
   { value: '4', label: 'layout steps', note: 'phone, tablet, desktop, wide' },
   { value: '18', label: 'owl poses' },
   { value: '55', label: 'chart views' },
-  { value: '359', label: 'web test files' },
+  { value: '368', label: 'web test files' },
   { value: '67', label: 'guard tests', note: 'that read the whole source tree' },
 ]
 
@@ -798,7 +798,7 @@ export const UX_PARTS: readonly ArchPart[] = [
   { id: 'design', label: 'Design system', icon: 'palette', blocks: [
     { kind: 'table', table: DESIGN_ROWS },
     { kind: 'tiles', title: 'One system, eleven faces', lead: 'The apps look related because they are built from the same parts, and different because each audience should know at a glance where it is.', tiles: SIX_FACES },
-    { kind: 'stats', title: 'Look and feel', stats: [{ value: '3', label: 'themes' }, { value: '5', label: 'colour areas' }, { value: '11', label: 'app colours' }, { value: '18', label: 'owl poses' }, { value: '55', label: 'chart views' }, { value: '16', label: 'stylesheets' }, { value: '0', label: 'CSS frameworks' }] },
+    { kind: 'stats', title: 'Look and feel', stats: [{ value: '3', label: 'themes' }, { value: '5', label: 'colour areas' }, { value: '11', label: 'app colours' }, { value: '18', label: 'owl poses' }, { value: '55', label: 'chart views' }, { value: '17', label: 'stylesheets' }, { value: '0', label: 'CSS frameworks' }] },
   ] },
   { id: 'a11y', label: 'Accessibility', icon: 'check', blocks: [
     { kind: 'checks', title: 'Built to WCAG 2.2 AA, and tested', items: A11Y },

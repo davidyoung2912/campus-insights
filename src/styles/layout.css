@@ -8,6 +8,7 @@
 
 .topbar {
   position: relative;
+  container: topbar / inline-size;
   display: flex; align-items: center; gap: var(--space-2);
   min-height: 3.5rem;
   padding: env(safe-area-inset-top) calc(env(safe-area-inset-right) + var(--gutter)) 0 calc(env(safe-area-inset-left) + var(--gutter));
@@ -22,7 +23,7 @@
 .topbar__logo { display: block; width: 2.5rem; height: 2.5rem; border-radius: 50%; }
 /* The live clock: hidden on a phone, the time alone on a tablet (the brand stays at the start), date and time at the start of the bar on desktop (the brand is in the rail). */
 .topbar__clock { display: none; color: var(--text-muted); font-size: var(--fs-body); font-variant-numeric: tabular-nums; white-space: nowrap; margin-inline-start: var(--space-4); margin-inline-end: auto; }
-.topbar__clock .clock__date { display: none; }
+.topbar__clock :is(.clock__date, .clock__date-short) { display: none; }
 @media (min-width: 600px) { .topbar__clock { display: block; } .topbar__brand { margin-inline-end: 0; } }
 @media (min-width: 1024px) { .topbar__clock { margin-inline-start: 0; } .topbar__clock .clock__date { display: inline; } }
 .topbar__actions { display: flex; align-items: center; gap: var(--space-1); margin-inline-start: auto; }
@@ -31,6 +32,21 @@
 .topbar__btn .lucide, .topbar__btn svg { width: 1.375rem; height: 1.375rem; }
 .topbar__btn--text { display: inline-flex; gap: var(--space-2); padding: 0 var(--space-3); font-weight: 600; }
 /* On a phone the top bar's buttons are their icons alone (each keeps its name as an aria-label), and the brand is its logo. */
+/* Tablets, either way up: the worded buttons sit close together, so the bar fits. The touch target stays at its minimum size. */
+@media (min-width: 600px) and (max-width: 1366px) { .topbar__actions { gap: var(--space-1); } .topbar__btn--text { gap: var(--space-1); padding: 0 var(--space-1); } }
+/* A tablet on its side: the date is numeric, which leaves room to space the icons out. */
+/* The buttons share out the room the date leaves, so none is pushed off the edge. The right padding is the smaller one because the last icon has space of its own inside its button. */
+@media (min-width: 1024px) and (max-width: 1366px) {
+  .topbar { padding-inline: calc(env(safe-area-inset-left) + var(--space-4)) calc(env(safe-area-inset-right) + var(--space-2)); }
+  .topbar__clock { margin-inline-end: 0; }
+  .topbar__clock .clock__date { display: none; }
+  .topbar__clock .clock__date-short { display: inline; }
+  .topbar__actions { flex: 1; justify-content: space-between; gap: 0; margin-inline-start: var(--space-2); }
+}
+/* A narrow bar, as when a drawer is docked beside the page: the buttons are their icons alone (each keeps its name as an aria-label). */
+@container topbar (max-width: 46rem) { .topbar__btn--text { padding: 0; } .topbar__btn--text span { display: none; } }
+/* Narrower still (a small tablet on its side with a drawer docked): the clock gives up its room to the icons. */
+@container topbar (max-width: 34rem) { .topbar__clock { display: none; } }
 @media (max-width: 599px) { .topbar__btn--tools { padding: 0; } .topbar__btn--tools span { display: none; } .topbar__btn--compact { padding: 0; } .topbar__btn--compact span, .topbar__brand .brand__text { display: none; } }
 .topbar__persona { max-width: 11rem; min-height: var(--target-min); padding: 0 var(--space-2); background: var(--bg); color: var(--text); border: 2px solid var(--border-strong); border-radius: var(--radius-button); }
 /* Sits out past the button's corner, so the icon under it stays readable. */
