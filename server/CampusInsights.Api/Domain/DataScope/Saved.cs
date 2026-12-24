@@ -8,13 +8,14 @@ public static class SavedKinds
     public const string Story = "STORY";
 }
 
-/// <summary>Personal is the owner's alone. Shared opens for anyone with DataScope who has the link. A starter is also listed for everyone.</summary>
+/// <summary>Personal is the owner's alone. Team opens for the holders of one role and is listed for them. Shared opens for anyone with DataScope who has the link. A starter is also listed for everyone.</summary>
 public static class SavedVisibility
 {
     public const string Personal = "PERSONAL";
+    public const string Team = "TEAM";
     public const string Shared = "SHARED";
     public const string Starter = "STARTER";
-    public static readonly IReadOnlySet<string> All = new HashSet<string>([Personal, Shared, Starter], StringComparer.Ordinal);
+    public static readonly IReadOnlySet<string> All = new HashSet<string>([Personal, Team, Shared, Starter], StringComparer.Ordinal);
 }
 
 /// <summary>Starting values, untuned.</summary>
@@ -25,6 +26,11 @@ public static class SavedLimits
     public const int MaxName = 120;
     public const int MaxAddress = 2000;
     public const int MaxCaption = 200;
+    public const int MaxDescription = 500;
+    public const int MaxIntendedUse = 300;
+    public const int MaxNotes = 2000;
+    /// <summary>Earlier arrangements kept for each saved item; the oldest goes first.</summary>
+    public const int MaxVersions = 20;
 }
 
 /// <summary>

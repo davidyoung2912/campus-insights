@@ -117,6 +117,7 @@ A snapshot stores the rows of one dashboard table as they were (property names a
 
 - `app.AnnotationReply`, `app.Decision` and `app.Follow` hold what people write or choose. A reply is read by whoever can read its note; a decision with a property by everyone with that property, otherwise by its author; a follow only by its owner.
 - A page collection and a shared saved view hold links and filters, never figures. Opening one applies the reader's own access.
+- A saved DataScope analysis also keeps a description, intended use and notes that its readers see, and its earlier arrangements (the owner only). Shared with a team, it is readable, discussable and listed only for the holders of that role.
 - Exports (action register, built reports, minutes, calendar) are built by the server for the caller and sent with `no-store`.
 - On the device only, per user: the time of the last visit, the pinned compare properties (public ids) and kept report-builder choices. Pack commentary is typed into the page for printing and is not stored.
 

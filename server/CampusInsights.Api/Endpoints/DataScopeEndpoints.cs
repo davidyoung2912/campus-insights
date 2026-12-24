@@ -1,5 +1,6 @@
 using CampusInsights.Api.Auth;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Domain.DataScope;
 using CampusInsights.Api.Services;
@@ -16,9 +17,11 @@ public static class DataScopeEndpoints
     {
         const string tag = "DataScope";
 
-        v1.MapGet("/datascope/datasets", async (HttpContext http, IDataScopeService svc, IClock clock, CancellationToken ct) =>
+        v1.MapGet("/datascope/datasets", async (HttpContext http, IDataScopeService svc, IReferenceStore reference, IClock clock, CancellationToken ct) =>
         {
-            return Results.Ok(Envelope.Of(http, clock, Catalogue(await svc.DatasetsAsync(ct))));
+            // Owner and certification can be changed by governance, so the stored definitions are read here; team apps read the registry's.
+            var definitions = (await reference.MetricDefinitionsAsync(null, ct)).GroupBy(m => m.MetricCode).ToDictionary(g => g.Key, g => g.OrderByDescending(m => m.DefinitionVersion).First());
+            return Results.Ok(Envelope.Of(http, clock, Catalogue(await svc.DatasetsAsync(ct), definitions)));
         }).RequirePermission(PermissionCodes.DataScopeUse).WithName("getDataScopeDatasets").WithTags(tag);
 
         v1.MapPost("/datascope/query", async (AnalysisSpec body, HttpContext http, ICurrentUser current, IDataScopeService svc, IClock clock, CancellationToken ct) =>
@@ -134,6 +137,10 @@ public static class DataScopeEndpoints
             Results.Ok(Envelope.Of(http, clock, await svc.GetAsync(await current.LoadAsync(ct), analysisId, ct)))
         ).RequirePermission(PermissionCodes.DataScopeUse).WithName("getDataScopeAnalysis").WithTags(tag);
 
+        v1.MapGet("/datascope/analyses/{analysisId:guid}/versions", async (Guid analysisId, HttpContext http, ICurrentUser current, IAnalysisService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.VersionsAsync(await current.LoadAsync(ct), analysisId, ct)))
+        ).RequirePermission(PermissionCodes.DataScopeUse).WithName("listDataScopeAnalysisVersions").WithTags(tag);
+
         v1.MapPost("/datascope/analyses", async (DataScopeSaveRequest body, HttpContext http, ICurrentUser current, IAnalysisService svc, IClock clock, CancellationToken ct) =>
             Results.Ok(Envelope.Of(http, clock, await svc.AddAsync(await current.LoadAsync(ct), body, ct)))
         ).RequirePermission(PermissionCodes.DataScopeUse).WithName("saveDataScopeAnalysis").WithTags(tag);
@@ -158,7 +165,8 @@ public static class DataScopeEndpoints
         return v1;
     }
 
-    private static DataScopeCatalogData Catalogue(IReadOnlyList<DatasetDef> datasets) => new(DataScopeRegistry.Version, datasets.Select(DataScopeMapper.Map).ToList(),
+    private static DataScopeCatalogData Catalogue(IReadOnlyList<DatasetDef> datasets, IReadOnlyDictionary<string, MetricDefinition>? definitions = null) =>
+        new(DataScopeRegistry.Version, datasets.Select(d => DataScopeMapper.Map(d, definitions)).ToList(),
         new(DataScopeLimits.MaxRowDimensions, DataScopeLimits.MaxColumnDimensions, DataScopeLimits.MaxMeasures, DataScopeLimits.MaxRows, DataScopeLimits.MaxColumns));
 
     private static IResult Answer(HttpContext http, IClock clock, DataScopeRun run)

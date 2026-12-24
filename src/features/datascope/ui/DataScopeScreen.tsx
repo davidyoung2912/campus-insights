@@ -174,7 +174,7 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
       {wide && <aside className="ds__shelf" aria-label="Fields and figures">{shelf}</aside>}
       <div className="ds__main">
         <AskBar current={spec} apply={applySpec} />
-        {savedId && <SavedCard key={savedId} id={savedId} datasets={datasets} limits={limits} removed={forget} />}
+        {savedId && <SavedCard key={savedId} id={savedId} datasets={datasets} limits={limits} removed={forget} restored={(to) => { setCarried(''); setParams(to) }} />}
         <Card labelledBy="ds-q">
           {datasets.length > 1 && <SelectField label="Dataset" value={d.code} options={datasets.map((x) => ({ value: x.code, label: x.label }))} onChange={pick} />}
           {carried && <p className="muted" role="status">{carried}</p>}

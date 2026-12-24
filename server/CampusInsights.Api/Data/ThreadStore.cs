@@ -86,6 +86,9 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         AND EXISTS(SELECT 1 FROM app.UserRole ur JOIN app.RolePermission rp ON rp.RoleKey = ur.RoleKey JOIN app.Permission pm ON pm.PermissionKey = rp.PermissionKey AND pm.PermissionCode = @Permission
               WHERE ur.AppUserKey = u.AppUserKey AND ur.EffectiveStartUtc <= @now AND (ur.EffectiveEndUtc IS NULL OR ur.EffectiveEndUtc > @now))
         AND (@Type <> N'FINDING' OR EXISTS(SELECT 1 FROM mycroft.FindingAudience fa WHERE fa.FindingKey = @RecordKey AND fa.AppUserKey = u.AppUserKey))
+        AND (@Type <> N'ANALYSIS' OR EXISTS(SELECT 1 FROM app.Analysis an WHERE an.AnalysisKey = @RecordKey AND (an.OwnerUserKey = u.AppUserKey OR an.VisibilityCode IN (N'SHARED', N'STARTER')
+              OR (an.VisibilityCode = N'TEAM' AND EXISTS(SELECT 1 FROM app.UserRole tur JOIN app.Role tr ON tr.RoleKey = tur.RoleKey WHERE tur.AppUserKey = u.AppUserKey AND tr.RoleCode = an.TeamRoleCode
+                AND tur.EffectiveStartUtc <= @now AND (tur.EffectiveEndUtc IS NULL OR tur.EffectiveEndUtc > @now))))))
         AND (@Type <> N'NOTE' OR EXISTS(SELECT 1 FROM app.Annotation a WHERE a.AnnotationKey = @RecordKey AND a.RemovedAtUtc IS NULL
               AND (a.PropertyKey IS NOT NULL OR a.ReportDefinitionKey IS NULL
                 OR EXISTS(SELECT 1 FROM app.ReportDefinition r WHERE r.ReportDefinitionKey = a.ReportDefinitionKey AND (r.AppUserKey = u.AppUserKey

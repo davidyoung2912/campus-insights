@@ -19576,7 +19576,7 @@ export interface paths {
         };
         /**
          * Open a saved analysis or story
-         * @description The caller's own, or a shared or starter one whose dataset and figures they may read. Sharing gives no access to data.
+         * @description The caller's own, one shared with a role they hold, or a shared or starter one, whose dataset and figures they may read. Sharing gives no access to data.
          */
         get: operations["getDataScopeAnalysis"];
         /**
@@ -19590,6 +19590,26 @@ export interface paths {
          * @description Owner only.
          */
         delete: operations["deleteDataScopeAnalysis"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/datascope/analyses/{analysisId}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the earlier arrangements of a saved analysis or story
+         * @description Owner only. Newest first; at most 20 are kept (untuned).
+         */
+        get: operations["listDataScopeAnalysisVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -35595,6 +35615,15 @@ export interface components {
             formula: string;
             comparable: boolean;
             hasSpread?: boolean;
+            governance?: {
+                ownerRoleCode: string;
+                /** @enum {string} */
+                certification: "CERTIFIED" | "ILLUSTRATIVE" | "NOT_CERTIFIED";
+                definitionVersion?: string | null;
+                /** Format: date */
+                effectiveFrom: string;
+                limitations: string[];
+            } | null;
         };
         DataScopeDatasetData: {
             code: string;
@@ -35786,9 +35815,13 @@ export interface components {
             /** @enum {string|null} */
             kind?: "ANALYSIS" | "STORY" | null;
             /** @enum {string|null} */
-            visibility?: "PERSONAL" | "SHARED" | "STARTER" | null;
+            visibility?: "PERSONAL" | "TEAM" | "SHARED" | "STARTER" | null;
             address?: string | null;
             steps?: components["schemas"]["DataScopeStoryStep"][] | null;
+            description?: string | null;
+            intendedUse?: string | null;
+            notes?: string | null;
+            teamRoleCode?: string | null;
         };
         DataScopeSaved: {
             /** Format: uuid */
@@ -35797,13 +35830,31 @@ export interface components {
             /** @enum {string} */
             kind: "ANALYSIS" | "STORY";
             /** @enum {string} */
-            visibility: "PERSONAL" | "SHARED" | "STARTER";
+            visibility: "PERSONAL" | "TEAM" | "SHARED" | "STARTER";
             address?: string | null;
             steps: components["schemas"]["DataScopeStoryStep"][];
             ownerName: string;
             mine: boolean;
             /** Format: date-time */
             updatedAtUtc: string;
+            description?: string | null;
+            intendedUse?: string | null;
+            notes?: string | null;
+            teamRoleCode?: string | null;
+        };
+        DataScopeVersion: {
+            versionNumber: number;
+            address?: string | null;
+            steps: components["schemas"]["DataScopeStoryStep"][];
+            /** Format: date-time */
+            replacedAtUtc: string;
+        };
+        DataScopeVersionListData: {
+            versions: components["schemas"]["DataScopeVersion"][];
+        };
+        DataScopeVersionListEnvelope: {
+            data: components["schemas"]["DataScopeVersionListData"];
+            meta: components["schemas"]["ResponseMeta"];
         };
         DataScopeSavedListData: {
             analyses: components["schemas"]["DataScopeSaved"][];
@@ -148358,6 +148409,109 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listDataScopeAnalysisVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                analysisId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DataScopeVersionListEnvelope"];
+                };
             };
             /** @description Validation or filter error. */
             400: {

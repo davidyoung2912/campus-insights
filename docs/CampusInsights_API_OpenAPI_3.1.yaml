@@ -33251,7 +33251,7 @@ paths:
       operationId: getDataScopeAnalysis
       tags:
       - DataScope
-      description: "The caller's own, or a shared or starter one whose dataset and figures they may read. Sharing gives no access to data."
+      description: "The caller's own, one shared with a role they hold, or a shared or starter one, whose dataset and figures they may read. Sharing gives no access to data."
       security:
       - bearerAuth: []
       x-required-permissions:
@@ -33338,6 +33338,40 @@ paths:
       responses:
         '204':
           description: Removed.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/datascope/analyses/{analysisId}/versions:
+    get:
+      summary: List the earlier arrangements of a saved analysis or story
+      operationId: listDataScopeAnalysisVersions
+      tags:
+      - DataScope
+      description: "Owner only. Newest first; at most 20 are kept (untuned)."
+      security:
+      - bearerAuth: []
+      x-required-permissions:
+      - DATASCOPE.USE
+      parameters:
+      - name: analysisId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataScopeVersionListEnvelope'
         '400': *id003
         '401': *id004
         '403': *id005
@@ -65059,7 +65093,7 @@ components:
     DecisionAskDetailEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DecisionAskDetail"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     MeetingDetailEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/MeetingDetail"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     DataScopeDimensionData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"group":{"type":"string"},"kind":{"type":"string"},"parent":{"type":"string","nullable":true},"synonyms":{"type":"array","items":{"type":"string"}}},"required":["code","label","group","kind","synonyms"]}
-    DataScopeMeasureData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"unit":{"type":"string"},"better":{"type":"string"},"addsUp":{"type":"boolean"},"metricCode":{"type":"string","nullable":true},"formula":{"type":"string"},"comparable":{"type":"boolean"},"hasSpread":{"type":"boolean"}},"required":["code","label","unit","better","addsUp","formula","comparable"]}
+    DataScopeMeasureData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"unit":{"type":"string"},"better":{"type":"string"},"addsUp":{"type":"boolean"},"metricCode":{"type":"string","nullable":true},"formula":{"type":"string"},"comparable":{"type":"boolean"},"hasSpread":{"type":"boolean"},"governance":{"type":"object","nullable":true,"properties":{"ownerRoleCode":{"type":"string"},"certification":{"type":"string","enum":["CERTIFIED","ILLUSTRATIVE","NOT_CERTIFIED"]},"definitionVersion":{"type":"string","nullable":true},"effectiveFrom":{"type":"string","format":"date"},"limitations":{"type":"array","items":{"type":"string"}}},"required":["ownerRoleCode","certification","effectiveFrom","limitations"]}},"required":["code","label","unit","better","addsUp","formula","comparable"]}
     DataScopeDatasetData: {"type":"object","properties":{"code":{"type":"string"},"label":{"type":"string"},"description":{"type":"string"},"defaultBasis":{"type":"string"},"bases":{"type":"array","items":{"type":"string"}},"dimensions":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeDimensionData"}},"measures":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeMeasureData"}},"monthGrain":{"type":"boolean"},"compares":{"type":"array","items":{"type":"string"}},"snapshot":{"type":"boolean"},"lenses":{"type":"array","items":{"type":"string"}},"minimumGroup":{"type":"integer","nullable":true}},"required":["code","label","description","defaultBasis","bases","dimensions","measures","monthGrain","compares","lenses"]}
     DataScopeLimitsData: {"type":"object","properties":{"maxRowDimensions":{"type":"integer"},"maxColumnDimensions":{"type":"integer"},"maxMeasures":{"type":"integer"},"maxRows":{"type":"integer"},"maxColumns":{"type":"integer"}},"required":["maxRowDimensions","maxColumnDimensions","maxMeasures","maxRows","maxColumns"]}
     DataScopeCatalogData: {"type":"object","properties":{"registryVersion":{"type":"string"},"datasets":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeDatasetData"}},"limits":{"$ref":"#/components/schemas/DataScopeLimitsData"}},"required":["registryVersion","datasets","limits"]}
@@ -65085,8 +65119,11 @@ components:
     DataScopeResultEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DataScopeResultData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     AnalysisSetRequest: {"type":"object","properties":{"name":{"type":"string"},"propertyIds":{"type":"array","items":{"type":"string","format":"uuid"}}},"required":["name","propertyIds"]}
     DataScopeStoryStep: {"type":"object","properties":{"address":{"type":"string"},"caption":{"type":"string"}},"required":["address","caption"]}
-    DataScopeSaveRequest: {"type":"object","properties":{"name":{"type":"string","nullable":true},"kind":{"type":"string","nullable":true,"enum":["ANALYSIS","STORY",null]},"visibility":{"type":"string","nullable":true,"enum":["PERSONAL","SHARED","STARTER",null]},"address":{"type":"string","nullable":true},"steps":{"type":"array","nullable":true,"items":{"$ref":"#/components/schemas/DataScopeStoryStep"}}},"required":[]}
-    DataScopeSaved: {"type":"object","properties":{"analysisId":{"type":"string","format":"uuid"},"name":{"type":"string"},"kind":{"type":"string","enum":["ANALYSIS","STORY"]},"visibility":{"type":"string","enum":["PERSONAL","SHARED","STARTER"]},"address":{"type":"string","nullable":true},"steps":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeStoryStep"}},"ownerName":{"type":"string"},"mine":{"type":"boolean"},"updatedAtUtc":{"type":"string","format":"date-time"}},"required":["analysisId","name","kind","visibility","steps","ownerName","mine","updatedAtUtc"]}
+    DataScopeSaveRequest: {"type":"object","properties":{"name":{"type":"string","nullable":true},"kind":{"type":"string","nullable":true,"enum":["ANALYSIS","STORY",null]},"visibility":{"type":"string","nullable":true,"enum":["PERSONAL","TEAM","SHARED","STARTER",null]},"address":{"type":"string","nullable":true},"steps":{"type":"array","nullable":true,"items":{"$ref":"#/components/schemas/DataScopeStoryStep"}},"description":{"type":"string","nullable":true},"intendedUse":{"type":"string","nullable":true},"notes":{"type":"string","nullable":true},"teamRoleCode":{"type":"string","nullable":true}},"required":[]}
+    DataScopeSaved: {"type":"object","properties":{"analysisId":{"type":"string","format":"uuid"},"name":{"type":"string"},"kind":{"type":"string","enum":["ANALYSIS","STORY"]},"visibility":{"type":"string","enum":["PERSONAL","TEAM","SHARED","STARTER"]},"address":{"type":"string","nullable":true},"steps":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeStoryStep"}},"ownerName":{"type":"string"},"mine":{"type":"boolean"},"updatedAtUtc":{"type":"string","format":"date-time"},"description":{"type":"string","nullable":true},"intendedUse":{"type":"string","nullable":true},"notes":{"type":"string","nullable":true},"teamRoleCode":{"type":"string","nullable":true}},"required":["analysisId","name","kind","visibility","steps","ownerName","mine","updatedAtUtc"]}
+    DataScopeVersion: {"type":"object","properties":{"versionNumber":{"type":"integer"},"address":{"type":"string","nullable":true},"steps":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeStoryStep"}},"replacedAtUtc":{"type":"string","format":"date-time"}},"required":["versionNumber","steps","replacedAtUtc"]}
+    DataScopeVersionListData: {"type":"object","properties":{"versions":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeVersion"}}},"required":["versions"]}
+    DataScopeVersionListEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DataScopeVersionListData"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     DataScopeSavedListData: {"type":"object","properties":{"analyses":{"type":"array","items":{"$ref":"#/components/schemas/DataScopeSaved"}},"canPublish":{"type":"boolean"}},"required":["analyses","canPublish"]}
     DataScopeExportRequest: {"type":"object","properties":{"spec":{"$ref":"#/components/schemas/AnalysisSpec"},"format":{"type":"string","nullable":true,"enum":["CSV","XLSX","PDF",null]}},"required":["spec"]}
     DataScopeSavedEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/DataScopeSaved"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}

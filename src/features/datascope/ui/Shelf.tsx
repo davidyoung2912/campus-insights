@@ -5,6 +5,8 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { ArrowDown, ArrowLeftRight, ArrowUp, CalendarDays, ChevronDown, CircleHelp, Columns2, Funnel, List, X } from '../../../shared/ui/icons'
 import { matches } from '../logic/fields'
 import { quickPeriods } from '../logic/periods'
+import { governanceLine } from '../logic/saved'
+import { formatDate } from '../../../shared/widgets/logic/format'
 import { fieldLabel } from '../logic/result'
 import { canPlace, place, removeField, setFilter, shift, toggleMeasure, type Analysis, type Zone } from '../logic/spec'
 import type { Dataset } from '../logic/types'
@@ -113,7 +115,10 @@ export function Shelf({ d, a, limits, period, asOf, change, onFilter }: ShelfPro
           <details className="ds-defs">
             <summary><CircleHelp aria-hidden="true" focusable="false" className="btn__icon" />What these figures mean</summary>
             <dl>
-              {figures.filter((m) => m.formula).map((m) => <div key={m.code}><dt>{m.label}</dt><dd>{m.formula}</dd></div>)}
+              {figures.filter((m) => m.formula).map((m) => <div key={m.code}><dt>{m.label}</dt><dd>{m.formula}</dd>
+                {m.governance && <dd className="muted">{governanceLine(m.governance, formatDate)}</dd>}
+                {m.governance?.limitations.map((l) => <dd key={l} className="muted">{l}</dd>)}
+              </div>)}
             </dl>
           </details>
         )}

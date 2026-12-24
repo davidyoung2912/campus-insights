@@ -6,7 +6,7 @@ using CampusInsights.Api.Services;
 namespace CampusInsights.Api.Contracts;
 
 public sealed record DataScopeDimensionData(string Code, string Label, string Group, string Kind, string? Parent, IReadOnlyList<string> Synonyms);
-public sealed record DataScopeMeasureData(string Code, string Label, string Unit, string Better, bool AddsUp, string? MetricCode, string Formula, bool Comparable, bool HasSpread = false);
+public sealed record DataScopeMeasureData(string Code, string Label, string Unit, string Better, bool AddsUp, string? MetricCode, string Formula, bool Comparable, bool HasSpread = false, FigureGovernance? Governance = null);
 public sealed record DataScopeDatasetData(string Code, string Label, string Description, string DefaultBasis, IReadOnlyList<string> Bases,
     IReadOnlyList<DataScopeDimensionData> Dimensions, IReadOnlyList<DataScopeMeasureData> Measures, bool MonthGrain, IReadOnlyList<string> Compares, IReadOnlyList<string> Lenses, bool Snapshot, int? MinimumGroup = null);
 public sealed record DataScopeLimitsData(int MaxRowDimensions, int MaxColumnDimensions, int MaxMeasures, int MaxRows, int MaxColumns);
@@ -41,9 +41,14 @@ public sealed record DataScopeSetsData(IReadOnlyList<DataScopeSetData> Sets);
 
 /// <summary>One step of a story: an analysis's address and what to say about it.</summary>
 public sealed record DataScopeStoryStep(string Address, string Caption);
-public sealed record DataScopeSaveRequest(string? Name, string? Kind, string? Visibility, string? Address, DataScopeStoryStep[]? Steps);
+public sealed record DataScopeSaveRequest(string? Name, string? Kind, string? Visibility, string? Address, DataScopeStoryStep[]? Steps,
+    string? Description = null, string? IntendedUse = null, string? Notes = null, string? TeamRoleCode = null);
 /// <summary>A saved analysis (its address) or story (its steps). Never a figure.</summary>
-public sealed record DataScopeSaved(Guid AnalysisId, string Name, string Kind, string Visibility, string? Address, IReadOnlyList<DataScopeStoryStep> Steps, string OwnerName, bool Mine, DateTime UpdatedAtUtc);
+public sealed record DataScopeSaved(Guid AnalysisId, string Name, string Kind, string Visibility, string? Address, IReadOnlyList<DataScopeStoryStep> Steps, string OwnerName, bool Mine, DateTime UpdatedAtUtc,
+    string? Description = null, string? IntendedUse = null, string? Notes = null, string? TeamRoleCode = null);
+/// <summary>An arrangement that a change replaced.</summary>
+public sealed record DataScopeVersion(int VersionNumber, string? Address, IReadOnlyList<DataScopeStoryStep> Steps, DateTime ReplacedAtUtc);
+public sealed record DataScopeVersionListData(IReadOnlyList<DataScopeVersion> Versions);
 public sealed record DataScopeSavedListData(IReadOnlyList<DataScopeSaved> Analyses, bool CanPublish);
 public sealed record DataScopeExportRequest(Domain.DataScope.AnalysisSpec? Spec, string? Format);
 
@@ -66,7 +71,7 @@ public static class DataScopeMapper
 
     public static DataScopeMeasureData Map(MeasureDef m, bool hasSpread = false) => new(m.Code, m.Label, m.Unit, m.Better, m.AddsUp, m.MetricCode, m.Formula, m.Comparable, hasSpread);
 
-    public static DataScopeDatasetData Map(DatasetDef d) => new(d.Code, d.Label, d.Description, d.DefaultBasis, d.DateColumns.Keys.ToList(),
+    public static DataScopeDatasetData Map(DatasetDef d, IReadOnlyDictionary<string, MetricDefinition>? definitions = null) => new(d.Code, d.Label, d.Description, d.DefaultBasis, d.DateColumns.Keys.ToList(),
         d.Dimensions.Select(x => new DataScopeDimensionData(x.Code, x.Label, x.Group, x.Kind.ToString().ToUpperInvariant(), x.Parent, x.Synonyms)).ToList(),
-        d.Measures.Select(m => Map(m, d.Spreads.ContainsKey(m.Code))).ToList(), d.MonthGrain, d.Compares, d.Lenses, d.Snapshot, d.MinimumGroup);
+        d.Measures.Select(m => Map(m, d.Spreads.ContainsKey(m.Code)) with { Governance = FigureRules.Describe(d, m, m.MetricCode is { } code ? definitions?.GetValueOrDefault(code) : null) }).ToList(), d.MonthGrain, d.Compares, d.Lenses, d.Snapshot, d.MinimumGroup);
 }

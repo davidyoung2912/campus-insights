@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { canUpdate, drafts, keptAddress, openAddress, storyProblem, storySteps, updateRequest, visibilityChoices } from './saved'
+import { canUpdate, describeAddress, drafts, governanceLine, keptAddress, openAddress, requestOf, storyProblem, storySteps, updateRequest, visibilityChoices, visibilityText } from './saved'
+import type { Dataset } from './types'
 
 const steps = [{ id: 1, parent: null, address: 'd=WORK&m=ORDERS&asof=2026-11-01', label: 'Started' }, { id: 2, parent: 1, address: 'd=WORK&m=DAYS', label: 'Days' }]
 
@@ -20,15 +21,27 @@ describe('saved analyses', () => {
     expect(storyProblem(picked)).toBe('Give every chosen step a caption.')
   })
   it('updates only an own analysis that has been rearranged', () => {
-    const own = { mine: true, kind: 'ANALYSIS' as const, address: 'd=WORK&m=ORDERS', name: 'Orders', visibility: 'SHARED' as const }
+    const own = { mine: true, kind: 'ANALYSIS' as const, address: 'd=WORK&m=ORDERS', name: 'Orders', visibility: 'TEAM' as const, teamRoleCode: 'FACILITIES', notes: 'Read weekly', steps: [] }
     expect(canUpdate(own, 'd=WORK&m=ORDERS&asof=2026-11-01')).toBe(false)
     expect(canUpdate(own, 'd=WORK&m=DAYS')).toBe(true)
     expect(canUpdate({ ...own, mine: false }, 'd=WORK&m=DAYS')).toBe(false)
     expect(canUpdate({ ...own, kind: 'STORY' }, 'd=WORK&m=DAYS')).toBe(false)
-    expect(updateRequest(own, 'd=WORK&m=DAYS&saved=x')).toEqual({ name: 'Orders', visibility: 'SHARED', kind: 'ANALYSIS', address: 'd=WORK&m=DAYS' })
+    expect(updateRequest(own, 'd=WORK&m=DAYS&saved=x')).toMatchObject({ name: 'Orders', visibility: 'TEAM', teamRoleCode: 'FACILITIES', notes: 'Read weekly', kind: 'ANALYSIS', address: 'd=WORK&m=DAYS' })
+  })
+  it('restores a story with its steps and names the team it is shared with', () => {
+    const story = { kind: 'STORY' as const, name: 'S', visibility: 'TEAM' as const, teamRoleCode: 'FINANCE', address: null, steps: [] }
+    const earlier = [{ address: 'd=WORK&m=DAYS', caption: 'x' }]
+    expect(requestOf(story, { address: null, steps: earlier })).toMatchObject({ address: null, steps: earlier })
+    expect(visibilityText(story)).toBe('Shared with finance')
+  })
+  it('puts an arrangement and a figure owner into words', () => {
+    const datasets = [{ code: 'WORK', label: 'Work orders', measures: [{ code: 'ORDERS', label: 'Work orders' }], dimensions: [{ code: 'VENDOR', label: 'Vendor' }] }] as unknown as Dataset[]
+    expect(describeAddress('d=WORK&m=ORDERS&r=VENDOR', datasets)).toBe('Work orders: Work orders by Vendor')
+    expect(governanceLine({ ownerRoleCode: 'LEGAL_RISK', certification: 'NOT_CERTIFIED', effectiveFrom: '2026-12-01', limitations: [] }, (d) => d))
+      .toBe('Not certified. Owner: Legal and risk. Effective 2026-12-01.')
   })
   it('offers a starter only to a publisher', () => {
-    expect(visibilityChoices(false).map((v) => v.value)).toEqual(['PERSONAL', 'SHARED'])
+    expect(visibilityChoices(false).map((v) => v.value)).toEqual(['PERSONAL', 'TEAM', 'SHARED'])
     expect(visibilityChoices(true).map((v) => v.value)).toContain('STARTER')
   })
 })

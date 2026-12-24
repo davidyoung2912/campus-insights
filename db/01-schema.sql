@@ -3107,10 +3107,23 @@ IF OBJECT_ID(N'app.Analysis',N'U') IS NULL CREATE TABLE app.Analysis(
  KindCode NVARCHAR(8) NOT NULL, VisibilityCode NVARCHAR(8) NOT NULL, DatasetCode NVARCHAR(20) NULL, AddressText NVARCHAR(2000) NULL, StepsJson NVARCHAR(MAX) NULL,
  CreatedAtUtc DATETIME2(3) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
  CONSTRAINT UQ_Analysis_PublicId UNIQUE(PublicId), CONSTRAINT FK_Analysis_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
- CONSTRAINT CK_Analysis_Kind CHECK(KindCode IN(N'ANALYSIS',N'STORY')), CONSTRAINT CK_Analysis_Visibility CHECK(VisibilityCode IN(N'PERSONAL',N'SHARED',N'STARTER')),
+ CONSTRAINT CK_Analysis_Kind CHECK(KindCode IN(N'ANALYSIS',N'STORY')),
  CONSTRAINT CK_Analysis_Content CHECK((KindCode=N'ANALYSIS' AND AddressText IS NOT NULL AND StepsJson IS NULL) OR (KindCode=N'STORY' AND StepsJson IS NOT NULL AND AddressText IS NULL)),
  CONSTRAINT CK_Analysis_Json CHECK(StepsJson IS NULL OR ISJSON(StepsJson)=1));
 /* DataScope DS8: a saved analysis or story. It keeps the screen's address (codes and member keys), never a figure, and gives no access. */
+IF COL_LENGTH(N'app.Analysis',N'DescriptionText') IS NULL ALTER TABLE app.Analysis ADD DescriptionText NVARCHAR(500) NULL;
+IF COL_LENGTH(N'app.Analysis',N'IntendedUseText') IS NULL ALTER TABLE app.Analysis ADD IntendedUseText NVARCHAR(300) NULL;
+IF COL_LENGTH(N'app.Analysis',N'NotesText') IS NULL ALTER TABLE app.Analysis ADD NotesText NVARCHAR(2000) NULL;
+IF COL_LENGTH(N'app.Analysis',N'TeamRoleCode') IS NULL ALTER TABLE app.Analysis ADD TeamRoleCode NVARCHAR(50) NULL;
+GO
+/* DataScope P3: sharing with a role, and the arrangements a change replaced. */
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Analysis_Visibility' AND definition NOT LIKE N'%TEAM%') ALTER TABLE app.Analysis DROP CONSTRAINT CK_Analysis_Visibility;
+IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Analysis_Visibility') ALTER TABLE app.Analysis ADD CONSTRAINT CK_Analysis_Visibility CHECK(VisibilityCode IN(N'PERSONAL',N'TEAM',N'SHARED',N'STARTER'));
+IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Analysis_Team') ALTER TABLE app.Analysis ADD CONSTRAINT CK_Analysis_Team CHECK((VisibilityCode=N'TEAM' AND TeamRoleCode IS NOT NULL) OR (VisibilityCode<>N'TEAM' AND TeamRoleCode IS NULL));
+IF OBJECT_ID(N'app.AnalysisVersion',N'U') IS NULL CREATE TABLE app.AnalysisVersion(
+ AnalysisVersionKey BIGINT IDENTITY PRIMARY KEY, AnalysisKey BIGINT NOT NULL, VersionNumber INT NOT NULL, AddressText NVARCHAR(2000) NULL, StepsJson NVARCHAR(MAX) NULL, ReplacedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_AnalysisVersion_Number UNIQUE(AnalysisKey,VersionNumber), CONSTRAINT FK_AnalysisVersion_Analysis FOREIGN KEY(AnalysisKey) REFERENCES app.Analysis(AnalysisKey) ON DELETE CASCADE,
+ CONSTRAINT CK_AnalysisVersion_Json CHECK(StepsJson IS NULL OR ISJSON(StepsJson)=1));
 IF OBJECT_ID(N'app.AnalysisSet',N'U') IS NULL CREATE TABLE app.AnalysisSet(
  AnalysisSetKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OwnerUserKey BIGINT NOT NULL, SetName NVARCHAR(80) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
  CONSTRAINT UQ_AnalysisSet_PublicId UNIQUE(PublicId), CONSTRAINT UQ_AnalysisSet_Name UNIQUE(OwnerUserKey,SetName), CONSTRAINT FK_AnalysisSet_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey));

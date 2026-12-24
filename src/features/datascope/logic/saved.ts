@@ -1,15 +1,20 @@
 /** Saved analyses and stories: an analysis is kept as the screen's address, which holds codes and member keys and never a figure. */
 import type { DataScopeSaved, DataScopeSaveRequest, DataScopeStoryStep } from '../../../shared/api/types'
+import { roleLabel } from '../../../domain/teamRoles'
 import type { Step } from './trail'
+import type { Dataset, Measure } from './types'
 
 /** The server's limits, which are untuned starting values. */
 export const MAX_STORY_STEPS = 12
 export const MAX_NAME = 120
 export const MAX_CAPTION = 200
+export const MAX_DESCRIPTION = 500
+export const MAX_INTENDED_USE = 300
+export const MAX_NOTES = 2000
 export const MAX_AGENDA_ITEMS = 12
 
 export const VISIBILITY_LABELS: Readonly<Record<string, string>> = {
-  PERSONAL: 'Only me', SHARED: 'Anyone with the link', STARTER: 'A starter for everyone',
+  PERSONAL: 'Only me', TEAM: 'A team', SHARED: 'Anyone with the link', STARTER: 'A starter for everyone',
 }
 
 export const visibilityChoices = (canPublish: boolean): { value: string; label: string }[] =>
@@ -27,9 +32,48 @@ export function keptAddress(address: string): string {
 export const canUpdate = (saved: Pick<DataScopeSaved, 'mine' | 'kind' | 'address'>, address: string): boolean =>
   saved.mine && saved.kind === 'ANALYSIS' && keptAddress(address) !== keptAddress(saved.address ?? '')
 
-/** The same name and sharing, with the arrangement on screen. */
-export const updateRequest = (saved: Pick<DataScopeSaved, 'name' | 'visibility'>, address: string): DataScopeSaveRequest =>
-  ({ name: saved.name, visibility: saved.visibility, kind: 'ANALYSIS', address: keptAddress(address) })
+type Kept = Pick<DataScopeSaved, 'name' | 'visibility' | 'kind' | 'address' | 'steps' | 'description' | 'intendedUse' | 'notes' | 'teamRoleCode'>
+
+/** Everything kept about a saved item, to send back with only what is being changed. A change replaces the whole item, so nothing may be left out. */
+export function requestOf(saved: Kept, content: Pick<DataScopeSaved, 'address' | 'steps'> = saved): DataScopeSaveRequest {
+  const story = saved.kind === 'STORY'
+  return {
+    name: saved.name, visibility: saved.visibility, kind: saved.kind, address: story ? null : content.address, steps: story ? content.steps : undefined,
+    description: saved.description, intendedUse: saved.intendedUse, notes: saved.notes, teamRoleCode: saved.teamRoleCode,
+  }
+}
+
+/** The same name, sharing and words, with the arrangement on screen. */
+export const updateRequest = (saved: Kept, address: string): DataScopeSaveRequest =>
+  requestOf(saved, { address: keptAddress(address), steps: saved.steps })
+
+/** Who can open it, naming the team where it is shared with one. */
+export const visibilityText = (saved: Pick<DataScopeSaved, 'visibility' | 'teamRoleCode'>): string =>
+  saved.visibility === 'TEAM' && saved.teamRoleCode ? `Shared with ${roleLabel(saved.teamRoleCode).toLowerCase()}` : VISIBILITY_LABELS[saved.visibility] ?? saved.visibility
+
+/** What an arrangement asks for, in words: the dataset, its figures and how they are broken down. Unknown codes are left as they are. */
+export function describeAddress(address: string, datasets: readonly Dataset[]): string {
+  const p = new URLSearchParams(address)
+  const d = datasets.find((x) => x.code === p.get('d'))
+  const names = (key: string, list: readonly { code: string; label: string }[] = []) =>
+    (p.get(key) ?? '').split(',').filter(Boolean).map((c) => list.find((x) => x.code === c)?.label ?? c).join(', ')
+  const by = [names('r', d?.dimensions), names('c', d?.dimensions)].filter(Boolean).join(' and ')
+  return `${d?.label ?? p.get('d') ?? 'Analysis'}: ${names('m', d?.measures)}${by ? ` by ${by}` : ''}`
+}
+
+const OWNERS: Readonly<Record<string, string>> = {
+  EXECUTIVE: 'Executive team', COO: 'Operations leadership', FINANCE: 'Finance', ANALYST: 'Analysts', PROPERTY_MANAGER: 'Property managers',
+  REGIONAL_MANAGER: 'Regional managers', LEASING_MANAGER: 'Leasing managers', MARKETING: 'Marketing', FACILITIES: 'Facilities',
+  DEVELOPMENT: 'Development', LEGAL_RISK: 'Legal and risk', ASSET_MANAGER: 'Asset management',
+}
+const CERTIFICATIONS: Readonly<Record<string, string>> = { CERTIFIED: 'Certified on synthetic data', ILLUSTRATIVE: 'Illustrative', NOT_CERTIFIED: 'Not certified' }
+
+/** Who answers for a figure, how far it is certified and since when, as one line. */
+export function governanceLine(g: NonNullable<Measure['governance']>, date: (iso: string) => string): string {
+  const owner = OWNERS[g.ownerRoleCode] ?? g.ownerRoleCode.toLowerCase().replaceAll('_', ' ')
+  const version = g.definitionVersion ? `, version ${g.definitionVersion}` : ''
+  return `${CERTIFICATIONS[g.certification] ?? g.certification}${version}. Owner: ${owner}. Effective ${date(g.effectiveFrom)}.`
+}
 
 export const savedRoute = (id: string): string => `/datascope/a/${id}`
 

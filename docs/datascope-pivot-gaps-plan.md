@@ -7,9 +7,9 @@ Source: `Campus_One_DataScope_Self_Service_Pivot_Reporting.md`. Builds on `datas
 | Phase | Scope | You run | Status |
 | --- | --- | --- | --- |
 | P1 | Demonstrable: screen-only gaps | None | Built 23 December 2026; web checks pass |
-| P2 | Trust: freshness, export context, exclude filters | `dotnet` | Built 23 December 2026; web checks pass, `dotnet` build and tests not yet run |
-| P3 | Reports: description, notes, team sharing, measure catalogue | `dotnet`, SQL | Defined, next month. **Resume here**, after the P2 `dotnet` run; team sharing is by role |
-| P4 | Data and depth: new figures, column subtotals, numeric filters | `dotnet`, SQL | Defined, next month |
+| P2 | Trust: freshness, export context, exclude filters | `dotnet` | Built 23 December 2026; web checks pass, builds and runs |
+| P3 | Reports: description, notes, team sharing, measure catalogue | `dotnet`, SQL | Built 23 December 2026; web checks pass, builds and runs |
+| P4 | Data and depth: new figures, column subtotals, numeric filters | `dotnet`, SQL | Defined, next month. **Resume here** |
 | P5 | Connected: Mycroft link, Winston summary | `dotnet`, maybe SQL | Defined, next month |
 
 ## Summary
@@ -43,6 +43,10 @@ As proposed, with these choices: field synonyms are searched (figures have none 
 ### What shipped in P2
 
 As proposed, with these choices. `SpecFilter.Exclude`; in an address the field is written `!FIELD`, so `SavedRules` needed no change; leaving out a member keeps rows with nothing in the field; the Connect agreement narrowing applies an exclusion before sending the agreements on. Freshness (`Domain/DataScope/Freshness.cs`) maps each dataset to its `ops.DatasetRefresh` feeds, with budget and forecast comparisons adding theirs; the period is complete only when it ends before the day of the oldest load; a dataset with no recorded feed (service, feedback, events, amenities, Crew, Connect) says so without a warning. The screen warns only when a feed is not current. Exports name filtered members (read under the other filters; values with no data are counted), add each figure's formula and the freshness line.
+
+### What shipped in P3
+
+As proposed, with these choices. Team sharing uses the five team roles that collections and queues already use; a person need not hold the role to share with it. A team item opens, lists and can be discussed only by holders of that role and its owner. History keeps what a change replaced (arrangement or story steps only, not renames), at most 20 (untuned), for the owner; restoring is an ordinary update, so it can be undone. Items saved before P3 have no history until changed. Figure governance is shown under "What these figures mean": a figure that names a metric takes that metric's owner, certification and version (stored definitions on the staff catalogue, the registry's for team apps); any other is "Not certified" with an owner by dataset. The effective date is one constant (1 December 2026, untuned) and limitations are derived from how the dataset and figure are defined. Exports are unchanged.
 
 ## Later phases
 

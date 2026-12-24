@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CampusInsights.Api.Domain.DataScope;
 
 namespace CampusInsights.Api.Tests;
 
@@ -85,6 +86,38 @@ public class DataScopeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("Where it starts", saved.GetProperty("steps")[0].GetProperty("caption").GetString());
         var starter = new { name = "Start here", visibility = "STARTER", address = "d=WORK&m=ORDERS" };
         Assert.Equal(HttpStatusCode.Forbidden, (await (await As("demo.facilities")).PostAsJsonAsync(url, starter)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Team_sharing_opens_for_that_role_only_and_a_changed_arrangement_is_kept()
+    {
+        const string url = "/api/v1/datascope/analyses";
+        var analyst = await As("demo.analyst");
+        var facilities = await As("demo.facilities");
+        object Save(string address, string? role) => new { name = "Orders", visibility = "TEAM", teamRoleCode = role, address, description = "  Where orders sit  " };
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await analyst.PostAsJsonAsync(url, Save("d=WORK&m=ORDERS", "NOBODY"))).StatusCode);
+        var saved = (await Json(await analyst.PostAsJsonAsync(url, Save("d=WORK&m=ORDERS", "FACILITIES")))).GetProperty("data");
+        var id = saved.GetProperty("analysisId").GetGuid();
+        Assert.Equal("Where orders sit", saved.GetProperty("description").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await facilities.GetAsync($"{url}/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await As("demo.marketing")).GetAsync($"{url}/{id}")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await analyst.PutAsJsonAsync($"{url}/{id}", Save("d=WORK&m=ORDERS&r=VENDOR", "FACILITIES"))).StatusCode);
+        var versions = (await Json(await analyst.GetAsync($"{url}/{id}/versions"))).GetProperty("data").GetProperty("versions");
+        Assert.Equal("d=WORK&m=ORDERS", versions[0].GetProperty("address").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await facilities.GetAsync($"{url}/{id}/versions")).StatusCode);
+    }
+
+    [Fact]
+    public void Every_dataset_has_an_owner_and_only_a_certified_metric_is_labelled_certified()
+    {
+        foreach (var dataset in DataScopeRegistry.Datasets)
+        {
+            Assert.True(FigureRules.Owners.ContainsKey(dataset.Code), dataset.Code);
+            foreach (var measure in dataset.Measures.Where(m => m.MetricCode is null))
+                Assert.Equal(FigureCertifications.NotCertified, FigureRules.Describe(dataset, measure, null).Certification);
+        }
     }
 
     [Fact]

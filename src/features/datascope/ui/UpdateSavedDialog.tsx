@@ -13,7 +13,7 @@ export function UpdateSavedDialog({ existing, address, updated, onClose }: { exi
   const others = existing.visibility !== 'PERSONAL'
   return (
     <Dialog title="Update saved" subtext={`Replace what is kept as "${existing.name}" with the arrangement on screen.`} icon={Save} onClose={onClose}>
-      {others && <p>{existing.visibility === 'STARTER' ? 'This is a starter: it changes for everyone who opens it.' : 'This is shared: it changes for everyone with the link.'}</p>}
+      {others && <p>{existing.visibility === 'STARTER' ? 'This is a starter: it changes for everyone who opens it.' : existing.visibility === 'TEAM' ? 'This is shared with a team: it changes for everyone in it.' : 'This is shared: it changes for everyone with the link.'}</p>}
       {change.error && <Banner kind="danger" title="It was not updated"><p>{saveProblem(change.error)}</p></Banner>}
       <div className="work-actions">
         <Button icon={Save} disabled={change.isPending} onClick={() => change.mutate({ id: existing.analysisId, request: updateRequest(existing, address) }, { onSuccess: () => { updated(); onClose() } })}>Yes, update it</Button>
