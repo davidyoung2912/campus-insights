@@ -1,8 +1,8 @@
 # Code map and build history
 
-## About: the Tools pages
+## About: the Workbench and Tools pages
 
-A Tools page sits right of Collaboration on all twelve About sites (`/about/tools`, `/one/tools`, `/<app>/about/tools`). Words: `features/about/domain/tools/<app>.ts` and `suite/domain/tools.ts`; views: `ui/ToolViews.tsx`, `suite/ui/SuiteTools.tsx`. The tool names and counts are generated from the server catalogues and `shared/tools/toolModel.ts` by `scripts/gen-about-tools.mjs`: **run it after adding or renaming a tool** (`gates/aboutTools.test.ts` fails while stale). An app with no reporting list counts only the three tools that need none.
+A Workbench page sits right of Collaboration on all twelve About sites (`/about/workbench`, `/one/workbench`, `/<app>/about/workbench`): an overview, Tools as one section (`?view=tools&tool=…`) and a section for each drawer. Drawer words: `domain/workbench.ts`; view: `ui/WorkbenchViews.tsx`. Only Campus Insights can open drawers (Partly built); the other apps call every drawer Proposed. Old `/tools` addresses redirect. Plan: `about-workbench-plan.md`. Words: `features/about/domain/tools/<app>.ts` and `suite/domain/tools.ts`; views: `ui/ToolViews.tsx`, `suite/ui/SuiteTools.tsx`. The tool names and counts are generated from the server catalogues and `shared/tools/toolModel.ts` by `scripts/gen-about-tools.mjs`: **run it after adding or renaming a tool** (`gates/aboutTools.test.ts` fails while stale). An app with no reporting list counts only the three tools that need none.
 
 
 Moved verbatim from `CLAUDE.md` to keep it small. Search this file for the area you are working on (`rg -n "Phase 24|Mycroft|Campus Crew" docs/code-map.md`); add new phase notes here, not to `CLAUDE.md`. Status phrases ("awaiting your ...") are as written at the time and may be out of date: "your" means the repository owner.

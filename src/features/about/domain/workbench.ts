@@ -54,6 +54,15 @@ export const ABOUT_DRAWERS: readonly AboutDrawer[] = [
     helps: 'Teams who would otherwise settle it in email and lose the reason.' },
 ]
 
+/** The Workbench page of an app other than Campus Insights: Tools works there; no drawer does yet. */
+export const appWorkbenchPage = (name: string): SitePage => workbenchPage('Workbench: the next step, beside the page', 'Tools beside every page of ' + name + ' today, and drawers proposed to join it.')
+
+export const appWorkbenchLead = (name: string) => 'Tools already opens beside the page in ' + name + '. The Workbench is the idea of gathering more there: a view of your work, the story behind a figure and what to say about it. None of those drawers is in ' + name + ' yet.'
+
+export const appDrawers: readonly AboutDrawer[] = ABOUT_DRAWERS.map((d) => ({ ...d, status: 'Proposed' }))
+
+export const appDrawerNote = (name: string) => 'This drawer is an idea for ' + name + '. Nothing of it exists there yet.'
+
 /** What a drawer's label means here, said on its section. */
 export const DRAWER_NOTE: Readonly<Record<AboutDrawer['status'], string>> = {
   'Partly built': 'You can open this drawer in Campus Insights. It shows a sample story: nothing in it is read from your data or saved.',

@@ -4,7 +4,7 @@ import { PRODUCTS } from '../../../../shared/product/product'
 import { intelligenceAppPage } from '../../domain/agents'
 import { collaborationAppPage, COLLAB_PLANS } from '../../domain/collaboration'
 import { dataScopeAppPage, SCOPE_PLANS } from '../../domain/datascope'
-import { toolsAppPage, TOOL_PLANS } from '../../domain/tools'
+import { appWorkbenchPage } from '../../domain/workbench'
 import { LIVING_PLAN } from '../../domain/agents/living'
 import { visionAppPage } from '../../suite/domain/vision'
 
@@ -17,7 +17,7 @@ export const LIVING_SITE_PAGES: readonly SitePage[] = [
   intelligenceAppPage('Campus Living', LIVING_PLAN),
   dataScopeAppPage('Campus Living', SCOPE_PLANS.living),
   collaborationAppPage('Campus Living', COLLAB_PLANS.living),
-  toolsAppPage('Campus Living', TOOL_PLANS.living),
+  appWorkbenchPage('Campus Living'),
   { path: 'campus-one', label: 'Campus One', title: 'Campus Living in Campus One', summary: 'The home: where the lease becomes a life, and every other app’s work becomes something a resident feels.' },
   { path: 'journey', label: 'Your journey', title: 'Six phases, one app that follows you', summary: 'From the weeks before you arrive to the day you hand back the keys, the app shows what matters now.' },
   { path: 'fix', label: 'Fix it fast', title: 'A repair you can follow like a delivery', summary: 'Ask once, see where it is and say how it went. This is planned; here is what it will do.' },

@@ -11,8 +11,9 @@ const dataScopeViews = sitePagesOf(() => import('../../ui/DataScopeViews'))
 const AppDataScopePage = dataScopeViews('AppDataScopePage')
 const collaborationViews = sitePagesOf(() => import('../../ui/CollaborationViews'))
 const AppCollaborationPage = collaborationViews('AppCollaborationPage')
-const toolViews = sitePagesOf(() => import('../../ui/ToolViews'))
-const AppToolsPage = toolViews('AppToolsPage')
+const workbenchViews = sitePagesOf(() => import('../../ui/WorkbenchViews'))
+const WorkbenchPage = workbenchViews('WorkbenchPage')
+const ToolsMoved = workbenchViews('ToolsMoved')
 const suiteRolePage = sitePagesOf(() => import('../../suite/ui/SuiteRolePage'))
 const SuiteRolePage = suiteRolePage('SuiteRolePage')
 const visionPages = sitePagesOf(() => import('../../suite/ui/VisionPages'))
@@ -37,11 +38,11 @@ const Try = livingPages('Try')
 import type { SitePage } from '../../domain/content'
 
 const ICONS: Readonly<Record<string, LucideIcon>> = {
-  '': House, 'north-star': Star, intelligence: Sparkles, datascope: Telescope, collaboration: Handshake, tools: PencilRuler, 'campus-one': LayoutGrid, journey: CalendarDays, ask: Send, access: Accessibility, fix: Wrench, loop: MessageSquare, community: Users, renew: BookOpen, guarantors: Info, try: Compass, next: Lightbulb, privacy: ShieldCheck, status: Gauge, architecture: Layers, trust: BadgeCheck,
+  '': House, 'north-star': Star, intelligence: Sparkles, datascope: Telescope, collaboration: Handshake, workbench: PencilRuler, 'campus-one': LayoutGrid, journey: CalendarDays, ask: Send, access: Accessibility, fix: Wrench, loop: MessageSquare, community: Users, renew: BookOpen, guarantors: Info, try: Compass, next: Lightbulb, privacy: ShieldCheck, status: Gauge, architecture: Layers, trust: BadgeCheck,
 }
 
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
-  '': Overview, intelligence: ({ page }) => <AppIntelligencePage id="living" page={page} />, datascope: ({ page }) => <AppDataScopePage id="living" page={page} />, collaboration: ({ page }) => <AppCollaborationPage id="living" page={page} />, tools: ({ page }) => <AppToolsPage id="living" page={page} />, 'campus-one': ({ page }) => <SuiteRolePage id="living" page={page} />, journey: Journey, ask: Ask, access: Access, fix: Fix, loop: Loop, community: Community, renew: Renew, guarantors: Guarantors, next: Next, try: Try, privacy: Privacy, status: Status, 'north-star': ({ page }) => <VisionAppPage id="living" page={page} />, architecture: Architecture, trust: Trust,
+  '': Overview, intelligence: ({ page }) => <AppIntelligencePage id="living" page={page} />, datascope: ({ page }) => <AppDataScopePage id="living" page={page} />, collaboration: ({ page }) => <AppCollaborationPage id="living" page={page} />, workbench: ({ page }) => <WorkbenchPage id="living" page={page} />, 'campus-one': ({ page }) => <SuiteRolePage id="living" page={page} />, journey: Journey, ask: Ask, access: Access, fix: Fix, loop: Loop, community: Community, renew: Renew, guarantors: Guarantors, next: Next, try: Try, privacy: Privacy, status: Status, 'north-star': ({ page }) => <VisionAppPage id="living" page={page} />, architecture: Architecture, trust: Trust,
 }
 
 /** The Campus Living About site, mounted at /living/about/* outside the Living frame so it works signed in or out. It holds no data from the API. */
@@ -52,6 +53,8 @@ export default function LivingAboutSite() {
         const View = PAGES[page.path]
         return View ? <Route key={page.path} path={page.path} index={page.path === ''} element={<SiteLayout page={page} site={LIVING_SITE} icons={ICONS}><View page={page} /></SiteLayout>} /> : null
       })}
+      {/* Tools moved into the Workbench page. */}
+      <Route path="tools" element={<ToolsMoved to="/living/about/workbench" />} />
       <Route path="*" element={<SiteLayout page={livingPageFor('') ?? LIVING_SITE_PAGES[0]!} site={LIVING_SITE} icons={ICONS}><NotFound /></SiteLayout>} />
     </Routes>
   )

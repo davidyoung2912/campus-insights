@@ -1,15 +1,12 @@
-import { Link } from 'react-router'
 import { PRODUCTS, type ProductId } from '../../../shared/product/product'
 import { BookOpen, LayoutGrid, PencilRuler, Rocket, ShieldCheck, Users, Workflow } from '../../../shared/ui/icons'
 import { TOOL_PLANS } from '../domain/tools'
 import { TOOL_CATALOGUES } from '../domain/tools/catalogue.gen'
 import { TOOL_COUNTS, TOOL_TOTAL } from '../domain/tools/counts.gen'
 import type { DirectionKey, ToolPlan } from '../domain/tools/types'
-import type { SitePage } from '../domain/content'
 import { Cards } from './AgentViews'
-import { Band, Checklist, FaqList, Hero, SiteTable } from './Blocks'
+import { Band, Checklist, FaqList, SiteTable } from './Blocks'
 import { ThemeBand, WalkBands } from './CollaborationViews'
-import { HERO_LOGOS } from './heroLogos'
 import { BedsToTargetPreview } from './Interactive'
 import { BuildBadge, BuildKey } from './NextPages'
 import { Tabs } from './Tabs'
@@ -84,7 +81,7 @@ function Kits({ id, plan }: { id: ProductId; plan: ToolPlan }) {
   )
 }
 
-/** The sections of one app's Tools: a page of its own, or inside the Workbench page. */
+/** The sections of one app's Tools, inside its Workbench page. */
 export function AppToolsSections({ id, param }: { id: ProductId; param?: string }) {
   const app = PRODUCTS[id].name
   const plan = TOOL_PLANS[id]
@@ -109,18 +106,5 @@ export function AppToolsSections({ id, param }: { id: ProductId; param?: string 
         ),
       },
     ]} />
-  )
-}
-
-/** The Tools page of one app. Campus One tells the suite-wide version (suite/ui/SuiteTools.tsx). */
-export function AppToolsPage({ id, page }: { id: ProductId; page: SitePage }) {
-  return (
-    <>
-      <Hero page={page} pose="calculating" logo={HERO_LOGOS.tools}>
-        <p className="mk-hero__lead">The right tools, right when you need them.</p>
-        <p className="mk-hero__link"><Link to="/one/workbench?view=tools">See tools across the whole suite</Link></p>
-      </Hero>
-      <AppToolsSections id={id} />
-    </>
   )
 }

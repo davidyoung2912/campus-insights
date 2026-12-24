@@ -40,9 +40,9 @@ function Overview() {
 
 function AcrossApps() {
   return (
-    <Band id="st-apps" title="A drawer shaped for each app" lead="Every app has its own Tools page with the detail.">
+    <Band id="st-apps" title="A drawer shaped for each app" lead="Every app has its own Workbench page with the detail.">
       <SiteTable caption="Tools in each app" head={['App', 'Tools', 'What the drawer means there']} rows={CHOOSE_ORDER.map((id) => [PRODUCTS[id].name, String(TOOL_COUNTS[id]), TOOL_PLANS[id].headline])} />
-      <div className="row">{CHOOSE_ORDER.map((id) => <LinkButton key={id} icon={LogIn} to={PRODUCTS[id].aboutPath + '/tools'} variant="secondary">{PRODUCTS[id].name}</LinkButton>)}</div>
+      <div className="row">{CHOOSE_ORDER.map((id) => <LinkButton key={id} icon={LogIn} to={PRODUCTS[id].aboutPath + '/workbench?view=tools'} variant="secondary">{PRODUCTS[id].name}</LinkButton>)}</div>
     </Band>
   )
 }

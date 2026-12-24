@@ -3,7 +3,7 @@
 | Phase | Scope | Status |
 |---|---|---|
 | W1 | Campus One and Campus Insights: Workbench page, Tools moved under it | built, not yet checked in a browser |
-| W2 | The other ten apps | proposed, depends on decision 1 |
+| W2 | The other ten apps | built, not yet checked in a browser |
 
 ## Summary
 
@@ -38,7 +38,11 @@ Do drawer phase D5 (Compare, Trust) first, so all ten drawers exist when they ar
 
 As planned: `domain/workbench.ts`, `ui/WorkbenchViews.tsx`, `/about/workbench` and `/one/workbench`, old `tools` addresses redirecting with their tab. Compare and Trust are not built yet (D5), so both are **Proposed**; the gate requires D5 to change their labels when it adds them. Winston is linked from the overview rather than having a section.
 
-Resume at: W2 (needs open decision 1), or drawer phase D5.
+## Shipped in W2
+
+Decision 1 taken as recommended, and decision 2 (the address is `workbench`). All ten apps have the Workbench page: Tools as built, every drawer **Proposed** with its own note, no Winston button on the overview, and `/…/about/tools` redirects. The drawer words are the shared ones, so a few read as property work in apps where that fits less well (Context, "The property behind the page"). The separate per-app Tools page was removed.
+
+Resume at: drawer phase D5. When it adds Compare and Trust, their labels change for Campus Insights only.
 
 ## Risks
 
@@ -48,5 +52,5 @@ Resume at: W2 (needs open decision 1), or drawer phase D5.
 
 ## Open decisions
 
-1. The other ten apps have no Workbench. **Recommended:** give them the page, with Tools as built and the drawers labelled Proposed. Alternative: leave their Tools pages as they are.
-2. Rename the address to `workbench` (recommended), or keep `tools` and change only the words.
+1. **Decided (W2): yes.** The other ten apps have no Workbench. **Recommended:** give them the page, with Tools as built and the drawers labelled Proposed. Alternative: leave their Tools pages as they are.
+2. **Decided: renamed.** Rename the address to `workbench` (recommended), or keep `tools` and change only the words.

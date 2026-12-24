@@ -4,7 +4,7 @@ import { suiteRolePage } from '../../suite/domain/role'
 import { isVisionApp, visionAppPage } from '../../suite/domain/vision'
 import { APP_PLANS, intelligenceAppPage } from '../../domain/agents'
 import { collaborationAppPage, COLLAB_PLANS } from '../../domain/collaboration'
-import { toolsAppPage, TOOL_PLANS } from '../../domain/tools'
+import { appWorkbenchPage } from '../../domain/workbench'
 import type { SitePage } from '../../domain/content'
 import { dataScopeAppPage, SCOPE_PLANS } from '../../domain/datascope'
 import type { SiteConfig } from '../../domain/siteConfig'
@@ -187,7 +187,7 @@ export function constituentPages(id: AppId): readonly SitePage[] {
     intelligenceAppPage(p.name, APP_PLANS[id]),
     ...(id === 'family' ? [] : [dataScopeAppPage(p.name, SCOPE_PLANS[id])]),
     collaborationAppPage(p.name, COLLAB_PLANS[id]),
-    toolsAppPage(p.name, TOOL_PLANS[id]),
+    appWorkbenchPage(p.name),
     suiteRolePage(id, p.name),
     ...PRODUCT_PAGES[id].map(({ path, label, title, summary }) => ({ path, label, title, summary })),
     { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea is labelled Built, Partly built or Proposed against what the demonstration does today.' },

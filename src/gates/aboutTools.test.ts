@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SITE_PAGES } from '../features/about/domain/content'
-import { ABOUT_DRAWERS } from '../features/about/domain/workbench'
+import { ABOUT_DRAWERS, appDrawers } from '../features/about/domain/workbench'
 import { DRAWERS } from '../features/workbench/domain/sample'
 import { TOOL_PLANS } from '../features/about/domain/tools'
 import { TOOL_CATALOGUES } from '../features/about/domain/tools/catalogue.gen'
@@ -18,11 +18,10 @@ describe('the Tools pages', () => {
   it('lists the tools the code has', () => {
     expect(() => execFileSync('node', ['scripts/gen-about-tools.mjs', '--check'], { stdio: 'pipe' })).not.toThrow()
   })
-  it('puts Tools, or the Workbench that holds it, right of Collaboration', () => {
-    const menus = [[SITE_PAGES, 'workbench'], [SUITE_PAGES, 'workbench'], [LIVING_SITE_PAGES, 'tools'], ...APP_IDS.map((id) => [constituentPages(id), 'tools'] as const)] as const
-    for (const [pages, path] of menus) {
+  it('puts the Workbench, which holds Tools, right of Collaboration', () => {
+    for (const pages of [SITE_PAGES, SUITE_PAGES, LIVING_SITE_PAGES, ...APP_IDS.map((id) => constituentPages(id))]) {
       const at = pages.findIndex((p) => p.path === 'collaboration')
-      expect(pages[at + 1]?.path).toBe(path)
+      expect(pages[at + 1]?.path).toBe('workbench')
       expect(pages.filter((p) => p.path === 'tools' || p.path === 'workbench')).toHaveLength(1)
     }
   })
@@ -30,6 +29,10 @@ describe('the Tools pages', () => {
     for (const d of DRAWERS) expect(ABOUT_DRAWERS.find((a) => a.id === d.id), d.id).toMatchObject({ name: d.name, group: d.group, question: d.question, status: 'Partly built' })
     const built = new Set<string>(DRAWERS.map((d) => d.id))
     for (const a of ABOUT_DRAWERS.filter((x) => !built.has(x.id))) expect(a.status, a.id).toBe('Proposed')
+  })
+  it('calls every drawer Proposed in the apps that have no Workbench', () => {
+    expect(appDrawers.map((d) => d.id)).toEqual(ABOUT_DRAWERS.map((d) => d.id))
+    for (const d of appDrawers) expect(d.status, d.id).toBe('Proposed')
   })
   it('gives every app a detailed page of its own', () => {
     for (const id of PRODUCT_IDS) {
