@@ -2237,3 +2237,11 @@ The hand calculations above are for the seeds they name. On a fully seeded datab
 ## 121. DataScope: Where to look and asking in words (DS7)
 
 UNTUNED starting values: a rate needs at least 5 records behind it to headline; a peer gap needs 3 properties; a run needs 3 moves in consecutive months, and the month still in progress is left out; up to 4 other readings are offered for a question; member names are read for up to 3 datasets. Gap: of orders 10, 11 and 30, the third is furthest from the middle (11). Run: 1, 2, 3, 5 over July to October is 3 moves.
+
+## 122. DataScope: gross potential rent and lease cancellations (P4)
+
+Hand calculations, asserted on the compiler and shaper in `DataScopeTests.cs`. Neither has been read back from a database yet.
+
+**REV-013.** Property A: 10 rentable beds of one floor plan at 900 and 30 of another at 700 = 750 a bed; 40 rentable beds at the month end = **30,000**. Property B has a floor plan with no rate: B has no value, and a total over A and B has none either (never 30,000).
+
+**LEA-015 and LEA-008 in DataScope** (dataset Lease cancellations, 30-day window, untuned). Same rule as section 10: of 6 agreements, 4 were executed at least 30 days before the as-of date and 1 of those was cancelled within 30 days of execution: rate 1 / 4 = **25%**, cancelled agreements 1, still inside the window 2. Two properties at 1 / 4 and 0 / 4 total 1 / 8 = **12.5%**.

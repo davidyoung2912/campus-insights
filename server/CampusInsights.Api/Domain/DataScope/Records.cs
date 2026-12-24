@@ -1,4 +1,5 @@
 using CampusInsights.Api.Auth;
+using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Domain.DataScope;
 
@@ -55,7 +56,8 @@ public static class DataScopeRecords
 
         [DataScopeRegistry.Occupancy.Code] = ByProperty(
             [Text("Property", "PropertyName"), Date("Month end", "SnapshotDate"), Number("Rentable beds", "RentableBeds"), Number("Occupied", "OccupiedBeds"),
-             Number("Leased", "LeasedBeds"), Number("Available", "AvailableBeds"), Number("Offline", "OfflineBeds")],
+             Number("Leased", "LeasedBeds"), Number("Available", "AvailableBeds"), Number("Offline", "OfflineBeds"),
+             Money("Gross potential rent", "GrossPotentialRent", PermissionCodes.FinanceRead)],
             "x.PropertyName, x.SnapshotDate DESC"),
 
         [DataScopeRegistry.Leases.Code] = new(
@@ -63,6 +65,14 @@ public static class DataScopeRecords
              Date("Signed", "ExecutedDate"), Date("Starts", "StartDate"), Number("Beds", "Beds"), Money("Monthly rent", "MonthlyRent", PermissionCodes.FinanceRead),
              Money("Concessions", "ConcessionAmount", PermissionCodes.FinanceRead)],
             "x.ExecutedDate DESC, x.LeaseCode", RecordKinds.Lease, "LeaseId", new Dictionary<string, string>()),
+
+        [DataScopeRegistry.Cancellations.Code] = new(
+            [Text("Lease", "LeaseCode"), Text("Property", "PropertyName"), Text("Type", "LeaseTypeName"), Text("Term", "TermTypeCode"), Text("New or renewal", "RenewalCode"),
+             Date("Signed", "ExecutedDate"), Number("Beds", "Beds"), Number("Days to cancellation", "CancelledAfterDays")],
+            "x.ExecutedDate DESC, x.LeaseCode", RecordKinds.Lease, "LeaseId",
+            All(For($"x.DaysSinceExecution >= {LeasingParameters.CancellationWindowDays}", "CANCEL_RATE", "PAST_WINDOW"),
+                For($"x.DaysSinceExecution >= {LeasingParameters.CancellationWindowDays} AND x.CancelledAfterDays <= {LeasingParameters.CancellationWindowDays}", "CANCELLED", "CANCELLED_BEDS"),
+                For($"x.DaysSinceExecution < {LeasingParameters.CancellationWindowDays}", "IN_WINDOW"))),
 
         [DataScopeRegistry.Receivables.Code] = ByProperty(
             [Text("Property", "PropertyName"), Date("Month end", "SnapshotDate"), Text("Age of balance", "AgingBucketCode"), Money("Open balance", "OpenBalance"), Money("Past due", "PastDueBalance")],

@@ -52,11 +52,12 @@ export function Pivot({ d, a, limits, result, change, startClosed, onCell }: Piv
       ...(across?.path.map((m, i) => ({ dimension: result.columnFields[i]!, values: [m.key] })) ?? []),
     ]
   }
+  const subtotal = (column: number | undefined) => (column !== undefined && result.columns[column]!.isSubtotal ? ' ds-subtotal' : '')
   const figure = (key: string, cell: Cell | undefined, i: number, row: Row | undefined, column: number | undefined) => {
     const unit = measures[i]!.unit
     const text = cellText(cell, unit)
     return (
-      <td key={key} className="num">
+      <td key={key} className={`num${subtotal(column)}`}>
         {onCell && cell
           ? <button type="button" className="ds-figure" title="Show the working" onClick={() => onCell({ measure: i, cell, members: members(row, column), filters: filtersOf(row, column) })}>{text}</button>
           : text}
@@ -94,7 +95,7 @@ export function Pivot({ d, a, limits, result, change, startClosed, onCell }: Piv
             <thead>
               <tr>
                 <th scope="col">{rowHead}</th>
-                {result.columns.flatMap((c, i) => measures.map((m) => <th key={`${i}:${m.code}`} scope="col" className="num">{columnLabel(c)} · {m.label}</th>))}
+                {result.columns.flatMap((c, i) => measures.map((m) => <th key={`${i}:${m.code}`} scope="col" className={`num${subtotal(i)}`}>{columnLabel(c)} · {m.label}</th>))}
                 {measures.map((m) => sortHead(m.code, across ? `Total · ${m.label}` : m.label))}
               </tr>
             </thead>
@@ -132,6 +133,7 @@ export function Pivot({ d, a, limits, result, change, startClosed, onCell }: Piv
         </TableWrap>
       </div>
       {result.rowsTruncated && <p className="muted">Only {limits.maxRows} rows are shown; the rest are added together as Other.</p>}
+      {result.rowsLeftOut > 0 && <p className="muted" role="status">{result.rowsLeftOut} {result.rowsLeftOut === 1 ? 'row is' : 'rows are'} outside the figure filter. The totals still include {result.rowsLeftOut === 1 ? 'it' : 'them'}.</p>}
       {result.columnsTruncated && <p className="muted">Only {limits.maxColumns} columns are shown; the rest are added together as Other.</p>}
       {picked && <RowDialog d={d} a={a} limits={limits} fields={result.rowFields} row={picked} change={(next) => { setPicked(null); change(next) }} onClose={() => setPicked(null)} />}
     </>

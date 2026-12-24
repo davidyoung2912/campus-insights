@@ -97,7 +97,7 @@ public sealed class DataScopeAskService(IDataScopeService data, IDataScopeStore 
     {
         var plain = spec with
         {
-            Method = null, Rows = null, Columns = null, Measures = spec.Measures is { Length: > 0 } m ? [m[0]] : [], Sort = null, Top = null, Compare = null, Lens = null,
+            Method = null, Rows = null, Columns = null, Measures = spec.Measures is { Length: > 0 } m ? [m[0]] : [], Sort = null, Top = null, Compare = null, Lens = null, Keep = null,
         };
         var (valid, _) = await data.ReadAsync(user, plain, ct);
         var dataset = valid.Dataset;

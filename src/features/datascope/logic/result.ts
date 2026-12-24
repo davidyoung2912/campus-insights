@@ -47,13 +47,21 @@ export function rememberNames(names: Map<string, string>, result: DataScopeResul
 
 export const memberName = (names: ReadonlyMap<string, string>, field: string, key: string): string => names.get(`${field}:${key}`) ?? (/^[0-9a-f]{8}-/i.test(key) ? 'one chosen' : key)
 
-export const columnLabel = (column: DataScopeResult['columns'][number]): string => column.path.map((m) => m.label).join(' / ')
+export const columnLabel = (column: DataScopeResult['columns'][number]): string => `${column.path.map((m) => m.label).join(' / ')}${column.isSubtotal ? ' total' : ''}`
 
 export const fieldLabel = (d: Dataset, code: string): string => d.dimensions.find((x) => x.code === code)?.label ?? code
 
 /** A filter in words: its members, or "all but" them. */
 export const filterText = (d: Dataset, f: { dimension: string; values: readonly string[]; exclude?: boolean }, names: ReadonlyMap<string, string>): string =>
   `${fieldLabel(d, f.dimension)}: ${f.exclude ? 'all but ' : ''}${f.values.map((v) => memberName(names, f.dimension, v)).join(', ')}`
+
+/** A figure filter in words. A percentage is held as a ratio and said as a percentage. */
+export function keepText(d: Dataset, k: { measure: string; min?: number | null; max?: number | null }): string {
+  const m = d.measures.find((x) => x.code === k.measure)
+  const said = (v: number) => formatValue(v, m?.unit ?? 'COUNT')
+  const limits = [k.min === undefined || k.min === null ? '' : `at least ${said(k.min)}`, k.max === undefined || k.max === null ? '' : `at most ${said(k.max)}`].filter(Boolean)
+  return `${m?.label ?? k.measure} ${limits.join(' and ')}`
+}
 
 /** The analysis in words: the figures and the breakdown. */
 export function describeAnalysis(d: Dataset, rows: readonly string[], columns: readonly string[], measures: readonly string[]): string {
@@ -79,13 +87,15 @@ export function toChart(result: DataScopeResult, d: Dataset, measure: number): C
   const title = describeAnalysis(d, result.rowFields.slice(0, 1), result.columnFields, [m.code])
   const series = (seriesId: string, name: string, points: ReturnType<typeof point>[]) => ({ seriesId, name, unit: m.unit, points })
   let out
-  if (top.length === 0) out = [series(m.code, m.label, result.columns.map((c, i) => point(columnLabel(c), result.columnTotals[i]?.[measure])))]
+  // A subtotal column beside its parts would count them twice in a chart.
+  const columns = result.columns.map((c, i) => ({ c, i })).filter(({ c }) => !c.isSubtotal)
+  if (top.length === 0) out = [series(m.code, m.label, columns.map(({ c, i }) => point(columnLabel(c), result.columnTotals[i]?.[measure])))]
   else if (result.columns.length === 0) {
     out = [series(m.code, m.label, top.map((r) => point(rowLabel(r), r.total[measure])))]
     const against = result.compare ? COMPARE_LABELS[result.compare] : undefined
     if (against) out.push(series(`${m.code}:compare`, against, top.map((r) => ({ x: rowLabel(r), y: (r.total[measure]?.compare ?? null) as number }))))
   }
-  else if (columnTime && !rowTime) out = top.map((r) => series(rowId(r), rowLabel(r), result.columns.map((c, i) => point(columnLabel(c), r.cells[i]?.[measure]))))
-  else out = result.columns.map((c, i) => series(columnLabel(c), columnLabel(c), top.map((r) => point(rowLabel(r), r.cells[i]?.[measure]))))
+  else if (columnTime && !rowTime) out = top.map((r) => series(rowId(r), rowLabel(r), columns.map(({ c, i }) => point(columnLabel(c), r.cells[i]?.[measure]))))
+  else out = columns.map(({ c, i }) => series(columnLabel(c), columnLabel(c), top.map((r) => point(rowLabel(r), r.cells[i]?.[measure]))))
   return { widgetType: rowTime || (columnTime && result.columns.length > 0) ? 'LINE' : 'BAR', title, series: out, metricCode: m.metricCode ?? undefined }
 }

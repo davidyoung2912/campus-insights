@@ -11,9 +11,10 @@ public sealed record Cell(decimal? Value, decimal? Numerator = null, decimal? De
     decimal? Compare = null, decimal? CompareNumerator = null, decimal? CompareDenominator = null, decimal? Change = null, decimal? ChangePercent = null);
 /// <summary>A row of the tree, in display order. <c>Depth</c> 1 is the first row field. <c>Cells</c> is one list of figures per column.</summary>
 public sealed record ResultRow(int Depth, IReadOnlyList<Member> Path, bool IsOther, IReadOnlyList<IReadOnlyList<Cell>> Cells, IReadOnlyList<Cell> Total);
-public sealed record ResultColumn(IReadOnlyList<Member> Path, bool IsOther);
+/// <summary>A subtotal column is one member of the first column field across all of the second; its path holds that member only.</summary>
+public sealed record ResultColumn(IReadOnlyList<Member> Path, bool IsOther, bool IsSubtotal = false);
 public sealed record ShapedResult(IReadOnlyList<ResultColumn> Columns, IReadOnlyList<ResultRow> Rows, IReadOnlyList<IReadOnlyList<Cell>> ColumnTotals,
-    IReadOnlyList<Cell> GrandTotal, bool RowsTruncated, bool ColumnsTruncated, bool HasData, string? CurrencyCode);
+    IReadOnlyList<Cell> GrandTotal, bool RowsTruncated, bool ColumnsTruncated, bool HasData, string? CurrencyCode, int RowsLeftOut = 0);
 
 /// <summary>Turns groups into a row tree and columns. Ratios are computed here, once, from summed parts; "Other" sums the parts of what it folds.</summary>
 public static class ResultShaper
@@ -95,7 +96,9 @@ public static class ResultShaper
             var column = "";
             if (colCount > 0 && !g.Rolled[rowCount])
             {
-                var path = Enumerable.Range(rowCount, colCount).Select(i => new Member(g.Keys[i] ?? DataScopeRegistry.Unassigned, g.Labels[i] ?? "Unassigned")).ToList();
+                var across = 1;
+                while (across < colCount && !g.Rolled[rowCount + across]) across++;
+                var path = Enumerable.Range(rowCount, across).Select(i => new Member(g.Keys[i] ?? DataScopeRegistry.Unassigned, g.Labels[i] ?? "Unassigned")).ToList();
                 column = string.Join('\x1f', path.Select(m => m.Key));
                 columns[column] = path;
             }
@@ -107,29 +110,48 @@ public static class ResultShaper
         }
 
         var (shownColumns, columnsTruncated) = FoldColumns(spec, root, columns);
-        var rowsTruncated = FoldRows(spec, root);
+        var (rowsTruncated, rowsLeftOut) = FoldRows(spec, root);
 
         var rows = new List<ResultRow>();
         Walk(spec, root, [], shownColumns, rows, against);
         var currency = root.ByColumn.GetValueOrDefault("") is { Mixed: false } total ? total.Currency : null;
         return new(
-            shownColumns.Select(c => new ResultColumn(c.Path, c.Id == OtherKey)).ToList(),
+            shownColumns.Select(c => new ResultColumn(c.Path, c.Id == OtherKey, IsSubtotal(spec, c.Id, c.Path))).ToList(),
             rows,
             shownColumns.Select(c => (IReadOnlyList<Cell>)Cells(spec, root.ByColumn.GetValueOrDefault(c.Id), against)).ToList(),
             Cells(spec, root.ByColumn.GetValueOrDefault(""), against),
-            rowsTruncated, columnsTruncated, hasData, currency);
+            rowsTruncated, columnsTruncated, hasData, currency, rowsLeftOut);
     }
+
+    private static bool IsSubtotal(ValidSpec spec, string id, IReadOnlyList<Member> path) => id != OtherKey && path.Count < spec.Columns.Count;
 
     private static (List<(string Id, IReadOnlyList<Member> Path)>, bool) FoldColumns(ValidSpec spec, Node root, Dictionary<string, IReadOnlyList<Member>> columns)
     {
         var chronological = spec.Columns.Count > 0 && spec.Columns[0].Kind == DimensionKind.Time;
-        var ordered = columns.Select(c => (Id: c.Key, Path: c.Value)).ToList();
+        var all = columns.Select(c => (Id: c.Key, Path: c.Value)).ToList();
+        var subtotals = all.Where(c => IsSubtotal(spec, c.Id, c.Path)).ToDictionary(c => c.Path[0].Key, StringComparer.Ordinal);
+        var ordered = all.Where(c => !IsSubtotal(spec, c.Id, c.Path)).ToList();
+        int ByValue(string a, string b) => Compare(Value(spec.SortMeasure, root.ByColumn.GetValueOrDefault(a)), Value(spec.SortMeasure, root.ByColumn.GetValueOrDefault(b)), true);
         ordered.Sort((a, b) =>
         {
-            var n = chronological ? 0 : Compare(Value(spec.SortMeasure, root.ByColumn.GetValueOrDefault(a.Id)), Value(spec.SortMeasure, root.ByColumn.GetValueOrDefault(b.Id)), true);
+            // With two fields the columns of one first member stay together, so its subtotal can follow them.
+            if (spec.Columns.Count > 1 && a.Path[0].Key != b.Path[0].Key)
+            {
+                var first = chronological ? 0 : ByValue(a.Path[0].Key, b.Path[0].Key);
+                return first != 0 ? first : string.CompareOrdinal(a.Path[0].Key, b.Path[0].Key);
+            }
+            var n = chronological || (spec.Columns.Count > 1 && spec.Columns[1].Kind == DimensionKind.Time) ? 0 : ByValue(a.Id, b.Id);
             return n != 0 ? n : string.CompareOrdinal(a.Id, b.Id);
         });
-        if (ordered.Count <= DataScopeLimits.MaxColumns) return (ordered, false);
+        if (ordered.Count <= DataScopeLimits.MaxColumns)
+        {
+            if (subtotals.Count == 0) return (ordered, false);
+            return (ordered.GroupBy(c => c.Path[0].Key, StringComparer.Ordinal)
+                .SelectMany(g => subtotals.TryGetValue(g.Key, out var sum) ? g.Append(sum) : g).ToList(), false);
+        }
+
+        // Cut columns get no subtotals: a subtotal would count columns that are not shown beside it.
+        Drop(root, subtotals.Values.Select(c => c.Id).ToList());
 
         // Time keeps the latest periods; anything else keeps the largest. The rest become one "Other" column.
         var keep = DataScopeLimits.MaxColumns - 1;
@@ -140,6 +162,12 @@ public static class ResultShaper
         if (spec.Dataset.Snapshot && spec.Columns.Any(d => d.Kind == DimensionKind.Time)) return (kept, true);
         kept.Add((OtherKey, [new Member(OtherKey, "Other")]));
         return (kept, true);
+
+        static void Drop(Node node, List<string> ids)
+        {
+            foreach (var id in ids) node.ByColumn.Remove(id);
+            foreach (var child in node.Children.Values) Drop(child, ids);
+        }
 
         static void Fold(Node node, List<string> ids)
         {
@@ -152,11 +180,14 @@ public static class ResultShaper
         }
     }
 
-    /// <summary>Applies Top and the row limit to the first row field. What is left out is summed into one "Other" row, so the rows still add up.</summary>
-    private static bool FoldRows(ValidSpec spec, Node root)
+    /// <summary>Applies the figure filters, Top and the row limit to the first row field. What is left out is summed into one "Other" row, so the rows still add up
+    /// and totals do not change. Also returns how many members the figure filters left out.</summary>
+    private static (bool Truncated, int LeftOut) FoldRows(ValidSpec spec, Node root)
     {
-        if (spec.Rows.Count == 0) return false;
-        var members = Sorted(spec, root, 0);
+        if (spec.Rows.Count == 0) return (false, 0);
+        var all = Sorted(spec, root, 0);
+        var members = spec.Keep is { Count: > 0 } keeps ? all.Where(m => keeps.All(k => k.Matches(Value(k.Measure, m.ByColumn.GetValueOrDefault(""))))).ToList() : all;
+        var leftOut = all.Count - members.Count;
         var kept = new List<Node>();
         var used = 0;
         var truncated = false;
@@ -173,10 +204,10 @@ public static class ResultShaper
             used += m.Count;
             kept.Add(m);
         }
-        if (kept.Count == members.Count) return truncated;
+        if (kept.Count == all.Count) return (truncated, leftOut);
 
         var other = new Node(new(OtherKey, "Other"), 1) { IsOther = true };
-        foreach (var m in members.Except(kept))
+        foreach (var m in all.Except(kept))
         {
             foreach (var (column, sums) in m.ByColumn)
             {
@@ -187,7 +218,7 @@ public static class ResultShaper
         }
         if (!(spec.Dataset.Snapshot && spec.Rows[0].Kind == DimensionKind.Time)) root.Children[OtherKey] = other;
         // Top is what the person asked for; only the row limit counts as truncation.
-        return truncated;
+        return (truncated, leftOut);
     }
 
     private static List<Node> Sorted(ValidSpec spec, Node parent, int level)
@@ -224,7 +255,7 @@ public static class ResultShaper
     {
         if (against is Against.Nothing or Against.NoPeriod || cell.Reason == MixedCurrency) return cell;
         decimal? Part(string part) => sums is not null && sums.Compare.TryGetValue(part, out var v) ? (decimal?)v : against == Against.Period ? 0m : null;
-        var part = Part(m.Part);
+        var part = m.Gap is not null && sums?.Compare.GetValueOrDefault(m.Gap) > 0 ? null : Part(m.Part);
         var over = m.Over is null ? null : Part(m.Over);
         var compare = m.Over is null ? part : part is null || over is null or 0 ? null : part / over;
         var change = cell.Value - compare;
@@ -245,6 +276,7 @@ public static class ResultShaper
     {
         // No group means nothing happened there: a count or amount is a true 0, a ratio has no value.
         if (m.Unit == DataScopeRegistry.Currency && sums is { Mixed: true }) return new(null, Reason: MixedCurrency);
+        if (m.Gap is not null && sums?.Parts.GetValueOrDefault(m.Gap) > 0) return new(null, Reason: NoData);
         var part = sums?.Parts.GetValueOrDefault(m.Part) ?? 0;
         if (m.Over is null) return new(part);
         var over = sums?.Parts.GetValueOrDefault(m.Over) ?? 0;

@@ -16,7 +16,7 @@ public static class DataScopeFeeds
     {
         ["WORK"] = ["FACILITIES"], ["TURNS"] = ["FACILITIES"],
         ["RESULTS"] = ["FINANCIAL_ACTUALS"], ["RECEIVABLES"] = ["FINANCIAL_ACTUALS"],
-        ["FUNNEL"] = ["LEASING_FUNNEL"], ["RENEWALS"] = ["LEASING"], ["LEASES"] = ["LEASING"],
+        ["FUNNEL"] = ["LEASING_FUNNEL"], ["RENEWALS"] = ["LEASING"], ["LEASES"] = ["LEASING"], ["CANCELLATIONS"] = ["LEASING"],
         ["OCCUPANCY"] = ["INVENTORY", "LEASING"], ["MARKETING"] = ["MARKETING"],
         ["PROJECTS"] = ["DEVELOPMENT"], ["MILESTONES"] = ["DEVELOPMENT"], ["STAFFING"] = ["STAFFING"],
         ["INCIDENTS"] = ["SAFETY_RECORDS"], ["INSPECTIONS"] = ["SAFETY_RECORDS"],

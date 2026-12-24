@@ -83,3 +83,21 @@ describe('comparisons and lenses', () => {
     expect(carry(narrowed, d).carried).toEqual(['REGION'])
   })
 })
+
+describe('keeping rows by a figure', () => {
+  const work = { code: 'WORK', bases: [], compares: [], lenses: ['SHARE'], dimensions: [{ code: 'CATEGORY' }], measures: [{ code: 'ORDERS', addsUp: true }] } as unknown as Parameters<typeof readAnalysis>[1]
+  const caps = { maxRowDimensions: 3, maxColumnDimensions: 2, maxMeasures: 8, maxRows: 500, maxColumns: 24 }
+  const read = (query: string, d = work) => readAnalysis(new URLSearchParams(query), d, caps)
+
+  it('goes round the address', () => {
+    const a = read('d=WORK&m=ORDERS&r=CATEGORY&k=ORDERS~5~')
+    expect(a.keep).toEqual([{ measure: 'ORDERS', min: 5 }])
+    expect(read(writeAnalysis(a).toString()).keep).toEqual(a.keep)
+  })
+
+  it('is dropped where the server would refuse it', () => {
+    for (const query of ['d=WORK&m=ORDERS&k=ORDERS~5~', 'd=WORK&m=ORDERS&r=CATEGORY&lens=SHARE&k=ORDERS~5~', 'd=WORK&m=ORDERS&r=CATEGORY&k=COST~5~', 'd=WORK&m=ORDERS&r=CATEGORY&k=ORDERS~9~1'])
+      expect(read(query).keep, query).toBeUndefined()
+    expect(read('d=WORK&m=ORDERS&r=CATEGORY&k=ORDERS~5~', { ...work, minimumGroup: 5 }).keep).toBeUndefined()
+  })
+})

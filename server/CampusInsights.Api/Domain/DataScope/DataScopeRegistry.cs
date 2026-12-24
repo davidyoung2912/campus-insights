@@ -16,9 +16,10 @@ public sealed record DimensionDef(string Code, string Label, string Group, Dimen
 /// One figure. A count or amount is the sum <see cref="Part"/>; a ratio is that sum over the sum <see cref="Over"/>, computed once in C# at every level.
 /// <see cref="MetricCode"/> names the certified metric it agrees with on the same scope and dates, where there is one. <see cref="Permission"/> is a further
 /// permission the figure needs beside its dataset's: money by vendor is a financial figure here as it is on the procurement pages.
+/// <see cref="Gap"/> names a part that counts rows with nothing to sum: a group holding one has no value, so a partial sum is never shown.
 /// </summary>
 public sealed record MeasureDef(string Code, string Label, string Unit, string Better, string Part, string? Over, string? MetricCode, string Formula, string[] Synonyms, string? Permission = null,
-    bool Comparable = true)
+    bool Comparable = true, string? Gap = null)
 {
     public bool AddsUp => Over is null;
 }
@@ -84,7 +85,7 @@ public static class DataScopeLens
 /// <summary>The catalogue of what DataScope can explore. Change the registry version when a definition changes meaning.</summary>
 public static class DataScopeRegistry
 {
-    public const string Version = "1.7";
+    public const string Version = "1.8";
     /// <summary>Matches the "Fewer than 5" wording used elsewhere. A starting value, untuned.</summary>
     public const int MinimumGroupSize = 5;
     public const string Unassigned = "none";
@@ -489,6 +490,7 @@ public static class DataScopeRegistry
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["Rentable"] = At("RentableBeds"), ["Offline"] = At("OfflineBeds"), ["Occupied"] = At("OccupiedBeds"), ["Leased"] = At("LeasedBeds"), ["Available"] = At("AvailableBeds"),
+            ["Potential"] = At("GrossPotentialRent"), ["PotentialGap"] = $"SUM(CASE WHEN {QueryCompiler.Latest} AND x.GrossPotentialRent IS NULL THEN 1 ELSE 0 END)",
         },
         [
             new("PHYSICAL", "Physical occupancy", Percent, "HIGHER", "Occupied", "Rentable", MetricRegistry.PhysicalOccupancy, "Occupied beds / rentable beds at the latest month end", ["occupancy"]),
@@ -497,7 +499,10 @@ public static class DataScopeRegistry
             new("OCCUPIED", "Occupied beds", BedsUnit, "HIGHER", "Occupied", null, null, "Physically occupied beds at the latest month end", ["occupied"]),
             new("AVAILABLE", "Available beds", BedsUnit, "LOWER", "Available", null, MetricRegistry.AvailableBeds, "Rentable beds - leased beds at the latest month end", ["vacant"]),
             new("OFFLINE", "Offline beds", BedsUnit, "LOWER", "Offline", null, MetricRegistry.OfflineBeds, "Offline beds at the latest month end", ["offline"]),
-        ])
+            new("POTENTIAL_RENT", "Gross potential rent", Currency, "NONE", "Potential", null, null,
+                "Rentable beds x rate-card monthly rate per bed, at the latest month end", ["potential rent", "gpr"], PermissionCodes.FinanceRead, Gap: "PotentialGap"),
+        ],
+        "CurrencyCode")
     {
         Snapshot = true,
         Lenses = SnapshotLenses,
@@ -524,6 +529,39 @@ public static class DataScopeRegistry
             new("CONCESSIONS", "Concessions given", Currency, "LOWER", "Concessions", null, null, "Total concessions on those leases", ["discounts"], PermissionCodes.FinanceRead),
         ],
         "CurrencyCode");
+
+    /// <summary>A lease counts as cancelled when that happens this soon after signing, and is judged only once that long has passed (LEA-015).</summary>
+    private const int Window = LeasingParameters.CancellationWindowDays;
+    private static readonly string Mature = $"x.DaysSinceExecution >= {Window}";
+    private static readonly string Gone = $"x.DaysSinceExecution >= {Window} AND x.CancelledAfterDays <= {Window}";
+
+    public static readonly DatasetDef Cancellations = new(
+        "CANCELLATIONS", "Lease cancellations", "Executed leases by the date signed: how many were cancelled soon after, and how many beds went with them.", PermissionCodes.LeasingRead,
+        "sem.fnDsCancellations(@userKey, @utc, @asOf)", Dates(("SIGNED", "ExecutedDate")), "SIGNED",
+        [
+            .. PlaceAndTime(),
+            Named("LEASE_TYPE", "Lease type", "v.LeaseTypeCode", "v.LeaseTypeName", ["type of lease"]),
+            Coded("TERM", "Term", "TermTypeCode", ["term type"]),
+            Coded("RENEWAL", "New or renewal", "RenewalCode", ["renewals"]),
+        ],
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Mature"] = $"SUM(CASE WHEN {Mature} THEN 1 ELSE 0 END)",
+            ["Cancelled"] = $"SUM(CASE WHEN {Gone} THEN 1 ELSE 0 END)",
+            ["CancelledBeds"] = $"SUM(CASE WHEN {Gone} THEN x.Beds ELSE 0 END)",
+            ["Pending"] = $"SUM(CASE WHEN x.DaysSinceExecution < {Window} THEN 1 ELSE 0 END)",
+        },
+        [
+            new("CANCEL_RATE", "Cancellation rate", Percent, "LOWER", "Cancelled", "Mature", null,
+                $"Leases cancelled within {Window} days of signing / leases signed at least {Window} days ago", ["cancellations", "cancel rate"]),
+            new("CANCELLED", "Leases cancelled", Count, "LOWER", "Cancelled", null, null, $"Leases cancelled within {Window} days of signing, of those signed at least {Window} days ago", ["cancelled leases"]),
+            new("CANCELLED_BEDS", "Beds cancelled", BedsUnit, "LOWER", "CancelledBeds", null, null, "Beds on those cancelled leases", ["cancelled beds"]),
+            new("PAST_WINDOW", "Leases past the window", Count, "NONE", "Mature", null, null, $"Leases signed at least {Window} days ago", ["mature leases"]),
+            new("IN_WINDOW", "Still inside the window", Count, "NONE", "Pending", null, null, $"Leases signed less than {Window} days ago, left out of the rate", ["pending leases"]),
+        ])
+    {
+        CompareNote = $"Leases signed less than {Window} days before the as-of date are left out of the rate.",
+    };
 
     public static readonly DatasetDef Receivables = new(
         "RECEIVABLES", "Receivables", "What is owed, by age, at the latest monthly position of each property.", PermissionCodes.FinanceRead,
@@ -676,7 +714,7 @@ public static class DataScopeRegistry
         ]);
 
     public static readonly IReadOnlyList<DatasetDef> Datasets =
-        [Work, Results, Funnel, Turns, Occupancy, Leases, Receivables, Marketing, Renewals, Service, Feedback, Projects, Milestones, Staffing, Incidents, Inspections];
+        [Work, Results, Funnel, Turns, Occupancy, Leases, Cancellations, Receivables, Marketing, Renewals, Service, Feedback, Projects, Milestones, Staffing, Incidents, Inspections];
 
     public static DatasetDef? Dataset(string? code) => Datasets.FirstOrDefault(d => d.Code == code);
 }

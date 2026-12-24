@@ -9,6 +9,7 @@ import { governanceLine } from '../logic/saved'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { fieldLabel } from '../logic/result'
 import { canPlace, place, removeField, setFilter, shift, toggleMeasure, type Analysis, type Zone } from '../logic/spec'
+import { KeepRows } from './KeepRows'
 import type { Dataset } from '../logic/types'
 
 const GROUPS = [['WHERE', 'Where'], ['WHEN', 'When'], ['WHAT', 'What'], ['WHO', 'Who does it']] as const
@@ -136,6 +137,8 @@ export function Shelf({ d, a, limits, period, asOf, change, onFilter }: ShelfPro
           ))}
         </ul>
       </section>
+
+      <KeepRows d={d} a={a} change={change} />
 
       <section className="ds-zone" aria-label="Fields">
         <h3>Fields</h3>

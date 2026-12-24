@@ -40,7 +40,7 @@ public static class SavedLimits
 public static partial class SavedRules
 {
     /// <summary>The keys the screen writes, as <c>writeAnalysis</c> does. The as-of date is not kept: a saved analysis reads the demonstration's current date.</summary>
-    private static readonly HashSet<string> Keys = new(["d", "m", "r", "c", "f", "b", "from", "to", "s", "cmp", "lens", "v", "x", "xm", "xf", "xb", "xp", "xa", "ws", "wr", "wo"], StringComparer.Ordinal);
+    private static readonly HashSet<string> Keys = new(["d", "m", "r", "c", "f", "b", "from", "to", "s", "cmp", "lens", "v", "x", "xm", "xf", "xb", "xp", "xa", "ws", "wr", "wo", "k"], StringComparer.Ordinal);
 
     // A member key is an id, a code or a period. Anything that could be markup or a control character is refused; the value only ever goes back to the screen.
     [GeneratedRegex(@"^[^<>\p{C}]*$")] private static partial Regex Value();

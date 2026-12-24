@@ -74,7 +74,7 @@ export function methodSettings(d: Dataset, a: Analysis, method: MethodCode) {
 
 export function methodRequest(d: Dataset, a: Analysis, method: MethodCode): DataScopeMethodRequest {
   const s = methodSettings(d, a, method)
-  const spec = toSpec({ ...a, rows: [], columns: [], measures: s.measure ? [s.measure] : [], sort: undefined, lens: undefined, compare: s.compare })
+  const spec = toSpec({ ...a, rows: [], columns: [], measures: s.measure ? [s.measure] : [], sort: undefined, keep: undefined, lens: undefined, compare: s.compare })
   const request: DataScopeMethodRequest = { spec, method, measure: s.measure, field: s.field, by: s.by, peers: s.peers, against: s.against }
   return method === 'WHATIF' ? { ...request, paceShiftPoints: a.paceShift ?? 0, rentChangePercent: a.rentChange ?? 0, offlineBeds: a.offlineBeds ?? 0 } : request
 }

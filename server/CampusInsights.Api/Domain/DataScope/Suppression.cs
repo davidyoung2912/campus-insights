@@ -46,7 +46,13 @@ public static class Suppression
         {
             if (children[r].Count > 0)
                 for (var c = 0; c < width; c++) lines.Add(((r, c), children[r].Select(child => (child, c)).ToList()));
-            if (width > 1) lines.Add(((r, 0), Enumerable.Range(1, width - 1).Select(c => (r, c)).ToList()));
+            // A row's total is the sum of its columns, and also of its subtotal columns, each of which is the sum of its own.
+            var leaves = Enumerable.Range(1, width - 1).Where(c => !shaped.Columns[c - 1].IsSubtotal).ToList();
+            var subtotals = Enumerable.Range(1, width - 1).Where(c => shaped.Columns[c - 1].IsSubtotal).ToList();
+            if (leaves.Count > 0) lines.Add(((r, 0), leaves.Select(c => (r, c)).ToList()));
+            if (subtotals.Count > 0) lines.Add(((r, 0), subtotals.Select(c => (r, c)).ToList()));
+            foreach (var s in subtotals)
+                lines.Add(((r, s), leaves.Where(c => shaped.Columns[c - 1].Path[0].Key == shaped.Columns[s - 1].Path[0].Key).Select(c => (r, c)).ToList()));
         }
 
         // Only ever hides more, so it ends.

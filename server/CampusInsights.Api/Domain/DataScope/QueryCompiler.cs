@@ -56,7 +56,7 @@ public static class QueryCompiler
     {
         var dataset = spec.Dataset;
         var keys = spec.Rows.Concat(spec.Columns).ToList();
-        var parts = spec.Measures.SelectMany(m => new[] { m.Part, m.Over }).Where(p => p is not null).Select(p => p!).Distinct(StringComparer.Ordinal).ToList();
+        var parts = spec.Measures.SelectMany(m => new[] { m.Part, m.Over, m.Gap }).Where(p => p is not null).Select(p => p!).Distinct(StringComparer.Ordinal).ToList();
         var compareParts = spec.Compare is DataScopeLens.Budget or DataScopeLens.Forecast ? parts : [];
         var money = dataset.CurrencyColumn is not null && spec.Measures.Any(m => m.Unit == DataScopeRegistry.Currency);
 
@@ -73,7 +73,8 @@ public static class QueryCompiler
         {
             var row = Enumerable.Range(0, depth).ToList();
             sets.Add(row);
-            if (spec.Columns.Count > 0) sets.Add(row.Concat(Enumerable.Range(spec.Rows.Count, spec.Columns.Count)).ToList());
+            // With two column fields, also by the first alone: its subtotal column.
+            for (var across = 1; across <= spec.Columns.Count; across++) sets.Add(row.Concat(Enumerable.Range(spec.Rows.Count, across)).ToList());
         }
 
         var (sql, parameters) = Assemble(dataset, spec.Basis, keys, columns, spec.Filters, from, to, shiftMonths, shiftDays, sets);

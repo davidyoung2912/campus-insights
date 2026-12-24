@@ -20,7 +20,7 @@ public static class DataScopeTable
                 if (compared) { headers.Add(prefix + m + " (set against)"); headers.Add(prefix + m + " (change)"); }
             }
         }
-        foreach (var column in across) Head(string.Join(" / ", column.Path.Select(p => p.Label)) + ": ");
+        foreach (var column in across) Head(string.Join(" / ", column.Path.Select(p => p.Label)) + (column.IsSubtotal ? " total: " : ": "));
         Head(across.Count > 0 ? "All: " : "");
 
         IReadOnlyList<object?> Line(IEnumerable<string?> labels, IEnumerable<IReadOnlyList<Cell>> groups)

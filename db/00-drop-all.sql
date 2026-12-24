@@ -85,6 +85,7 @@ DROP FUNCTION IF EXISTS sem.fnDsFunnel;
 DROP FUNCTION IF EXISTS sem.fnDsTurns;
 DROP FUNCTION IF EXISTS sem.fnDsOccupancy;
 DROP FUNCTION IF EXISTS sem.fnDsLeases;
+DROP FUNCTION IF EXISTS sem.fnDsCancellations;
 DROP FUNCTION IF EXISTS sem.fnDsReceivables;
 DROP FUNCTION IF EXISTS sem.fnDsMarketing;
 DROP FUNCTION IF EXISTS sem.fnDsRenewals;

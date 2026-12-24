@@ -4,7 +4,7 @@
  */
 import type { DataScopeResult, DataScopeTie } from '../../../shared/api/types'
 import { formatDate, formatValue } from '../../../shared/widgets/logic/format'
-import { cellText, filterText, rowLabel } from './result'
+import { cellText, filterText, keepText, rowLabel } from './result'
 import { describeAnalysis } from './result'
 import type { Dataset } from './types'
 
@@ -13,6 +13,7 @@ export interface Arranged {
   columns: readonly string[]
   measures: readonly string[]
   filters: readonly { dimension: string; values: readonly string[]; exclude?: boolean }[]
+  keep?: readonly { measure: string; min?: number; max?: number }[]
 }
 
 const period = (r: DataScopeResult) => `${formatDate(r.fromDate)} to ${formatDate(r.toDate)}, as of ${formatDate(r.asOfDate)}`
@@ -28,7 +29,7 @@ export function methodText(d: Dataset, r: DataScopeResult): string {
 }
 
 export function arrangementText(d: Dataset, a: Arranged, r: DataScopeResult, names: ReadonlyMap<string, string>): string {
-  const filters = a.filters.map((f) => filterText(d, f, names))
+  const filters = [...a.filters.map((f) => filterText(d, f, names)), ...(a.keep ?? []).map((k) => keepText(d, k))]
   return [`${describeAnalysis(d, a.rows, a.columns, a.measures)}.`, `Data: ${d.label}, ${period(r)}.`, filters.length > 0 ? `Filtered to ${filters.join('; ')}.` : 'No filter.'].join('\n')
 }
 

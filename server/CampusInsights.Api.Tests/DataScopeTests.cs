@@ -242,6 +242,66 @@ public class DataScopeShaperTests
         Assert.Equal(DataScopeLimits.MaxRows, r.Rows.Count);
         Assert.Equal(600m, r.Rows.Sum(x => x.Total[0].Value));
     }
+
+    [Fact]
+    public void Two_column_fields_give_each_first_member_a_subtotal()
+    {
+        var spec = SpecValidator.Validate(new("WORK", null, ["CATEGORY"], ["PRIORITY", "STATUS"], ["ORDERS"], null, null, null, null, null), new(2026, 12, 6));
+        Assert.Contains("GROUPING SETS ((), (x.k1, x.l1), (x.k1, x.l1, x.k2, x.l2),", QueryCompiler.Compile(spec).Sql);
+        static GroupRow Of(string? priority, string? status, decimal orders) =>
+            new([null, priority, status], [null, priority, status], [true, priority is null, status is null], new Dictionary<string, decimal> { ["Orders"] = orders });
+        var r = ResultShaper.Shape(spec, [Of(null, null, 9), Of("HIGH", null, 7), Of("LOW", null, 2), Of("HIGH", "OPEN", 3), Of("HIGH", "DONE", 4), Of("LOW", "OPEN", 2)]);
+        Assert.Equal(["HIGH/DONE", "HIGH/OPEN", "HIGH", "LOW/OPEN", "LOW"], r.Columns.Select(c => string.Join('/', c.Path.Select(m => m.Key))));
+        Assert.Equal([false, false, true, false, true], r.Columns.Select(c => c.IsSubtotal));
+        Assert.Equal([4m, 3m, 7m, 2m, 2m], r.ColumnTotals.Select(c => c[0].Value!.Value));
+        Assert.Equal(9m, r.GrandTotal[0].Value);
+    }
+
+    [Fact]
+    public void Rows_outside_a_figure_filter_go_into_other_and_totals_stay()
+    {
+        var spec = SpecValidator.Validate(new("WORK", null, ["CATEGORY"], null, ["ORDERS"], null, null, null, null, null, Keep: [new("ORDERS", 3, null)]), new(2026, 12, 6));
+        var r = ResultShaper.Shape(spec, [Group(null, 9, 0, 0), Group("HVAC", 5, 0, 0), Group("PLUMBING", 3, 0, 0), Group("PAINTING", 1, 0, 0)]);
+        Assert.Equal(["HVAC", "PLUMBING", "Other"], r.Rows.Select(x => x.Path[0].Label));
+        Assert.Equal((1m, 9m, 1), (r.Rows[2].Total[0].Value, r.GrandTotal[0].Value, r.RowsLeftOut));
+    }
+
+    [Fact]
+    public void A_figure_filter_is_refused_where_it_would_show_a_hidden_group()
+    {
+        static void Refused(AnalysisSpec spec) => Assert.Equal("keep", Assert.Single(Assert.Throws<ApiException>(() => SpecValidator.Validate(spec, new(2026, 12, 6))).Errors!).Key);
+        Refused(new("SERVICE", null, ["TOPIC"], null, ["REQUESTS"], null, null, null, null, null, Keep: [new("REQUESTS", 5, null)]));
+        Refused(new("WORK", null, ["CATEGORY"], null, ["ORDERS"], null, null, null, null, null, Keep: [new("COST", 5, null)]));
+        Refused(new("WORK", null, [], null, ["ORDERS"], null, null, null, null, null, Keep: [new("ORDERS", 5, null)]));
+        Refused(new("WORK", null, ["CATEGORY"], null, ["ORDERS"], null, null, null, null, null, Keep: [new("ORDERS", 5, 1)]));
+    }
+
+    [Fact]
+    public void A_sum_with_a_row_missing_has_no_value_rather_than_a_partial_one()
+    {
+        var spec = SpecValidator.Validate(new("OCCUPANCY", null, ["PROPERTY"], null, ["POTENTIAL_RENT"], null, null, null, null, null), new(2026, 12, 6));
+        static GroupRow At(string? key, decimal potential, decimal gap) =>
+            new([key], [key], [key is null], new Dictionary<string, decimal> { ["Potential"] = potential, ["PotentialGap"] = gap }, false, "USD");
+        var r = ResultShaper.Shape(spec, [At(null, 30000, 1), At("a", 30000, 0), At("b", 0, 1)]);
+        Assert.Equal(30000m, r.Rows.Single(x => x.Path[0].Key == "a").Total[0].Value);
+        Assert.Null(r.Rows.Single(x => x.Path[0].Key == "b").Total[0].Value);
+        Assert.Null(r.GrandTotal[0].Value);
+        Assert.Contains("x.GrossPotentialRent IS NULL", QueryCompiler.Compile(spec).Sql);
+    }
+
+    [Fact]
+    public void A_cancellation_rate_counts_only_leases_past_the_window()
+    {
+        var spec = SpecValidator.Validate(new("CANCELLATIONS", null, ["PROPERTY"], null, ["CANCEL_RATE", "IN_WINDOW"], null, null, null, null, null), new(2026, 11, 30));
+        static GroupRow Of(string? key, decimal mature, decimal cancelled, decimal pending) =>
+            new([key], [key], [key is null], new Dictionary<string, decimal> { ["Mature"] = mature, ["Cancelled"] = cancelled, ["Pending"] = pending });
+        var r = ResultShaper.Shape(spec, [Of(null, 8, 1, 2), Of("a", 4, 1, 2), Of("b", 4, 0, 0)]);
+        Assert.Equal(0.125m, r.GrandTotal[0].Value);
+        Assert.Equal(0.25m, r.Rows.Single(x => x.Path[0].Key == "a").Total[0].Value);
+        var sql = QueryCompiler.Compile(spec).Sql;
+        Assert.Contains("x.DaysSinceExecution >= 30 AND x.CancelledAfterDays <= 30", sql);
+        Assert.Contains("sem.fnDsCancellations(@userKey, @utc, @asOf)", sql);
+    }
 }
 
 public class DataScopeLensTests

@@ -6,17 +6,25 @@ namespace CampusInsights.Api.Domain.DataScope;
 public sealed record SpecFilter(string? Dimension, string[]? Values, bool Exclude = false);
 public sealed record SpecPeriod(DateOnly? From, DateOnly? To, string? Basis);
 public sealed record SpecSort(string? Measure, string? Direction);
+/// <summary>Keep the members of the first row field whose figure is at least <c>Min</c> and at most <c>Max</c>; a percentage is a ratio (0.9).</summary>
+public sealed record SpecKeep(string? Measure, decimal? Min, decimal? Max);
 
 /// <summary>Analysis spec, version 1: registry codes and member keys only. It holds no data, so it can be kept, shared and replayed.</summary>
 public sealed record AnalysisSpec(string? Dataset, string? Method, string[]? Rows, string[]? Columns, string[]? Measures, SpecFilter[]? Filters,
-    SpecPeriod? Period, SpecSort? Sort, int? Top, DateOnly? AsOfDate, string? Compare = null, string? Lens = null);
+    SpecPeriod? Period, SpecSort? Sort, int? Top, DateOnly? AsOfDate, string? Compare = null, string? Lens = null, SpecKeep[]? Keep = null);
+
+public sealed record ValidKeep(MeasureDef Measure, decimal? Min, decimal? Max)
+{
+    /// <summary>A figure with no value matches nothing.</summary>
+    public bool Matches(decimal? value) => value is { } v && (Min is null || v >= Min) && (Max is null || v <= Max);
+}
 
 public sealed record ValidFilter(DimensionDef Dimension, IReadOnlyList<string> Values, IReadOnlyList<Guid> Ids, bool IncludeUnassigned, bool Exclude = false);
 
 /// <summary>A spec resolved against the registry: everything the compiler and the shaper need, and nothing the client typed except member keys.</summary>
 public sealed record ValidSpec(DatasetDef Dataset, IReadOnlyList<DimensionDef> Rows, IReadOnlyList<DimensionDef> Columns, IReadOnlyList<MeasureDef> Measures,
     IReadOnlyList<ValidFilter> Filters, DateOnly AsOfDate, DateOnly From, DateOnly To, string Basis, MeasureDef SortMeasure, bool SortByMeasure, bool Descending, int? Top,
-    string? Compare = null, string? Lens = null)
+    string? Compare = null, string? Lens = null, IReadOnlyList<ValidKeep>? Keep = null)
 {
     public bool ComparesPeriods => Compare is DataScopeLens.PriorYear or DataScopeLens.PriorPeriod;
     public bool PerBed => Lens is DataScopeLens.PerBed or DataScopeLens.PerOccupiedBed;
@@ -50,6 +58,7 @@ public static class DataScopeLimits
     /// <summary>No date in a spec is earlier. The data starts later; this keeps date arithmetic and SQL dates in range.</summary>
     public static readonly DateOnly EarliestDate = new(2000, 1, 1);
     public const int MaxTop = 100;
+    public const int MaxKeeps = 3;
     /// <summary>Records shown behind a figure; the count of them all is said beside them.</summary>
     public const int MaxRecords = 200;
     public const int MaxPeriodDays = 1830;
@@ -146,8 +155,27 @@ public static class SpecValidator
         if (spec.Sort?.Direction is not (null or "ASC" or "DESC")) Fail("sort.direction", "Use ASC or DESC.");
         if (spec.Top is { } top && (top < 1 || top > DataScopeLimits.MaxTop)) Fail("top", $"Top is 1 to {DataScopeLimits.MaxTop}.");
 
+        var keeps = new List<ValidKeep>();
+        foreach (var k in spec.Keep ?? [])
+        {
+            var kept = measures.FirstOrDefault(m => m.Code == k?.Measure);
+            if (kept is null) Fail("keep", "Keep rows by one of the chosen figures.");
+            else if (k!.Min is null && k.Max is null) Fail("keep", $"Give a lowest or a highest value for {kept.Label}.");
+            else if (k.Min > k.Max) Fail("keep", $"The lowest value for {kept.Label} is above the highest.");
+            else if (keeps.Any(x => x.Measure.Code == kept.Code)) Fail("keep", $"{kept.Label} is used twice.");
+            else keeps.Add(new(kept, k.Min, k.Max));
+        }
+        if (keeps.Count > 0)
+        {
+            if (keeps.Count > DataScopeLimits.MaxKeeps) Fail("keep", $"At most {DataScopeLimits.MaxKeeps} figure filters.");
+            if (rows.Count == 0) Fail("keep", "Put a field in rows first.");
+            if (spec.Lens is not null) Fail("keep", "A figure filter reads the figure itself, so choose it or a lens, not both.");
+            // Asking "at least 5?" of a hidden group, again and again, would find its value.
+            if (dataset.MinimumGroup is not null) Fail("keep", "Rows cannot be kept by figure where small groups are hidden.");
+        }
+
         if (errors.Count > 0) throw Invalid(errors);
-        return new(dataset, rows, columns, measures, filters, asOf, from, to, basis, sort!, spec.Sort?.Measure is not null, spec.Sort?.Direction != "ASC", spec.Top, spec.Compare, spec.Lens);
+        return new(dataset, rows, columns, measures, filters, asOf, from, to, basis, sort!, spec.Sort?.Measure is not null, spec.Sort?.Direction != "ASC", spec.Top, spec.Compare, spec.Lens, keeps);
     }
 
     private static List<DimensionDef> Dimensions(DatasetDef dataset, string[]? codes, string field, int max, Action<string, string> fail)

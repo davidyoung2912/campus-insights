@@ -16,7 +16,7 @@ public sealed record DataScopeCatalogData(string RegistryVersion, IReadOnlyList<
 public sealed record DataScopeResultData(string Dataset, string RegistryVersion, DateOnly AsOfDate, DateOnly FromDate, DateOnly ToDate, string Basis,
     IReadOnlyList<string> RowFields, IReadOnlyList<string> ColumnFields, IReadOnlyList<DataScopeMeasureData> Measures, string? CurrencyCode, int PropertiesInScope,
     IReadOnlyList<ResultColumn> Columns, IReadOnlyList<ResultRow> Rows, IReadOnlyList<IReadOnlyList<Cell>> ColumnTotals, IReadOnlyList<Cell> GrandTotal,
-    bool RowsTruncated, bool ColumnsTruncated, string? Compare, DateOnly? CompareFromDate, DateOnly? CompareToDate, string? CompareNote, string? Lens, DataScopeFreshness Freshness);
+    bool RowsTruncated, bool ColumnsTruncated, string? Compare, DateOnly? CompareFromDate, DateOnly? CompareToDate, string? CompareNote, string? Lens, DataScopeFreshness Freshness, int RowsLeftOut = 0);
 
 public sealed record DataScopeExplainData(string Dataset, string RegistryVersion, DateOnly AsOfDate, DateOnly FromDate, DateOnly ToDate, string Compare,
     DateOnly? CompareFromDate, DateOnly? CompareToDate, string? CompareNote, DataScopeMeasureData Measure, string? CurrencyCode, Cell Total, IReadOnlyList<ExplainCut> Cuts, int CutsTried);

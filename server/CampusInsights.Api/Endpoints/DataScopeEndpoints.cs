@@ -177,7 +177,7 @@ public static class DataScopeEndpoints
         var data = new DataScopeResultData(s.Dataset.Code, DataScopeRegistry.Version, s.AsOfDate, s.From, s.To, s.Basis,
             s.Rows.Select(d => d.Code).ToList(), s.Columns.Select(d => d.Code).ToList(), s.Measures.Select(m => DataScopeMapper.Map(Lenses.Describe(s.Lens, m))).ToList(),
             r.CurrencyCode, run.PropertiesInScope, r.Columns, r.Rows, r.ColumnTotals, r.GrandTotal, r.RowsTruncated, r.ColumnsTruncated,
-            s.Compare, compareFrom, compareTo, s.ComparesPeriods ? s.Dataset.CompareNote : null, s.Lens, run.Freshness);
+            s.Compare, compareFrom, compareTo, s.ComparesPeriods ? s.Dataset.CompareNote : null, s.Lens, run.Freshness, r.RowsLeftOut);
         return Results.Ok(Envelope.Of(http, clock, data, r.HasData ? DataStatuses.Illustrative : DataStatuses.Unavailable, AsOf(s)));
     }
 

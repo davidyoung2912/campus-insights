@@ -9,8 +9,9 @@ Source: `Campus_One_DataScope_Self_Service_Pivot_Reporting.md`. Builds on `datas
 | P1 | Demonstrable: screen-only gaps | None | Built 23 December 2026; web checks pass |
 | P2 | Trust: freshness, export context, exclude filters | `dotnet` | Built 23 December 2026; web checks pass, builds and runs |
 | P3 | Reports: description, notes, team sharing, measure catalogue | `dotnet`, SQL | Built 23 December 2026; web checks pass, builds and runs |
-| P4 | Data and depth: new figures, column subtotals, numeric filters | `dotnet`, SQL | Defined, next month. **Resume here** |
+| P4 | Data and depth: new figures, column subtotals, numeric filters | `dotnet`, SQL | Built 23 December 2026; web checks pass. **Resume here:** run the P4 list below |
 | P5 | Connected: Mycroft link, Winston summary | `dotnet`, maybe SQL | Defined, next month |
+| P6 | Scheduled reports: run a saved analysis on a schedule and deliver the file in the app | `dotnet`, SQL | Defined, not started |
 
 ## Summary
 
@@ -56,6 +57,98 @@ As proposed, with these choices. Team sharing uses the five team roles that coll
 - **P5.** Open in DataScope from a Mycroft signal; Winston summary of the result on screen, using only its figures.
 
 Not planned: choosing aggregations, personal calculations, renaming labels. They work against fixed definitions.
+
+## P4 design (started 23 December 2026)
+
+| Part | Build | Status |
+| --- | --- | --- |
+| P4a | Gross potential rent (new, REV-013) on Occupancy; a Lease cancellations dataset (LEA-015, LEA-008). KPI dictionary and fixtures first | Built |
+| P4b | A subtotal column for each member of the first column field when there are two; none when columns are cut to the limit | Built |
+| P4c | Keep rows by a figure's value (at least, at most) on the first row field; rows left out go into "Other", as with Top, so totals do not change | Built |
+
+- **Gross potential rent:** the month's rentable beds x the property's rate-card rate per bed (weighted by its rentable beds per floor plan) for the academic year of the month. Needs `FINANCE.READ`. A group holding a property-month with no rate card is unavailable, never a partial sum.
+- **Cancellations:** its own dataset, as Leases and renewals leaves cancelled leases out. Same rule as LEA-015: only agreements whose 30-day window has passed are in the rate.
+
+### What shipped in P4
+
+As designed, with these choices.
+
+- Gross potential rent applies today's floor plan mix to every month, and is unavailable for a month whose academic year has no rate card for every floor plan. The rate card is derived from the leases, so older months may have none.
+- The Lease cancellations dataset counts beds by agreement cancelled, not the pace snapshot's LEA-008, and neither of its figures names a metric, so Dig in does not lead to it: the Leasing page reads by academic year and term, not by date signed.
+- Subtotal columns are left out when the columns are cut to 24, and are not drawn in charts.
+- Up to 3 figure filters (untuned), on the first row field, against the figure for the whole period. Not offered with a lens, or on datasets that hide small groups. Methods, record drill-through, explain and watches ignore them.
+
+**P4 run list:** `db/01-schema.sql`, then `db/02-verify.sql` (new checks `DsRateCardThisYear`, `DsCancellationsSeeded`); no seed change. Then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. The P4 .NET code and SQL have not been compiled or run.
+
+## Testing P4 by hand
+
+Written from the code and the seed; not yet walked through in a browser. All data is synthetic. Before starting: `db\reset-db.ps1` (**destroys all data** in `CampusInsights`), every `02-verify.sql` check PASS, `dotnet build` and `dotnet test` pass, API and web app running. Sign in as `demo.analyst` (password in `demo-accounts.md`) and open DataScope.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 1 | Dataset **Occupancy**. Under Figures, tick **Gross potential rent** | A money figure per property. Its definition is under "What these figures mean" |
+| 2 | Press the Gross potential rent figure for one property, then **Show the records** | The month-end rows behind it, with rentable beds and the rent |
+| 3 | Set Rows to **Month** only, and From to 1 January 2024 | Months with no rate card show no value, never 0 or a partial total; the total for such a group is blank too |
+| 4 | Dataset **Lease cancellations** | Cancellation rate, leases and beds cancelled by property |
+| 5 | Add **Still inside the window**, and set Rows to **Month** | Recent months have leases still inside 30 days; they are not in the rate. A month with none past the window has no rate |
+| 6 | Dataset **Maintenance work**, Rows **Category**, Columns **Priority** then **Status**, figure **Work orders** | A total column after each priority's status columns. It equals the sum of them |
+| 7 | Press **Chart**, then back to the table | The total columns are not drawn |
+| 8 | Take Columns out. Under **Keep rows by figure**, choose Work orders, **At least** a number between the smallest and largest row | The other categories become one **Other** row, a note says how many, and the grand total does not move |
+| 9 | Press **Export** (CSV) | The notes name the figure filter and how many rows it left out |
+| 10 | Press **Save**, open the saved item from a new tab | The figure filter is still applied |
+| 11 | Dataset **Resident service requests** | No **Keep rows by figure** section, as small groups are hidden |
+| 12 | Sign in as a person without finance access (`demo.pm.e001`), open Occupancy | Gross potential rent is not offered |
+
+For 1 and 2, check one property by hand: its rentable beds at the month end times its rate-card rate weighted by rentable beds per floor plan (section 122 of `kpi-fixtures.md`).
+
+## Recurring reports from DataScope
+
+**DataScope cannot schedule a report.** Nothing produces or delivers an analysis file on a timetable. The Reports area does have weekly, monthly and quarterly schedules, but only for dashboard tables; a DataScope analysis is not one of the things it can export (DS8 decision), and P4 does not change that.
+
+What you can do today:
+
+| Need | How | Limits |
+| --- | --- | --- |
+| The same question at every regular meeting | Save the analysis, set **Who can open it** so the others can, then **Add to a meeting** and choose a pack (create one at `/me/meetings`, weekly, monthly or quarterly) | The agenda holds a link. Each reader opens it and it runs then, with their own access. Nothing is sent |
+| Be told when a figure crosses a limit | **Watch this** on the result (as `demo.regional.east`), then another person switches it on at `/work/automations` (`demo.coo`) | It drafts an action, at most once a property a month, for the latest whole month. It is not a report. It checks hourly, first about 30 seconds after the API starts |
+| A file each month | Open the saved analysis and press **Export** | By hand |
+
+For a saved analysis to move forward with time, leave From and To unset before saving (no quick period, no typed date). It then reads the default period up to the current date. Chosen dates stay fixed.
+
+Watch is a poor fit for the cancellation figures: most of the latest whole month is still inside the 30-day window, so the rate there rests on few leases or has no value.
+
+Scheduled DataScope reports are P6 below. They are not in P4 or P5.
+
+## P6: scheduled DataScope reports (defined, not started)
+
+Run a saved analysis on a schedule under its owner's access and deliver the file in the app. Sending stays simulated: nothing leaves the product.
+
+**What the code does today**
+
+- A schedule belongs to a report definition, one per report (`app.ReportSchedule`, `db/01-schema.sql:841`), and a definition names a dashboard and widget (`server/CampusInsights.Api/Domain/ExportRules.cs:121`).
+- `ExportJobRunner` queues due schedules (`Services/ExportJobRunner.cs:41`), and gives each approved recipient a job run under the recipient's own access (`:56`).
+- A DataScope file is built on request only, under the caller's access (`Services/DataScopeExportService.cs:18`).
+
+**Proposals**
+
+1. A report definition may name a saved analysis instead of a dashboard and widget, so the existing scheduler, jobs, downloads and recipient approval are reused.
+2. Weekly, monthly or quarterly, as the existing schedules are. CSV, Excel or PDF.
+3. Each run reads the analysis as it stands, under the access of the person the file is for, with scope and small-group suppression applied as on screen.
+4. A saved analysis with no chosen dates rolls forward. One with fixed From and To is refused, or confirmed as repeating the same period.
+5. A run that cannot happen (analysis removed, no longer shared, permission lost) produces no file and tells the schedule's owner why.
+
+| Part | Build | You run |
+| --- | --- | --- |
+| P6a | Definition and job for a saved analysis, the run under access, tests | `dotnet`, SQL |
+| P6b | "Schedule" on a saved analysis, its state and last run, stop it; recipients | `dotnet` |
+
+**Risks:** a file kept after access is taken away (keep the existing expiry, and check access again on download); a changed analysis silently changing what recipients get (say in the file which saved version was run); a fixed period sent as if new.
+
+**To decide before building**
+
+1. Own schedule only first, or approved recipients too? Proposed: own only in P6a, recipients in P6b.
+2. Stories and method views: proposed left out, as export covers the pivot only.
+3. Should a scheduled file be available for team-shared analyses the person did not write? Proposed: yes, under their own access.
 
 ## Risks
 

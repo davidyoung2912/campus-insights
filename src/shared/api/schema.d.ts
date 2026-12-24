@@ -35733,6 +35733,13 @@ export interface components {
             asOfDate?: string | null;
             compare?: string | null;
             lens?: string | null;
+            keep?: components["schemas"]["SpecKeep"][] | null;
+        };
+        /** @description Keep the first row field's members whose figure is within these limits; the rest are added together as Other. Percentages are ratios. */
+        SpecKeep: {
+            measure: string;
+            min?: number | null;
+            max?: number | null;
         };
         Member: {
             key: string;
@@ -35759,6 +35766,7 @@ export interface components {
         ResultColumn: {
             path: components["schemas"]["Member"][];
             isOther: boolean;
+            isSubtotal: boolean;
         };
         DataScopeResultData: {
             dataset: string;
@@ -35781,6 +35789,7 @@ export interface components {
             grandTotal: components["schemas"]["Cell"][];
             rowsTruncated: boolean;
             columnsTruncated: boolean;
+            rowsLeftOut: number;
             compare?: string | null;
             /** Format: date */
             compareFromDate?: string | null;

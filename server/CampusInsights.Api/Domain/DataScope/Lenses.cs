@@ -164,7 +164,7 @@ public static class Lenses
                 var members = new List<(string, string)>();
                 for (var i = 0; row is not null && i < row.Depth; i++)
                     if (DataScopeRegistry.Beds.Dimension(spec.Rows[i].Code) is not null) members.Add((spec.Rows[i].Code, row.Path[i].Key));
-                for (var i = 0; column is not null && i < spec.Columns.Count; i++)
+                for (var i = 0; column is not null && i < column.Path.Count; i++)
                     if (DataScopeRegistry.Beds.Dimension(spec.Columns[i].Code) is not null) members.Add((spec.Columns[i].Code, column.Path[i].Key));
                 // The average of the month-end beds over the months, as the per-bed metrics define it.
                 if (beds.TryGetValue(BedKey(members), out var b) && b.Months > 0) basis = (occupied ? b.Occupied : b.Rentable) / b.Months;

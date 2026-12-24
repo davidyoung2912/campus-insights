@@ -2711,7 +2711,8 @@ GO
 CREATE OR ALTER FUNCTION sem.fnDsOccupancy(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
 RETURNS TABLE AS RETURN
 SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
-       d.DateValue SnapshotDate,s.TotalBedCapacity,s.RentableBeds,s.OfflineBeds,s.PhysicalOccupiedBeds OccupiedBeds,s.LeasedBeds,s.RentableBeds-s.LeasedBeds AvailableBeds
+       d.DateValue SnapshotDate,s.TotalBedCapacity,s.RentableBeds,s.OfflineBeds,s.PhysicalOccupiedBeds OccupiedBeds,s.LeasedBeds,s.RentableBeds-s.LeasedBeds AvailableBeds,
+       cu.CurrencyCode,CAST(ROUND(s.RentableBeds*g.RatePerBed,2) AS DECIMAL(19,4)) GrossPotentialRent
 FROM dw.FactPropertyOperatingSnapshot s
 JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=s.PropertyKey
 JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey AND p.IsActive=1
@@ -2719,6 +2720,13 @@ JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
 JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
 JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
 JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey
+JOIN ref.Currency cu ON cu.CurrencyId=p.CurrencyId
+/* REV-013: the rate card for the month's academic year, weighted by rentable beds per floor plan. No value unless every floor plan has a rate. */
+OUTER APPLY(SELECT CASE WHEN COUNT(*)=COUNT(rc.MonthlyRatePerBed) THEN SUM(fp.Beds*rc.MonthlyRatePerBed)/NULLIF(SUM(fp.Beds),0) END RatePerBed
+            FROM(SELECT u.FloorPlanKey,SUM(CAST(u.BedCapacity AS INT)) Beds FROM dw.DimUnit u WHERE u.PropertyKey=s.PropertyKey AND u.IsRentable=1 GROUP BY u.FloorPlanKey) fp
+            OUTER APPLY(SELECT TOP(1) c2.MonthlyRatePerBed FROM dw.FactRateCard c2 JOIN dw.DimAcademicYear y ON y.AcademicYearKey=c2.AcademicYearKey
+                        WHERE c2.FloorPlanKey=fp.FloorPlanKey AND d.DateValue BETWEEN y.StartDate AND y.EndDate AND c2.EffectiveFromDate<=d.DateValue
+                        ORDER BY c2.EffectiveFromDate DESC) rc) g
 WHERE s.AcademicTermKey IS NULL AND d.DateValue<=@AsOfDate;
 GO
 CREATE OR ALTER FUNCTION sem.fnDsLeases(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
@@ -2739,6 +2747,26 @@ JOIN dw.DimAcademicTerm term ON term.AcademicTermKey=l.AcademicTermKey
 JOIN dw.DimDate ex ON ex.DateKey=l.ExecutedDateKey
 JOIN dw.DimDate sd ON sd.DateKey=l.LeaseStartDateKey
 WHERE l.LeaseStatusCode NOT IN(N'CANCELLED',N'OFFERED') AND ex.DateValue<=@AsOfDate;
+GO
+/* LEA-015 and LEA-008 for DataScope: every executed agreement, with the days it has had and the days to its first cancellation on record. The window is applied by the registry. */
+CREATE OR ALTER FUNCTION sem.fnDsCancellations(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT r.PublicId RegionId,r.RegionName,m.PublicId MarketId,m.MarketName,c.PublicId CampusId,c.CampusName,p.PublicId PropertyId,p.PropertyName,p.PropertyTypeCode,
+       l.PublicId LeaseId,l.LeaseBusinessCode LeaseCode,lt.LeaseTypeCode,lt.LeaseTypeName,term.TermTypeCode,CASE WHEN l.IsRenewal=1 THEN N'RENEWAL' ELSE N'NEW' END RenewalCode,
+       ex.DateValue ExecutedDate,CAST(l.AllocatedBedCount AS INT) Beds,DATEDIFF(DAY,ex.DateValue,@AsOfDate) DaysSinceExecution,
+       (SELECT TOP(1) DATEDIFF(DAY,ex.DateValue,ed.DateValue) FROM dw.FactLeaseEvent ev JOIN dw.DimDate ed ON ed.DateKey=ev.EventDateKey
+         WHERE ev.LeaseKey=l.LeaseKey AND ev.EventTypeCode=N'LEASE_CANCELLED' AND ed.DateValue BETWEEN ex.DateValue AND @AsOfDate
+         ORDER BY ed.DateValue) CancelledAfterDays
+FROM dw.FactLeaseAgreement l
+JOIN app.fnAllowedProperty(@AppUserKey,@AsOfUtc) a ON a.PropertyKey=l.PropertyKey
+JOIN dw.DimProperty p ON p.PropertyKey=l.PropertyKey AND p.IsActive=1
+JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
+JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey
+JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey
+JOIN dw.DimLeaseType lt ON lt.LeaseTypeKey=l.LeaseTypeKey
+JOIN dw.DimAcademicTerm term ON term.AcademicTermKey=l.AcademicTermKey
+JOIN dw.DimDate ex ON ex.DateKey=l.ExecutedDateKey
+WHERE ex.DateValue<=@AsOfDate;
 GO
 CREATE OR ALTER FUNCTION sem.fnDsReceivables(@AppUserKey BIGINT,@AsOfUtc DATETIME2(3),@AsOfDate DATE)
 RETURNS TABLE AS RETURN

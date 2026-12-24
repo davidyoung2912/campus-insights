@@ -19,7 +19,7 @@ export function FilterDialog({ d, a, dimension, apply, onClose, run = queryDataS
   /** A team app reads the members through its own route. */
   run?: typeof queryDataScope }) {
   const { owner } = useWorkspace()
-  const spec = toSpec({ ...a, rows: [dimension], columns: [], measures: d.measures.slice(0, 1).map((m) => m.code), filters: a.filters.filter((f) => f.dimension !== dimension), sort: undefined })
+  const spec = toSpec({ ...a, rows: [dimension], columns: [], measures: d.measures.slice(0, 1).map((m) => m.code), filters: a.filters.filter((f) => f.dimension !== dimension), sort: undefined, keep: undefined })
   const members = useQuery({ queryKey: queryKeys.team(owner, 'datascope-members', JSON.stringify(spec)), queryFn: ({ signal }) => run(spec, signal) })
   const [chosen, setChosen] = useState<readonly string[]>(a.filters.find((f) => f.dimension === dimension)?.values ?? [])
   const [leaveOut, setLeaveOut] = useState(a.filters.find((f) => f.dimension === dimension)?.exclude ?? false)

@@ -304,6 +304,10 @@ SELECT N'DsDetailTurnStages' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_
 FROM dw.FactUnitTurn t JOIN dw.DimDate s ON s.DateKey=t.TurnStartDateKey JOIN dw.DimDate r ON r.DateKey=t.ReadyDateKey
 WHERE r.DateValue>=s.DateValue AND (t.InspectedDate IS NULL OR t.RepairedDate IS NULL OR t.InspectedDate>t.RepairedDate OR t.RepairedDate>r.DateValue);
 SELECT N'DsDetailRepeatVisits' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)>=50 THEN N'PASS' ELSE N'FAIL' END Result FROM dw.FactWorkOrder WHERE RepeatOfWorkOrderKey IS NOT NULL;
+SELECT N'DsRateCardThisYear' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT DISTINCT u.PropertyKey,u.FloorPlanKey FROM dw.DimUnit u JOIN dw.DimProperty p ON p.PropertyKey=u.PropertyKey AND p.IsActive=1 WHERE u.IsRentable=1) fp
+WHERE NOT EXISTS(SELECT 1 FROM dw.FactRateCard rc JOIN dw.DimAcademicYear y ON y.AcademicYearKey=rc.AcademicYearKey WHERE rc.FloorPlanKey=fp.FloorPlanKey AND y.AcademicYearCode=N'2026-27');
+SELECT N'DsCancellationsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)>0 THEN N'PASS' ELSE N'FAIL' END Result FROM dw.FactLeaseEvent WHERE EventTypeCode=N'LEASE_CANCELLED';
 SELECT N'DsDetailTours' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM dw.FactLeadEvent WHERE EventTypeCode=N'TOUR_COMPLETED' AND (TourFormatCode IS NULL OR TourOutcomeCode IS NULL);
 /* DataScope volume (frag-dsa). Read only; every Result must read PASS. Three lease-up properties are left out of the depth tests. */

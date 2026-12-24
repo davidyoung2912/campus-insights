@@ -1,3 +1,4 @@
+using System.Globalization;
 using CampusInsights.Api.Auth;
 using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
@@ -38,6 +39,9 @@ public sealed class DataScopeExportService(IDataScopeService data, IAccessServic
         notes.AddRange(valid.Measures.Where(m => m.Formula.Length > 0).Select(m => $"{m.Label}: {m.Formula.TrimEnd('.')}."));
         if (valid.Compare is not null) notes.Add($"Set against: {valid.Compare}.");
         if (valid.Lens is not null) notes.Add($"Shown as: {valid.Lens}.");
+        foreach (var keep in valid.Keep ?? [])
+            notes.Add($"Rows kept: {keep.Measure.Label}{(keep.Min is { } min ? $" at least {min.ToString(CultureInfo.InvariantCulture)}" : "")}{(keep.Max is { } max ? $" at most {max.ToString(CultureInfo.InvariantCulture)}" : "")}.");
+        if (result.RowsLeftOut > 0) notes.Add($"Rows left out by figure: {result.RowsLeftOut}. The totals include them.");
         if (result.RowsTruncated || result.ColumnsTruncated) notes.Add("Note: the table is longer or wider than the limit, so part of it is left out.");
 
         var bytes = format switch
@@ -64,7 +68,7 @@ public sealed class DataScopeExportService(IDataScopeService data, IAccessServic
             var members = spec with
             {
                 Rows = [code], Columns = null, Measures = [valid.Measures[0].Code], Filters = (spec.Filters ?? []).Where(f => f.Dimension != code).ToArray(),
-                Sort = null, Top = null, Compare = null, Lens = null,
+                Sort = null, Top = null, Compare = null, Lens = null, Keep = null,
             };
             var (_, result) = await data.ReadAsync(user, members, ct);
             var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);

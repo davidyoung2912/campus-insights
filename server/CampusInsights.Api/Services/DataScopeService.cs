@@ -150,7 +150,7 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
     {
         if (request.Spec is not { } spec) throw ApiException.Invalid("Give the analysis to explain.");
         if (spec.Compare is null) throw ApiException.Invalid("Choose what to compare with.");
-        var plain = spec with { Method = null, Rows = null, Columns = null, Measures = [request.Measure ?? ""], Sort = null, Top = null, Lens = null };
+        var plain = spec with { Method = null, Rows = null, Columns = null, Measures = [request.Measure ?? ""], Sort = null, Top = null, Lens = null, Keep = null };
         var valid = await CheckAsync(plain, ct);
         var measure = valid.Measures[0];
         var total = await RunAsync(user, valid, ct);
@@ -179,7 +179,7 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         // The cell narrows the analysis: its members replace any filter on the same fields.
         var fields = cell.Select(c => c.Dimension).ToHashSet(StringComparer.Ordinal);
         var filters = (spec.Filters ?? []).Where(f => !fields.Contains(f?.Dimension)).Concat(cell).ToArray();
-        var plain = spec with { Method = null, Rows = null, Columns = null, Measures = [request.Measure ?? ""], Filters = filters, Sort = null, Top = null, Compare = null, Lens = null };
+        var plain = spec with { Method = null, Rows = null, Columns = null, Measures = [request.Measure ?? ""], Filters = filters, Sort = null, Top = null, Compare = null, Lens = null, Keep = null };
         var valid = await CheckAsync(plain, ct);
         if (valid.Dataset.MinimumGroup is not null) throw ApiException.Invalid("The records behind a figure about residents are not shown.");
 
@@ -200,7 +200,7 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         var plain = spec with
         {
             Method = null, Rows = null, Columns = null, Measures = [request.Measure ?? ""], Sort = null, Top = null, Lens = null,
-            Compare = method == MethodCodes.Bridge ? spec.Compare : null,
+            Compare = method == MethodCodes.Bridge ? spec.Compare : null, Keep = null
         };
         var valid = await CheckAsync(plain, ct);
         var measure = valid.Measures[0];
@@ -386,7 +386,7 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         var codes = asked.Measures.Select(m => m.Code).Where(c => tied.Contains(c)).ToArray();
         if (codes.Length == 0) return Not("None of the chosen figures is on another page.");
 
-        var valid = SpecValidator.Validate(spec with { Rows = null, Columns = null, Measures = codes, Sort = null, Top = null, Compare = null, Lens = null }, clock.Today);
+        var valid = SpecValidator.Validate(spec with { Rows = null, Columns = null, Measures = codes, Sort = null, Top = null, Compare = null, Lens = null, Keep = null }, clock.Today);
         var here = await RunAsync(user, valid, ct);
         Guid? Only(string field) => valid.Filters.FirstOrDefault(f => f.Dimension.Code == field)?.Ids[0];
         var filter = new OccupancyFilter(Only("REGION"), Only("MARKET"), Only("CAMPUS"), Only("PROPERTY"));

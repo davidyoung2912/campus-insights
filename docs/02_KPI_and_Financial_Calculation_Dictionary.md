@@ -562,6 +562,17 @@ These measures support leasing operations, analysts, regional/property managers,
 - **Formula:** Numerator and denominator must be selected explicitly: recognized revenue / scheduled rent, or cash collected / billed rent.
 - **Caveats:** Never use one ambiguous “rent realization” metric for both accounting and cash collection.
 
+## REV-013 — Gross Potential Rent
+
+- **Priority:** Should / P1
+- **Owner:** Finance / Leasing
+- **Definition:** The rent the rentable beds would bring in a month if every one were let at the rate-card rate.
+- **Formula:** `Rentable beds at the month end x Rate-card monthly rate per bed`. The property's rate is the rate of each floor plan weighted by its rentable beds, for the academic year the month falls in.
+- **Grain:** Property and month. A position, so it is added across properties and never across months.
+- **Source:** `dw.FactPropertyOperatingSnapshot` (rentable beds), `dw.DimUnit` (rentable beds by floor plan), `dw.FactRateCard` (latest row in force at the month end). Synthetic.
+- **Caveats:** Not scheduled rent (REV-001), recognized revenue (REV-004) or cash. The floor plan mix is today's, applied to every month. A property-month without a rate for every floor plan has no value, and neither does a group that holds one. The rate card here is derived from the leases, so it is illustrative.
+- **Validation:** 10 rentable beds at 900 and 30 at 700 give 750 a bed; 40 rentable beds at the month end = 30,000.
+
 ---
 
 # 6. Financial performance and NOI KPIs

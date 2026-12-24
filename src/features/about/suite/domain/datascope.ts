@@ -8,7 +8,7 @@ import { links, next, walk } from '../../domain/collaboration/types'
 export const SUITE_SCOPE_LEAD = 'Every app in Campus One produces figures. DataScope is the one way to take them apart: one engine, one set of definitions, and a door for each audience that shows only what is theirs.'
 
 export const SUITE_SCOPE_STATS: readonly { value: string; label: string }[] = [
-  { value: '21', label: 'governed datasets' }, { value: '11', label: 'analytical methods' }, { value: '5', label: 'apps with it built' }, { value: '0', label: 'lines of query to write' },
+  { value: '22', label: 'governed datasets' }, { value: '11', label: 'analytical methods' }, { value: '5', label: 'apps with it built' }, { value: '0', label: 'lines of query to write' },
 ]
 
 export const SUITE_SCOPE_WHY: readonly string[] = [
@@ -46,7 +46,7 @@ export const SUITE_SCOPE_MOMENTS = moments([
 ])
 
 export const SUITE_SCOPE_MATRIX = links([
-  ['Campus Insights staff', 'Sixteen datasets, by permission', 'The full workbench', 'Anything outside their properties, projects or permissions'],
+  ['Campus Insights staff', 'Seventeen datasets, by permission', 'The full workbench', 'Anything outside their properties, projects or permissions'],
   ['Leasing team', 'Funnel and marketing spend', 'Explore in Campus Leasing', 'Other properties, records, export'],
   ['Community team', 'Service requests, events, amenity use', 'Explore in the Campus Living team area', 'Any resident by name'],
   ['Vendor managers', 'Their company’s jobs', 'Explore in Campus Crew', 'Other vendors, internal findings'],

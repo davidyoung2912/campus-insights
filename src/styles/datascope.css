@@ -38,7 +38,7 @@
 .ds-pivot .num { white-space: nowrap; }
 /* Stacked on a phone, the column's name sits above the value and has to wrap. */
 .ds-pivot .num::before, .ds-pivot .ds-against { white-space: normal; }
-.ds-pivot tfoot th, .ds-pivot tfoot td, .ds-pivot .ds-parent th, .ds-pivot .ds-parent td { font-weight: 700; }
+.ds-pivot tfoot th, .ds-pivot tfoot td, .ds-pivot .ds-parent th, .ds-pivot .ds-parent td, .ds-pivot .ds-subtotal { font-weight: 700; }
 .ds-member { display: inline-flex; align-items: center; gap: var(--space-2); padding-inline-start: calc(var(--depth) * 1.25rem); }
 .ds-sort, .ds-name, .ds-toggle { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 2rem; padding: 0; background: transparent; color: inherit; font: inherit; border: 0; cursor: pointer; }
 .ds-name { text-decoration: underline; text-underline-offset: 0.2em; text-align: start; }

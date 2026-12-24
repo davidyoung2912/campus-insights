@@ -9,6 +9,9 @@ import type { Dataset } from './types'
 export type Zone = 'rows' | 'columns'
 export type ViewKind = 'table' | 'chart'
 export interface Filter { dimension: string; values: string[]; exclude?: boolean }
+/** Keeps the first row field's members whose figure is within these limits; a percentage is a ratio. */
+export interface Keep { measure: string; min?: number; max?: number }
+export const MAX_KEEPS = 3
 export type CompareCode = 'BUDGET' | 'FORECAST' | 'PRIOR_YEAR' | 'PRIOR_PERIOD'
 export type LensCode = 'SHARE' | 'RANK' | 'RUNNING' | 'INDEX' | 'PER_BED' | 'PER_OCCUPIED_BED'
 export interface Analysis {
@@ -21,6 +24,7 @@ export interface Analysis {
   from?: string
   to?: string
   sort?: { measure: string; direction: 'ASC' | 'DESC' }
+  keep?: Keep[]
   /** What the figures are set against. One comparison or one lens at a time. */
   compare?: string
   lens?: string
@@ -68,7 +72,18 @@ export function tidy(d: Dataset, a: Analysis): Analysis {
   const offered = a.method ? d.compares : compareChoices(d, a)
   const compare = a.compare && offered.includes(a.compare) ? a.compare : undefined
   const lens = !compare && a.lens && lensChoices(d, a).includes(a.lens) ? a.lens : undefined
-  return { ...a, compare, lens }
+  const kept = canKeep(d, { ...a, lens }) ? a.keep?.filter((k) => a.measures.includes(k.measure)) : undefined
+  return { ...a, compare, lens, keep: kept?.length ? kept : undefined }
+}
+
+/** Rows can be kept by a figure where there are rows, no lens, and no small groups to protect. */
+export const canKeep = (d: Dataset, a: Analysis): boolean => a.rows.length > 0 && !a.lens && !d.minimumGroup
+
+/** Sets or, with neither limit, removes the filter on one figure. */
+export function setKeep(a: Analysis, measure: string, min?: number, max?: number): Analysis {
+  const others = (a.keep ?? []).filter((k) => k.measure !== measure)
+  const next = min === undefined && max === undefined ? others : [...others, { measure, ...(min !== undefined && { min }), ...(max !== undefined && { max }) }].slice(0, MAX_KEEPS)
+  return { ...a, keep: next.length > 0 ? next : undefined }
 }
 
 /** `cmp:CODE`, `lens:CODE` or nothing, from one list. */
@@ -92,6 +107,7 @@ const OPENS_ON: Readonly<Record<string, { row: string; measures: string[] }>> = 
   TURNS: { row: 'PROPERTY', measures: ['TURNS', 'DAYS', 'ON_TIME'] },
   OCCUPANCY: { row: 'PROPERTY', measures: ['PHYSICAL', 'RENTABLE', 'AVAILABLE'] },
   LEASES: { row: 'PROPERTY', measures: ['LEASES', 'BEDS', 'RENT_PER_BED'] },
+  CANCELLATIONS: { row: 'PROPERTY', measures: ['CANCEL_RATE', 'CANCELLED', 'CANCELLED_BEDS'] },
   RECEIVABLES: { row: 'PROPERTY', measures: ['BALANCE', 'PAST_DUE', 'DELINQUENT_RATE'] },
   MARKETING: { row: 'SOURCE', measures: ['SPEND', 'COST_PER_LEAD', 'COST_PER_LEASE'] },
   SERVICE: { row: 'TOPIC', measures: ['REQUESTS', 'REPLY_HOURS', 'REPLIED_RATE'] },
@@ -133,6 +149,14 @@ export function readAnalysis(params: URLSearchParams, d: Dataset, limits: DataSc
     const dimension = exclude ? name.slice(1) : name
     if (dimension && values.length > 0 && d.dimensions.some((x) => x.code === dimension) && !filters.some((f) => f.dimension === dimension)) filters.push(exclude ? { dimension, values, exclude } : { dimension, values })
   }
+  const keep: Keep[] = []
+  for (const raw of params.getAll('k')) {
+    const [measure = '', low = '', high = ''] = raw.split('~')
+    const limit = (v: string) => (v !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined)
+    const min = limit(low), max = limit(high)
+    if ((min === undefined && max === undefined) || (min !== undefined && max !== undefined && min > max) || keep.some((k) => k.measure === measure)) continue
+    keep.push({ measure, ...(min !== undefined && { min }), ...(max !== undefined && { max }) })
+  }
   const basis = params.get('b')
   const date = (key: string) => { const v = params.get(key); return v && DATE.test(v) ? v : undefined }
   const [measure, direction] = (params.get('s') ?? '').split(':')
@@ -147,6 +171,7 @@ export function readAnalysis(params: URLSearchParams, d: Dataset, limits: DataSc
     from: date('from'),
     to: date('to'),
     sort: measure && measures.includes(measure) ? { measure, direction: direction === 'ASC' ? 'ASC' : 'DESC' } : undefined,
+    keep: keep.slice(0, MAX_KEEPS),
     compare: params.get('cmp') ?? undefined,
     lens: params.get('lens') ?? undefined,
     method: methodsFor(d).find((m) => m === params.get('x')),
@@ -170,6 +195,7 @@ export function writeAnalysis(a: Analysis): URLSearchParams {
   if (a.rows.length > 0) p.set('r', a.rows.join(','))
   if (a.columns.length > 0) p.set('c', a.columns.join(','))
   for (const f of a.filters) p.append('f', [f.exclude ? `!${f.dimension}` : f.dimension, ...f.values].join('~'))
+  for (const k of a.keep ?? []) p.append('k', [k.measure, k.min ?? '', k.max ?? ''].join('~'))
   if (a.basis) p.set('b', a.basis)
   if (a.from) p.set('from', a.from)
   if (a.to) p.set('to', a.to)
@@ -206,6 +232,7 @@ export function toSpec(a: Analysis): DataScopeAnalysisSpec {
     sort: a.sort,
     compare: a.compare,
     lens: a.lens,
+    keep: a.keep,
     asOfDate: a.asOf,
   }
 }

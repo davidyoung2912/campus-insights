@@ -271,7 +271,7 @@ export const DB_FIGURES: readonly Fig[] = [
   { value: '665', label: 'CHECK constraints' },
   { value: '496', label: 'DEFAULT constraints' },
   { value: '413', label: 'explicit indexes', note: 'covering, filtered and unique' },
-  { value: '69', label: 'inline table functions', note: 'fifty-eight semantic, six for scope and routing' },
+  { value: '70', label: 'inline table functions', note: 'fifty-nine semantic, six for scope and routing' },
   { value: '6', label: 'semantic views' },
   { value: '3', label: 'immutability triggers' },
   { value: '168', label: 'tables with a public GUID' },
@@ -771,7 +771,7 @@ export const API_PARTS: readonly ArchPart[] = [
   ] },
   { id: 'quality', label: 'Quality', icon: 'check', blocks: [
     { kind: 'checks', title: 'How the contract is kept honest', items: API_QUALITY },
-    { kind: 'stats', title: 'Tested at every level', stats: [{ value: '2,150', label: '.NET tests', note: 'rules, calculators, endpoints, guards' }, { value: '157', label: 'fixture sections', note: 'hand-calculated, one per group of measures' }, { value: '17', label: 'SQL fixtures', note: 'run against the database and rolled back' }, { value: '15', label: 'runbooks' }] },
+    { kind: 'stats', title: 'Tested at every level', stats: [{ value: '2,150', label: '.NET tests', note: 'rules, calculators, endpoints, guards' }, { value: '158', label: 'fixture sections', note: 'hand-calculated, one per group of measures' }, { value: '17', label: 'SQL fixtures', note: 'run against the database and rolled back' }, { value: '15', label: 'runbooks' }] },
   ] },
 ]
 
