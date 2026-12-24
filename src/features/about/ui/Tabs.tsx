@@ -10,18 +10,18 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-
 /**
  * Several parts of a page in one place, one at a time. Every panel stays in the document (hidden), and printing shows them all, so nothing is lost by folding it.
  * Arrow keys, Home and End move between tabs. `page` makes it the sub-page bar of a whole page (Overview, Details, What's Next): the bar sits in the page width, only the open
- * panel is drawn (a panel can be heavy), and the choice is kept in the address as ?view=.
+ * panel is drawn (a panel can be heavy), and the choice is kept in the address as ?view= (or as `param`, for a bar inside another).
  */
-export function Tabs({ label, tabs, initial = 0, page = false }: { label: string; tabs: readonly Tab[]; initial?: number; page?: boolean }) {
+export function Tabs({ label, tabs, initial = 0, page = false, param = 'view' }: { label: string; tabs: readonly Tab[]; initial?: number; page?: boolean; param?: string }) {
   const id = useId()
   const [params, setParams] = useSearchParams()
-  const fromUrl = page ? tabs.findIndex((t) => slug(t.label) === params.get('view')) : -1
+  const fromUrl = page ? tabs.findIndex((t) => slug(t.label) === params.get(param)) : -1
   const [local, setLocal] = useState(initial)
   const at = fromUrl >= 0 ? fromUrl : page ? 0 : local
   const setAt = (i: number) => {
     if (i !== at) requestAnimationFrame(toTop)
     if (!page) { setLocal(i); return }
-    setParams((p) => { const n = new URLSearchParams(p); n.delete('part'); if (i === 0) n.delete('view'); else n.set('view', slug(tabs[i]!.label)); return n }, { replace: true })
+    setParams((p) => { const n = new URLSearchParams(p); n.delete('part'); if (i === 0) n.delete(param); else n.set(param, slug(tabs[i]!.label)); return n }, { replace: true })
   }
   const list = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)

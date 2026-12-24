@@ -502,7 +502,7 @@ export const BREAKPOINTS: DetailTable = {
   rows: [
     ['Under 600px', 'Phone', 'A sticky top bar whose buttons are icons (each still named for a screen reader). The context bar is one chip that opens a sheet. The tab bar is fixed along the bottom, within thumb reach. Dialogs rise from the bottom edge as sheets.'],
     ['600px and up', 'Tablet', 'Wider gutters. The context bar becomes a row of chips: region or property, term, period, comparison and freshness. KPI cards widen to thirteen rem columns. Button labels return to the top bar.'],
-    ['1024px and up', 'Desktop', 'The bottom tab bar becomes a fixed left rail, fourteen rem wide, with the logo at its head and a coloured edge on the open tab. The brand leaves the top bar. A Tools pull tab appears on the right edge, and Tools or Winston can dock beside the page instead of covering it.'],
+    ['1024px and up', 'Desktop', 'The bottom tab bar becomes a fixed left rail, fourteen rem wide, with the logo at its head and a coloured edge on the open tab. The brand leaves the top bar. A Workbench pull tab (Tools in the other apps) appears on the right edge, and Tools or Winston can dock beside the page instead of covering it.'],
     ['1280px and up', 'Wide desktop', 'The docked panel widens from twenty to twenty-four rem.'],
     ['Any width', 'Container queries', 'A widget lays itself out by the width of the space it is given, not the window. The same chart works in a narrow dock, a half-page card or full screen.'],
     ['Any pointer', 'Touch and mouse', 'Coarse pointers get larger targets and no hover-only controls; fine pointers get hover, tooltips and keyboard shortcuts.'],

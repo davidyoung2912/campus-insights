@@ -253,6 +253,8 @@ div:has(> .mk-tablewrap:last-child) + .mk-grid { margin-top: var(--space-5); }
 .mk-tabs--page > .mk-tabs__panel > * + * { margin-top: 0; }
 .mk-tabs__bar { position: sticky; top: var(--sticky-top, 0); z-index: 2; padding-block: var(--space-3); background: var(--bg); }
 .mk-tabs--page > .mk-tabs__bar .mk-tabs__list { margin-bottom: 0; }
+/* A page bar inside another page bar scrolls with the page: two pinned rows would leave little room. */
+.mk-tabs__panel .mk-tabs__bar { position: static; }
 .mk-tabs:not(.mk-tabs--page) > .mk-tabs__list { margin-bottom: var(--space-4); }
 .mk-detail { scroll-margin-top: calc(var(--sticky-top, 0px) + 5rem); }
 .mk-detail > * + * { margin-top: var(--space-4); }

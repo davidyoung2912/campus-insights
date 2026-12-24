@@ -6,7 +6,7 @@
 
 import { visionAppPage } from '../suite/domain/vision'
 import { dataScopeAppPage, SCOPE_PLANS } from './datascope'
-import { toolsAppPage, TOOL_PLANS } from './tools'
+import { workbenchPage } from './workbench'
 import { DEMO_ACCOUNT_GROUPS, type DemoAccountGroup } from '../../../shared/auth/demoAccounts'
 
 export type IconName =
@@ -30,7 +30,7 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'intelligence', label: 'Intelligence', title: 'Intelligence that works for you', summary: 'Software intelligence that notices, explains and prepares, so people spend their time deciding. Every step is checked, explained and yours to approve.' },
   dataScopeAppPage('Campus Insights', SCOPE_PLANS.insights),
   { path: 'collaboration', label: 'Collaboration', title: 'Working together is part of the product', summary: 'Owners, conversations, cases, cycles and decisions on the records the team already runs on.' },
-  toolsAppPage('Campus Insights', TOOL_PLANS.insights),
+  workbenchPage('Workbench: help and the story, beside the page', 'Winston, Tools and drawers for your work, the story behind a figure and what to say about it.'),
   { path: 'campus-one', label: 'Campus One', title: 'Campus Insights in Campus One', summary: 'The control room: where everything the other apps do becomes something a team can see, decide and act on.' },
   { path: 'story', label: 'Story', title: 'One problem, followed to the end', summary: 'A property falls behind. Watch it get noticed, understood, fixed and checked.' },
   { path: 'product', label: 'Products', title: 'See it, then do something about it', summary: 'Leasing, pricing, collections, finance, operations and risk: the figures, the work and the decisions in one place.' },

@@ -84,7 +84,7 @@ export const HERO_LOGOS = {
   collaboration: collaborationLogo,
   events: eventsLogo,
   reviews: reviewsLogo,
-  overview: overviewLogo, story: storyLogo, architecture: architectureLogo, intelligence: intelligenceLogo, entrata: entrataLogo, product: products, tools, mycroft, charts: insightCharts, assistant: winston, together: teamwork, roles, value, demo: tryIt, next: whatsNext, trust, security, status: insightsStatus,
+  overview: overviewLogo, story: storyLogo, architecture: architectureLogo, intelligence: intelligenceLogo, entrata: entrataLogo, product: products, tools, workbench: tools, mycroft, charts: insightCharts, assistant: winston, together: teamwork, roles, value, demo: tryIt, next: whatsNext, trust, security, status: insightsStatus,
   livingOverview: welcomeHome, livingJourney: moveIn, livingFix: maintenance, livingLoop: mailPackages,
   family: hereForYou, crew: readyToRoll, leasing: findYourPlace, connect: betterTogether,
   capital: capitalMark, projects: projectsMark, talent: talentMark, marketplace: marketplaceMark, safety: safetyMark,

@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SITE_PAGES } from '../features/about/domain/content'
+import { ABOUT_DRAWERS } from '../features/about/domain/workbench'
+import { DRAWERS } from '../features/workbench/domain/sample'
 import { TOOL_PLANS } from '../features/about/domain/tools'
 import { TOOL_CATALOGUES } from '../features/about/domain/tools/catalogue.gen'
 import { constituentPages } from '../features/about/constituent/domain/content'
@@ -16,12 +18,18 @@ describe('the Tools pages', () => {
   it('lists the tools the code has', () => {
     expect(() => execFileSync('node', ['scripts/gen-about-tools.mjs', '--check'], { stdio: 'pipe' })).not.toThrow()
   })
-  it('puts Tools right of Collaboration', () => {
-    for (const pages of [SITE_PAGES, SUITE_PAGES, LIVING_SITE_PAGES, ...APP_IDS.map((id) => constituentPages(id))]) {
+  it('puts Tools, or the Workbench that holds it, right of Collaboration', () => {
+    const menus = [[SITE_PAGES, 'workbench'], [SUITE_PAGES, 'workbench'], [LIVING_SITE_PAGES, 'tools'], ...APP_IDS.map((id) => [constituentPages(id), 'tools'] as const)] as const
+    for (const [pages, path] of menus) {
       const at = pages.findIndex((p) => p.path === 'collaboration')
-      expect(pages[at + 1]?.path).toBe('tools')
-      expect(pages.filter((p) => p.path === 'tools')).toHaveLength(1)
+      expect(pages[at + 1]?.path).toBe(path)
+      expect(pages.filter((p) => p.path === 'tools' || p.path === 'workbench')).toHaveLength(1)
     }
+  })
+  it('describes every Workbench drawer, and calls one built in part only if it exists', () => {
+    for (const d of DRAWERS) expect(ABOUT_DRAWERS.find((a) => a.id === d.id), d.id).toMatchObject({ name: d.name, group: d.group, question: d.question, status: 'Partly built' })
+    const built = new Set<string>(DRAWERS.map((d) => d.id))
+    for (const a of ABOUT_DRAWERS.filter((x) => !built.has(x.id))) expect(a.status, a.id).toBe('Proposed')
   })
   it('gives every app a detailed page of its own', () => {
     for (const id of PRODUCT_IDS) {
@@ -56,7 +64,7 @@ describe('the Tools pages', () => {
   })
   it('keeps to the wording we use and says Slack is simulated', () => {
     const dir = 'src/features/about/domain/tools/'
-    const files = [...readdirSync(dir).filter((f) => !f.endsWith('.gen.ts')).map((f) => dir + f), 'src/features/about/suite/domain/tools.ts', 'src/features/about/suite/ui/SuiteTools.tsx', 'src/features/about/ui/ToolViews.tsx']
+    const files = [...readdirSync(dir).filter((f) => !f.endsWith('.gen.ts')).map((f) => dir + f), 'src/features/about/suite/domain/tools.ts', 'src/features/about/domain/workbench.ts', 'src/features/about/ui/WorkbenchViews.tsx', 'src/features/about/suite/ui/SuiteTools.tsx', 'src/features/about/ui/ToolViews.tsx']
     for (const f of files) {
       const words = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
       expect(words, f).not.toMatch(/\bAI\b|language model|\bLLM\b|Claude|Campus Apartments|Entrata|Yardi|RealPage/)

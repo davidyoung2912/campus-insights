@@ -4,11 +4,9 @@ import { BookOpen, LayoutGrid, LogIn, PencilRuler, Rocket, ShieldCheck, Users, W
 import { TOOL_CATALOGUES } from '../../domain/tools/catalogue.gen'
 import { TOOL_COUNTS, TOOL_TOTAL } from '../../domain/tools/counts.gen'
 import { TOOL_PLANS } from '../../domain/tools'
-import type { SitePage } from '../../domain/content'
 import { Cards } from '../../ui/AgentViews'
-import { Band, Checklist, FaqList, Hero, SiteTable } from '../../ui/Blocks'
+import { Band, Checklist, FaqList, SiteTable } from '../../ui/Blocks'
 import { ThemeBand, WalkBands } from '../../ui/CollaborationViews'
-import { HERO_LOGOS } from '../../ui/heroLogos'
 import { BuildBadge, BuildKey } from '../../ui/NextPages'
 import { Tabs } from '../../ui/Tabs'
 import { ToolCatalogueBrowser } from '../../ui/ToolCatalogueBrowser'
@@ -49,31 +47,28 @@ function AcrossApps() {
   )
 }
 
-/** The Campus One Tools page: the drawer across the whole suite. */
-export function SuiteTools({ page }: { page: SitePage }) {
+/** The Campus One account of Tools, inside the Workbench page: the drawer across the whole suite. */
+export function SuiteToolsSections() {
   return (
-    <>
-      <Hero page={page} pose="calculating" logo={HERO_LOGOS.tools}><p className="mk-hero__lead">The right tools, right when you need them.</p></Hero>
-      <Tabs page label="Tools sections" tabs={[
-        { label: 'Overview', icon: PencilRuler, content: <Overview /> },
-        { label: 'What You Can Do', icon: BookOpen, content: <><Band id="st-drawer" title="How the drawer works" lead="One drawer, the same in every app."><Cards items={SUITE_TOOLS_DRAWER} /></Band><Band id="st-key" tone="warm" title="Four kinds of help" lead="Each card says how far it has got."><BuildKey /></Band>{SUITE_TOOLS_THEMES.map((t, i) => <ThemeBand key={t.id} t={t} tone={i % 2 ? 'warm' : undefined} />)}</> },
-        { label: 'Every Tool', icon: LayoutGrid, content: <Band id="st-all" title={'All ' + TOOL_TOTAL + ' tools, by name'} lead="Read from the code, app by app."><ToolCatalogueBrowser shelves={ALL_SHELVES} /></Band> },
-        { label: 'Walkthroughs', icon: Workflow, content: <WalkBands items={SUITE_TOOLS_JOURNEYS} /> },
-        { label: 'Across The Apps', icon: Users, content: <AcrossApps /> },
-        { label: 'Safeguards', icon: ShieldCheck, content: <Band id="st-safe" title="The limits that keep it trustworthy" lead="A tool never widens what anyone may see."><Checklist items={SUITE_TOOLS_SAFEGUARDS} /></Band> },
-        {
-          label: "What's Next", icon: Rocket, content: (
-            <>
-              <Band id="st-next" title="Still to come" lead="Labelled against what the demonstration does today.">
-                <BuildKey />
-                <ul className="mk-grid mk-grid--3">{SUITE_TOOLS_NEXT.map((n) => <li key={n.title} className="mk-tile"><BuildBadge status={n.status} /><h3>{n.title}</h3><p>{n.text}</p></li>)}</ul>
-              </Band>
-              <Directions directions={SUITE_TOOLS_DIRECTIONS} />
-              <Band id="st-faq" tone="warm" title="Questions people ask"><FaqList items={SUITE_TOOLS_FAQ} /></Band>
-            </>
-          ),
-        },
-      ]} />
-    </>
+    <Tabs page param="tool" label="Tools sections" tabs={[
+      { label: 'Overview', icon: PencilRuler, content: <Overview /> },
+      { label: 'What You Can Do', icon: BookOpen, content: <><Band id="st-drawer" title="How the drawer works" lead="One drawer, the same in every app."><Cards items={SUITE_TOOLS_DRAWER} /></Band><Band id="st-key" tone="warm" title="Four kinds of help" lead="Each card says how far it has got."><BuildKey /></Band>{SUITE_TOOLS_THEMES.map((t, i) => <ThemeBand key={t.id} t={t} tone={i % 2 ? 'warm' : undefined} />)}</> },
+      { label: 'Every Tool', icon: LayoutGrid, content: <Band id="st-all" title={'All ' + TOOL_TOTAL + ' tools, by name'} lead="Read from the code, app by app."><ToolCatalogueBrowser shelves={ALL_SHELVES} /></Band> },
+      { label: 'Walkthroughs', icon: Workflow, content: <WalkBands items={SUITE_TOOLS_JOURNEYS} /> },
+      { label: 'Across The Apps', icon: Users, content: <AcrossApps /> },
+      { label: 'Safeguards', icon: ShieldCheck, content: <Band id="st-safe" title="The limits that keep it trustworthy" lead="A tool never widens what anyone may see."><Checklist items={SUITE_TOOLS_SAFEGUARDS} /></Band> },
+      {
+        label: "What's Next", icon: Rocket, content: (
+          <>
+            <Band id="st-next" title="Still to come" lead="Labelled against what the demonstration does today.">
+              <BuildKey />
+              <ul className="mk-grid mk-grid--3">{SUITE_TOOLS_NEXT.map((n) => <li key={n.title} className="mk-tile"><BuildBadge status={n.status} /><h3>{n.title}</h3><p>{n.text}</p></li>)}</ul>
+            </Band>
+            <Directions directions={SUITE_TOOLS_DIRECTIONS} />
+            <Band id="st-faq" tone="warm" title="Questions people ask"><FaqList items={SUITE_TOOLS_FAQ} /></Band>
+          </>
+        ),
+      },
+    ]} />
   )
 }

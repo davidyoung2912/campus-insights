@@ -13,8 +13,9 @@ const suiteDataScope = sitePagesOf(() => import('./SuiteDataScope'))
 const SuiteDataScope = suiteDataScope('SuiteDataScope')
 const suiteCollaboration = sitePagesOf(() => import('./SuiteCollaboration'))
 const SuiteCollaboration = suiteCollaboration('SuiteCollaboration')
-const suiteTools = sitePagesOf(() => import('./SuiteTools'))
-const SuiteTools = suiteTools('SuiteTools')
+const workbenchViews = sitePagesOf(() => import('../../ui/WorkbenchViews'))
+const WorkbenchPage = workbenchViews('WorkbenchPage')
+const ToolsMoved = workbenchViews('ToolsMoved')
 const visionPages = sitePagesOf(() => import('./VisionPages'))
 const VisionPage = visionPages('VisionPage')
 const suiteJourneys = sitePagesOf(() => import('./SuiteJourneys'))
@@ -37,7 +38,7 @@ const SuitePlatform = suitePages('SuitePlatform')
 
 import type { SitePage } from '../../domain/content'
 
-const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = { '': SuiteOverview, work: SuiteWork, together: SuiteJourneys, apps: SuiteApps, platform: SuitePlatform, ecosystem: Ecosystem, next: SuiteNext, architecture: Architecture, intelligence: SuiteIntelligence, datascope: SuiteDataScope, collaboration: SuiteCollaboration, tools: SuiteTools, entrata: Entrata, trust: Trust, security: Security, status: Status, 'north-star': VisionPage }
+const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = { '': SuiteOverview, work: SuiteWork, together: SuiteJourneys, apps: SuiteApps, platform: SuitePlatform, ecosystem: Ecosystem, next: SuiteNext, architecture: Architecture, intelligence: SuiteIntelligence, datascope: SuiteDataScope, collaboration: SuiteCollaboration, workbench: ({ page }) => <WorkbenchPage page={page} suite />, entrata: Entrata, trust: Trust, security: Security, status: Status, 'north-star': VisionPage }
 
 /** The Campus One About site, mounted at /one/* outside every app frame so it works signed in or out. It holds no data from the API. */
 export default function SuiteAboutSite() {
@@ -47,6 +48,8 @@ export default function SuiteAboutSite() {
         const View = PAGES[page.path]
         return View ? <Route key={page.path} path={page.path} index={page.path === ''} element={<SiteLayout page={page} site={SUITE_SITE} icons={SUITE_ICONS}><View page={page} /></SiteLayout>} /> : null
       })}
+      {/* Tools moved into the Workbench page. */}
+      <Route path="tools" element={<ToolsMoved to="/one/workbench" />} />
       <Route path="*" element={<SiteLayout page={suitePageFor('') ?? SUITE_PAGES[0]!} site={SUITE_SITE} icons={SUITE_ICONS}><NotFound /></SiteLayout>} />
     </Routes>
   )

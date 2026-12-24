@@ -60,7 +60,7 @@ function Overview({ id, app, plan }: { id: ProductId; app: string; plan: ToolPla
 function InTheDrawer({ app, plan }: { app: string; plan: ToolPlan }) {
   return (
     <>
-      <Band id="tl-drawer" title={'How the drawer works in ' + app} lead="Open it from the top bar, the tab on the right edge, or Alt+T."><Cards items={plan.drawer} /></Band>
+      <Band id="tl-drawer" title={'How the drawer works in ' + app} lead={app === PRODUCTS.insights.name ? 'Open it from the top bar, the Workbench or Alt+T.' : 'Open it from the top bar, the tab on the right edge, or Alt+T.'}><Cards items={plan.drawer} /></Band>
       <Band id="tl-key" tone="warm" title="What you can do with it" lead="Each card says how far it has got."><BuildKey /></Band>
       {plan.themes.map((t, i) => <ThemeBand key={t.id} t={t} tone={i % 2 ? 'warm' : undefined} />)}
     </>
@@ -84,36 +84,43 @@ function Kits({ id, plan }: { id: ProductId; plan: ToolPlan }) {
   )
 }
 
-/** The Tools page of one app. Campus One tells the suite-wide version (suite/ui/SuiteTools.tsx). */
-export function AppToolsPage({ id, page }: { id: ProductId; page: SitePage }) {
+/** The sections of one app's Tools: a page of its own, or inside the Workbench page. */
+export function AppToolsSections({ id, param }: { id: ProductId; param?: string }) {
   const app = PRODUCTS[id].name
   const plan = TOOL_PLANS[id]
+  return (
+    <Tabs page param={param} label="Tools sections" tabs={[
+      { label: 'Overview', icon: PencilRuler, content: <Overview id={id} app={app} plan={plan} /> },
+      { label: 'What You Can Do', icon: BookOpen, content: <InTheDrawer app={app} plan={plan} /> },
+      { label: 'Every Tool', icon: LayoutGrid, content: <Band id="tl-all" title={'All ' + TOOL_COUNTS[id] + ' tools, by name'} lead="Read from the code, so the list cannot claim a tool that is not there."><ToolCatalogueBrowser shelves={TOOL_CATALOGUES[id]} /></Band> },
+      { label: 'Walkthroughs', icon: Workflow, content: <WalkBands items={plan.walkthroughs} /> },
+      { label: 'Your Kit', icon: Users, content: <Kits id={id} plan={plan} /> },
+      { label: 'Safeguards', icon: ShieldCheck, content: <Band id="tl-safe" title="The limits that keep it trustworthy" lead="A tool never widens what anyone may see."><Checklist items={plan.safeguards} /></Band> },
+      {
+        label: "What's Next", icon: Rocket, content: (
+          <>
+            <Band id="tl-next" title="Still to come" lead="Labelled against what the demonstration does today.">
+              <BuildKey />
+              <ul className="mk-grid mk-grid--3">{plan.next.map((n) => <li key={n.title} className="mk-tile"><BuildBadge status={n.status} /><h3>{n.title}</h3><p>{n.text}</p></li>)}</ul>
+            </Band>
+            <Directions directions={plan.directions} />
+            <Band id="tl-faq" tone="warm" title="Questions people ask"><FaqList items={plan.faq} /></Band>
+          </>
+        ),
+      },
+    ]} />
+  )
+}
+
+/** The Tools page of one app. Campus One tells the suite-wide version (suite/ui/SuiteTools.tsx). */
+export function AppToolsPage({ id, page }: { id: ProductId; page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="calculating" logo={HERO_LOGOS.tools}>
         <p className="mk-hero__lead">The right tools, right when you need them.</p>
-        <p className="mk-hero__link"><Link to="/one/tools">See tools across the whole suite</Link></p>
+        <p className="mk-hero__link"><Link to="/one/workbench?view=tools">See tools across the whole suite</Link></p>
       </Hero>
-      <Tabs page label="Tools sections" tabs={[
-        { label: 'Overview', icon: PencilRuler, content: <Overview id={id} app={app} plan={plan} /> },
-        { label: 'What You Can Do', icon: BookOpen, content: <InTheDrawer app={app} plan={plan} /> },
-        { label: 'Every Tool', icon: LayoutGrid, content: <Band id="tl-all" title={'All ' + TOOL_COUNTS[id] + ' tools, by name'} lead="Read from the code, so the list cannot claim a tool that is not there."><ToolCatalogueBrowser shelves={TOOL_CATALOGUES[id]} /></Band> },
-        { label: 'Walkthroughs', icon: Workflow, content: <WalkBands items={plan.walkthroughs} /> },
-        { label: 'Your Kit', icon: Users, content: <Kits id={id} plan={plan} /> },
-        { label: 'Safeguards', icon: ShieldCheck, content: <Band id="tl-safe" title="The limits that keep it trustworthy" lead="A tool never widens what anyone may see."><Checklist items={plan.safeguards} /></Band> },
-        {
-          label: "What's Next", icon: Rocket, content: (
-            <>
-              <Band id="tl-next" title="Still to come" lead="Labelled against what the demonstration does today.">
-                <BuildKey />
-                <ul className="mk-grid mk-grid--3">{plan.next.map((n) => <li key={n.title} className="mk-tile"><BuildBadge status={n.status} /><h3>{n.title}</h3><p>{n.text}</p></li>)}</ul>
-              </Band>
-              <Directions directions={plan.directions} />
-              <Band id="tl-faq" tone="warm" title="Questions people ask"><FaqList items={plan.faq} /></Band>
-            </>
-          ),
-        },
-      ]} />
+      <AppToolsSections id={id} />
     </>
   )
 }

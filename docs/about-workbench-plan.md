@@ -2,7 +2,7 @@
 
 | Phase | Scope | Status |
 |---|---|---|
-| W1 | Campus One and Campus Insights: Workbench page, Tools moved under it | proposed |
+| W1 | Campus One and Campus Insights: Workbench page, Tools moved under it | built, not yet checked in a browser |
 | W2 | The other ten apps | proposed, depends on decision 1 |
 
 ## Summary
@@ -33,6 +33,12 @@ The About menu's **Tools** entry becomes **Workbench**. Its page opens on an ove
 - **W2:** the other ten apps.
 
 Do drawer phase D5 (Compare, Trust) first, so all ten drawers exist when they are described.
+
+## Shipped in W1
+
+As planned: `domain/workbench.ts`, `ui/WorkbenchViews.tsx`, `/about/workbench` and `/one/workbench`, old `tools` addresses redirecting with their tab. Compare and Trust are not built yet (D5), so both are **Proposed**; the gate requires D5 to change their labels when it adds them. Winston is linked from the overview rather than having a section.
+
+Resume at: W2 (needs open decision 1), or drawer phase D5.
 
 ## Risks
 

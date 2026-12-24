@@ -36,7 +36,7 @@ export const SUITE_TOOLS_MOMENTS: readonly { title: string; before: string; afte
 ]
 
 export const SUITE_TOOLS_DRAWER = [
-  card('One key from anywhere', 'The Tools button in the top bar, the tab on the right edge or Alt+T. On a wide screen it docks beside the page and stays as you move; on a phone it opens as a panel.'),
+  card('One key from anywhere', 'The Tools button in the top bar or Alt+T, and in Campus Insights the Workbench. On a wide screen it docks beside the page and stays as you move; on a phone it opens as a panel.'),
   card('It knows the page', 'Tools for this page come first, then your pinned and recent ones, then the everyday set.'),
   card('It follows your row', 'Select a row and the tools for that row move to the top: brief it, draft a message, ask its owner a question.'),
   card('Find by what you want', 'Search by name or by intent: calculate, check, draft or dates.'),

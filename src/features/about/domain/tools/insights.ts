@@ -49,7 +49,7 @@ export const INSIGHTS_TOOLS: ToolPlan = {
     { title: 'A meeting starts in ten minutes', before: 'Collect screenshots from several pages.', after: 'Meeting one-pager gathers figures from those pages into one text, and Pre-read lays out the agenda and open actions.' },
   ],
   drawer: [
-    card('Three ways in', 'The Tools button in the top bar, the pull tab on the right edge on wide screens, or Alt+T. The shortcut is ignored while you are typing.'),
+    card('Three ways in', 'The Tools button in the top bar, the Workbench beside the page, or Alt+T. The shortcut is ignored while you are typing.'),
     card('Ordered for the moment', 'For this row, On this page, Pinned, Recent, For your role, Everyday, then All other tools. A tool is listed once, in the first group that claims it.'),
     card('Follows your selection', 'Select a row or record and the tools that work on it move to the top: Row brief, Draft a message, Question for the owner, This record’s clock, Open items here.'),
     card('Find in a few letters', 'Search matches titles, descriptions and words such as draft, deadline or what-if. Chips narrow to Calculate, Check, Draft or Dates.'),

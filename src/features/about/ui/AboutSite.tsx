@@ -29,8 +29,9 @@ const Entrata = entrataPages('Entrata')
 const featurePages = sitePagesOf(() => import('./FeaturePages'))
 const Product = featurePages('Product')
 const Teamwork = featurePages('Teamwork')
-const toolViews = sitePagesOf(() => import('./ToolViews'))
-const AppToolsPage = toolViews('AppToolsPage')
+const workbenchViews = sitePagesOf(() => import('./WorkbenchViews'))
+const WorkbenchPage = workbenchViews('WorkbenchPage')
+const ToolsMoved = workbenchViews('ToolsMoved')
 const valuePages = sitePagesOf(() => import('./ValuePages'))
 const Story = valuePages('Story')
 const Value = valuePages('Value')
@@ -50,7 +51,7 @@ const ChartGallery = lazy(() => import('./ChartGallery'))
 const Charts = ({ page }: { page: SitePage }) => <Suspense fallback={<p className="mk-wrap mk-band" role="status">Loading charts</p>}><ChartGallery page={page} /></Suspense>
 
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
-  ...Object.fromEntries(TOPICS.map((t) => [t.path, TopicPage])), walkthroughs: Walkthroughs, '': Overview, 'campus-one': ({ page }) => <SuiteRolePage id="insights" page={page} />, story: Story, product: Product, value: Value, tools: ({ page }) => <AppToolsPage id="insights" page={page} />, mycroft: Mycroft, charts: Charts, together: Teamwork, next: NextHub, roles: Roles, architecture: Architecture, intelligence: Intelligence, datascope: ({ page }) => <AppDataScopePage id="insights" page={page} />, collaboration: ({ page }) => <AppCollaborationPage id="insights" page={page} />, entrata: Entrata, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo, 'north-star': ({ page }) => <VisionAppPage id="insights" page={page} />,
+  ...Object.fromEntries(TOPICS.map((t) => [t.path, TopicPage])), walkthroughs: Walkthroughs, '': Overview, 'campus-one': ({ page }) => <SuiteRolePage id="insights" page={page} />, story: Story, product: Product, value: Value, workbench: WorkbenchPage, mycroft: Mycroft, charts: Charts, together: Teamwork, next: NextHub, roles: Roles, architecture: Architecture, intelligence: Intelligence, datascope: ({ page }) => <AppDataScopePage id="insights" page={page} />, collaboration: ({ page }) => <AppCollaborationPage id="insights" page={page} />, entrata: Entrata, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo, 'north-star': ({ page }) => <VisionAppPage id="insights" page={page} />,
 }
 
 /**
@@ -65,6 +66,8 @@ export default function AboutSite() {
         return View ? <Route key={page.path} path={page.path} index={page.path === ''} element={<SiteLayout page={page}><View page={page} /></SiteLayout>} /> : null
       })}
       <Route path="next/:slug" element={<SiteLayout page={pageFor('next') ?? SITE_PAGES[0]!} hideNext><ConceptPage /></SiteLayout>} />
+      {/* Tools moved into the Workbench page. */}
+      <Route path="tools" element={<ToolsMoved to="/about/workbench" />} />
       {/* Operations was merged into Product; old links still land. */}
       <Route path="operations" element={<Navigate to="/about/product" replace />} />
       {/* Ecosystem moved to Campus One. */}
