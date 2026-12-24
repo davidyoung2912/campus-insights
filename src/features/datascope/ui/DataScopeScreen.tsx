@@ -32,6 +32,7 @@ import { AskBar } from './AskBar'
 import { WhereToLook } from './WhereToLook'
 import { FilterDialog } from './FilterDialog'
 import { ExplainPanel } from './ExplainPanel'
+import { FreshnessLine } from './FreshnessLine'
 import { Pivot, type PickedCell } from './Pivot'
 import { RecordsCard } from './RecordsCard'
 import { TrailPanel } from './TrailPanel'
@@ -188,6 +189,7 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
             {query.isFetching ? 'Working it out.' : result ? `${formatDate(result.fromDate)} to ${formatDate(result.toDate)}, as of ${formatDate(result.asOfDate)}. ${result.propertiesInScope} ${result.propertiesInScope === 1 ? 'property' : 'properties'} in your access. Illustrative data.` : ''}
           </p>
           {result?.compareNote && <p className="muted">{result.compareNote}</p>}
+          <FreshnessLine freshness={result?.freshness} />
           {tie && tie.status !== 'NOT_COMPARABLE' && (
             <p className={tie.status === 'MATCH' ? 'badge badge--good' : 'badge badge--warn'} role="status">
               <ShieldCheck aria-hidden="true" focusable="false" className="btn__icon" />{tie.status === 'MATCH' ? `Ties out with ${tie.source}` : `Differs from ${tie.source}: open a figure to see`}

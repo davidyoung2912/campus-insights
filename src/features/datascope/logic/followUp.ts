@@ -1,6 +1,6 @@
 /** From finding to follow-up (DS9): the words an action starts with, and the watch a figure becomes. Neither carries a figure the server worked out. */
 import type { AutomationWatch } from '../../../shared/api/types'
-import { describeAnalysis, fieldLabel, memberName } from './result'
+import { describeAnalysis, filterText } from './result'
 import type { Analysis } from './spec'
 import type { Dataset } from './types'
 
@@ -16,13 +16,13 @@ const clip = (text: string, max: number) => (text.length > max ? `${text.slice(0
 /** What a new action starts with: what was looked at and over what, with a property chosen only where the analysis is about one. */
 export function followUp(d: Dataset, a: Analysis, names: ReadonlyMap<string, string>, period?: string): { title: string; details: string; propertyId?: string } {
   const what = describeAnalysis(d, a.rows, a.columns, a.measures)
-  const filters = a.filters.map((f) => `${fieldLabel(d, f.dimension)}: ${f.values.map((v) => memberName(names, f.dimension, v)).join(', ')}`)
+  const filters = a.filters.map((f) => filterText(d, f, names))
   const details = [
     `From DataScope, ${d.label}: ${what}.`,
     period ? `Period: ${period}.` : '',
     filters.length > 0 ? `Filtered to ${filters.join('; ')}.` : '',
   ].filter(Boolean).join(' ')
-  const only = a.filters.find((f) => f.dimension === PROPERTY)?.values
+  const only = a.filters.find((f) => f.dimension === PROPERTY && !f.exclude)?.values
   return { title: clip(`Follow up: ${what}`, MAX_TITLE), details: clip(details, MAX_DETAILS), propertyId: only?.length === 1 ? only[0] : undefined }
 }
 

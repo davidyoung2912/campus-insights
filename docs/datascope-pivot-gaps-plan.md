@@ -7,8 +7,8 @@ Source: `Campus_One_DataScope_Self_Service_Pivot_Reporting.md`. Builds on `datas
 | Phase | Scope | You run | Status |
 | --- | --- | --- | --- |
 | P1 | Demonstrable: screen-only gaps | None | Built 23 December 2026; web checks pass |
-| P2 | Trust: freshness, export context, exclude filters | `dotnet` | Defined, next month. **Resume here** |
-| P3 | Reports: description, notes, team sharing, measure catalogue | `dotnet`, SQL | Defined, next month |
+| P2 | Trust: freshness, export context, exclude filters | `dotnet` | Built 23 December 2026; web checks pass, `dotnet` build and tests not yet run |
+| P3 | Reports: description, notes, team sharing, measure catalogue | `dotnet`, SQL | Defined, next month. **Resume here**, after the P2 `dotnet` run; team sharing is by role |
 | P4 | Data and depth: new figures, column subtotals, numeric filters | `dotnet`, SQL | Defined, next month |
 | P5 | Connected: Mycroft link, Winston summary | `dotnet`, maybe SQL | Defined, next month |
 
@@ -40,6 +40,10 @@ Logic goes in `features/datascope/logic/` with tests. Buttons need icons. Checks
 
 As proposed, with these choices: field synonyms are searched (figures have none in the catalogue); month-grain datasets offer Last 3, 6 and 12 months and This year, ending with the last complete month; "Update saved" asks to confirm for every analysis, adds the sharing warning when others can open it, and is not offered for stories. The opened analysis is forgotten on Start over, on a starter question, on removal, and on leaving the screen.
 
+### What shipped in P2
+
+As proposed, with these choices. `SpecFilter.Exclude`; in an address the field is written `!FIELD`, so `SavedRules` needed no change; leaving out a member keeps rows with nothing in the field; the Connect agreement narrowing applies an exclusion before sending the agreements on. Freshness (`Domain/DataScope/Freshness.cs`) maps each dataset to its `ops.DatasetRefresh` feeds, with budget and forecast comparisons adding theirs; the period is complete only when it ends before the day of the oldest load; a dataset with no recorded feed (service, feedback, events, amenities, Crew, Connect) says so without a warning. The screen warns only when a feed is not current. Exports name filtered members (read under the other filters; values with no data are counted), add each figure's formula and the freshness line.
+
 ## Later phases
 
 - **P2.** Last refresh and stale warning per dataset from `ops.DatasetRefresh`, and whether the period is complete; filter names, definitions and freshness in exports; exclude filters (compiler, address, `SavedRules` and screen).
@@ -57,4 +61,4 @@ Not planned: choosing aggregations, personal calculations, renaming labels. They
 ## Open decisions
 
 1. Should record drill-down need its own permission? Assumed no (unchanged).
-2. Team sharing: by role, or named people? Decide before P3.
+2. Team sharing: **by role** (decided 23 December 2026). No list of named people.

@@ -53,6 +53,9 @@ describe('edits', () => {
     expect([down.sort?.direction, up.sort?.direction, cycleSort(up, 'COST').sort]).toEqual(['DESC', 'ASC', undefined])
   })
   it('sets, replaces and clears a filter, and steps into a member', () => {
+    const out = setFilter(start, 'VENDOR', ['v1'], true)
+    expect(writeAnalysis(out).getAll('f')).toEqual(['!VENDOR~v1'])
+    expect(readAnalysis(writeAnalysis(out), d, limits).filters).toEqual([{ dimension: 'VENDOR', values: ['v1'], exclude: true }])
     const a = setFilter(start, 'VENDOR', ['v1'])
     expect(setFilter(a, 'VENDOR', ['v2']).filters).toEqual([{ dimension: 'VENDOR', values: ['v2'] }])
     expect(setFilter(a, 'VENDOR', []).filters).toEqual([])

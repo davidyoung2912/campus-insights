@@ -23,6 +23,7 @@ import { COMPARE_LABELS, compareChoices, LENS_LABELS, lensChoices, readAnalysis,
 import { TEAM_STARTERS, teamStarterAnalysis } from '../logic/teamStarters'
 import type { Dataset } from '../logic/types'
 import { FilterDialog } from './FilterDialog'
+import { FreshnessLine } from './FreshnessLine'
 import { Pivot } from './Pivot'
 import { ResultChart } from './ResultChart'
 import { Shelf } from './Shelf'
@@ -81,6 +82,7 @@ function Workbench({ app, d, datasets, limits }: { app: TeamDataScopeApp; d: Dat
             {query.isFetching ? 'Working it out.' : result ? `${formatDate(result.fromDate)} to ${formatDate(result.toDate)}, as of ${formatDate(result.asOfDate)}. ${app === 'crew' ? 'Your company only. ' : app === 'connect' ? 'Your agreements only. ' : `${result.propertiesInScope} of your ${result.propertiesInScope === 1 ? 'property' : 'properties'}. `}Illustrative data.` : ''}
           </p>
           {result?.compareNote && <p className="muted">{result.compareNote}</p>}
+          <FreshnessLine freshness={result?.freshness} />
           {shown.length > 0 && <SelectField label="Set against or show as" value={shownValue(a)} emptyLabel="Plain figures" options={shown} onChange={(v) => change(setShown(a, v))} />}
           <div className="work-actions">
             {!wide && <Button icon={SlidersHorizontal} onClick={() => setSheet(true)}>Change view</Button>}

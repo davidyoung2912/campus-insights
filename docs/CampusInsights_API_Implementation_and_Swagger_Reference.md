@@ -2197,7 +2197,7 @@ Self-service exploration (`datascope-plan.md`, ADR-020). `DATASCOPE.USE` opens i
 | Route | Needs | What |
 | --- | --- | --- |
 | `GET /datascope/datasets` | DATASCOPE.USE | Datasets the caller may explore, with their fields, figures and limits |
-| `POST /datascope/query` | DATASCOPE.USE and the dataset's permission; FINANCE.READ for a money figure | Runs an analysis spec. A POST because the spec is a document; it changes nothing. Audited with the spec, never the results |
+| `POST /datascope/query` | DATASCOPE.USE and the dataset's permission; FINANCE.READ for a money figure | Runs an analysis spec. A POST because the spec is a document; it changes nothing. Audited with the spec, never the results. A filter with `exclude` leaves its members out. The answer carries `freshness` (from `ops.DatasetRefresh`: worst status, oldest load, whether the period is complete); an export names the filtered members and each figure's formula and repeats the freshness |
 | `GET /leasing/team/datascope/datasets`, `POST …/query` | LEASINGTEAM.MANAGE or LEASINGTEAM.MARKETING | The leasing team's own datasets (funnel; marketing spend for marketing) at assigned properties. No staff dataset |
 | `GET /living/team/datascope/datasets`, `POST …/query` | LIVINGMANAGE.USE | Service requests, community events and amenity use at assigned properties. No staff dataset |
 | `GET /crew/datascope/datasets`, `POST …/query` | CREW.USE; administrator, dispatcher or supervisor | The person's own company's jobs. No worker, resident or amount |

@@ -13,7 +13,7 @@ export function fromSpec(spec: DataScopeAnalysisSpec, datasets: readonly Dataset
     rows: spec.rows ?? [],
     columns: spec.columns ?? [],
     measures: spec.measures,
-    filters: (spec.filters ?? []).map((f) => ({ dimension: f.dimension, values: f.values })),
+    filters: (spec.filters ?? []).map((f) => ({ dimension: f.dimension, values: f.values, exclude: f.exclude })),
     basis: spec.period?.basis ?? undefined,
     from: spec.period?.from ?? undefined,
     to: spec.period?.to ?? undefined,

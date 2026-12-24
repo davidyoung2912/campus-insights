@@ -95,6 +95,7 @@ public class DataScopeApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var text = await response.Content.ReadAsStringAsync();
         Assert.Contains("Alder House", text);
         Assert.Contains("Grand total", text);
+        Assert.Contains("Freshness:", text);
     }
 
     [Fact]

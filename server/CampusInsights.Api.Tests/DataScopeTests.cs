@@ -80,6 +80,28 @@ public class DataScopeSpecTests
     }
 
     [Fact]
+    public void Leaving_members_out_keeps_the_rows_with_nothing_in_the_field()
+    {
+        var q = QueryCompiler.Compile(SpecValidator.Validate(
+            Spec(filters: [new("CATEGORY", ["HVAC"], true), new("VENDOR", [Guid.NewGuid().ToString()], true), new("PROPERTY", ["none"], true)]), Today));
+        Assert.Contains("IS NULL OR", q.Sql);
+        Assert.Contains("NOT IN @f0_", q.Sql);
+        Assert.Contains("(v.VendorId IS NULL OR v.VendorId NOT IN @f1_)", q.Sql);
+        Assert.Contains("(v.PropertyId IS NOT NULL)", q.Sql);
+    }
+
+    [Fact]
+    public void Freshness_takes_the_worst_status_and_the_oldest_load()
+    {
+        var loaded = new DateTime(2026, 12, 1, 8, 0, 0, DateTimeKind.Utc);
+        var read = DataScopeFeeds.Read([new("CURRENT", loaded.AddDays(1)), new("STALE", loaded)], new DateOnly(2026, 11, 30));
+        Assert.Equal(("STALE", (DateTime?)loaded, true), (read.Status, read.RefreshedAtUtc, read.PeriodComplete));
+        Assert.False(DataScopeFeeds.Read([new("CURRENT", loaded)], new DateOnly(2026, 12, 1)).PeriodComplete);
+        Assert.Equal(DataScopeFeeds.NotRecorded, DataScopeFeeds.Read([], Today).Status);
+        Assert.All(DataScopeFeeds.ByDataset.Keys, code => Assert.NotNull(DataScopeRegistry.Datasets.Concat(TeamDatasets.Leasing.Select(d => d.Def)).FirstOrDefault(d => d.Code == code)));
+    }
+
+    [Fact]
     public void Measures_agree_with_the_metric_registry()
     {
         foreach (var dataset in DataScopeRegistry.Datasets)

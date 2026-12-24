@@ -22,16 +22,22 @@ export function FilterDialog({ d, a, dimension, apply, onClose, run = queryDataS
   const spec = toSpec({ ...a, rows: [dimension], columns: [], measures: d.measures.slice(0, 1).map((m) => m.code), filters: a.filters.filter((f) => f.dimension !== dimension), sort: undefined })
   const members = useQuery({ queryKey: queryKeys.team(owner, 'datascope-members', JSON.stringify(spec)), queryFn: ({ signal }) => run(spec, signal) })
   const [chosen, setChosen] = useState<readonly string[]>(a.filters.find((f) => f.dimension === dimension)?.values ?? [])
+  const [leaveOut, setLeaveOut] = useState(a.filters.find((f) => f.dimension === dimension)?.exclude ?? false)
   const [find, setFind] = useState('')
   const label = fieldLabel(d, dimension)
   const rows = (members.data?.data.rows ?? []).filter((r) => !r.isOther && rowLabel(r).toLowerCase().includes(find.trim().toLowerCase()))
   const toggle = (key: string) => setChosen(chosen.includes(key) ? chosen.filter((k) => k !== key) : [...chosen, key])
   return (
-    <Dialog title={`Filter by ${label}`} subtext="Keep only what is ticked. Nothing ticked keeps everything." icon={Funnel} onClose={onClose}>
+    <Dialog title={`Filter by ${label}`} subtext="Keep only what is ticked, or leave it out. Nothing ticked keeps everything." icon={Funnel} onClose={onClose}>
       {members.isPending && <Skeleton height="8rem" />}
       {members.isError && <Banner kind="danger" title="The list could not be loaded"><p>{saveProblem(members.error)}</p></Banner>}
       {members.data && (
         <>
+          <fieldset className="check-list">
+            <legend>What happens to the ticked ones</legend>
+            <label><input type="radio" name="ds-filter-mode" checked={!leaveOut} onChange={() => setLeaveOut(false)} /> Keep only these</label>
+            <label><input type="radio" name="ds-filter-mode" checked={leaveOut} onChange={() => setLeaveOut(true)} /> Leave these out</label>
+          </fieldset>
           <Field label={`Find a ${label.toLowerCase()}`} type="search" value={find} onChange={(e) => setFind(e.target.value)} />
           <fieldset className="check-list ds-members">
             <legend className="visually-hidden">{label}</legend>
@@ -39,7 +45,7 @@ export function FilterDialog({ d, a, dimension, apply, onClose, run = queryDataS
             {rows.length === 0 && <p className="muted">Nothing matches.</p>}
           </fieldset>
           <div className="work-actions">
-            <Button icon={Check} onClick={() => apply(setFilter(a, dimension, chosen))}>Apply filter</Button>
+            <Button icon={Check} onClick={() => apply(setFilter(a, dimension, chosen, leaveOut))}>Apply filter</Button>
             <Button icon={X} variant="secondary" onClick={() => apply(setFilter(a, dimension, []))}>Keep everything</Button>
           </div>
         </>

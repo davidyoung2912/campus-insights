@@ -8,7 +8,7 @@ import type { Dataset } from './types'
 
 export type Zone = 'rows' | 'columns'
 export type ViewKind = 'table' | 'chart'
-export interface Filter { dimension: string; values: string[] }
+export interface Filter { dimension: string; values: string[]; exclude?: boolean }
 export type CompareCode = 'BUDGET' | 'FORECAST' | 'PRIOR_YEAR' | 'PRIOR_PERIOD'
 export type LensCode = 'SHARE' | 'RANK' | 'RUNNING' | 'INDEX' | 'PER_BED' | 'PER_OCCUPIED_BED'
 export interface Analysis {
@@ -127,8 +127,11 @@ export function readAnalysis(params: URLSearchParams, d: Dataset, limits: DataSc
   const rows = dims(list('r')).slice(0, limits.maxRowDimensions)
   const filters: Filter[] = []
   for (const raw of params.getAll('f')) {
-    const [dimension, ...values] = raw.split('~')
-    if (dimension && values.length > 0 && d.dimensions.some((x) => x.code === dimension) && !filters.some((f) => f.dimension === dimension)) filters.push({ dimension, values })
+    // A leading ! is a filter that leaves its members out.
+    const [name = '', ...values] = raw.split('~')
+    const exclude = name.startsWith('!')
+    const dimension = exclude ? name.slice(1) : name
+    if (dimension && values.length > 0 && d.dimensions.some((x) => x.code === dimension) && !filters.some((f) => f.dimension === dimension)) filters.push(exclude ? { dimension, values, exclude } : { dimension, values })
   }
   const basis = params.get('b')
   const date = (key: string) => { const v = params.get(key); return v && DATE.test(v) ? v : undefined }
@@ -166,7 +169,7 @@ export function writeAnalysis(a: Analysis): URLSearchParams {
   p.set('m', a.measures.join(','))
   if (a.rows.length > 0) p.set('r', a.rows.join(','))
   if (a.columns.length > 0) p.set('c', a.columns.join(','))
-  for (const f of a.filters) p.append('f', [f.dimension, ...f.values].join('~'))
+  for (const f of a.filters) p.append('f', [f.exclude ? `!${f.dimension}` : f.dimension, ...f.values].join('~'))
   if (a.basis) p.set('b', a.basis)
   if (a.from) p.set('from', a.from)
   if (a.to) p.set('to', a.to)
@@ -240,10 +243,10 @@ export function toggleMeasure(a: Analysis, code: string, limits: DataScopeLimits
   return { ...a, measures: a.measures.filter((c) => c !== code), sort: a.sort?.measure === code ? undefined : a.sort }
 }
 
-export function setFilter(a: Analysis, dimension: string, values: readonly string[]): Analysis {
+export function setFilter(a: Analysis, dimension: string, values: readonly string[], exclude = false): Analysis {
   const others = a.filters.filter((f) => f.dimension !== dimension)
   if (values.length === 0) return { ...a, filters: others }
-  const next = { dimension, values: [...values] }
+  const next = { dimension, values: [...values], ...(exclude && { exclude }) }
   return { ...a, filters: others.length === a.filters.length ? [...others, next] : a.filters.map((f) => (f.dimension === dimension ? next : f)) }
 }
 

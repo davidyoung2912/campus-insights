@@ -113,14 +113,19 @@ public static class QueryCompiler
             var name = $"f{i}_";
             if (f.Dimension.Kind == DimensionKind.Id)
             {
+                var column = $"v.{f.Dimension.Column}";
                 var clauses = new List<string>();
-                if (f.Ids.Count > 0) { clauses.Add($"v.{f.Dimension.Column} IN @{name}"); parameters[name] = f.Ids; }
-                if (f.IncludeUnassigned) clauses.Add($"v.{f.Dimension.Column} IS NULL");
-                sql.Append($"\n    AND ({string.Join(" OR ", clauses)})");
+                if (f.Ids.Count > 0) { clauses.Add($"{column} {(f.Exclude ? "NOT IN" : "IN")} @{name}"); parameters[name] = f.Ids; }
+                if (f.IncludeUnassigned) clauses.Add($"{column} IS {(f.Exclude ? "NOT " : "")}NULL");
+                var joined = string.Join(f.Exclude ? " AND " : " OR ", clauses);
+                // A row with nothing in the field is not one of the members left out, but NOT IN alone would drop it.
+                if (f.Exclude && !f.IncludeUnassigned) joined = $"{column} IS NULL OR {joined}";
+                sql.Append($"\n    AND ({joined})");
             }
             else
             {
-                sql.Append($"\n    AND {fragment(f.Dimension.KeySql)} IN @{name}");
+                var key = fragment(f.Dimension.KeySql);
+                sql.Append(f.Exclude ? $"\n    AND ({key} IS NULL OR {key} NOT IN @{name})" : $"\n    AND {key} IN @{name}");
                 parameters[name] = f.Values;
             }
         }

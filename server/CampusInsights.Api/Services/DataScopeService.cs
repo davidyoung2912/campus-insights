@@ -10,7 +10,7 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 
-public sealed record DataScopeRun(ValidSpec Spec, ShapedResult Result, int PropertiesInScope);
+public sealed record DataScopeRun(ValidSpec Spec, ShapedResult Result, int PropertiesInScope, DataScopeFreshness Freshness);
 
 /// <summary>"Explain this number": one figure and one comparison, over the filters and period of a spec. Its rows, columns and lens are not read.</summary>
 public sealed record ExplainRequest(AnalysisSpec? Spec, string? Measure);
@@ -37,6 +37,8 @@ public interface IDataScopeService
     /// <summary>The datasets the caller's permissions allow, each with only the figures they may see.</summary>
     Task<IReadOnlyList<DatasetDef>> DatasetsAsync(CancellationToken ct);
     Task<DataScopeRun> QueryAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct);
+    /// <summary>How current the feeds behind a checked spec are.</summary>
+    Task<DataScopeFreshness> FreshnessAsync(ValidSpec spec, CancellationToken ct);
     /// <summary>The team datasets of one app that the caller's permissions open (DS10).</summary>
     Task<IReadOnlyList<DatasetDef>> TeamDatasetsAsync(IReadOnlyList<TeamDataset> catalogue, CancellationToken ct);
     /// <summary>A query of one app's team datasets; a staff dataset is unknown here. <paramref name="narrow"/> can only restrict the checked spec further.</summary>
@@ -56,7 +58,7 @@ public interface IDataScopeService
 }
 
 public sealed class DataScopeService(IDataScopeStore store, IFinanceStore finance, ILeasingStore leasing, IFacilitiesStore facilities,
-    ILeasingService leasingCurves, IScenarioService scenarios, IForecastService forecasts, IForecastVersionStore versions, IAccessService access, IAuditLog audit, IClock clock) : IDataScopeService
+    ILeasingService leasingCurves, IScenarioService scenarios, IForecastService forecasts, IForecastVersionStore versions, IReferenceStore reference, IAccessService access, IAuditLog audit, IClock clock) : IDataScopeService
 {
     public async Task<IReadOnlyList<DatasetDef>> DatasetsAsync(CancellationToken ct)
     {
@@ -110,7 +112,14 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         var inScope = await store.PropertiesInScopeAsync(user.Id, clock.UtcNow, ct);
         // The spec is kept, never the results.
         await audit.WriteAsync(user.ExternalSubject, "DATASCOPE_QUERY", "DATASCOPE_DATASET", null, AuditOutcome.Success, new { spec }, ct);
-        return new(valid, result, inScope);
+        return new(valid, result, inScope, await FreshnessAsync(valid, ct));
+    }
+
+    public async Task<DataScopeFreshness> FreshnessAsync(ValidSpec spec, CancellationToken ct)
+    {
+        var feeds = new List<DataFreshness>();
+        foreach (var code in DataScopeFeeds.For(spec)) feeds.Add(await reference.FreshnessAsync(code, ct));
+        return DataScopeFeeds.Read(feeds, spec.To);
     }
 
     public async Task<IReadOnlyList<DatasetDef>> TeamDatasetsAsync(IReadOnlyList<TeamDataset> catalogue, CancellationToken ct) =>
@@ -125,7 +134,7 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         var result = await RunAsync(user, valid, ct);
         var inScope = await store.PropertiesInScopeAsync(user.Id, clock.UtcNow, ct);
         await audit.WriteAsync(user.ExternalSubject, "DATASCOPE_TEAM_QUERY", "DATASCOPE_DATASET", null, AuditOutcome.Success, new { spec }, ct);
-        return new(valid, result, inScope);
+        return new(valid, result, inScope, await FreshnessAsync(valid, ct));
     }
 
     public async Task<(ValidSpec Spec, ShapedResult Result)> ReadAsync(UserRecord user, AnalysisSpec spec, CancellationToken ct)
@@ -150,7 +159,7 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
         foreach (var dimension in valid.Dataset.Dimensions)
         {
             // A field already narrowed to one member has nothing to say, and time cannot be matched across "the period before".
-            if (valid.Filters.Any(f => f.Dimension.Code == dimension.Code && f.Values.Count == 1)) continue;
+            if (valid.Filters.Any(f => f.Dimension.Code == dimension.Code && !f.Exclude && f.Values.Count == 1)) continue;
             // Positions at different times do not add up to the change either.
             if (dimension.Kind == DimensionKind.Time && (valid.Compare == DataScopeLens.PriorPeriod || valid.Dataset.Snapshot)) continue;
             var cut = SpecValidator.Validate(plain with { Rows = [dimension.Code] }, clock.Today);
@@ -165,7 +174,7 @@ public sealed class DataScopeService(IDataScopeStore store, IFinanceStore financ
     {
         if (request.Spec is not { } spec) throw ApiException.Invalid("Give the analysis the figure is in.");
         var cell = request.Cell ?? [];
-        if (cell.Any(c => c?.Dimension is null || c.Values is not { Length: 1 })) throw ApiException.Invalid("Give one value for each field of the figure.");
+        if (cell.Any(c => c?.Dimension is null || c.Exclude || c.Values is not { Length: 1 })) throw ApiException.Invalid("Give one value for each field of the figure.");
 
         // The cell narrows the analysis: its members replace any filter on the same fields.
         var fields = cell.Select(c => c.Dimension).ToHashSet(StringComparer.Ordinal);

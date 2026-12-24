@@ -53,7 +53,11 @@ export function stepLabel(d: Dataset, before: Analysis | undefined, after: Analy
   const field = (code: string) => d.dimensions.find((x) => x.code === code)?.label ?? code
   if (before.method !== after.method) return after.method ? METHOD_LABELS[after.method] : 'Back to the pivot'
   if (before.of !== after.of || before.field !== after.field || before.by !== after.by || before.peers !== after.peers) return 'Changed the method settings'
-  const added = after.filters.find((f) => before.filters.find((x) => x.dimension === f.dimension)?.values.join() !== f.values.join())
+  const added = after.filters.find((f) => {
+    const was = before.filters.find((x) => x.dimension === f.dimension)
+    return was?.values.join() !== f.values.join() || was.exclude !== f.exclude
+  })
+  if (added?.exclude) return added.values.length === 1 ? `Left out ${memberName(names, added.dimension, added.values[0]!)}` : `Left out ${added.values.length} of ${field(added.dimension)}`
   if (added) return added.values.length === 1 ? `Narrowed to ${memberName(names, added.dimension, added.values[0]!)}` : `Filtered ${field(added.dimension)} to ${added.values.length}`
   const cleared = before.filters.find((f) => !after.filters.some((x) => x.dimension === f.dimension))
   if (cleared) return `Cleared the ${field(cleared.dimension).toLowerCase()} filter`

@@ -35629,6 +35629,8 @@ export interface components {
         SpecFilter: {
             dimension: string;
             values: string[];
+            /** @description Leave these members out instead of keeping only them. */
+            exclude?: boolean;
         };
         SpecPeriod: {
             /** Format: date */
@@ -35757,6 +35759,15 @@ export interface components {
             compareToDate?: string | null;
             compareNote?: string | null;
             lens?: string | null;
+            freshness: components["schemas"]["DataScopeFreshness"];
+        };
+        DataScopeFreshness: {
+            /** @enum {string} */
+            status: "CURRENT" | "UNCERTIFIED" | "PARTIAL" | "STALE" | "UNAVAILABLE" | "NOT_RECORDED";
+            /** Format: date-time */
+            refreshedAtUtc?: string | null;
+            periodComplete: boolean;
+            note: string;
         };
         DataScopeResultEnvelope: {
             data: components["schemas"]["DataScopeResultData"];

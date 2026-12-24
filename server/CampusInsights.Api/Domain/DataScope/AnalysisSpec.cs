@@ -2,8 +2,8 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Domain.DataScope;
 
-/// <summary>Members to keep, by the keys a result returned: public ids, codes or periods.</summary>
-public sealed record SpecFilter(string? Dimension, string[]? Values);
+/// <summary>Members to keep, or with <c>Exclude</c> to leave out, by the keys a result returned: public ids, codes or periods.</summary>
+public sealed record SpecFilter(string? Dimension, string[]? Values, bool Exclude = false);
 public sealed record SpecPeriod(DateOnly? From, DateOnly? To, string? Basis);
 public sealed record SpecSort(string? Measure, string? Direction);
 
@@ -11,7 +11,7 @@ public sealed record SpecSort(string? Measure, string? Direction);
 public sealed record AnalysisSpec(string? Dataset, string? Method, string[]? Rows, string[]? Columns, string[]? Measures, SpecFilter[]? Filters,
     SpecPeriod? Period, SpecSort? Sort, int? Top, DateOnly? AsOfDate, string? Compare = null, string? Lens = null);
 
-public sealed record ValidFilter(DimensionDef Dimension, IReadOnlyList<string> Values, IReadOnlyList<Guid> Ids, bool IncludeUnassigned);
+public sealed record ValidFilter(DimensionDef Dimension, IReadOnlyList<string> Values, IReadOnlyList<Guid> Ids, bool IncludeUnassigned, bool Exclude = false);
 
 /// <summary>A spec resolved against the registry: everything the compiler and the shaper need, and nothing the client typed except member keys.</summary>
 public sealed record ValidSpec(DatasetDef Dataset, IReadOnlyList<DimensionDef> Rows, IReadOnlyList<DimensionDef> Columns, IReadOnlyList<MeasureDef> Measures,
@@ -102,7 +102,7 @@ public static class SpecValidator
                 }
             }
             else if (values.Any(v => v.Length > 60)) Fail("filters", $"{dim.Label} values are too long.");
-            filters.Add(new(dim, values, ids, unassigned));
+            filters.Add(new(dim, values, ids, unassigned, f.Exclude));
         }
 
         if (filters.Sum(f => f.Values.Count) > DataScopeLimits.MaxFilterValuesInAll) Fail("filters", $"At most {DataScopeLimits.MaxFilterValuesInAll} filter values in all.");

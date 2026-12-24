@@ -230,7 +230,7 @@ public static partial class QuestionReader
         }
         else if (rows.Count == 0 && columns.Count == 0)
         {
-            var one = filters.Any(f => f.Dimension == "PROPERTY" && f.Values!.Length == 1);
+            var one = filters.Any(f => f.Dimension == "PROPERTY" && !f.Exclude && f.Values!.Length == 1);
             var field = one ? "MONTH" : "PROPERTY";
             if (d.Dimension(field) is not null) rows = [field];
         }

@@ -31,9 +31,11 @@ public sealed class DataScopeExportService(IDataScopeService data, IAccessServic
             $"Dataset: {valid.Dataset.Label}. From {valid.From:yyyy-MM-dd} to {valid.To:yyyy-MM-dd}.",
             $"As of: {valid.AsOfDate:yyyy-MM-dd}. Generated (UTC): {clock.UtcNow:yyyy-MM-dd HH:mm}.",
             "Scope: every property the exporting user may see, narrowed by the analysis's filters.",
-            "Filters: " + (valid.Filters.Count == 0 ? "none" : string.Join(", ", valid.Filters.Select(f => $"{f.Dimension.Label} ({f.Values.Count} chosen)"))) + ".",
+            "Filters: " + (valid.Filters.Count == 0 ? "none" : string.Join("; ", await FilterNamesAsync(user, spec, valid, ct))) + ".",
+            "Freshness: " + (await data.FreshnessAsync(valid, ct)).Note,
             "Percentages are ratios (0.925 is 92.5%). An empty cell has no value or is hidden.",
         };
+        notes.AddRange(valid.Measures.Where(m => m.Formula.Length > 0).Select(m => $"{m.Label}: {m.Formula.TrimEnd('.')}."));
         if (valid.Compare is not null) notes.Add($"Set against: {valid.Compare}.");
         if (valid.Lens is not null) notes.Add($"Shown as: {valid.Lens}.");
         if (result.RowsTruncated || result.ColumnsTruncated) notes.Add("Note: the table is longer or wider than the limit, so part of it is left out.");
@@ -47,5 +49,31 @@ public sealed class DataScopeExportService(IDataScopeService data, IAccessServic
         var type = format switch { ExportFormats.Xlsx => XlsxWriter.ContentType, ExportFormats.Pdf => PdfWriter.ContentType, _ => "text/csv; charset=utf-8" };
         await audit.WriteAsync(user.ExternalSubject, "DATASCOPE_EXPORT", "DATASCOPE_DATASET", null, AuditOutcome.Success, new { spec, format, rows = table.Rows.Count }, ct);
         return new ExportFile($"campus-insights-datascope-{valid.Dataset.Code.ToLowerInvariant()}-{valid.AsOfDate:yyyyMMdd}.{ExportFormats.Extension(format)}", bytes, type, table.Rows.Count);
+    }
+
+    /// <summary>
+    /// Each filter as "Field: names", or "Field: all but names". A member's name is read from the data under the other filters, so it is one the exporter
+    /// may see; a value with nothing in the period has no name to give and is counted instead.
+    /// </summary>
+    private async Task<IReadOnlyList<string>> FilterNamesAsync(UserRecord user, AnalysisSpec spec, ValidSpec valid, CancellationToken ct)
+    {
+        var lines = new List<string>();
+        foreach (var filter in valid.Filters)
+        {
+            var code = filter.Dimension.Code;
+            var members = spec with
+            {
+                Rows = [code], Columns = null, Measures = [valid.Measures[0].Code], Filters = (spec.Filters ?? []).Where(f => f.Dimension != code).ToArray(),
+                Sort = null, Top = null, Compare = null, Lens = null,
+            };
+            var (_, result) = await data.ReadAsync(user, members, ct);
+            var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var row in result.Rows.Where(r => !r.IsOther && r.Path.Count == 1)) names[row.Path[0].Key] = row.Path[0].Label;
+            var found = filter.Values.Where(names.ContainsKey).Select(v => names[v]).ToList();
+            var others = filter.Values.Count - found.Count;
+            if (others > 0) found.Add($"{others} with no data in the period");
+            lines.Add($"{filter.Dimension.Label}: {(filter.Exclude ? "all but " : "")}{string.Join(", ", found)}");
+        }
+        return lines;
     }
 }

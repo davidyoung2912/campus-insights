@@ -72,7 +72,8 @@ public sealed class PartnerDataScopeService(IDataScopeService dataScope, IVendor
     {
         if (allowed.Count == 0) throw ApiException.Forbidden("No agreement permits this for your role.");
         var asked = spec.Filters.FirstOrDefault(f => f.Dimension.Code == Agreement);
-        var ids = asked is null ? allowed.ToList() : allowed.Where(asked.Ids.Contains).ToList();
+        // Leaving agreements out is applied here too, so the filter sent on is always the ones to keep.
+        var ids = asked is null ? allowed.ToList() : allowed.Where(id => asked.Ids.Contains(id) != asked.Exclude).ToList();
         if (ids.Count == 0) ids = [Guid.Empty];
         var only = new ValidFilter(spec.Dataset.Dimension(Agreement)!, ids.Select(i => i.ToString()).ToList(), ids, false);
         return spec with { Filters = [.. spec.Filters.Where(f => f.Dimension.Code != Agreement), only] };

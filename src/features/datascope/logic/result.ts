@@ -51,6 +51,10 @@ export const columnLabel = (column: DataScopeResult['columns'][number]): string 
 
 export const fieldLabel = (d: Dataset, code: string): string => d.dimensions.find((x) => x.code === code)?.label ?? code
 
+/** A filter in words: its members, or "all but" them. */
+export const filterText = (d: Dataset, f: { dimension: string; values: readonly string[]; exclude?: boolean }, names: ReadonlyMap<string, string>): string =>
+  `${fieldLabel(d, f.dimension)}: ${f.exclude ? 'all but ' : ''}${f.values.map((v) => memberName(names, f.dimension, v)).join(', ')}`
+
 /** The analysis in words: the figures and the breakdown. */
 export function describeAnalysis(d: Dataset, rows: readonly string[], columns: readonly string[], measures: readonly string[]): string {
   const figures = measures.map((c) => d.measures.find((m) => m.code === c)?.label ?? c).join(', ')

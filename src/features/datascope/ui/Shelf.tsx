@@ -125,7 +125,7 @@ export function Shelf({ d, a, limits, period, asOf, change, onFilter }: ShelfPro
         <ul className="plain ds-chips">
           {a.filters.map((f) => (
             <li key={f.dimension}>
-              <button type="button" className="chip" onClick={() => onFilter(f.dimension)}><Funnel aria-hidden="true" focusable="false" className="btn__icon" />{fieldLabel(d, f.dimension)}: {f.values.length} chosen</button>
+              <button type="button" className="chip" onClick={() => onFilter(f.dimension)}><Funnel aria-hidden="true" focusable="false" className="btn__icon" />{fieldLabel(d, f.dimension)}: {f.values.length} {f.exclude ? 'left out' : 'chosen'}</button>
               <button type="button" className="chip" aria-label={`Clear the ${fieldLabel(d, f.dimension)} filter`} onClick={() => change(setFilter(a, f.dimension, []))}><X aria-hidden="true" focusable="false" className="btn__icon" />Clear</button>
             </li>
           ))}
