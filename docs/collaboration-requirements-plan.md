@@ -3,7 +3,7 @@
 | Phase | Scope | Size | Database step | Status |
 |---|---|---|---|---|
 | C0 | People in the demo, who is responsible for what, exception owners, fixes to sharing and notices | M | additive | built; .NET build, tests and SQL not yet run (`collaboration-c0-plan.md`) |
-| C1 | Communication hub core (events, routing, delivery log), one inbox, attention, response targets, cover | XL | additive, new `comm` schema | proposed |
+| C1 | Communication hub core (events, routing, delivery log), one inbox, attention, response targets, cover | XL | additive, new `comm` schema | built: `collaboration-c1-plan.md` |
 | SL1 | Simulated Slack workspace, channel bindings, outbound cards | L | additive, demo-only `slacksim` script | built (SQL and C# not run): `collaboration-sl1-plan.md` |
 | C2 | One conversation system, internal and shared threads, chart comments, live updates | XL | additive, one carry-over | built (SQL and C# not run): `collaboration-c2-plan.md` |
 | SL2 | Slack account linking, signed buttons, commands into Campus One, thread updates | L | additive | built (SQL and C# not run): `collaboration-sl2-plan.md` |
@@ -11,9 +11,9 @@
 | C4 | Place pages, announcements, the site team's day | L | additive | built; .NET build and tests pass: `collaboration-c4-plan.md` |
 | SL3 | Events from every app, Share to Slack, preferences, digests | L | additive | built (SQL and C# not run): `collaboration-sl3-plan.md` |
 | C5 | Early warning: horizon, knock-on alerts, heads-ups, projected exceptions | L | additive | built (SQL and C# not run): `collaboration-c5-plan.md` |
-| C6 | Incident command and resident notices | L | additive | proposed |
+| C6 | Incident command and resident notices | L | additive | built: `collaboration-c6-plan.md` |
 | C7 | Operating cycles and write-once commentary | L | additive | built (.NET and SQL not run): `collaboration-c7-plan.md` |
-| SL4 | `/campus` commands, shortcuts, modals, App Home, link previews, temporary channels | M | small | proposed |
+| SL4 | `/campus` commands, shortcuts, modals, App Home, link previews, temporary channels | M | small | built: `collaboration-sl4-plan.md` |
 | C8 | Meetings that carry themselves, decisions, committees, approvals that do not stall | M | additive | built; builds and runs: `collaboration-c8-plan.md` |
 | C9 | Shared work with vendors, universities and owners, through the apps they already have | L | additive | built; builds and runs: `collaboration-c9-plan.md` |
 | SL5 | Simulated Slack Connect for one vendor and one university | M | small | built (SQL and C# not run): `collaboration-sl5-plan.md` |

@@ -1,9 +1,11 @@
+import type { StatusWord } from '../domain/statusCell'
+import { StatusBubble } from './StatusBubble'
 import { LinkButton } from '../../../shared/ui/Button'
 import { DEMO_ACCOUNTS } from '../../../shared/auth/demoAccounts'
 import { ASSISTANT_POINTS, FRESHNESS_LABELS, PILLARS, ROLE_BLURBS, ROLE_GROUPS, SECURITY_POINTS, STATS, STORIES, SYNTHETIC_NOTE, TOUR, TRUST_POINTS, type SitePage } from '../domain/content'
 import {
   A11Y_POINTS, ANATOMY, ASK_EXAMPLES, ASK_STEPS, ASK_WONT, ASSISTANT_FAQ, BUILD_PHASES, CONTRASTS, COVERAGE, DECISIONS, DEMO_FAQ, DOMAINS, DUTIES, FAMILIES, GOVERNANCE, GUARDS, HOOD,
-  HOW_IT_WORKS, MORE_TOUR, NOT_CLAIMED, ONE_QUESTION, OVERVIEW_FAQ, PIPELINE, PROBLEMS, RULES, SESSION_STEPS, TRY_THESE, VIGNETTES, WORKSPACE_POINTS,
+  HOW_IT_WORKS, MORE_TOUR, NOT_CLAIMED, ONE_QUESTION, OVERVIEW_FAQ, PIPELINE, PROBLEMS, RULES, SESSION_STEPS, TRY_THESE, VIGNETTES, WORKSPACE_POINTS, REQUIREMENT_SOURCES
 } from '../domain/sections'
 import { WinstonPreview } from './Previews'
 import { TopicCards } from './ExpansionPages'
@@ -444,12 +446,16 @@ export function Status({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="checklist" logo={HERO_LOGOS.status} />
-      <Band id="coverage" title="Requirement by requirement" lead="Every requirement in the master specification is accounted for: built, partly built, or a recorded decision with its reason. None is silently missing.">
+      <Band id="coverage" title="Requirement by requirement" lead="The requirements are spread across several documents. Some have been checked item by item, and the rest only by build phase or not at all.">
         <ul className="mk-coverage">
           {COVERAGE.map((c) => <li key={c.label}><strong>{c.value}</strong><span>{c.label}</span><p>{c.text}</p></li>)}
         </ul>
+        <h3 className="mk-h3">Where the requirements are</h3>
+        <SiteTable caption="Each set of numbered requirements and how far it has been checked" head={['Set', 'Items', 'Checked', 'Where it stands']}
+          rows={REQUIREMENT_SOURCES.map((r) => [r.title, String(r.items), <StatusBubble key="c" status={r.check} />, r.standing])} />
+        <p className="muted">Built means the code is there. It does not mean each requirement's acceptance test was re-run.</p>
       </Band>
-      <Band id="expansion" title="The work in the middle: what is built" lead="The latest expansion, and the parts of it that are not there yet.">
+      <Band id="expansion" title="The work in the middle: what is built" lead="The industry expansion, and the parts of it that are not there yet.">
         <SiteTable caption="The expansion by part, with what each page covers" head={['Part', 'What it covers']} rows={TOPICS.map((t) => [t.title, t.areas.map((a) => a.title).join(', ')])} />
         <h3 className="mk-h3">Not built</h3>
         <Checklist items={EXPANSION_GAPS} />
@@ -463,8 +469,8 @@ export function Status({ page }: { page: SitePage }) {
         <SiteTable caption="Requirements recorded as decisions, by reason" head={['Reason', 'What it means', 'Requirements']} rows={DECISION_GROUPS.map((g) => [g.title, g.text, g.ids.join(', ')])} />
       </Band>
       <Band id="prod" tone="warm" title="What production would still need" lead="A gate-by-gate production readiness review lives in the repository, and it says where each gate stands. Treat anything not listed as built there as not yet done.">
-        <SiteTable caption="Production readiness gates that are not fully met" head={['Gate', 'Status', 'Where it stands']} rows={READINESS_ROWS.map((r) => [r.gate, r.status, r.note])} />
-        <p className="muted">PARTLY means some evidence exists. OPEN means it needs a decision, a real system or real data. N/A means it does not apply to synthetic data. The review also records, for the back-end parts, that the owner runs the build and tests.</p>
+        <SiteTable caption="Production readiness gates that are not fully met" head={['Gate', 'Status', 'Where it stands']} rows={READINESS_ROWS.map((r) => [r.gate, <StatusBubble key="s" status={r.status as StatusWord} />, r.note])} />
+        <p className="muted">PARTLY means some evidence exists. OPEN means it needs a decision, a real system or real data. N/A means it does not apply to synthetic data. The review also has its own sections for Mycroft, the Campus apps, Campus Living and Winston, and records that the owner runs the back-end build and tests.</p>
         <p className="muted">{SYNTHETIC_NOTE}</p>
       </Band>
       <Band id="untuned" title="Starting values, not tuned values" lead="Every threshold below is a named constant and is flagged untuned. Tuning them needs real data.">

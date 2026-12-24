@@ -4,18 +4,25 @@ Date: 2026-12-07. Source: the Master Functional Requirements (193 distinct requi
 
 | Status | Count |
 |---|---|
-| Built | 169 |
-| Partly built | 0 |
+| Built | 171 |
+| Partly built | 2 |
 | Not built | 0 |
-| Out of scope for the synthetic demonstration (decision) | 24 |
+| Out of scope for the synthetic demonstration (decision) | 20 |
+
+## Review of 24 December 2026
+
+Four recorded decisions had since been built in whole or part and were reclassified: ENT-010 (Winston's daily briefing) and P3-006 (Campus Connect) are Built; P3-008 and REP-009 are Partly built. The other rows were not re-run one by one.
 
 ## Partly built
 
-None. P3-005 and P3-007 were completed in the expansion completion run (not yet compiled or run).
+| ID | What works | What is missing |
+|---|---|---|
+| P3-008 | Campus Connect is a partner workspace with its own sign-in, scoped to an agreement. | The legal, commercial and security review the requirement asks for has not happened. |
+| REP-009 | University partners read approved reports in Campus Connect, scoped to their agreement. | There is no portal for owners or investors. Campus Capital is a preview. |
 
 ## Not built
 
-None. Every requirement is built, partly built or a recorded decision (the close-out of Phase 16 moved the last four, DAT-005, DAT-007, INT-005 and P3-006, to the decision table below).
+None. Every requirement is built, partly built or a recorded decision.
 
 ## Out of scope for the synthetic demonstration (decision)
 
@@ -27,7 +34,6 @@ None. Every requirement is built, partly built or a recorded decision (the close
 | AST-008 | Bonus | Portfolio optimization and asset-priority ranking under user-configured constraints. | Bonus or portal item, not in the demonstration scope; listed so the omission is a decision. |
 | DAT-010 | Bonus | Provide impact analysis of dashboards, KPIs and reports affected by schema or metric changes. | Bonus or portal item, not in the demonstration scope; listed so the omission is a decision. |
 | DEV-008 | Bonus | Forecast schedule/cost risk from approved historical project data. | Bonus or portal item, not in the demonstration scope; listed so the omission is a decision. |
-| ENT-010 | Bonus | Offer personalized daily/weekly briefing based on role, scope, open actions and material change. | Bonus or portal item, not in the demonstration scope; listed so the omission is a decision. |
 | GOV-006 | Bonus | Support cross-company benchmark definitions with cohort and source disclosure. | Bonus or portal item, not in the demonstration scope; listed so the omission is a decision. |
 | IAM-001 | Must | Support enterprise single sign-on with approved MFA and session policy. | ADR 003: in-API sign-in by decision; SSO and MFA are a production item. |
 | IAM-008 | Bonus | Require step-up authentication for sensitive exports and restricted investment/partner views. | Bonus or portal item, not in the demonstration scope; listed so the omission is a decision. |
@@ -38,13 +44,10 @@ None. Every requirement is built, partly built or a recorded decision (the close
 | INV-004 | Bonus | Provide secure, expiring data-room links with approved watermark/download controls. | Bonus or portal item, not in the demonstration scope; listed so the omission is a decision. |
 | MKT-007 | Should | Track reputation/review themes only from approved sources with privacy controls. | Needs approved review sources. |
 | MKT-008 | Bonus | Build market demand scenarios from external indicators and company leasing history. | Bonus or portal item, not in the demonstration scope; listed so the omission is a decision. |
-| P3-008 | Bonus | Provide secure partner workspace after legal, commercial and security review. | Bonus or portal item, not in the demonstration scope; listed so the omission is a decision. |
 | POR-010 | Bonus | Provide geographic portfolio map with market, campus, competition and performance overlays. | Bonus or portal item, not in the demonstration scope; listed so the omission is a decision. |
-| REP-009 | Bonus | Enable secure partner/owner report portal under strict authorization. | Bonus or portal item, not in the demonstration scope; listed so the omission is a decision. |
 | DAT-005 | Must | Quarantine unknown, duplicate, malformed or unmapped source records rather than silently discard them. | No ingestion: the synthetic seed is loaded by script, so there is nothing to quarantine. |
 | DAT-007 | Should | Reconcile warehouse aggregates to source-system control totals. | No source control totals exist in synthetic data; finance bridge reconciles within the warehouse. |
 | INT-005 | Should | Detect schema drift and quarantine incompatible feeds. | No ingestion: the synthetic seed is loaded by script, so there is nothing to quarantine. |
-| P3-006 | Bonus | Provide a secure partner-facing report portal with tenant isolation. | Bonus or portal item, not in the demonstration scope. Packs are archived and approved inside the app for internal users; an external portal needs legal, commercial and security review. |
 
 ## Built, by id reference or by hand
 

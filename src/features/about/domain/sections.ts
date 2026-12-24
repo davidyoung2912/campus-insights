@@ -312,18 +312,37 @@ export const A11Y_POINTS: readonly Point[] = [
 /* ---------- Status ---------- */
 
 export const COVERAGE: readonly { value: string; label: string; text: string }[] = [
-  { value: '193', label: 'requirements', text: 'distinct requirement identifiers in the master functional requirements.' },
-  { value: '169', label: 'built', text: 'recorded as built in the requirements coverage matrix.' },
-  { value: '24', label: 'recorded decisions', text: 'out of scope for a synthetic demonstration, each with its reason.' },
+  { value: '1,487', label: 'numbered items', text: 'across the requirement documents below. They overlap, so this is not a count of distinct features.' },
+  { value: '293', label: 'checked one by one', text: 'the master functional requirements and the Campus Living blueprint. The other 1,194 have not been.' },
+  { value: '188', label: 'built', text: 'of the 293 checked, recorded as built.' },
+  { value: '33', label: 'partly built', text: 'some of it works, and the rest is named in the coverage record.' },
+  { value: '52', label: 'not built', text: 'all from the Campus Living blueprint.' },
+  { value: '20', label: 'recorded decisions', text: 'left out of a synthetic demonstration on purpose, each with its reason.' },
+]
+
+export type CoverageCheck = 'One by one' | 'By phase' | 'Not checked' | 'Not built'
+
+export interface RequirementSource { title: string; items: number; check: CoverageCheck; standing: string }
+
+/** Each set of numbered items. `gates/aboutAssurance.test.ts` counts the identifiers in each document, so a count here cannot drift. */
+export const REQUIREMENT_SOURCES: readonly RequirementSource[] = [
+  { title: 'Master functional requirements', items: 193, check: 'One by one', standing: '171 built, 2 partly built, 20 recorded decisions.' },
+  { title: 'Campus Living blueprint', items: 100, check: 'One by one', standing: '17 built, 31 partly built, 52 not built, as recorded when Campus Living was closed out. Later work has not been re-scored.' },
+  { title: 'Master non-functional requirements', items: 18, check: 'Not checked', standing: 'Several are production targets. See what production would still need, below.' },
+  { title: 'Master calculation acceptance tests', items: 30, check: 'Not checked', standing: 'Measures have hand-worked fixtures, which are not mapped to these identifiers.' },
+  { title: 'Collaboration and Slack requirements', items: 166, check: 'By phase', standing: 'Every phase is built. Slack is simulated, and some items, such as snooze, are not built.' },
+  { title: 'Mycroft requirements', items: 230, check: 'By phase', standing: 'The first slice is built. Narrative, rule lifecycle, later rule waves and the production path are planned.' },
+  { title: 'Persona feature catalogue', items: 540, check: 'By phase', standing: 'Persona pages are built in phases, some close-outs are open, and the 8 Crew and Connect preview personas have no working features.' },
+  { title: 'Extended enterprise applications', items: 210, check: 'Not built', standing: 'Five proposed apps. Preview pages only.' },
 ]
 
 export const DECISIONS: readonly Point[] = [
   { icon: 'key', title: 'Single sign-on and MFA', text: 'The demonstration signs in inside the API by decision. Enterprise single sign-on and multi-factor authentication are a production item.' },
   { icon: 'data', title: 'No live source feeds', text: 'The portfolio is loaded by script. Ingestion, file import and quarantine of bad records are production work. Mycroft’s change capture is a simulation of SQL Server change data capture, and the real provider has not been run against a live instance.' },
   { icon: 'shield', title: 'Starting values, not tuned values', text: 'Thresholds, windows and floors are named constants flagged untuned. Tuning needs real data.' },
-  { icon: 'lock', title: 'Nothing leaves the app', text: 'No email, public links or outside portals for partners and investors. Delivery is inside the app.' },
+  { icon: 'lock', title: 'Nothing leaves the app', text: 'No email, text, push or public links. University partners sign in to Campus Connect, there is no investor portal, and Slack is simulated.' },
   { icon: 'reports', title: 'Document retrieval', text: 'Winston is tools-only. Retrieval with citations needs a governed document store, which is a later step.' },
-  { icon: 'forecast', title: 'Bonus and portal items', text: 'Portfolio optimisation, cross-company benchmarks, hold-sell scenarios and similar bonus items are listed so each omission is a decision, not an oversight.' },
+  { icon: 'forecast', title: 'Bonus items', text: 'Portfolio optimisation, cross-company benchmarks, hold-sell scenarios and similar bonus items are listed so each omission is a decision, not an oversight.' },
 ]
 
 export const BUILD_PHASES: readonly Beat[] = [
@@ -342,6 +361,10 @@ export const BUILD_PHASES: readonly Beat[] = [
   { title: 'Costs, buildings and the company', text: 'Tax, cash, deals, agreements, emergencies, energy, licences, condition and openings, then fees, requests, programmes, reputation, conduct, accommodations, networks, access, controls, supplies and the campus.' },
   { title: 'Deciding faster', text: 'The opportunity board, benchmarks, field checks and more tools, then record pages, why NOI moved, planners, where time goes and the value record.' },
   { title: 'A world that answers', text: 'A simulated season that resets, a decision lab, predictions with a track record and an automation builder that only drafts.' },
+  { title: 'The Campus apps', text: 'Family, Crew, Leasing and Connect, each with its own sign-in and access domain, then more personas for them and for Campus Living.' },
+  { title: 'One connected company', text: 'Who answers for what, one inbox, conversations, cases, incidents, operating cycles, meetings, handover and a simulated Slack.' },
+  { title: 'DataScope', text: 'Self-service pivots and analytical methods over governed datasets, with saved views, stories and scheduled reports.' },
+  { title: 'Previews of what could come', text: 'Five proposed apps as front-end previews, with personas and placeholder pages and no figures.' },
 ]
 
 /* ---------- Demo ---------- */

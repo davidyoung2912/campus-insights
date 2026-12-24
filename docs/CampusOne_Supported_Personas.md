@@ -1,22 +1,28 @@
 # Campus One: supported personas
 
-The 45 personas of the six apps, grouped by app. Every person, property and university in the product is fictional.
+The 88 personas of the 11 apps, grouped by app: 6 working apps and 5 proposed ones. Every person, property and university in the product is fictional.
 
 - **Account** (37): has a demonstration sign-in (see [demo-accounts.md](demo-accounts.md)). Some of a persona's pages may still be placeholders.
-- **Preview** (8): chosen on the app's sign-in page, front end only, no account.
+- **Preview** (51): chosen on the app's sign-in page, front end only, no account. All personas of the proposed apps are previews.
 
-Sources: the persona introductions, sign-in profiles and [the persona catalogue](CampusOne_Complete_Persona_12_Must_Have_Feature_Wins.md), which gives each persona's ranked features. Concerns and goals are summarized from these, and in places inferred. They are design assumptions, not user research. The five proposed apps are listed at the end.
+Sources: the persona introductions and sign-in profiles; [the persona catalogue](CampusOne_Complete_Persona_12_Must_Have_Feature_Wins.md), which gives the working apps' ranked features; and [the extended applications requirements](CampusOne_Extended_Enterprise_Applications_Functional_Requirements.md) for the proposed apps. Concerns and goals, and some responsibilities, are summarized from these and in places inferred. They are design assumptions, not user research.
 
 ## Summary
 
-| App | Personas | Account | Preview |
-| --- | --- | --- | --- |
-| [Campus Insights](#campus-insights) | 16 | 16 | 0 |
-| [Campus Leasing](#campus-leasing) | 7 | 7 | 0 |
-| [Campus Living](#campus-living) | 5 | 5 | 0 |
-| [Campus Family](#campus-family) | 4 | 4 | 0 |
-| [Campus Crew](#campus-crew) | 6 | 3 | 3 |
-| [Campus Connect](#campus-connect) | 7 | 2 | 5 |
+| App | App status | Personas | Account | Preview |
+| --- | --- | --- | --- | --- |
+| [Campus Insights](#campus-insights) | Working | 16 | 16 | 0 |
+| [Campus Leasing](#campus-leasing) | Working | 7 | 7 | 0 |
+| [Campus Living](#campus-living) | Working | 5 | 5 | 0 |
+| [Campus Family](#campus-family) | Working | 4 | 4 | 0 |
+| [Campus Crew](#campus-crew) | Working | 6 | 3 | 3 |
+| [Campus Connect](#campus-connect) | Working | 7 | 2 | 5 |
+| [Campus Capital](#campus-capital) | Proposed | 7 | 0 | 7 |
+| [Campus Projects](#campus-projects) | Proposed | 10 | 0 | 10 |
+| [Campus Talent](#campus-talent) | Proposed | 9 | 0 | 9 |
+| [Campus Safety](#campus-safety) | Proposed | 9 | 0 | 9 |
+| [Campus Marketplace](#campus-marketplace) | Proposed | 8 | 0 | 8 |
+| **Total** | | **88** | **37** | **51** |
 
 ## Campus Insights
 
@@ -1207,14 +1213,1140 @@ Builds recurring deliverables, checks evidence, manages approvals and records wh
 - Traceable figures
 - No disclosure mistakes
 
-## Proposed apps (not counted above)
+## Campus Capital
 
-Five proposed apps have front-end preview profiles only. They are listed by name; they are not yet described in the persona catalogue used above.
+Proposed. Controlled reporting and communication for investors, lenders and the capital team. It coordinates approved information and is not the ledger or fund administrator.
 
-| App | Preview profiles |
-| --- | --- |
-| Campus Capital | Investor / Limited Partner (holds an interest in specific investments); Joint-Venture Partner (represents a co-investment organization); Lender / Debt Capital Partner (receives financial, operating and covenant reporting); Capital Relations Manager (owns partner reporting and service); Investment Manager (monitors performance, plans and risk); Capital Accounting Analyst (validates inputs and reconciliations); Investment Committee Member (reviews recommendations and approvals) |
-| Campus Projects | Development Executive (sponsors the business case and funding); Development Manager (accountable for delivery); Owner's Representative (represents Campus One on site); Architect / Design Consultant (coordinates design and RFIs); General Contractor (runs site execution and subcontractors); Specialty Contractor (executes an assigned scope); Inspector / Commissioning Agent (inspects, tests and verifies); Contract Administrator (manages bids, contracts and commitments); Project Controls Analyst (watches budget, forecast and draws); Property Operations Representative (receives the finished asset) |
-| Campus Talent | Candidate (exploring roles and applying); New Hire (starting soon, completing onboarding); Frontline Property Employee (leasing, resident service or maintenance); Property / Regional Manager (accountable for team readiness); People Operations Partner (owns lifecycle and policy); Training Administrator (manages curricula and certifications); Workforce Planning Coordinator (plans levels, shifts and coverage); Subject-Matter Expert / Trainer (mentors and trains others); Workforce Strategy Leader (reviews aggregate workforce health) |
-| Campus Safety | Resident / Safety Reporter (reports concerns and reads guidance); Property Safety Coordinator (triages and coordinates follow-up); Campus Security Responder (coordinates under protocol); Property / Regional Manager (oversees readiness and accountability); University Safety Liaison (coordinates shared-campus duties); Facilities Responder (fixes physical hazards); Risk, Legal and Compliance Reviewer (oversees policy, records and review); Emergency Preparedness Coordinator (owns plans, drills and rosters); Parent / Emergency Contact (told about emergencies when authorized) |
-| Campus Marketplace | Resident Shopper (looks for optional services); Authorized Supporter (pays or books where the resident allows); Service Provider Owner (runs a business that lists services); Fulfilment Worker (carries out assigned orders); Partner Manager (owns onboarding, terms and quality); Operations and Support Specialist (handles orders, refunds and complaints); Marketplace Finance Analyst (reconciles commission and settlement); University or Community Partner (promotes selected offers) |
+### CA01 Investor / Limited Partner
+
+*Preview.* **Holds an interest in specific investments.**
+
+An external capital participant who sees only the investments linked to their own relationship, the reports published to them and the notices addressed to them.
+
+**Key responsibilities**
+
+- Read published report packs
+- Acknowledge capital notices
+- Raise questions about their investments
+- Keep their own records
+
+**Key concerns**
+
+- Figures that are late, inconsistent or unapproved
+- Missing a notice or deadline
+- Their information reaching another partner
+- Chasing email for answers
+
+**Goals Campus One should address**
+
+- Know how an investment is doing without chasing
+- Trust that a figure is the approved one
+- Find past reports in seconds
+
+### CA02 Joint-Venture Partner
+
+*Preview.* **Represents a co-investment organization.**
+
+Receives entity-specific reporting, approves what they are asked to and coordinates through a single route.
+
+**Key responsibilities**
+
+- Review reporting for the shared entity
+- Approve or acknowledge notices
+- Route coordination questions
+- Represent their organization's interest
+
+**Key concerns**
+
+- Approving without the evidence
+- Changes slipping between packs
+- Shared mailboxes and credentials
+- Slow or unclear coordination
+
+**Goals Campus One should address**
+
+- Coordinate through one accountable route
+- Approve with the evidence in view
+- See what changed since the last pack
+
+### CA03 Lender / Debt Capital Partner
+
+*Preview.* **Receives financial, operating and covenant reporting.**
+
+A lender or servicer representative receiving defined reporting for the facilities they lend against, with its source and date.
+
+**Key responsibilities**
+
+- Review covenant and operating reporting
+- Track reporting dates and obligations
+- Query figures
+- Assess the facility's standing
+
+**Key concerns**
+
+- A covenant breach found late
+- Late or missing reporting
+- Missing data mistaken for a problem, or the reverse
+- Untraceable figures
+
+**Goals Campus One should address**
+
+- Defined reporting on time
+- Early sight of a threshold approaching
+- Clear difference between missing data and a real issue
+
+### CA04 Capital Relations Manager
+
+*Preview.* **Owns partner reporting and service.**
+
+The relationship owner who keeps the reporting calendar, publishes approved communications, answers inquiries and manages partner access.
+
+**Key responsibilities**
+
+- Run the reporting calendar
+- Publish approved packs and notices
+- Answer partner inquiries within service levels
+- Manage invitations and access
+
+**Key concerns**
+
+- Disclosure to the wrong partner
+- Missed publication dates
+- Inquiries going overdue
+- Access left in place too long
+
+**Goals Campus One should address**
+
+- Publish on time every cycle
+- Answer within the service level
+- Never disclose to the wrong partner
+
+### CA05 Investment Manager
+
+*Preview.* **Monitors performance, plans and risk.**
+
+An internal decision-maker who watches performance against the business plan, capital needs and risks, and prepares cases for the committee.
+
+**Key responsibilities**
+
+- Monitor performance against plan
+- Track capital needs and covenants
+- Prepare decision briefs and scenarios
+- Recommend actions
+
+**Key concerns**
+
+- Investment thesis drifting unnoticed
+- Weak evidence behind a recommendation
+- Hypothetical values read as actuals
+- Funding or covenant surprises
+
+**Goals Campus One should address**
+
+- Spot drift early
+- Bring evidence-backed briefs to committee
+- Keep hypothetical values out of actuals
+
+### CA06 Capital Accounting Analyst
+
+*Preview.* **Validates inputs and reconciliations.**
+
+Validates the inputs behind every figure a partner sees: reconciliations, reporting schedules, capital activity and evidence.
+
+**Key responsibilities**
+
+- Reconcile material values
+- Validate report packs
+- Match capital events to their source
+- Maintain evidence
+
+**Key concerns**
+
+- Errors found after publication
+- Manual assembly of packs
+- Unreconciled or unsourced numbers
+- Deadline pressure on controls
+
+**Goals Campus One should address**
+
+- Fewer post-publication adjustments
+- Less time assembling packs by hand
+- Every number traceable to its source
+
+### CA07 Investment Committee Member
+
+*Preview.* **Reviews recommendations and approvals.**
+
+Reviews recommendations, approvals and exceptions at portfolio level, with each brief showing assumptions and alternatives.
+
+**Key responsibilities**
+
+- Review decision briefs
+- Approve, decline or set conditions
+- Watch portfolio exceptions
+- Revisit past decisions
+
+**Key concerns**
+
+- Deciding without alternatives or assumptions
+- Exceptions buried in detail
+- Unrecorded conditions
+- Never learning how a decision turned out
+
+**Goals Campus One should address**
+
+- Decide with the alternatives visible
+- See exceptions without hunting
+- Review past decisions on their review date
+
+## Campus Projects
+
+Proposed. Development, construction, renovation and capital projects from authorization to operational handover.
+
+### PJ01 Development Executive / Project Sponsor
+
+*Preview.* **Sponsors the business case and funding.**
+
+Owns the business case, scope and funding authorization, and sees where each project stands against what was approved.
+
+**Key responsibilities**
+
+- Authorize funding and stage gates
+- Hold scope to the business case
+- Decide changes above threshold
+- Compare projects
+
+**Key concerns**
+
+- Overruns in cost or schedule
+- Decisions made without evidence
+- Scope drifting from approval
+- Late escalation
+
+**Goals Campus One should address**
+
+- Deliver on time and on budget
+- Decide once, with evidence
+- Compare projects fairly
+
+### PJ02 Development Manager / Project Director
+
+*Preview.* **Accountable for delivery.**
+
+Accountable for milestones, budget, coordination and escalation across assigned projects.
+
+**Key responsibilities**
+
+- Manage milestones and budget
+- Triage RFIs and change requests
+- Coordinate the project team
+- Prepare handover
+
+**Key concerns**
+
+- Late sight of schedule or cost risk
+- Approval delays
+- Unresolved dependencies
+- An unready building at opening
+
+**Goals Campus One should address**
+
+- Predict schedule and cost early
+- Cut approval delays
+- Hand operations a finished building
+
+### PJ03 Owner's Representative
+
+*Preview.* **Represents Campus One on site.**
+
+The daily eyes on site, covering inspections, progress, issues and their resolution.
+
+**Key responsibilities**
+
+- Inspect the site
+- Verify corrections
+- Record progress against schedule
+- Escalate issues
+
+**Key concerns**
+
+- Quality defects found late
+- Reported progress that does not match the site
+- Rework
+- Work from superseded drawings
+
+**Goals Campus One should address**
+
+- Catch quality problems early
+- Keep an honest record
+- Avoid rework
+
+### PJ04 Architect / Design Consultant
+
+*Preview.* **Coordinates design and RFIs.**
+
+Coordinates deliverables, revisions, RFIs and design intent, and answers the field by the due date.
+
+**Key responsibilities**
+
+- Publish current drawings
+- Answer RFIs and review submittals
+- Review design-related deficiencies
+- Protect design intent
+
+**Key concerns**
+
+- Outdated revisions in use
+- Overdue RFI responses
+- Design intent lost in the field
+- Unrecorded substitutions
+
+**Goals Campus One should address**
+
+- One current version for everyone
+- Shorter review turnaround
+- Design intent carried to handover
+
+### PJ05 General Contractor
+
+*Preview.* **Runs site execution and subcontractors.**
+
+Executes the assigned projects and packages, reports progress with evidence and requests changes.
+
+**Key responsibilities**
+
+- Plan and run site work
+- Coordinate subcontractors
+- Submit progress, RFIs and changes
+- Close deficiencies for verification
+
+**Key concerns**
+
+- Slow answers holding up work
+- Disputed progress and payment
+- Schedule slippage and safety
+- Surprises at closeout
+
+**Goals Campus One should address**
+
+- Get answers fast
+- Get paid against clear evidence
+- Finish with no surprises
+
+### PJ06 Specialty Contractor / Trade Partner
+
+*Preview.* **Executes an assigned scope.**
+
+A trade partner who sees only its own scope, submits evidence and fixes what is raised against it.
+
+**Key responsibilities**
+
+- Complete the assigned scope
+- Submit photo evidence
+- Fix raised items
+- Report blockers
+
+**Key concerns**
+
+- Unclear expectations
+- Repeat site visits
+- Work rejected for lack of proof
+- Other trades blocking progress
+
+**Goals Campus One should address**
+
+- Know exactly what is expected
+- Prove the work once
+- Avoid repeat visits
+
+### PJ07 Inspector / Commissioning Agent
+
+*Preview.* **Inspects, tests and verifies.**
+
+Performs inspections, tests, deficiency verification and commissioning independently of those who did the work.
+
+**Key responsibilities**
+
+- Carry out inspections and tests
+- Record results
+- Verify or reject corrections
+- Commission systems
+
+**Key concerns**
+
+- Loss of independence
+- Items closed without proof
+- Recurring defects going unnoticed
+- Pressure to accept early
+
+**Goals Campus One should address**
+
+- Independent, evidence-backed acceptance
+- No item closed by its own author
+- Recurring defects noticed
+
+### PJ08 Contract Administrator
+
+*Preview.* **Manages bids, contracts and commitments.**
+
+Manages bid packages, contracts, insurance, commitments and change approvals.
+
+**Key responsibilities**
+
+- Run bid packages
+- Keep contracts and insurance current
+- Track commitments
+- Process changes within authority
+
+**Key concerns**
+
+- Unauthorized commitments
+- Lapsed insurance
+- Untraceable cost exposure
+- Changes approved out of sequence
+
+**Goals Campus One should address**
+
+- No unauthorized commitment
+- Traceable cost exposure
+- Current insurance on every contract
+
+### PJ09 Project Controls Analyst
+
+*Preview.* **Watches budget, forecast and draws.**
+
+Monitors approved budget, commitments, actuals, forecast and draw packages, and flags what does not add up.
+
+**Key responsibilities**
+
+- Maintain forecast final cost
+- Match pay applications to progress
+- Prepare reporting periods
+- Flag variances
+
+**Key concerns**
+
+- Committed, actual and forecast being mixed
+- Optimistic forecasts
+- Draws not supported by progress
+- Slow report preparation
+
+**Goals Campus One should address**
+
+- An honest forecast
+- Faster reporting preparation
+- Committed, actual and forecast kept apart
+
+### PJ10 Property Operations Representative
+
+*Preview.* **Receives the finished asset.**
+
+The receiving team who checks that assets, documents and procedures are ready before the keys change hands.
+
+**Key responsibilities**
+
+- Review the handover package
+- Accept or reject items with reasons
+- Check warranties and open defects
+- Prepare to operate
+
+**Key concerns**
+
+- Inheriting hidden defects
+- Missing manuals and warranties
+- Early-life failures
+- Residents arriving before readiness
+
+**Goals Campus One should address**
+
+- Maintainable assets on day one
+- Complete documentation
+- Fewer early-life failures
+
+## Campus Talent
+
+Proposed. Recruiting steps, onboarding, learning, coverage and development. It does not replace HR, payroll or learning systems, and nothing in it ranks or scores a person.
+
+### TA01 Candidate
+
+*Preview.* **Exploring roles and applying.**
+
+A prospective employee who sees approved role descriptions and, where the recruiting system allows, the status of their own application.
+
+**Key responsibilities**
+
+- Read role requirements
+- Complete recruiting steps
+- Ask questions
+- Give accurate information
+
+**Key concerns**
+
+- Not knowing where they stand
+- Unclear expectations
+- Repeating information
+- Privacy of their details
+
+**Goals Campus One should address**
+
+- Know what the job asks
+- Get an honest status
+- Move on without repeating themselves
+
+### TA02 New Hire
+
+*Preview.* **Starting soon and completing onboarding.**
+
+Works through preboarding, orientation, training and first milestones, with an owner and date on each item.
+
+**Key responsibilities**
+
+- Finish preboarding
+- Follow the onboarding path
+- Complete required courses
+- Meet early milestones
+
+**Key concerns**
+
+- Not being ready on day one
+- Not knowing who to ask
+- Information overload
+- Items depending on someone remembering
+
+**Goals Campus One should address**
+
+- Feel ready on day one
+- Know who to ask
+- Reach independent work sooner
+
+### TA03 Frontline Property Employee
+
+*Preview.* **Leasing, resident service or maintenance.**
+
+An on-site employee who needs the procedures, learning and checklists for their role, and their own development goals.
+
+**Key responsibilities**
+
+- Follow procedures and checklists
+- Keep certifications current
+- Serve residents and prospects
+- Pursue development goals
+
+**Key concerns**
+
+- Out-of-date answers
+- Lapsed certifications
+- Understaffed peaks
+- No visible path forward
+
+**Goals Campus One should address**
+
+- Current answers fast
+- Certifications that do not lapse
+- A path to the next role
+
+### TA04 Property / Regional Manager
+
+*Preview.* **Accountable for team readiness.**
+
+Responsible for staffing, onboarding, coaching and readiness for their own team.
+
+**Key responsibilities**
+
+- Onboard and coach the team
+- Verify competencies
+- Plan coverage
+- Support development
+
+**Key concerns**
+
+- Uncovered shifts
+- People working before they are ready
+- Uneven or undocumented coaching
+- Losing good staff
+
+**Goals Campus One should address**
+
+- Faster onboarding
+- No surprise coverage gaps
+- Fair, documented coaching
+
+### TA05 People Operations Partner
+
+*Preview.* **Owns lifecycle and policy.**
+
+Owns employee lifecycle processes and policy, and receives sensitive questions that should reach a person.
+
+**Key responsibilities**
+
+- Run lifecycle checklists
+- Publish current policy
+- Answer routed questions
+- Protect privacy
+
+**Key concerns**
+
+- Inconsistent process
+- Sensitive matters handled badly
+- Outdated policy in use
+- Intrusive use of employee data
+
+**Goals Campus One should address**
+
+- A consistent process
+- Sensitive matters handled by people
+- Privacy by default
+
+### TA06 Training Administrator
+
+*Preview.* **Manages curricula and certifications.**
+
+Manages curricula, content versions, certifications and how well learning works.
+
+**Key responsibilities**
+
+- Publish content versions
+- Track expiring certifications
+- Gather learner feedback
+- Measure effectiveness
+
+**Key concerns**
+
+- Stale material
+- Certification lapses
+- Completion without competence
+- No evidence training helps
+
+**Goals Campus One should address**
+
+- Current material
+- Training currency
+- Learning that changes outcomes
+
+### TA07 Workforce Planning Coordinator
+
+*Preview.* **Plans levels, shifts and coverage.**
+
+Plans staffing levels and shift demand, and routes gaps to managers who can act.
+
+**Key responsibilities**
+
+- Forecast shift demand
+- Compare required and confirmed coverage
+- Plan seasonal peaks
+- Route gaps with due dates
+
+**Key concerns**
+
+- Gaps seen too late
+- Unqualified cover
+- Turn and move-in peaks
+- Overtime and burnout
+
+**Goals Campus One should address**
+
+- See gaps weeks ahead
+- Qualified people in each shift
+- Planned peaks
+
+### TA08 Subject-Matter Expert / Trainer
+
+*Preview.* **Mentors and trains others.**
+
+An experienced employee who mentors, shares knowledge and runs structured training.
+
+**Key responsibilities**
+
+- Mentor learners
+- Record practice sessions
+- Improve knowledge articles
+- Run training
+
+**Key concerns**
+
+- Inconsistent ways of doing things
+- Little time beside their own job
+- Feedback that goes nowhere
+- Unrecognized effort
+
+**Goals Campus One should address**
+
+- Skills passed on consistently
+- Feedback that improves content
+- Recognition of the time spent
+
+### TA09 Workforce Strategy Leader
+
+*Preview.* **Reviews aggregate workforce health.**
+
+A senior leader who looks at capacity, capability and retention across the portfolio, only as aggregates large enough to protect individuals.
+
+**Key responsibilities**
+
+- Review workforce health
+- Relate readiness to service measures
+- Decide where to invest
+- Plan capacity
+
+**Key concerns**
+
+- Capacity short for the season
+- Turnover and skill gaps
+- Small groups identifying people
+- Investment without evidence
+
+**Goals Campus One should address**
+
+- Capacity for the season ahead
+- Retention that can be acted on
+- Investment backed by evidence
+
+## Campus Safety
+
+Proposed. Safety readiness and incident coordination. It is not emergency dispatch and does not replace 911, police, fire, medical services or building alarms.
+
+### SF01 Resident / Safety Reporter
+
+*Preview.* **Reports concerns and reads guidance.**
+
+Reports something that worries them, reads what to do and receives verified updates. In an emergency they call 911 first.
+
+**Key responsibilities**
+
+- Know emergency contacts and guidance
+- Report concerns promptly
+- Keep their reference
+- Follow verified instructions
+
+**Key concerns**
+
+- Personal safety
+- Reports ignored
+- Not knowing what happens next
+- Being watched or exposed
+
+**Goals Campus One should address**
+
+- Be heard quickly
+- Know what happens next
+- Feel safe without being watched
+
+### SF02 Property Safety Coordinator
+
+*Preview.* **Triages and coordinates follow-up.**
+
+Triages reports, coordinates the internal response and sees follow-up through.
+
+**Key responsibilities**
+
+- Triage reports
+- Assign owners and due dates
+- Keep the timeline
+- Verify escalation contacts
+
+**Key concerns**
+
+- Urgent reports waiting unowned
+- Gaps in the record
+- Stale contacts
+- Hazards recurring
+
+**Goals Campus One should address**
+
+- Nothing waits unowned
+- A reliable timeline
+- Hazards that do not return
+
+### SF03 Campus Security Responder
+
+*Preview.* **Coordinates under protocol.**
+
+Receives the information assigned to them and coordinates under established protocols.
+
+**Key responsibilities**
+
+- Take assigned cases
+- Acknowledge and record response
+- Use property plans
+- Hand over clearly
+
+**Key concerns**
+
+- Slow or wrong information
+- Lost handovers
+- Acting outside protocol
+- Personal safety on site
+
+**Goals Campus One should address**
+
+- The right information fast
+- Clear handovers
+- Protocols followed
+
+### SF04 Property / Regional Manager (Safety)
+
+*Preview.* **Oversees readiness and accountability.**
+
+Oversees preparedness, response accountability and corrective action for their properties.
+
+**Key responsibilities**
+
+- Review plans and drills
+- Track corrective actions
+- Check response accountability
+- Watch trends
+
+**Key concerns**
+
+- Overdue actions
+- Out-of-date plans
+- Repeat hazards
+- Liability and resident trust
+
+**Goals Campus One should address**
+
+- Current plans
+- Actions closed on time
+- Fewer repeat hazards
+
+### SF05 University Safety Liaison
+
+*Preview.* **Coordinates shared-campus duties.**
+
+Coordinates the responsibilities shared between a property and a university, with limited disclosure.
+
+**Key responsibilities**
+
+- Maintain shared plans
+- Follow verified messages
+- Review redacted summaries
+- Coordinate agreed duties
+
+**Key concerns**
+
+- Conflicting accounts of an event
+- Unclear responsibility
+- Over-disclosure
+- Late notice to the university
+
+**Goals Campus One should address**
+
+- One version of the facts
+- Coordination with limited disclosure
+- Agreed responsibilities
+
+### SF06 Facilities Responder
+
+*Preview.* **Fixes physical hazards.**
+
+Corrects assigned hazards, seeing the task and place without the whole case.
+
+**Key responsibilities**
+
+- Make hazards safe
+- Report hazards found
+- Record fixes for verification
+- Meet priorities
+
+**Key concerns**
+
+- Unclear priority or location
+- Unsafe working conditions
+- Repeat hazards
+- No proof of the fix
+
+**Goals Campus One should address**
+
+- Fix it once
+- Know the priority
+- Prove it was made safe
+
+### SF07 Risk, Legal and Compliance Reviewer
+
+*Preview.* **Oversees policy, records and review.**
+
+Oversees policy, reportability, records, insurance and after-action review.
+
+**Key responsibilities**
+
+- Complete required reviews
+- Set retention
+- Check reportability and insurance
+- Review access history
+
+**Key concerns**
+
+- An indefensible record
+- Missed reporting duties
+- Improper disclosure
+- Lessons not acted on
+
+**Goals Campus One should address**
+
+- A defensible record
+- Disclosure within policy
+- Lessons that stick
+
+### SF08 Emergency Preparedness Coordinator
+
+*Preview.* **Owns plans, drills and rosters.**
+
+Owns plans, drills, contact rosters and the evidence that each property is ready.
+
+**Key responsibilities**
+
+- Keep plans current
+- Schedule and review drills
+- Verify contacts
+- Evidence readiness
+
+**Key concerns**
+
+- Plans out of date
+- Contacts that do not answer
+- Drills that test nothing
+- Business continuity
+
+**Goals Campus One should address**
+
+- Current plans everywhere
+- Drills that find real gaps
+- Contacts that answer
+
+### SF09 Parent / Emergency Contact
+
+*Preview.* **Told about emergencies when authorized.**
+
+Receives specifically authorized notices, with no general access to incidents.
+
+**Key responsibilities**
+
+- Keep contact details current
+- Know how they would be told
+- Read guidance
+- Respond calmly to verified notices
+
+**Key concerns**
+
+- A resident's safety
+- Hearing late or second-hand
+- Rumour and misinformation
+- Not knowing whom to call
+
+**Goals Campus One should address**
+
+- Know quickly when it matters
+- Receive only verified information
+- Clear guidance on what to do
+
+## Campus Marketplace
+
+Proposed. Optional, approved services and local offers for residents and their supporters, and the providers and staff behind them.
+
+### MK01 Resident Shopper
+
+*Preview.* **Looks for optional services.**
+
+Finds help with a move, furniture, cleaning and more, seeing price and terms before agreeing. Nothing is a condition of the lease.
+
+**Key responsibilities**
+
+- Choose services
+- Read price and terms
+- Pay and attend bookings
+- Report problems
+
+**Key concerns**
+
+- Hidden fees
+- Unreliable providers
+- Pressure to buy
+- Slow refunds and data sharing
+
+**Goals Campus One should address**
+
+- Convenience without surprise fees
+- Providers they can trust
+- One place for bookings
+
+### MK02 Authorized Supporter
+
+*Preview.* **Pays or books where the resident allows.**
+
+Helps a resident only within the delegation given, seeing just the services and orders it covers.
+
+**Key responsibilities**
+
+- Act within the delegation
+- Pay or book allowed services
+- Keep receipts
+- Stop when permission ends
+
+**Key concerns**
+
+- Overstepping
+- Paying for the wrong thing
+- Unclear receipts
+- Permission lingering
+
+**Goals Campus One should address**
+
+- Help without overstepping
+- Clear receipts
+- Access that ends with permission
+
+### MK03 Service Provider Owner
+
+*Preview.* **Runs a business that lists services.**
+
+Manages listings, fulfilment and the commercial relationship, seeing only their own business.
+
+**Key responsibilities**
+
+- Keep credentials current
+- Publish listings
+- Fulfil orders
+- Reconcile settlement
+
+**Key concerns**
+
+- Low demand
+- Disputes and ratings
+- Late or unclear settlement
+- Listing delays
+
+**Goals Campus One should address**
+
+- Reach the right audience
+- Fewer disputes
+- Settlement they can reconcile
+
+### MK04 Fulfilment Worker
+
+*Preview.* **Carries out assigned orders.**
+
+Provider staff who see assigned orders and only the details needed to complete them.
+
+**Key responsibilities**
+
+- Complete assigned orders
+- Record evidence
+- Report delays
+- Respect resident privacy
+
+**Key concerns**
+
+- Wasted trips
+- Vague instructions
+- Disputed completion
+- Access problems
+
+**Goals Campus One should address**
+
+- No wasted trips
+- Clear instructions
+- Proof the job was done
+
+### MK05 Partner Manager
+
+*Preview.* **Owns onboarding, terms and quality.**
+
+Admits providers, agrees terms and keeps quality high.
+
+**Key responsibilities**
+
+- Onboard providers
+- Agree commercial terms
+- Monitor quality and credentials
+- Run campaigns
+
+**Key concerns**
+
+- A poor provider harming trust
+- Expired credentials
+- Repeat complaints
+- Unsustainable economics
+
+**Goals Campus One should address**
+
+- A trusted, curated catalog
+- Fast response to quality concerns
+- Sustainable economics
+
+### MK06 Operations and Support Specialist
+
+*Preview.* **Handles orders, refunds and complaints.**
+
+Resolves orders, refunds and complaints with exactly the context needed.
+
+**Key responsibilities**
+
+- Work cases
+- Apply refund policy
+- Escalate disputes
+- Protect data
+
+**Key concerns**
+
+- Slow resolution
+- Refunds beyond authority
+- Missing context
+- Seeing more resident data than needed
+
+**Goals Campus One should address**
+
+- Fast resolution
+- Refunds within authority
+- Least-privilege access
+
+### MK07 Marketplace Finance Analyst
+
+*Preview.* **Reconciles commission and settlement.**
+
+Reconciles commissions, settlements, refunds and unit economics against the payment provider.
+
+**Key responsibilities**
+
+- Reconcile payouts
+- Check refunds against approvals
+- Report contribution by category
+- Investigate exceptions
+
+**Key concerns**
+
+- Unmatched settlement
+- Unapproved refunds
+- Misleading unit economics
+- Handling payment data
+
+**Goals Campus One should address**
+
+- Every payout reconciled
+- Honest unit economics
+- Exceptions found early
+
+### MK08 University or Community Partner
+
+*Preview.* **Promotes selected offers.**
+
+Brings useful campus or local offers to a defined audience through a controlled review.
+
+**Key responsibilities**
+
+- Submit offers with dates and eligibility
+- Follow approval
+- Review aggregate results
+- Honor offers
+
+**Key concerns**
+
+- Slow approval
+- Unmeasurable promotions
+- Reputation by association
+- Collecting unnecessary personal data
+
+**Goals Campus One should address**
+
+- Reach the right community
+- Measurable promotions
+- No unnecessary personal data

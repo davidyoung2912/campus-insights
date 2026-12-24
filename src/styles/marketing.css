@@ -306,6 +306,8 @@ div:has(> .mk-tablewrap:last-child) + .mk-grid { margin-top: var(--space-5); }
 .mk-build__icon { width: 1em; height: 1em; }
 .mk-build--built { color: var(--success); }
 .mk-build--partly { color: var(--primary); }
+.mk-table__why { display: block; margin-top: var(--space-1); }
+.mk-build--open { color: var(--warning); }
 .mk-build--proposed { color: var(--text-muted); border-style: dashed; }
 .mk-key { display: grid; gap: var(--space-3); margin: var(--space-4) 0 var(--space-5); grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
 .mk-key dt { margin-bottom: var(--space-1); }

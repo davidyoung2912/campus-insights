@@ -308,7 +308,7 @@ export const OUTSIDE_STEPS: readonly Point[] = [
 /** Honest limits of this expansion, from the plans' records of what changed. */
 export const EXPANSION_GAPS: readonly string[] = [
   'The notice to a resident about conduct, front desk lockout entry and a leasing manager’s fee waiver proposal are not built',
-  'Count-only Slack digests, restricted threads and the move-day temporary channel are not built',
+  'Restricted threads and a move-day temporary channel in Slack are not built',
   'Arrival slots booked in Campus Living are not yet in the Insights move-in review',
   'Season rules, prediction limits and planner starting values are untuned',
 ]

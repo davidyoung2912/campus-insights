@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { A11Y_OPEN, DECISION_GROUPS, READINESS_ROWS, SECURITY_EDGES, TRUST_INTELLIGENCE } from '../features/about/domain/assurance'
 import { ASSISTANT_POINTS, SECURITY_POINTS } from '../features/about/domain/content'
-import { BUILD_PHASES, COVERAGE, DOMAINS, GUARDS, HOOD, SESSION_STEPS } from '../features/about/domain/sections'
+import { BUILD_PHASES, COVERAGE, DOMAINS, GUARDS, HOOD, REQUIREMENT_SOURCES, SESSION_STEPS } from '../features/about/domain/sections'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 
@@ -20,6 +20,34 @@ describe('the Trust, Security and Status pages match the repository', () => {
     expect(new Set(grouped).size).toBe(grouped.length)
     expect([...grouped].sort()).toEqual([...ids].sort())
     expect(COVERAGE.find((c) => c.label === 'recorded decisions')?.value).toBe(String(ids.length))
+  })
+  it('counts each requirement set from its document', () => {
+    const ids = (doc: string, re: RegExp) => new Set(read('docs/' + doc).match(re)).size
+    const master = 'CampusInsights_Master_Functional_Requirements_and_Traceability_Specification.md'
+    const living = read('docs/living-requirements-coverage.md')
+    const expected: Record<string, number> = {
+      'Master functional requirements': ids('requirements-coverage.md', /\b[A-Z][A-Z0-9]{1,3}-\d{3}\b/g),
+      'Campus Living blueprint': [...living.matchAll(/^\| \d+ \|/gm)].length,
+      'Master non-functional requirements': ids(master, /\bNFR-\d{3}\b/g),
+      'Master calculation acceptance tests': ids(master, /\bCAL-\d{3}\b/g),
+      'Collaboration and Slack requirements': ids('collaboration-requirements-plan.md', /\b[A-Z]{3}-\d{2}\b/g),
+      'Mycroft requirements': ids('CampusInsights_Mycroft_Functional_Requirements_v1.2_Expanded_Persona_Event_Catalogue.md', /\bMYC-[A-Z]+-\d{3}\b|\b(?:MON|MONX)-\d{3}\b/g),
+      // The sixteen Insights personas number their twelve features in a list; every other persona's carry identifiers.
+      'Persona feature catalogue': ids('CampusOne_Complete_Persona_12_Must_Have_Feature_Wins.md', /\b(?:LE|LV|FA|CR|CN)\d{2}-\d{2}\b/g) + ids('CampusOne_Complete_Persona_12_Must_Have_Feature_Wins.md', /^### P\d{2} /gm) * 12,
+      'Extended enterprise applications': ids('CampusOne_Extended_Enterprise_Applications_Functional_Requirements.md', /\b(?:CAP|MKT|PRJ|SAF|SH|TAL)-\d{3}\b/g),
+    }
+    for (const r of REQUIREMENT_SOURCES) expect(r.items, r.title).toBe(expected[r.title])
+    const figure = (label: string) => Number(COVERAGE.find((c) => c.label === label)!.value.replace(/,/g, ''))
+    const total = REQUIREMENT_SOURCES.reduce((n, r) => n + r.items, 0)
+    const checked = REQUIREMENT_SOURCES.filter((r) => r.check === 'One by one').reduce((n, r) => n + r.items, 0)
+    expect(figure('numbered items')).toBe(total)
+    expect(figure('checked one by one')).toBe(checked)
+    const master3 = ['Built', 'Partly built'].map((k) => Number(new RegExp('^\\| ' + k + ' \\| (\\d+)', 'm').exec(coverage)![1]))
+    const living3 = ['Built', 'Partly', 'Not built'].map((k) => Number(new RegExp('\\b' + k + ': (\\d+)\\.').exec(living)![1]))
+    expect(figure('built')).toBe(master3[0]! + living3[0]!)
+    expect(figure('partly built')).toBe(master3[1]! + living3[1]!)
+    expect(figure('not built')).toBe(living3[2]!)
+    expect(figure('built') + figure('partly built') + figure('not built') + figure('recorded decisions')).toBe(checked)
   })
   it('lists every open accessibility item in the audit', () => {
     const audit = read('docs/accessibility-audit.md').split('## Not yet done')[1]!.split('## How to close')[0]!

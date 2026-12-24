@@ -1,4 +1,6 @@
 import { useContext, type ReactNode } from 'react'
+import { statusCell } from '../domain/statusCell'
+import { StatusBubble } from './StatusBubble'
 import { Link } from 'react-router'
 import { BadgeCheck, Bot, ChartColumn, ClipboardCheck, Database, FlaskConical, Gauge, HardHat, KeyRound, Landmark, Layers, Lock, Megaphone, ShieldCheck, Smartphone, Users, Workflow, Wrench, type LucideIcon } from '../../../shared/ui/icons'
 import { PRODUCTS } from '../../../shared/product/product'
@@ -150,7 +152,13 @@ export function Checklist({ items }: { items: readonly string[] }) {
  * stated because a restyled table can otherwise stop being read as one.
  */
 /* oxlint-disable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role */
-export function SiteTable({ caption, head, rows }: { caption: string; head: readonly string[]; rows: readonly (readonly string[])[] }) {
+/** A status word is drawn as a label wherever it appears in a status column; anything else is left as written. */
+function Cell({ head, value }: { head: string; value: string }) {
+  const s = statusCell(head, value)
+  return s ? <><StatusBubble status={s.word} />{s.rest && <span className="mk-table__why">{s.rest}</span>}</> : value
+}
+
+export function SiteTable({ caption, head, rows }: { caption: string; head: readonly string[]; rows: readonly (readonly ReactNode[])[] }) {
   return (
     <div className="mk-tablewrap">
       <table className="mk-table" role="table">
@@ -158,7 +166,7 @@ export function SiteTable({ caption, head, rows }: { caption: string; head: read
         <thead role="rowgroup"><tr role="row">{head.map((h) => <th key={h} role="columnheader" scope="col">{h}</th>)}</tr></thead>
         <tbody role="rowgroup">
           {rows.map((r) => (
-            <tr key={r[0]} role="row">{r.map((c, i) => (i === 0 ? <th key={i} role="rowheader" scope="row">{c}</th> : <td key={i} role="cell" data-label={head[i]}>{c}</td>))}</tr>
+            <tr key={String(r[0])} role="row">{r.map((c, i) => (i === 0 ? <th key={i} role="rowheader" scope="row">{c}</th> : <td key={i} role="cell" data-label={head[i]}>{typeof c === 'string' ? <Cell head={head[i]!} value={c} /> : c}</td>))}</tr>
           ))}
         </tbody>
       </table>

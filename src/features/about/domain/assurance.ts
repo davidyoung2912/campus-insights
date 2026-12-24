@@ -107,14 +107,14 @@ export const READINESS_ROWS: readonly ReadinessRow[] = [
 
 export interface DecisionGroup { title: string; text: string; ids: readonly string[] }
 
-/** The 24 requirements recorded as decisions in docs/requirements-coverage.md, grouped by why. */
+/** The 20 requirements recorded as decisions in docs/requirements-coverage.md, grouped by why. */
 export const DECISION_GROUPS: readonly DecisionGroup[] = [
   { title: 'Single sign-on and step-up sign-in', text: 'The demonstration signs in inside the API. Enterprise single sign-on, MFA and step-up are production items.', ids: ['IAM-001', 'IAM-008'] },
   { title: 'No ingestion layer', text: 'The portfolio is loaded by script, so there is nothing to ingest, quarantine, reconcile to source totals or detect drift in.', ids: ['INT-002', 'INT-003', 'INT-004', 'INT-005', 'DAT-005', 'DAT-007'] },
   { title: 'Documents', text: 'Winston is tools-only by design. Retrieval with citations needs a governed document store.', ids: ['AI-008'] },
   { title: 'Needs an approved outside source', text: 'Review themes need an approved review source with privacy controls.', ids: ['MKT-007'] },
-  { title: 'Nothing leaves the app', text: 'Portals, expiring links and outside delivery are not built. Packs and reports are approved and delivered inside the app.', ids: ['INV-004', 'P3-006', 'P3-008', 'REP-009'] },
-  { title: 'Bonus analyses and connectors', text: 'Optimisation, benchmarks, hold-sell scenarios, geographic overlays and further connectors, listed so each omission is a decision and not an oversight.', ids: ['ACT-008', 'AST-007', 'AST-008', 'DAT-010', 'DEV-008', 'ENT-010', 'GOV-006', 'INT-006', 'MKT-008', 'POR-010'] },
+  { title: 'Nothing leaves the app', text: 'Expiring data-room links are not built. Packs and reports are approved and delivered inside the apps.', ids: ['INV-004'] },
+  { title: 'Bonus analyses and connectors', text: 'Optimisation, benchmarks, hold-sell scenarios, geographic overlays and further connectors, listed so each omission is a decision and not an oversight.', ids: ['ACT-008', 'AST-007', 'AST-008', 'DAT-010', 'DEV-008', 'GOV-006', 'INT-006', 'MKT-008', 'POR-010'] },
 ]
 
 export const UNTUNED: readonly Point[] = [
