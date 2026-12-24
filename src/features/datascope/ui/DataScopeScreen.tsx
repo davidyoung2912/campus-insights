@@ -7,6 +7,7 @@ import { arrangementText, methodText, pivotText, smallGroupText, tieOutText } fr
 import { queryKeys, type KeyOwner } from '../../../shared/api/queryKeys'
 import type { DataScopeAnalysisSpec, DataScopeLimits } from '../../../shared/api/types'
 import { useWide } from '../../../shared/hooks/useWide'
+import { getDataScopeAnalysis } from '../../../shared/api/dataScopeEndpoints'
 import { saveProblem } from '../../../shared/property/saveProblem'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
@@ -40,7 +41,7 @@ import { Shelf } from './Shelf'
 import { StarterDialog } from './StarterDialog'
 import { TimeMachine } from './TimeMachine'
 import { WatchDialog } from './WatchDialog'
-import { keptAddress } from '../logic/saved'
+import { canUpdate, keptAddress } from '../logic/saved'
 import { ExportDialog } from './ExportDialog'
 import { ResultChart } from './ResultChart'
 import { SaveDialog } from './SaveDialog'
@@ -48,6 +49,7 @@ import { SavedCard } from './SavedCard'
 import { SavedDialog } from './SavedDialog'
 import { StoryDialog } from './StoryDialog'
 import { StorySlide } from './StorySlide'
+import { UpdateSavedDialog } from './UpdateSavedDialog'
 import '../../../styles/datascope.css'
 
 const MethodView = lazy(() => import('./MethodView'))
@@ -76,7 +78,7 @@ export default function DataScopeScreen() {
 }
 
 type Open = { kind: 'explain' } | { kind: 'starters' } | { kind: 'trail' } | { kind: 'xray'; picked: PickedCell }
-  | { kind: 'save' } | { kind: 'saved' } | { kind: 'story' } | { kind: 'export' } | { kind: 'present' }
+  | { kind: 'save' } | { kind: 'update' } | { kind: 'saved' } | { kind: 'story' } | { kind: 'export' } | { kind: 'present' }
   | { kind: 'action' } | { kind: 'watch' }
 
 function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset; datasets: Dataset[]; limits: DataScopeLimits; registryVersion: string; today?: string }) {
@@ -88,10 +90,20 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
   const toWatch = a.method ? [] : watchable(d, a)
   const may = (permission: string) => user?.permissions.includes(permission) === true
   const change = (next: Analysis, replace = false) => setParams(writeAnalysis(next), { replace })
-  // What was just saved, or opened from a saved link. Changing the analysis leaves it behind.
+  // What was just saved, or opened from a saved link. Changing the analysis leaves it behind, but it is remembered so that it can be updated.
   const savedId = params.get('saved')
+  const [openedId, setOpenedId] = useState(savedId)
+  // Taken up only when the address changes: the address can lag a render behind Start over, which must not bring the old one back.
+  const [seenId, setSeenId] = useState(savedId)
+  if (savedId !== seenId) {
+    setSeenId(savedId)
+    if (savedId) setOpenedId(savedId)
+  }
+  const openedQuery = useQuery({ queryKey: queryKeys.team(owner, 'datascope-opened', openedId ?? ''), queryFn: ({ signal }) => getDataScopeAnalysis(openedId!, signal), retry: false, enabled: openedId !== null })
+  // One that has since been removed is not offered for updating.
+  const opened = openedQuery.isError ? undefined : openedQuery.data?.data
   const showSaved = (id: string) => setParams((was) => { const next = new URLSearchParams(was.size > 0 ? was : writeAnalysis(a)); next.set('saved', id); return next }, { replace: true })
-  const forget = () => setParams((was) => { const next = new URLSearchParams(was); next.delete('saved'); return next }, { replace: true })
+  const forget = () => { setOpenedId(null); setParams((was) => { const next = new URLSearchParams(was); next.delete('saved'); return next }, { replace: true }) }
   const spec = toSpec(a)
   const key = JSON.stringify(spec)
   // The previous answer stays on screen while the next one is fetched.
@@ -154,7 +166,7 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
   }
   // Closing something drawn under the answer takes its button with it, so focus goes back to the answer's heading.
   const backToAnswer = () => document.getElementById('ds-q')?.focus()
-  const shelf = <Shelf d={d} a={a} limits={limits} period={result ? { from: result.fromDate, to: result.toDate } : undefined} change={change} onFilter={(code) => { setSheet(false); setFiltering(code) }} />
+  const shelf = <Shelf key={d.code} d={d} a={a} limits={limits} asOf={a.asOf ?? today ?? result?.asOfDate} period={result ? { from: result.fromDate, to: result.toDate } : undefined} change={change} onFilter={(code) => { setSheet(false); setFiltering(code) }} />
 
   return (
     <div className="ds">
@@ -187,6 +199,7 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
             <Button icon={CircleHelp} variant="secondary" onClick={() => setOpen({ kind: 'starters' })}>Questions</Button>
             <Button icon={History} variant="secondary" onClick={() => setOpen({ kind: 'trail' })}>Trail ({trail.steps.length})</Button>
             <Button icon={Save} variant="secondary" onClick={() => setOpen({ kind: 'save' })}>Save</Button>
+            {opened && canUpdate(opened, address) && <Button icon={Save} variant="secondary" onClick={() => setOpen({ kind: 'update' })}>Update saved</Button>}
             <Button icon={FolderOpen} variant="secondary" onClick={() => setOpen({ kind: 'saved' })}>Saved</Button>
             <Button icon={Presentation} variant="secondary" onClick={() => setOpen({ kind: 'present' })}>Present</Button>
             {may('ACTIONS.WRITE') && <Button icon={ListPlus} variant="secondary" onClick={() => setOpen({ kind: 'action' })}>Create action</Button>}
@@ -198,7 +211,7 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
                 <Icon aria-hidden="true" focusable="false" className="btn__icon" />{label}
               </button>
             ))}
-            <Button icon={RotateCcw} variant="secondary" disabled={[...params.keys()].length === 0} onClick={() => setParams({})}>Start over</Button>
+            <Button icon={RotateCcw} variant="secondary" disabled={[...params.keys()].length === 0} onClick={() => { setOpenedId(null); setParams({}) }}>Start over</Button>
           </div>
         </Card>
         {!a.method && query.isError && <Banner kind="danger" title="The analysis could not be run"><p>{saveProblem(query.error)}</p></Banner>}
@@ -218,9 +231,10 @@ function Workbench({ d, datasets, limits, registryVersion, today }: { d: Dataset
         {besideAddress && <Beside step={besideAddress} datasets={datasets} limits={limits} names={names} change={change} go={(to) => { setBesideStep(null); setParams(to) }} onClose={() => { setBesideStep(null); backToAnswer() }} />}
       </div>
       {open?.kind === 'explain' && <ExplainPanel key={`${a.dataset}:${a.measures[0]}:${a.compare ?? ''}`} d={d} a={a} limits={limits} change={change} onClose={() => setOpen(null)} />}
-      {open?.kind === 'starters' && <StarterDialog datasets={datasets} onClose={() => setOpen(null)} open={(starter, to) => { setCarried(''); setParams(to); setOpen(starter.explain ? { kind: 'explain' } : null) }} />}
+      {open?.kind === 'starters' && <StarterDialog datasets={datasets} onClose={() => setOpen(null)} open={(starter, to) => { setCarried(''); setOpenedId(null); setParams(to); setOpen(starter.explain ? { kind: 'explain' } : null) }} />}
       {open?.kind === 'trail' && <TrailPanel trail={trail} go={(to) => setParams(to)} beside={(step) => { setBesideStep(step); setOpen(null) }} story={() => setOpen({ kind: 'story' })} onClose={() => setOpen(null)} />}
       {open?.kind === 'save' && <SaveDialog address={keptAddress(address)} suggested={describeAnalysis(d, a.rows, a.columns, a.measures)} saved={showSaved} onClose={() => setOpen(null)} />}
+      {open?.kind === 'update' && opened && <UpdateSavedDialog existing={opened} address={address} updated={() => showSaved(opened.analysisId)} onClose={() => setOpen(null)} />}
       {open?.kind === 'saved' && <SavedDialog onClose={() => setOpen(null)} open={(to) => { setCarried(''); setOpen(null); setParams(to) }} />}
       {open?.kind === 'story' && <StoryDialog trail={trail} saved={showSaved} onClose={() => setOpen(null)} />}
       {open?.kind === 'export' && <ExportDialog spec={spec} onClose={() => setOpen(null)} />}

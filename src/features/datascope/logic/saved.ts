@@ -1,5 +1,5 @@
 /** Saved analyses and stories: an analysis is kept as the screen's address, which holds codes and member keys and never a figure. */
-import type { DataScopeSaved, DataScopeStoryStep } from '../../../shared/api/types'
+import type { DataScopeSaved, DataScopeSaveRequest, DataScopeStoryStep } from '../../../shared/api/types'
 import type { Step } from './trail'
 
 /** The server's limits, which are untuned starting values. */
@@ -22,6 +22,14 @@ export function keptAddress(address: string): string {
   p.delete('saved')
   return p.toString()
 }
+
+/** Whether what is on screen can be kept over the analysis it was opened from: the person's own, not a story, and arranged differently. */
+export const canUpdate = (saved: Pick<DataScopeSaved, 'mine' | 'kind' | 'address'>, address: string): boolean =>
+  saved.mine && saved.kind === 'ANALYSIS' && keptAddress(address) !== keptAddress(saved.address ?? '')
+
+/** The same name and sharing, with the arrangement on screen. */
+export const updateRequest = (saved: Pick<DataScopeSaved, 'name' | 'visibility'>, address: string): DataScopeSaveRequest =>
+  ({ name: saved.name, visibility: saved.visibility, kind: 'ANALYSIS', address: keptAddress(address) })
 
 export const savedRoute = (id: string): string => `/datascope/a/${id}`
 

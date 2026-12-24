@@ -24,6 +24,14 @@
 .ds-looks h3, .ds-looks p { margin: 0; }
 .ds-menu { display: flex; flex-wrap: wrap; gap: var(--space-2); width: 100%; }
 .ds-members { max-height: 40vh; overflow: auto; }
+.ds-quick { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-3); }
+.ds-quick p { flex-basis: 100%; margin: 0; font-size: var(--fs-caption); }
+.ds-quick .chip[aria-pressed='true'] { background: var(--sky-tint); border-color: var(--primary); color: var(--primary); }
+.ds-defs { grid-column: 1 / -1; }
+.ds-defs summary { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); color: var(--link); font-weight: 600; cursor: pointer; }
+.ds-defs dl { display: grid; gap: var(--space-2); margin: 0; }
+.ds-defs dt { font-weight: 600; }
+.ds-defs dd { margin: 0; color: var(--text-muted); }
 
 .ds-scroll { max-height: 70vh; overflow: auto; }
 .ds-scroll .table-wrap { overflow: visible; }

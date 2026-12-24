@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { drafts, keptAddress, openAddress, storyProblem, storySteps, visibilityChoices } from './saved'
+import { canUpdate, drafts, keptAddress, openAddress, storyProblem, storySteps, updateRequest, visibilityChoices } from './saved'
 
 const steps = [{ id: 1, parent: null, address: 'd=WORK&m=ORDERS&asof=2026-11-01', label: 'Started' }, { id: 2, parent: 1, address: 'd=WORK&m=DAYS', label: 'Days' }]
 
@@ -18,6 +18,14 @@ describe('saved analyses', () => {
     expect(storySteps(steps, picked)).toEqual([{ address: 'd=WORK&m=ORDERS', caption: 'Started' }])
     picked[0]!.caption = ' '
     expect(storyProblem(picked)).toBe('Give every chosen step a caption.')
+  })
+  it('updates only an own analysis that has been rearranged', () => {
+    const own = { mine: true, kind: 'ANALYSIS' as const, address: 'd=WORK&m=ORDERS', name: 'Orders', visibility: 'SHARED' as const }
+    expect(canUpdate(own, 'd=WORK&m=ORDERS&asof=2026-11-01')).toBe(false)
+    expect(canUpdate(own, 'd=WORK&m=DAYS')).toBe(true)
+    expect(canUpdate({ ...own, mine: false }, 'd=WORK&m=DAYS')).toBe(false)
+    expect(canUpdate({ ...own, kind: 'STORY' }, 'd=WORK&m=DAYS')).toBe(false)
+    expect(updateRequest(own, 'd=WORK&m=DAYS&saved=x')).toEqual({ name: 'Orders', visibility: 'SHARED', kind: 'ANALYSIS', address: 'd=WORK&m=DAYS' })
   })
   it('offers a starter only to a publisher', () => {
     expect(visibilityChoices(false).map((v) => v.value)).toEqual(['PERSONAL', 'SHARED'])

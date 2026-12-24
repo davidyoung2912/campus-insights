@@ -2,7 +2,9 @@ import { useEffect, useRef, useState, type DragEvent } from 'react'
 import type { DataScopeLimits } from '../../../shared/api/types'
 import { Button } from '../../../shared/ui/Button'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { ArrowDown, ArrowLeftRight, ArrowUp, ChevronDown, Columns2, Funnel, List, X } from '../../../shared/ui/icons'
+import { ArrowDown, ArrowLeftRight, ArrowUp, CalendarDays, ChevronDown, CircleHelp, Columns2, Funnel, List, X } from '../../../shared/ui/icons'
+import { matches } from '../logic/fields'
+import { quickPeriods } from '../logic/periods'
 import { fieldLabel } from '../logic/result'
 import { canPlace, place, removeField, setFilter, shift, toggleMeasure, type Analysis, type Zone } from '../logic/spec'
 import type { Dataset } from '../logic/types'
@@ -17,12 +19,17 @@ interface ShelfProps {
   limits: DataScopeLimits
   /** The period the answer covers, to show in the date boxes before one is chosen. */
   period?: { from: string; to: string }
+  /** The date the quick periods count back from. */
+  asOf?: string
   change: (next: Analysis, replace?: boolean) => void
   onFilter: (dimension: string) => void
 }
 
 /** Rows, columns, figures, filters and the fields to choose from. Every move has a button; dragging is an extra. */
-export function Shelf({ d, a, limits, period, change, onFilter }: ShelfProps) {
+export function Shelf({ d, a, limits, period, asOf, change, onFilter }: ShelfProps) {
+  const [find, setFind] = useState('')
+  const figures = d.measures.filter((m) => matches(find, m.label))
+  const found = d.dimensions.filter((x) => matches(find, x.label, x.synonyms))
   const [open, setOpen] = useState<string | null>(null)
   // A move takes away the button that made it, so focus follows the field to where it now is.
   const root = useRef<HTMLDivElement>(null)
@@ -87,9 +94,14 @@ export function Shelf({ d, a, limits, period, change, onFilter }: ShelfProps) {
       {zone('rows', 'Rows', limits.maxRowDimensions)}
       {zone('columns', 'Columns', limits.maxColumnDimensions)}
 
+      <div>
+        <Field label="Find a field or figure" type="search" value={find} onChange={(e) => setFind(e.target.value)} />
+        {find.trim() && <p className="muted" role="status">{found.length} {found.length === 1 ? 'field' : 'fields'} and {figures.length} {figures.length === 1 ? 'figure' : 'figures'} match.</p>}
+      </div>
+
       <fieldset className="ds-zone check-list">
         <legend>Figures</legend>
-        {d.measures.map((m) => {
+        {figures.map((m) => {
           const on = a.measures.includes(m.code)
           return (
             <label key={m.code} title={m.formula}>
@@ -97,6 +109,14 @@ export function Shelf({ d, a, limits, period, change, onFilter }: ShelfProps) {
             </label>
           )
         })}
+        {figures.some((m) => m.formula) && (
+          <details className="ds-defs">
+            <summary><CircleHelp aria-hidden="true" focusable="false" className="btn__icon" />What these figures mean</summary>
+            <dl>
+              {figures.filter((m) => m.formula).map((m) => <div key={m.code}><dt>{m.label}</dt><dd>{m.formula}</dd></div>)}
+            </dl>
+          </details>
+        )}
       </fieldset>
 
       <section className="ds-zone" aria-label="Filters">
@@ -115,7 +135,7 @@ export function Shelf({ d, a, limits, period, change, onFilter }: ShelfProps) {
       <section className="ds-zone" aria-label="Fields">
         <h3>Fields</h3>
         {GROUPS.map(([group, title]) => {
-          const fields = d.dimensions.filter((x) => x.group === group)
+          const fields = found.filter((x) => x.group === group)
           return fields.length > 0 && (
             <div key={group}>
               <h4>{title}</h4>
@@ -153,6 +173,16 @@ export function Shelf({ d, a, limits, period, change, onFilter }: ShelfProps) {
       <section className="ds-zone" aria-label="Period">
         <h3>Period</h3>
         {d.bases.length > 1 && <SelectField label="Measured by" value={a.basis ?? d.defaultBasis} options={d.bases.map((b) => ({ value: b, label: BASIS[b] ?? b }))} onChange={(basis) => change({ ...a, basis: basis === d.defaultBasis ? undefined : basis })} />}
+        {asOf && (
+          <div className="ds-quick" role="group" aria-label="Quick periods">
+            {quickPeriods(d.monthGrain, asOf).map((q) => (
+              <button key={q.id} type="button" className="chip" aria-pressed={a.from === q.from && a.to === q.to} onClick={() => change({ ...a, from: q.from, to: q.to })}>
+                <CalendarDays aria-hidden="true" focusable="false" className="btn__icon" />{q.label}
+              </button>
+            ))}
+            <p className="muted">These set the dates below, which then stay as they are.</p>
+          </div>
+        )}
         <Field label="From" type="date" value={a.from ?? period?.from ?? ''} onChange={(e) => change({ ...a, from: e.target.value || undefined }, true)} />
         <Field label="To" type="date" value={a.to ?? period?.to ?? ''} onChange={(e) => change({ ...a, to: e.target.value || undefined }, true)} />
       </section>

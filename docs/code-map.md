@@ -561,6 +561,8 @@ Plan `datascope-plan.md`, ADR-020. No screen yet. SQL: `sem.fnDsWork(@userKey,@u
 
 **DS13 (close-out).** `Shelf` keeps focus on a moved field (`data-field`); persona intro text is `DATASCOPE_WHAT` in `personaIntros.ts` (a role granted `DATASCOPE.USE` needs a line); demonstration in `datascope-demo-script.md`. About pages not done.
 
+**Pivot gaps P1 (screen only; `datascope-pivot-gaps-plan.md`).** `logic/fields.ts` (search over labels, and field synonyms), `logic/periods.ts` (quick periods, filled once from the as-of date; whole months for month-grain datasets), figure definitions under Figures in `Shelf`. "Update saved": the screen remembers the opened analysis while it is rearranged (`canUpdate` and `updateRequest` in `logic/saved.ts`, `ui/UpdateSavedDialog`); own analyses only, never stories.
+
 **DS4c (added fields).** `db/seed/128-datascope-detail.sql` fills turn delay reasons and stage dates, `RepeatOfWorkOrderKey` and tour format and outcome; checks `DsDetail…` in `02-verify.sql`. `check-seed-sql.mjs` now reads columns added by `ALTER TABLE`.
 
 Elsewhere: `WorkScreen` and `AnswersScreen` now clear the router state that opens a form once read, so Back does not open it again. Work's other pages are one grouped button (`features/work/ui/WorkPages.tsx`; add a new Work page there), action views are a "Show" dropdown, and `PhoneMenu` takes `always` and `primary`. `shared/property/RelatedPages` folds three or more links behind "Related pages".
