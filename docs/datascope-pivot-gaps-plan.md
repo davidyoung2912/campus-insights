@@ -11,7 +11,7 @@ Source: `Campus_One_DataScope_Self_Service_Pivot_Reporting.md`. Builds on `datas
 | P3 | Reports: description, notes, team sharing, measure catalogue | `dotnet`, SQL | Built 23 December 2026; web checks pass, builds and runs |
 | P4 | Data and depth: new figures, column subtotals, numeric filters | `dotnet`, SQL | Built 23 December 2026; web checks pass, builds and runs |
 | P5 | Connected: Mycroft link, Winston summary | `dotnet` | Winston summary built 23 December 2026; web checks pass, builds and runs. Mycroft link not built |
-| P6 | Scheduled reports: run a saved analysis on a schedule and deliver the file in the app | `dotnet`, SQL | Built 23 December 2026; web checks pass. **Resume here:** run the P6 list below |
+| P6 | Scheduled reports: run a saved analysis on a schedule and deliver the file in the app | `dotnet`, SQL | Built 23 December 2026; web checks pass, builds and runs |
 
 ## Summary
 
@@ -133,6 +133,74 @@ Only the Winston half of P5 was built. **Open DataScope from a Mycroft signal** 
 
 **To try:** as `demo.analyst`, open DataScope, set Rows to a field, press **Summarise this result**. Compare the sentences with the table. Change a filter: the old words go.
 
+## Demonstration walkthrough (P5 summary and P6 scheduled reports)
+
+Written from the code; not yet walked through in a browser. All data is synthetic. Passwords are in `demo-accounts.md`.
+
+### Before the demonstration
+
+- API and web app running, on a database that has `db/01-schema.sql` applied. Scheduled and queued files are made by a runner inside the API, so the API must stay running. It looks every 5 seconds.
+- A schedule's first run is the next 06:00 in the browser's time zone, so nothing arrives by itself during a meeting. Show a file at once with **Run export** (part C), and use the SQL in part D to show a real scheduled run.
+- Winston's own wording needs a model key and Winston switched on. Without them the summary is put together by fixed rules, which is also a fine demonstration.
+
+### A. Summarise a result (`demo.analyst`)
+
+1. Open **DataScope** (Home, or `/datascope`).
+2. Set **Dataset** to **Maintenance work**, **Rows** to **Category**, figure **Work orders**. Leave the dates unset, so the report in part B moves forward with time. Below 1024px wide, these are under **Change view**.
+3. Below the table, in **Winston summary**, press **Summarise this result**.
+4. Point out the total, the highest and lowest category, the period, the filters and the data freshness. Check one number against the table. The last line says whether Winston or fixed rules wrote it.
+5. Add a filter, or compare with the year before under **Set against or show as**. The old words disappear. Summarise again; with a comparison it also names the largest difference.
+
+### B. Schedule it (`demo.analyst`)
+
+1. Press **Save**. Name it `Demo work orders`, set **Who can open it** to **Anyone with the link** (needed for recipients in part E), press **Save**.
+2. A **Saved: Demo work orders** card appears. Press **Schedule**.
+3. Choose **Repeat** (Daily, Weekly, Monthly or Quarterly) and **Format** (CSV, Excel or PDF), then press **Schedule**.
+4. The dialog shows **Scheduled. Next run** with the date and time. Close it.
+
+If the dialog asks to "Repeat the same period each time", the analysis has chosen dates. Clear them and save again, or tick the box.
+
+To come back to it later: DataScope, **Saved**, open `Demo work orders`, **Schedule**. **Change schedule** and **Stop schedule** are there.
+
+### C. Get a file straight away
+
+1. Open **Reports and views** (`/me/reports`).
+2. Under **My reports**, find `Demo work orders`. It shows its next run.
+3. Choose a format and press **Run export**.
+4. Under **Recent exports** it goes from Queued to **Ready** within a few seconds. Press **Download**.
+5. Open the file. The notes name the saved analysis, when it was last changed, the period, filters, freshness and each figure's formula.
+
+### D. Show a scheduled run
+
+To avoid waiting for 06:00, make the schedule due now. Demonstration database only:
+
+```sql
+UPDATE s SET NextRunAtUtc = SYSUTCDATETIME()
+FROM app.ReportSchedule s
+JOIN app.ReportDefinition r ON r.ReportDefinitionKey = s.ReportDefinitionKey
+WHERE r.ReportName = N'Demo work orders' AND s.IsEnabled = 1;
+```
+
+Expect one row updated. Within about 10 seconds:
+
+| Where to look | What you see |
+| --- | --- |
+| Notifications | **Your report is ready**, which opens Reports |
+| `/me/reports`, **Recent exports** | A new **Ready** line with **Download** (reload the page if it is not there) |
+| DataScope, the saved item, **Schedule** | **Last run: Ready** with **Download**, and the next run moved on |
+
+A finished file is kept for 24 hours. Downloading checks access again and reads the data as it is at that moment.
+
+### E. Optional: deliver to someone else
+
+1. `demo.analyst`: in the schedule dialog (or on the report's row in Reports), open **Share, notes and follow-up**, choose `demo.coo`'s name under **Add a recipient**, press **Ask for this recipient**.
+2. `demo.dataadmin`: open `/me/access`, and under **Report recipients waiting for approval** approve it. The person who asked cannot approve it.
+3. Run the SQL in part D again.
+4. `demo.coo`: **Reports and views**, **Recent exports**, **Download**. The file is read under the COO's own access.
+5. `demo.analyst`: **Delivery record** in the same section shows what happened.
+
+If a run makes no file (for example the analysis was changed to **Only me**), the schedule's owner gets **A scheduled report was not produced** with the reason.
+
 ## P6: scheduled DataScope reports (built 23 December 2026)
 
 Run a saved analysis on a schedule under its owner's access and deliver the file in the app. Sending stays simulated: nothing leaves the product.
@@ -176,7 +244,7 @@ Both parts together, with the proposed answers to the three questions: a person'
 - A run that makes no file sends the report's owner an `EXPORT_FAILED` notice.
 - The dialog is `features/reports/ui/ScheduleDialog.tsx`, supplied to DataScope by the app layer.
 
-**P6 run list:** `db/01-schema.sql` (adds one column; no seed or verify change). Then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. The P6 .NET code and SQL have not been compiled or run.
+**P6 run list:** `db/01-schema.sql` (adds one column; no seed or verify change). Then `dotnet build server/CampusInsights.sln` and `dotnet test server/CampusInsights.sln`. Built and run on 23 December 2026. To demonstrate it, see **Demonstration walkthrough** above.
 
 ### Testing P6 by hand
 
